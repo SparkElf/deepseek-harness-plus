@@ -1,10 +1,9 @@
-import { lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
-  isRedirectAlias,
   materializeOfficialPackageScope,
   parseOfficialWorkspacePackages,
   projectBundleVersions,
@@ -226,13 +225,26 @@ describe('patch package names', () => {
   })
 })
 
-describe('isRedirectAlias', () => {
-  it('accepts the sparkelf redirect alias spelling of a plain version requirement', () => {
-    expect(isRedirectAlias('npm:@sparkelf/dsh-timeline@0.2.3-alpha.4', '@deepseek-ai/dsh-timeline', '0.2.3-alpha.4')).toBe(true)
-  })
-  it('rejects a different version or unrelated alias', () => {
-    expect(isRedirectAlias('npm:@sparkelf/dsh-timeline@0.2.3-alpha.3', '@deepseek-ai/dsh-timeline', '0.2.3-alpha.4')).toBe(false)
-    expect(isRedirectAlias('npm:@sparkelf/dsh-other@0.2.3-alpha.4', '@deepseek-ai/dsh-timeline', '0.2.3-alpha.4')).toBe(false)
-    expect(isRedirectAlias('0.2.3-alpha.4', '@deepseek-ai/dsh-timeline', '0.2.3-alpha.4')).toBe(false)
+describe('materializeOfficialPackageScope omissions', () => {
+  it('skips omitted official capabilities when symlinking from the DSH checkout', () => {
+    const root = fixture()
+    const profile = join(root, 'profile')
+    const cliScope = join(root, 'dsh/apps/cli/node_modules/@deepseek-ai')
+    const cua = join(root, 'dsh/packages/computer-use/computer-use')
+    const webApp = join(root, 'dsh/packages/bundle/web-app')
+    mkdirSync(join(cliScope, 'dsh-computer-use'), { recursive: true })
+    mkdirSync(cua, { recursive: true })
+    mkdirSync(webApp, { recursive: true })
+    materializeOfficialPackageScope(
+      profile,
+      cliScope,
+      [
+        { name: '@deepseek-ai/dsh-computer-use', directory: cua },
+        { name: '@deepseek-ai/dsh-web-app', directory: webApp },
+      ],
+      new Set(['@deepseek-ai/dsh-computer-use']),
+    )
+    expect(existsSync(join(profile, 'node_modules/@deepseek-ai/dsh-computer-use'))).toBe(false)
+    expect(realpathSync(join(profile, 'node_modules/@deepseek-ai/dsh-web-app'))).toBe(realpathSync(webApp))
   })
 })

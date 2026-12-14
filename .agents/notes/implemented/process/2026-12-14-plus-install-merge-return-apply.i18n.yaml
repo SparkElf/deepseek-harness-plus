@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-14-plus-install-merge-return-apply.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-14-plus-install-merge-return-apply.md
+/agent-note-plus-install-merge-returns-to-apply-officials-are-source-linked-and-the-profile-lockfile-freezes-offline:
+  en: ad01cb19ded62187
+  zh: f457d8234434bbee
+/agent-note-plus-install-merge-returns-to-apply-officials-are-source-linked-and-the-profile-lockfile-freezes-offline/problem:
+  en: b07335b5fa472872
+  zh: a75fee4d6770fcb8
+/agent-note-plus-install-merge-returns-to-apply-officials-are-source-linked-and-the-profile-lockfile-freezes-offline/decision:
+  en: f435b2062f4f4a2a
+  zh: 18e042aee058aec5
+/agent-note-plus-install-merge-returns-to-apply-officials-are-source-linked-and-the-profile-lockfile-freezes-offline/alternatives-considered:
+  en: 0ed04e7bf5a34b1b
+  zh: bfe16a3e712d393b
+/agent-note-plus-install-merge-returns-to-apply-officials-are-source-linked-and-the-profile-lockfile-freezes-offline/consequences:
+  en: 42bd21a5a34055e6
+  zh: 6246d7cec3058644

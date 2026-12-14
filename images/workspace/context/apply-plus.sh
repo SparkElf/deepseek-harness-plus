@@ -173,31 +173,30 @@ NODE
 
 apply_distribution() {
   echo "[post-build] profile rewrite (dsh-plus apply) START $(date +%H:%M:%S)"
-  # Scoped B: the profile pnpm-lock.yaml is generated on the HOST (host registry metadata
-  # resolution proven feasible) and shipped at /opt/profile-lockfile. The Docker VM's metadata
-  # path stalls the in-image profile rewrite, so fetch tarballs from the lockfile (VM tarball
-  # bandwidth proven OK), copy lockfile+package.json into the profile dir, and run the profile
-  # install --frozen-lockfile --offline (zero online metadata resolution).
-  echo "[post-build] profile fetch START $(date +%H:%M:%S)"
-  npm_config_registry="${DSH_PLUS_INSTALL_REGISTRY:-https://registry.npmjs.org}" \
-    pnpm fetch --dir /opt/profile-lockfile --config.minimumReleaseAge=0
-  cp /opt/profile-lockfile/pnpm-lock.yaml /opt/profile-lockfile/package.json \
-    /opt/dsh-home/profiles/dataops-web/
-  echo "[post-build] profile fetch DONE $(date +%H:%M:%S)"
+  local edition="${DSH_PLUS_EDITION:-intranet-team}"
+  local apply_args=(apply --dsh-root /opt/dsh-source --edition "$edition")
   if [ "$skip_build" = "1" ]; then
-    npm_config_registry="${DSH_PLUS_INSTALL_REGISTRY:-https://registry.npmjs.org}" \
-      npm_config_store_dir=/opt/pnpm-store-profile \
-      npm_config_frozen_lockfile=true \
-      npm_config_offline=true \
-      npm_config_minimum_release_age=0 \
-      dsh-plus apply --dsh-root /opt/dsh-source --skip-build
+    apply_args+=(--skip-build)
+  fi
+  # pnpm 11 reads the PNPM_CONFIG_* spelling and ignores npm_config_*; the frozen/offline mode is
+  # passed on the CLI by `dsh-plus apply` (profileInstallArgs) because a CLI --no-frozen-lockfile
+  # would override PNPM_CONFIG_FROZEN_LOCKFILE. Only registry/store/release-age travel by env here.
+  if [ -f /opt/profile-lockfile/pnpm-lock.yaml ]; then
+    echo "[post-build] profile fetch START $(date +%H:%M:%S)"
+    PNPM_CONFIG_REGISTRY="${DSH_PLUS_INSTALL_REGISTRY:-https://registry.npmjs.org}" \
+      pnpm fetch --dir /opt/profile-lockfile --config.minimumReleaseAge=0
+    cp /opt/profile-lockfile/pnpm-lock.yaml /opt/profile-lockfile/package.json \
+      /opt/dsh-home/profiles/dataops-web/
+    echo "[post-build] profile fetch DONE $(date +%H:%M:%S)"
+    PNPM_CONFIG_REGISTRY="${DSH_PLUS_INSTALL_REGISTRY:-https://registry.npmjs.org}" \
+      PNPM_CONFIG_STORE_DIR=/opt/pnpm-store-profile \
+      PNPM_CONFIG_MINIMUM_RELEASE_AGE=0 \
+      dsh-plus "${apply_args[@]}"
   else
-    npm_config_registry="${DSH_PLUS_INSTALL_REGISTRY:-https://registry.npmjs.org}" \
-      npm_config_store_dir=/opt/pnpm-store-profile \
-      npm_config_frozen_lockfile=true \
-      npm_config_offline=true \
-      npm_config_minimum_release_age=0 \
-      dsh-plus apply --dsh-root /opt/dsh-source
+    PNPM_CONFIG_REGISTRY="${DSH_PLUS_INSTALL_REGISTRY:-https://registry.npmjs.org}" \
+      PNPM_CONFIG_STORE_DIR=/opt/pnpm-store-profile \
+      PNPM_CONFIG_MINIMUM_RELEASE_AGE=0 \
+      dsh-plus "${apply_args[@]}"
   fi
   echo "[post-build] profile rewrite (dsh-plus apply) DONE $(date +%H:%M:%S)"
 }
@@ -300,38 +299,6 @@ NODE
   echo "  verified ui-chat compiled bare file links"
 }
 
-restore_edition_bundles() {
-  # `dsh-plus apply` has no `--edition`: it rewrites `dsh.profile.bundles` from the distribution's
-  # base list, which both names the omitted capabilities and misses the edition-only rows. Measured
-  # 2026-11-05 on rel66: the dry-run projected 25 rows, `apply` wrote the base 20 back (three of them
-  # omitted placeholders) and the image assertion failed with
-  # "bundle @sparkelf/dsh-quant declares @sparkelf/dsh-omitted".
-  # Restore the edition's own list from the installed distribution, then drop any row whose package
-  # resolves to the omitted placeholder or does not resolve at all. Data-driven on purpose: a row
-  # list written here would drift from the edition the moment either side changes.
-  node -e '
-const fs = require("node:fs"), path = require("node:path");
-const profile = "/opt/dsh-home/profiles/dataops-web";
-const dist = "/usr/local/lib/node_modules/@sparkelf/dsh-plus/package.json";
-const edition = JSON.parse(fs.readFileSync(dist, "utf8")).dshPlus.editions["intranet-team"];
-const file = path.join(profile, "package.json");
-const manifest = JSON.parse(fs.readFileSync(file, "utf8"));
-const declared = edition.bundles;
-const kept = declared.filter((name) => {
-  try {
-    const pkg = JSON.parse(fs.readFileSync(path.join(profile, "node_modules", name, "package.json"), "utf8"));
-    return pkg.name !== "@sparkelf/dsh-omitted";
-  } catch {
-    return false;
-  }
-});
-manifest.dsh.profile.bundles = kept;
-fs.writeFileSync(file, JSON.stringify(manifest, null, 2) + "\n");
-console.log("bundles restored from edition:", declared.length, "dropped omitted:", declared.length - kept.length, "final:", kept.length);
-'
-  test -f /opt/dsh-home/profiles/dataops-web/.dsh-plus/patchset.lock.json
-}
-
 flatten_slots() {
   # `@deepseek-ai/dsh-client-ui-chat` augments the slots service with the chain renderer
   # (`renderSlotChain`), and that augmentation only exists on the copy of
@@ -404,7 +371,7 @@ if [ "$phase" = "profile" ]; then
 fi
 patch_compiled_chat_bundle
 if [ "$phase" != "source" ]; then
-  restore_edition_bundles
+  test -f /opt/dsh-home/profiles/dataops-web/.dsh-plus/patchset.lock.json
   flatten_slots
 fi
 if [ "$phase" != "profile" ]; then

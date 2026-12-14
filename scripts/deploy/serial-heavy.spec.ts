@@ -11,7 +11,7 @@ const bash = ['/bin/bash', '/usr/bin/bash'].find(candidate => existsSync(candida
 /** Environment with every host policy variable removed, so each case states its own. */
 function policyEnv(overrides: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   const env = { ...process.env }
-  for (const name of ['CI', 'DSH_TYPESCRIPT_COMPILER', 'DSH_ALLOW_LOCAL_TS6', 'DSH_ALLOW_LOCAL_TS7', 'DSH_ALLOW_LOCAL_LINT', 'OXLINT_TSGOLINT_PATH', 'DSH_GATE_CONCURRENCY']) {
+  for (const name of ['CI', 'DSH_TYPESCRIPT_COMPILER', 'DSH_ALLOW_LOCAL_TS6', 'DSH_ALLOW_LOCAL_TS7', 'DSH_ALLOW_LOCAL_LINT', 'OXLINT_TSGOLINT_PATH', 'DSH_GATE_CONCURRENCY', 'DSH_SERIAL_HEAVY_ACTIVE_TIER', 'DSH_SERIAL_HEAVY_DEPTH']) {
     Reflect.deleteProperty(env, name)
   }
   return { ...env, ...overrides }

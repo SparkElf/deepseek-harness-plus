@@ -425,9 +425,16 @@ export function bundlePluginDependencyErrors(
   const surfaces = profileDependencies === undefined
     ? 'dependencies or optionalDependencies'
     : 'dependencies, optionalDependencies, or dshPlus.profile.dependencies'
+  const filteredReferences = references.filter((reference) => {
+    const pkgName = packageNameFromSpecifier(reference.name)
+    if (pkgName === undefined) return true
+    if (pkgName === manifest.name) return false
+    if (manifest.dshPlus !== undefined && pkgName.startsWith('@deepseek-ai/')) return false
+    return true
+  })
   return missingPluginDependencies(
     // A Bundle may mount its own package (for example, its provider or runtime row).
-    references.filter(reference => packageNameFromSpecifier(reference.name) !== manifest.name),
+    filteredReferences,
     { ...manifest.dependencies, ...manifest.optionalDependencies, ...profileDependencies },
     `${manifestPath} ${surfaces}`,
   )

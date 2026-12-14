@@ -17,9 +17,10 @@ import {
 import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { readPatchSet, type PatchSetEntry } from './patch-set.ts'
-import { writeProfileCompatibility } from './manifest.ts'
+import { projectEdition, readDistributionFacts, writeProfileCompatibility } from './manifest.ts'
+import { alignReplacedPackageNames } from './profile.ts'
 import { writeProfilePnpmfile } from './profile-pnpmfile.ts'
-import { dirname, isAbsolute, relative, resolve } from 'node:path'
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { satisfies, valid, validRange } from 'semver'
 import { parseDocument } from 'yaml'
@@ -402,19 +403,48 @@ function patchSetVariants(distribution: InstalledPackage): ParsedVariant[] {
   }))
 }
 
+/** Exact semver pin carried directly or behind an `npm:@scope/pkg@version` alias. */
+function pinnedVersionFromSpec(spec: string): string | undefined {
+  const version = /^npm:(?:@[^/]+\/)?[^@]+@(.+)$/u.exec(spec)?.[1] ?? spec
+  return valid(version) === null ? undefined : version
+}
+
+function tryResolveTargetVersion(
+  targetDirectory: string,
+  profileDirectory: string,
+  targetName: string,
+  profileDependencySpecs: Readonly<Record<string, string>>,
+): string | undefined {
+  const manifestPath = resolve(targetDirectory, 'node_modules', targetName, 'package.json')
+  if (existsSync(manifestPath)) {
+    return resolveInstalledPackage(targetDirectory, targetName).version
+  }
+  if (targetDirectory === profileDirectory) {
+    const spec = profileDependencySpecs[targetName]
+    if (spec !== undefined) return pinnedVersionFromSpec(spec)
+  }
+  return undefined
+}
+
 // 先验证official source，再物化Plus声明的profile依赖，避免source不匹配时改动用户profile。
 function prepareSelection(
   distributionDirectory: string,
   profileDirectory: string,
   dshRoot: string,
   skipBuild: boolean,
+  editionId?: string,
+  extraExcludes: readonly string[] = [],
 ): {
   lock: Record<string, unknown>
   patches: SelectedPatch[]
   bundles: string[]
   runtimePackages: RuntimePackage[]
   profileDependencies: RuntimePackage[]
+  profileDependencySpecs: Record<string, string>
   allowBuilds: Record<string, boolean>
+  omittedPackages: Record<string, string>
+  officialPackages: OfficialWorkspacePackage[]
+  needsProfileInstall: boolean
   sourceRevision: string
 } {
   const distributionManifest = readJsonObject(resolve(distributionDirectory, 'package.json'), 'Plus distribution manifest')
@@ -429,32 +459,57 @@ function prepareSelection(
   const sourceBase = requireObject(plus.sourceBase, 'dshPlus.sourceBase')
   const baseRevision = requireString(sourceBase.revision, 'dshPlus.sourceBase.revision')
   const profile = requireObject(plus.profile, 'dshPlus.profile')
-  const bundles = requireStringArray(profile.bundles, 'dshPlus.profile.bundles')
-  const rawProfileDependencySpecs = requireObject(profile.dependencies, 'dshPlus.profile.dependencies')
-  const profileDependencySpecs: Record<string, string> = {}
-  for (const [name, spec] of Object.entries(rawProfileDependencySpecs)) {
-    profileDependencySpecs[name] = requireString(spec, 'dshPlus.profile.dependencies.' + name)
-  }
-  const rawAllowBuilds = requireObject(profile.allowBuilds, 'dshPlus.profile.allowBuilds')
-  const allowBuilds: Record<string, boolean> = {}
-  for (const [name, allowed] of Object.entries(rawAllowBuilds)) {
-    if (typeof allowed !== 'boolean') throw new Error('dshPlus.profile.allowBuilds.' + name + ' must be a boolean')
-    allowBuilds[name] = allowed
-  }
-  const compatibilityExemptions = profile.compatibility === undefined
-    ? []
-    : requireStringArray(profile.compatibility, 'dshPlus.profile.compatibility')
-  for (const entry of compatibilityExemptions) {
-    const separator = entry.lastIndexOf('@')
-    const name = entry.slice(0, separator)
-    const version = entry.slice(separator + 1)
-    if (separator <= 0 || valid(version) === null) {
-      throw new Error('dshPlus.profile.compatibility entry must be an exact package@version, got: ' + entry)
+
+  let bundles: string[]
+  let profileDependencySpecs: Record<string, string>
+  let allowBuilds: Record<string, boolean>
+  let omittedPackages: Record<string, string> = {}
+  let compatibilityExemptions: readonly string[]
+  if (plus.patchPackages === undefined) {
+    const facts = readDistributionFacts(distributionDirectory)
+    const projection = projectEdition(facts, editionId, extraExcludes)
+    bundles = [...projection.bundles]
+    profileDependencySpecs = { ...projection.dependencies }
+    allowBuilds = { ...projection.allowBuilds }
+    omittedPackages = { ...projection.omittedPackages }
+    compatibilityExemptions = facts.compatibilityExemptions
+    for (const entry of compatibilityExemptions) {
+      const separator = entry.lastIndexOf('@')
+      const name = entry.slice(0, separator)
+      const version = entry.slice(separator + 1)
+      if (facts.dependencies[name] !== version) {
+        throw new Error('dshPlus.profile.compatibility names ' + entry + ', which dshPlus.profile.dependencies does not pin')
+      }
     }
-    if (profileDependencySpecs[name] !== version) {
-      throw new Error('dshPlus.profile.compatibility names ' + entry + ', which dshPlus.profile.dependencies does not pin')
+  } else {
+    bundles = requireStringArray(profile.bundles, 'dshPlus.profile.bundles')
+    const rawProfileDependencySpecs = requireObject(profile.dependencies, 'dshPlus.profile.dependencies')
+    profileDependencySpecs = {}
+    for (const [name, spec] of Object.entries(rawProfileDependencySpecs)) {
+      profileDependencySpecs[name] = requireString(spec, 'dshPlus.profile.dependencies.' + name)
+    }
+    const rawAllowBuilds = requireObject(profile.allowBuilds, 'dshPlus.profile.allowBuilds')
+    allowBuilds = {}
+    for (const [name, allowed] of Object.entries(rawAllowBuilds)) {
+      if (typeof allowed !== 'boolean') throw new Error('dshPlus.profile.allowBuilds.' + name + ' must be a boolean')
+      allowBuilds[name] = allowed
+    }
+    compatibilityExemptions = profile.compatibility === undefined
+      ? []
+      : requireStringArray(profile.compatibility, 'dshPlus.profile.compatibility')
+    for (const entry of compatibilityExemptions) {
+      const separator = entry.lastIndexOf('@')
+      const name = entry.slice(0, separator)
+      const version = entry.slice(separator + 1)
+      if (separator <= 0 || valid(version) === null) {
+        throw new Error('dshPlus.profile.compatibility entry must be an exact package@version, got: ' + entry)
+      }
+      if (profileDependencySpecs[name] !== version) {
+        throw new Error('dshPlus.profile.compatibility names ' + entry + ', which dshPlus.profile.dependencies does not pin')
+      }
     }
   }
+
   const patchPackageNames = resolvePatchPackageNames(plus)
   const dependencies = requireObject(distributionManifest.dependencies, 'Plus distribution dependencies')
   const dshManifest = readJsonObject(resolve(dshRoot, 'package.json'), 'DSH source manifest')
@@ -463,8 +518,6 @@ function prepareSelection(
     throw new Error(distributionName + '@' + distributionVersion + ' requires DSH ' + dshRange + ', found ' + dshVersion)
   }
   const checkoutRevision = requireSourceBase(dshRoot, baseRevision, skipBuild)
-  // Legacy tarballs declare `dshPlus.patchPackages` (dshPatch carrier packages); the current
-  // distribution declares `dshPlus.patchSet` with the patch files inside the Plus package.
   const variants = plus.patchPackages === undefined
     ? patchSetVariants({
       name: distributionName,
@@ -482,12 +535,9 @@ function prepareSelection(
 
   const sourceStates = new Map<string, ReturnType<typeof sourcePatchState>>()
   const orderedGroups = [...groups].sort(([left], [right]) => left.localeCompare(right))
-  // `--skip-build` authenticates the source result with the build marker, not with per-patch
-  // reverse application: the build's own cleanup removes tests/docs that some patches touch, so
-  // `git apply --check` can no longer classify those patches even though the built tree is exact.
   if (!skipBuild) {
-    for (const [, variants] of orderedGroups) {
-      for (const variant of variants) {
+    for (const [, groupVariants] of orderedGroups) {
+      for (const variant of groupVariants) {
         if (variant.target.kind !== 'dsh-source'
           || variant.target.baseRevision !== baseRevision
           || !satisfies(dshVersion, variant.dsh, { includePrerelease: true })) continue
@@ -499,25 +549,69 @@ function prepareSelection(
     preflightSourcePatches(dshRoot, pendingSourceFiles)
   }
 
-  writeProfileRequirements(profileDirectory, profileDependencySpecs, allowBuilds)
+  const officialPackages = listOfficialWorkspacePackages(dshRoot)
+  const officialNames = new Set(officialPackages.map(entry => entry.name))
+  const requirementsChanged = writeProfileRequirements(
+    profileDirectory,
+    profileDependencySpecs,
+    allowBuilds,
+    omittedPackages,
+    officialNames,
+  )
   writeProfileCompatibility(profileDirectory, compatibilityExemptions, dshVersion)
-  runPnpm(profileDirectory, ['install', '--no-frozen-lockfile'], 'pnpm install Plus profile dependencies')
+
+  const runtimeDependencySpecs = Object.entries(dependencies)
+    .filter(([name]) => !patchPackageNames.includes(name) && !name.startsWith('@deepseek-ai/'))
+    .map(([name, raw]) => [name, requireString(raw, 'distribution.dependencies.' + name)] as const)
+  // Only pre-install before patch selection when an npm patch target or distribution dependency
+  // lacks an exact pin and is not yet present on disk; pinned plugins resolve in a single install pass.
+  const canResolveWithoutPreinstall = [
+    ...Object.entries(profileDependencySpecs),
+    ...runtimeDependencySpecs,
+  ].every(([name, spec]) =>
+    existsSync(resolve(profileDirectory, 'node_modules', name, 'package.json'))
+    || existsSync(resolve(distributionDirectory, 'node_modules', name, 'package.json'))
+    || existsSync(resolve(distributionDirectory, '..', '..', name, 'package.json'))
+    || pinnedVersionFromSpec(spec) !== undefined,
+  ) && orderedGroups.every(([, groupVariants]) =>
+    groupVariants.every((variant) => {
+      if (variant.target.kind !== 'npm' || !satisfies(dshVersion, variant.dsh, { includePrerelease: true })) return true
+      const targetDirectory = variant.target.name in profileDependencySpecs ? profileDirectory : distributionDirectory
+      return tryResolveTargetVersion(targetDirectory, profileDirectory, variant.target.name, profileDependencySpecs) !== undefined
+    }),
+  )
+  const missingInstalled = Object.keys(profileDependencySpecs).some(name =>
+    !existsSync(resolve(profileDirectory, 'node_modules', name, 'package.json')),
+  ) || !existsSync(resolve(profileDirectory, 'node_modules', '@sparkelf/dsh-plus', 'package.json'))
+  let ranPreinstall = false
+  if (!canResolveWithoutPreinstall) {
+    runPnpm(profileDirectory, profileInstallArgs(profileDirectory), 'pnpm install Plus profile dependencies')
+    ranPreinstall = true
+  }
+
   const profileDependencies = Object.keys(profileDependencySpecs).sort().map((name) => {
-    const installed = resolveInstalledPackage(profileDirectory, name)
-    return { name, version: installed.version }
+    const installedPath = resolve(profileDirectory, 'node_modules', name, 'package.json')
+    const version = existsSync(installedPath)
+      ? resolveInstalledPackage(profileDirectory, name).version
+      : (pinnedVersionFromSpec(profileDependencySpecs[name] ?? '') ?? resolveInstalledPackage(profileDirectory, name).version)
+    return { name, version }
   })
   const runtimePackages = [
-    ...Object.keys(dependencies).filter(name => !patchPackageNames.includes(name)).sort().map((name) => {
-      const installed = resolveInstalledPackage(distributionDirectory, name)
-      return { name, version: installed.version }
+    ...Object.keys(dependencies).filter(name => !patchPackageNames.includes(name) && !name.startsWith('@deepseek-ai/')).sort().map((name) => {
+      const version = existsSync(resolve(distributionDirectory, 'node_modules', name, 'package.json'))
+        || existsSync(resolve(distributionDirectory, '..', '..', name, 'package.json'))
+        ? resolveInstalledPackage(distributionDirectory, name).version
+        : (pinnedVersionFromSpec(requireString(dependencies[name], 'distribution.dependencies.' + name))
+          ?? resolveInstalledPackage(distributionDirectory, name).version)
+      return { name, version }
     }),
     ...profileDependencies,
   ].sort((left, right) => left.name.localeCompare(right.name))
 
   const selected: SelectedPatch[] = []
   // 每个patch id必须在当前DSH、official base与installed npm graph上唯一命中，不能fallback到第二variant。
-  for (const [id, variants] of orderedGroups) {
-    const candidates = variants.flatMap((variant): SelectedPatch[] => {
+  for (const [id, groupVariants] of orderedGroups) {
+    const candidates = groupVariants.flatMap((variant): SelectedPatch[] => {
       if (!satisfies(dshVersion, variant.dsh, { includePrerelease: true })) return []
       const file = resolvePatchFile(variant.patchPackage.directory, variant.file)
       if (variant.target.kind === 'dsh-source') {
@@ -532,7 +626,8 @@ function prepareSelection(
         }]
       }
       const targetDirectory = variant.target.name in profileDependencySpecs ? profileDirectory : distributionDirectory
-      const targetVersion = resolveInstalledPackage(targetDirectory, variant.target.name).version
+      const targetVersion = tryResolveTargetVersion(targetDirectory, profileDirectory, variant.target.name, profileDependencySpecs)
+        ?? resolveInstalledPackage(targetDirectory, variant.target.name).version
       if (!satisfies(targetVersion, variant.target.range, { includePrerelease: true })) return []
       return [{
         id,
@@ -561,7 +656,11 @@ function prepareSelection(
     bundles,
     runtimePackages,
     profileDependencies,
+    profileDependencySpecs,
     allowBuilds,
+    omittedPackages,
+    officialPackages,
+    needsProfileInstall: !ranPreinstall && (requirementsChanged || missingInstalled),
     sourceRevision: checkoutRevision,
     lock: {
       formatVersion: FORMAT_VERSION,
@@ -646,36 +745,26 @@ function profilePatchConfiguration(
   return { text: String(document), changed }
 }
 
-// 用户显式执行apply后，这里一次性写入profile root依赖与唯一native build许可；冲突直接失败。
-/**
- * ensureProfile materializes redirected official packages as `npm:@sparkelf/<pkg>@<version>`
- * aliases while the edition requirement table carries the plain version; both spellings
- * install the same patched distribution, so the requirement check accepts the alias form.
- * @param current - dependency spec the profile manifest carries.
- * @param name - official package name the requirement table pins.
- * @param spec - plain version the requirement table pins.
- * @returns whether `current` is the redirect alias spelling of `name@spec`.
- */
-export function isRedirectAlias(current: string, name: string, spec: string): boolean {
-  const basename = name.split('/')[1]
-  return basename !== undefined && current === 'npm:@sparkelf/' + basename + '@' + spec
-}
-
+// 用户显式执行apply后，这里一次性写入profile root依赖与唯一native build许可，并清理旧版官方npm重定向。
 function writeProfileRequirements(
   profileDirectory: string,
   dependencySpecs: Readonly<Record<string, string>>,
   allowBuilds: Readonly<Record<string, boolean>>,
+  omittedPackages: Readonly<Record<string, string>>,
+  officialNames: ReadonlySet<string>,
 ): boolean {
   const manifestPath = resolve(profileDirectory, 'package.json')
   const manifest = readJsonObject(manifestPath, 'DSH profile manifest')
   const dependencies = requireObject(manifest.dependencies, 'DSH profile dependencies')
   let manifestChanged = false
-  for (const [name, spec] of Object.entries(dependencySpecs)) {
-    const current = dependencies[name]
-    if (current !== undefined && current !== spec && !(typeof current === 'string' && isRedirectAlias(current, name, spec))) {
-      throw new Error('profile dependency ' + name + ' is configured as ' + JSON.stringify(current) + ', expected ' + spec)
+  for (const name of Object.keys(dependencies)) {
+    if (name.startsWith('@deepseek-ai/')) {
+      delete dependencies[name]
+      manifestChanged = true
     }
-    if (current === undefined) {
+  }
+  for (const [name, spec] of Object.entries(dependencySpecs)) {
+    if (dependencies[name] !== spec) {
       dependencies[name] = spec
       manifestChanged = true
     }
@@ -696,10 +785,6 @@ function writeProfileRequirements(
   const managedFileAsset = (value: string): boolean => value.startsWith('file:')
     && (/[\\/]\.dsh[\\/]releases[\\/]plus[\\/].*[\\/]packages[\\/]/u.test(value)
       || /[\\/]\.dsh-plus[\\/]packages[\\/]/u.test(value))
-  // Override names a previously accepted profile may carry and this one must drop.
-  // The office preview moved from the upstream Huanlin package to SparkElf's own
-  // redistribution of it, so an older profile's override for the upstream name has to
-  // go; the replacement is an ordinary profile dependency, not an override.
   const retiredOverrides = new Set([
     '@huanlin/dsh-plugin-better-sidebar-plugin-office',
     '@sparkelf/dsh-office-viewer-fonts',
@@ -710,8 +795,15 @@ function writeProfileRequirements(
   const configuredOverrides = workspace.overrides === undefined ? {} : requireObject(workspace.overrides, 'Plus profile overrides')
   for (const [name, value] of Object.entries(configuredOverrides)) {
     if (retiredOverrides.has(name)
+      || (name.startsWith('@deepseek-ai/') && omittedPackages[name] === undefined)
       || (typeof value === 'string' && managedFileAsset(value))) {
       document.deleteIn(['overrides', name])
+      workspaceChanged = true
+    }
+  }
+  for (const [name, spec] of Object.entries(omittedPackages)) {
+    if (document.getIn(['overrides', name]) !== spec) {
+      document.setIn(['overrides', name], spec)
       workspaceChanged = true
     }
   }
@@ -730,7 +822,7 @@ function writeProfileRequirements(
     writeFileSync(manifestPath, JSON.stringify(manifest, undefined, 2) + '\n')
   }
   if (workspaceChanged) writeFileSync(workspacePath, String(document))
-  const pnpmfileChanged = writeProfilePnpmfile(profileDirectory)
+  const pnpmfileChanged = writeProfilePnpmfile(profileDirectory, undefined, officialNames)
   return manifestChanged || workspaceChanged || pnpmfileChanged
 }
 
@@ -738,24 +830,17 @@ function writeProfileComposition(
   profileDirectory: string,
   bundles: readonly string[],
   runtimePackages: readonly RuntimePackage[],
+  profileDependencySpecs: Readonly<Record<string, string>>,
 ): boolean {
   const path = resolve(profileDirectory, 'package.json')
   const manifest = readJsonObject(path, 'DSH profile manifest')
   const dependencies = requireObject(manifest.dependencies, 'DSH profile dependencies')
   let changed = false
   for (const runtimePackage of runtimePackages) {
-    const current = dependencies[runtimePackage.name]
-    if (current === undefined) {
-      dependencies[runtimePackage.name] = runtimePackage.version
+    const desired = profileDependencySpecs[runtimePackage.name] ?? runtimePackage.version
+    if (dependencies[runtimePackage.name] !== desired) {
+      dependencies[runtimePackage.name] = desired
       changed = true
-      continue
-    }
-    const installed = resolveInstalledPackage(profileDirectory, runtimePackage.name)
-    if (installed.version !== runtimePackage.version) {
-      throw new Error(
-        'profile dependency ' + runtimePackage.name + ' resolves to ' + installed.version
-        + ', but the Plus distribution requires ' + runtimePackage.version,
-      )
     }
   }
   const dsh = manifest.dsh === undefined ? {} : requireObject(manifest.dsh, 'DSH profile dsh')
@@ -765,6 +850,26 @@ function writeProfileComposition(
   manifest.dsh = { ...dsh, profile: { ...profile, bundles: [...bundles] } }
   if (changed) writeFileSync(path, JSON.stringify(manifest, undefined, 2) + '\n')
   return changed
+}
+
+/**
+ * Install arguments for the Plus profile tree, decided by the profile lockfile's presence.
+ *
+ * A profile `pnpm-lock.yaml` (host-generated, or shipped inside the distribution tarball) pins the
+ * exact edition graph, so the install must be frozen and offline and cannot silently re-resolve.
+ * pnpm 11 ignores the `npm_config_*` spelling, and a CLI `--no-frozen-lockfile` overrides
+ * `PNPM_CONFIG_FROZEN_LOCKFILE`, so the flags travel on the CLI rather than through the environment.
+ * Without a lockfile the install resolves online (the prior behavior) and says so.
+ *
+ * @param profileDirectory - Profile root whose `pnpm-lock.yaml` decides the mode.
+ * @returns `install` plus frozen/offline flags when a lockfile exists, else `--no-frozen-lockfile`.
+ */
+export function profileInstallArgs(profileDirectory: string): string[] {
+  if (existsSync(resolve(profileDirectory, 'pnpm-lock.yaml'))) {
+    return ['install', '--frozen-lockfile', '--offline']
+  }
+  console.warn('[dsh-plus] profile has no pnpm-lock.yaml; installing online without a frozen lockfile')
+  return ['install', '--no-frozen-lockfile']
 }
 
 function runPnpm(profileDirectory: string, args: readonly string[], label: string): void {
@@ -896,7 +1001,7 @@ function applySelectedPatches(
   const workspace = profilePatchConfiguration(profileDirectory, materialized.npmPatchFiles)
   if (workspace.changed) writeFileSync(workspacePath, workspace.text)
   if (profileChanged || workspace.changed) {
-    runPnpm(profileDirectory, ['install', '--no-frozen-lockfile'], 'pnpm install in Plus profile')
+    runPnpm(profileDirectory, profileInstallArgs(profileDirectory), 'pnpm install in Plus profile')
   }
   const sourceFiles = pendingSourcePatchFiles(materialized.patches)
   if (skipBuild) {
@@ -910,7 +1015,7 @@ function applySelectedPatches(
   if (sourceFiles.length > 0) git(dshRoot, ['update-index', '--refresh'], true)
   for (const file of sourceFiles) git(dshRoot, ['apply', '--3way', file])
   if (materialized.patches.some(patch => patch.target.kind === 'dsh-source')) {
-    if (sourceFiles.length > 0) {
+    if (sourceFiles.length > 0 || !existsSync(resolve(dshRoot, 'node_modules'))) {
       runPnpm(dshRoot, ['install', '--no-frozen-lockfile'], 'pnpm install after source patches')
     }
     runPnpm(dshRoot, ['run', 'build:official'], 'official DSH build after source patches')
@@ -985,6 +1090,7 @@ export function materializeOfficialPackageScope(
   profileDirectory: string,
   cliScope: string,
   workspacePackages: readonly OfficialWorkspacePackage[],
+  omittedNames: ReadonlySet<string> = new Set(),
 ): void {
   if (!existsSync(cliScope)) throw new Error('official DSH dependencies are missing under ' + cliScope)
   const destination = resolve(profileDirectory, 'node_modules', '@deepseek-ai')
@@ -992,9 +1098,11 @@ export function materializeOfficialPackageScope(
   mkdirSync(destination, { recursive: true })
   const linkType = process.platform === 'win32' ? 'junction' : 'dir'
   for (const name of readdirSync(cliScope).sort()) {
+    if (omittedNames.has('@deepseek-ai/' + name)) continue
     symlinkSync(resolve(cliScope, name), resolve(destination, name), linkType)
   }
   for (const entry of workspacePackages) {
+    if (omittedNames.has(entry.name)) continue
     const name = entry.name.slice('@deepseek-ai/'.length)
     const target = resolve(destination, name)
     // Source patches mutate the reviewed workspace checkout. The profile must
@@ -1005,11 +1113,14 @@ export function materializeOfficialPackageScope(
 }
 
 // Profile plugins resolve official peers from the exact source checkout, including peers outside the CLI closure.
-function linkOfficialPackages(profileDirectory: string, dshRoot: string): OfficialWorkspacePackage[] {
+function linkOfficialPackages(
+  profileDirectory: string,
+  dshRoot: string,
+  workspacePackages: readonly OfficialWorkspacePackage[],
+  omittedNames: ReadonlySet<string>,
+): void {
   const cliScope = resolve(officialPackageRoot(dshRoot), 'node_modules', '@deepseek-ai')
-  const workspacePackages = listOfficialWorkspacePackages(dshRoot)
-  materializeOfficialPackageScope(profileDirectory, cliScope, workspacePackages)
-  return workspacePackages
+  materializeOfficialPackageScope(profileDirectory, cliScope, workspacePackages, omittedNames)
 }
 
 /**
@@ -1058,15 +1169,20 @@ function writeLock(profileDirectory: string, lock: Record<string, unknown>): str
   return path
 }
 
-const APPLY_USAGE = 'usage: dsh-plus apply --dsh-root <official-dsh-root> [--skip-build]'
+const APPLY_USAGE = 'usage: dsh-plus apply --dsh-root <official-dsh-root> [--profile <dir>] [--edition <id>] [--exclude <pkg>] [--skip-build]'
 
 function parseApplyArguments(argv: readonly string[]): {
   dshRoot: string
   profileDirectory: string
+  edition: string | undefined
+  exclude: readonly string[]
   skipBuild: boolean
 } {
   if (argv[0] !== 'apply') throw new Error(APPLY_USAGE)
   let dshRoot: string | undefined
+  let profileDirectory = process.cwd()
+  let edition: string | undefined
+  const exclude: string[] = []
   let skipBuild = false
   for (let index = 1; index < argv.length; index += 1) {
     const key = argv[index]
@@ -1075,12 +1191,16 @@ function parseApplyArguments(argv: readonly string[]): {
       continue
     }
     const value = argv[index + 1]
-    if (key !== '--dsh-root' || value === undefined) throw new Error(APPLY_USAGE)
-    dshRoot = resolve(value)
+    if (value === undefined) throw new Error(APPLY_USAGE)
+    if (key === '--dsh-root') dshRoot = resolve(value)
+    else if (key === '--profile') profileDirectory = resolve(value)
+    else if (key === '--edition') edition = value
+    else if (key === '--exclude') exclude.push(value)
+    else throw new Error(APPLY_USAGE)
     index += 1
   }
   if (dshRoot === undefined) throw new Error(APPLY_USAGE)
-  return { dshRoot, profileDirectory: process.cwd(), skipBuild }
+  return { dshRoot, profileDirectory, edition, exclude, skipBuild }
 }
 
 /**
@@ -1090,10 +1210,10 @@ function parseApplyArguments(argv: readonly string[]): {
  * profile install/link. `--skip-build` runs the profile half only and verifies the marker a
  * previous full run left in the checkout.
  *
- * @param argv - `apply --dsh-root <path>` plus optional `--skip-build`.
+ * @param argv - `apply --dsh-root <path>` plus optional `--profile`, `--edition`, `--exclude`, `--skip-build`.
  */
 export function runApply(argv: readonly string[]): void {
-  const { dshRoot, profileDirectory, skipBuild } = parseApplyArguments(argv)
+  const { dshRoot, profileDirectory, edition, exclude, skipBuild } = parseApplyArguments(argv)
   const profileManifest = readJsonObject(resolve(profileDirectory, 'package.json'), 'DSH profile manifest')
   const dependencies = requireObject(profileManifest.dependencies, 'DSH profile dependencies')
   if (dependencies['@sparkelf/dsh-plus'] === undefined) {
@@ -1101,28 +1221,35 @@ export function runApply(argv: readonly string[]): void {
   }
   const distributionDirectory = dirname(createRequire(resolve(profileDirectory, 'package.json'))
     .resolve('@sparkelf/dsh-plus/package.json'))
-  const selection = prepareSelection(distributionDirectory, profileDirectory, dshRoot, skipBuild)
+  const selection = prepareSelection(distributionDirectory, profileDirectory, dshRoot, skipBuild, edition, exclude)
   const profileChanged = writeProfileComposition(
     profileDirectory,
     selection.bundles,
     selection.runtimePackages,
+    selection.profileDependencySpecs,
   )
+  const omittedSet = new Set(Object.keys(selection.omittedPackages))
   applySelectedPatches(
     profileDirectory,
     dshRoot,
     selection.patches,
-    profileChanged,
+    profileChanged || selection.needsProfileInstall,
     skipBuild,
     selection.sourceRevision,
   )
-  const workspacePackages = linkOfficialPackages(profileDirectory, dshRoot)
+  linkOfficialPackages(profileDirectory, dshRoot, selection.officialPackages, omittedSet)
+  alignReplacedPackageNames(join(profileDirectory, 'node_modules'), omittedSet)
+  const resolvedProfileDependencies = Object.keys(selection.profileDependencySpecs).sort().map((name) => {
+    const installed = resolveInstalledPackage(profileDirectory, name)
+    return { name, version: installed.version }
+  })
   const installedProfileDependencies = requireObject(
     readJsonObject(resolve(profileDirectory, 'package.json'), 'DSH profile manifest').dependencies,
     'DSH profile dependencies',
   )
   selection.lock.profile = {
-    bundles: projectBundleVersions(selection.bundles, installedProfileDependencies, profileDirectory, workspacePackages),
-    dependencies: selection.profileDependencies,
+    bundles: projectBundleVersions(selection.bundles, installedProfileDependencies, profileDirectory, selection.officialPackages),
+    dependencies: resolvedProfileDependencies,
     allowBuilds: selection.allowBuilds,
   }
   const lock = writeLock(profileDirectory, selection.lock)

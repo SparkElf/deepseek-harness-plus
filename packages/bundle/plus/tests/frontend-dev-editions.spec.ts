@@ -45,10 +45,13 @@ function project(editionId: string): { dependencies: Record<string, string>; bun
 }
 
 describe('frontend-dev edition projection', () => {
+  const expectedVersion = readDistributionProfile(DISTRIBUTION).dependencies[FRONTEND]
+
   for (const id of ['personal', 'team', 'intranet-team']) {
     it(`${id} installs the skill carrier at the pinned version and mounts it as a bundle`, () => {
+      expect(expectedVersion).toBeTruthy()
       const { dependencies, bundles } = project(id)
-      expect(dependencies[FRONTEND]).toBe('0.1.1')
+      expect(dependencies[FRONTEND]).toBe(expectedVersion)
       expect(bundles).toContain(FRONTEND)
     })
   }

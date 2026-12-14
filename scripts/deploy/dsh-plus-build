@@ -18,12 +18,17 @@
 # the record with DSH_CLIENT_BUILD_PROFILE=official, and the sidebar reads
 # "deepseek HARNESS".
 #
-# The install runs twice on purpose. The first installs the checkout's own
-# dependency graph; a patch that adds a dependency to a workspace manifest changes
-# that graph, and only a second install creates the new workspace-local links.
-# Measured: skipping it left packages/experimental/agent-team/node_modules absent
-# (that cluster is since retired), and the Agent Teams plugins then failed to import
-# with ERR_MODULE_NOT_FOUND for @deepseek-ai/schemastery.
+# The install runs once, then repair-release-links.mjs restores every workspace copy's declared
+# links. A patch that adds a dependency to a workspace manifest changes the graph; the repair gate
+# relinks the workspace-local node_modules the single install pruned, and refuses when a declared
+# dependency has no source. Measured on plus-134: a profile install reconciled its hoisted graph
+# against the union links and pruned 1321 workspace links and 17 nested-copy links; the repair
+# restores them before the build reads any import.
+#
+# Note (provenance): absorbed verbatim from the host hotfix at /root/.dsh/dsh-plus-build
+# (2026-12-13 21:24), which added --post-apply reuse of the build:official artifacts that
+# `dsh-plus apply` already produced, so a post-apply mirror verifies links and brand without a
+# duplicate install/build. The repo is the authority; install-deploy-tools.sh syncs it to the host.
 set -euo pipefail
 
 # 2026-12-08: route the whole release build through the heavy gate. Measured cost of not
@@ -52,41 +57,54 @@ export npm_config_registry="$DSH_PLUS_REGISTRY"
 # DSH_PLUS_REGISTRY reaches the pinned pnpm of either generation.
 export PNPM_CONFIG_REGISTRY="$DSH_PLUS_REGISTRY"
 
+POST_APPLY=0
+if [ "${1:-}" = "--post-apply" ]; then
+  POST_APPLY=1
+  shift
+fi
+
 MIRROR="${1:-}"
 if [ -z "$MIRROR" ] || [ ! -d "$MIRROR" ]; then
-  echo "usage: dsh-plus-build <mirror-path>" >&2
+  echo "usage: dsh-plus-build [--post-apply] <mirror-path>" >&2
   exit 2
 fi
 
 cd "$MIRROR"
 echo "[build] mirror: $MIRROR"
 
-# 1. Install the checkout's graph, then again so patch-added dependencies get links.
-echo "[build] install (1/2)"
-pnpm install --no-frozen-lockfile
-echo "[build] install (2/2, so patch-added dependencies link)"
-pnpm install --no-frozen-lockfile
+if [ "$POST_APPLY" = "1" ] \
+  && [ -f "$MIRROR/.dataops-official-build.json" ] \
+  && [ -f "$MIRROR/apps/cli/lib/bin.js" ] \
+  && [ -f "$MIRROR/.dsh-build/client-build-environment.json" ]; then
+  echo "[build] post-apply mode: reusing build:official artifacts and skipping duplicate install/build"
+  echo "[build] release link integrity"
+  if ! "$NODE_BIN/node" "$SCRIPT_DIR/supervisor/release-in-use.mjs" --release "$MIRROR"; then
+    echo "[build] FAIL: $MIRROR is in use by a running deployment; refusing to repair or verify it" >&2
+    exit 1
+  fi
+  if ! "$NODE_BIN/node" "$SCRIPT_DIR/supervisor/repair-release-links.mjs" --release "$MIRROR"; then
+    echo "[build] FAIL: release link integrity gate refused (a declared dependency has no source)" >&2
+    exit 1
+  fi
+else
+  # 1. Install the checkout's graph; repair-release-links restores any missing workspace links right below.
+  echo "[build] install"
+  pnpm install --no-frozen-lockfile
 
-# 1b. Release link integrity gate. A profile install reconciles its hoisted graph against the union
-#     links into the release sources and prunes the linked directories' own node_modules (measured on
-#     plus-134: 1321 workspace links and 17 nested-copy links gone). Restore every workspace copy's
-#     declared links here, after the root install and before the build reads any import or the mirror
-#     is ever switched to. Repair is only safe on a mirror no running deployment uses, so prove that
-#     first; the same gate runs in preflight-start.mjs on the tree about to start.
-echo "[build] release link integrity"
-if ! "$NODE_BIN/node" "$SCRIPT_DIR/supervisor/release-in-use.mjs" --release "$MIRROR"; then
-  echo "[build] FAIL: $MIRROR is in use by a running deployment; refusing to repair or build it" >&2
-  exit 1
-fi
-if ! "$NODE_BIN/node" "$SCRIPT_DIR/supervisor/repair-release-links.mjs" --release "$MIRROR"; then
-  echo "[build] FAIL: release link integrity gate refused (a declared dependency has no source)" >&2
-  exit 1
-fi
+  echo "[build] release link integrity"
+  if ! "$NODE_BIN/node" "$SCRIPT_DIR/supervisor/release-in-use.mjs" --release "$MIRROR"; then
+    echo "[build] FAIL: $MIRROR is in use by a running deployment; refusing to repair or build it" >&2
+    exit 1
+  fi
+  if ! "$NODE_BIN/node" "$SCRIPT_DIR/supervisor/repair-release-links.mjs" --release "$MIRROR"; then
+    echo "[build] FAIL: release link integrity gate refused (a declared dependency has no source)" >&2
+    exit 1
+  fi
 
-# 2. Build the official client profile. This is what sets DSH_CLIENT_BUILD_PROFILE.
-#    A mirror with no web bundle answers 404 on /, so it is part of the same step.
-echo "[build] build --profile official"
-pnpm run build --profile official
+  # 2. Build the official client profile. This is what sets DSH_CLIENT_BUILD_PROFILE.
+  echo "[build] build --profile official"
+  pnpm run build --profile official
+fi
 
 # 3. Verify the brand came from the profile rather than the locale fallback, and
 #    that no workspace lost its dependency links.

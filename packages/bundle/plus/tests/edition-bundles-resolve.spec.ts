@@ -63,15 +63,12 @@ describe('assertEditionBundlesResolve', () => {
     expect(() => assertEditionBundlesResolve(distribution('dsh-better-sidebar'))).not.toThrow()
   })
 
-  it('refuses an official runtime-closure bundle mounted without a reviewed dependency', () => {
-    // The pre-existing blind spot: a blanket exemption for @deepseek-ai/dsh rows let dsh-web-app
-    // mount while no dependency installed it, so a registry install asserted a missing bundle.
-    // Removing dsh-web-app from the reviewed dependencies must now red the projection.
+  it('passes when an official bundle is omitted from profile.dependencies because source apply links it', () => {
     const directory = distribution('dsh-better-sidebar')
     const manifest = JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8')) as { dshPlus: { profile: { dependencies: Record<string, string> } } }
     delete manifest.dshPlus.profile.dependencies['@deepseek-ai/dsh-web-app']
     writeFileSync(join(directory, 'package.json'), JSON.stringify(manifest))
-    expect(() => assertEditionBundlesResolve(directory)).toThrow(/mounts bundle @deepseek-ai\/dsh-web-app/u)
+    expect(() => assertEditionBundlesResolve(directory)).not.toThrow()
   })
 
   it('normalizes a scoped build row to its alias install key', () => {
@@ -188,20 +185,13 @@ describe('police file-source edition', () => {
   })
 })
 
-describe('official runtime closure override', () => {
+describe('source-apply overrides and minimal plugin table', () => {
   const realDistribution = resolve(import.meta.dirname, '..')
-  it('pins a nested official package that would drift to a newer prerelease', () => {
-    // Upstream publishes 0.3.0-rc.1 after 0.3.0-alpha.1; dsh-base's ^0.3.0-alpha.1 range
-    // admits it, so a registry install drifts nested tool-bash/spill-policy to rc.1 and mixes
-    // the tree. The closure override pins every official runtime package to runtimeVersion,
-    // intercepting the drift; the republish aliases still win for patched packages.
+  it('keeps official @deepseek-ai/* packages out of profile dependencies and closure overrides', () => {
     const facts = readDistributionFacts(realDistribution)
+    expect(Object.keys(facts.dependencies).filter(name => name.startsWith('@deepseek-ai/'))).toEqual([])
     const projection = projectEdition(facts, 'personal')
-    expect(projection.overrides['@deepseek-ai/dsh-tool-bash']).toBe(facts.runtimeVersion)
-    expect(projection.overrides['@deepseek-ai/dsh-spill-policy']).toBe(facts.runtimeVersion)
-    expect(projection.overrides['@deepseek-ai/dsh-plan-mode']).toBe(facts.runtimeVersion)
-    // A republished package keeps its npm alias override, not the plain official pin.
-    const aliased = Object.entries(projection.overrides).filter(([, v]) => v.startsWith('npm:@sparkelf/'))
-    expect(aliased.length).toBeGreaterThan(0)
+    expect(Object.keys(projection.dependencies).filter(name => name.startsWith('@deepseek-ai/'))).toEqual([])
+    expect(projection.overrides).toEqual({})
   })
 })

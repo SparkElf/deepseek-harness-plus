@@ -672,6 +672,113 @@ def prune_profile_backups():
         log_message("pruned old profile backup " + old.name)
 
 
+def _patch_row_ids(row):
+    """Ids a patch row names: a plain row's ``id`` or every entry of an ``insert`` block."""
+    if not isinstance(row, dict):
+        return []
+    insert = row.get("insert")
+    if isinstance(insert, list):
+        return [entry["id"] for entry in insert if isinstance(entry, dict) and entry.get("id")]
+    return [row["id"]] if row.get("id") else []
+
+
+def _add_missing_config(template_row, user_row):
+    """Copy template config keys the user row does not set; user values always win."""
+    template_config = template_row.get("config")
+    if not isinstance(template_config, dict):
+        return
+    user_config = user_row.setdefault("config", {})
+    for key, value in template_config.items():
+        if key not in user_config:
+            user_config[key] = value
+
+
+def merge_profile_patch(template_text, user_text):
+    """Additively merge the image template patch into an existing user patch.
+
+    ``prepare_profile()`` used to copy the user patch byte-for-byte over the template,
+    so template rows added after a profile was created never reached it (the artifact-app
+    backend baseUrl among them). The merge keeps every user-set value: template rows whose
+    id the user patch does not name are appended, and for a shared id only config keys the
+    user row lacks are added. ``!!js`` expressions round-trip as tagged scalars.
+
+    When no id is shared the user patch is appended verbatim after the serialized template
+    additions, preserving its bytes and comments exactly; a shared id requires re-serializing
+    the merged row, which drops comments on that row only.
+
+    Booleans follow the YAML 1.2 core schema (only true/false). PyYAML's default YAML 1.1
+    resolver reads bare off/on/yes/no as booleans, which corrupted mapping keys such as
+    ``reasoningEfforts.off`` into ``false`` on the load/dump round-trip and made the llm-pi-ai
+    config schema reject the refreshed profile (2026-12-11 plus260 adopt).
+    @param template_text - the image template cordis.patch.yml content.
+    @param user_text - the existing profile cordis.patch.yml content.
+    @returns the merged patch content to write into the refreshed profile.
+    """
+    import re
+    import yaml
+
+    class JsScalar(str):
+        pass
+
+    class Loader(yaml.SafeLoader):
+        pass
+
+    Loader.yaml_implicit_resolvers = {
+        first: [(tag, regexp) for tag, regexp in resolvers if tag != "tag:yaml.org,2002:bool"]
+        for first, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()
+    }
+    Loader.add_implicit_resolver(
+        "tag:yaml.org,2002:bool",
+        re.compile(r"^(?:true|True|TRUE|false|False|FALSE)$"),
+        list("tTfF"),
+    )
+    Loader.add_constructor("tag:yaml.org,2002:js", lambda loader, node: JsScalar(loader.construct_scalar(node)))
+
+    class Dumper(yaml.SafeDumper):
+        pass
+
+    Dumper.add_representer(JsScalar, lambda dumper, value: dumper.represent_scalar("tag:yaml.org,2002:js", str(value)))
+
+    template = yaml.load(template_text, Loader=Loader) or []
+    user = yaml.load(user_text, Loader=Loader) or []
+    user_by_id = {}
+    for row in user:
+        for row_id in _patch_row_ids(row):
+            user_by_id[row_id] = row
+
+    template_only = []
+    shared = set()
+    for row in template:
+        ids = _patch_row_ids(row)
+        if not ids:
+            template_only.append(row)
+            continue
+        if isinstance(row.get("insert"), list):
+            keep = []
+            for entry in row["insert"]:
+                entry_id = entry.get("id") if isinstance(entry, dict) else None
+                if entry_id in user_by_id:
+                    _add_missing_config(entry, user_by_id[entry_id])
+                    shared.add(entry_id)
+                else:
+                    keep.append(entry)
+            if keep:
+                template_only.append({"insert": keep})
+        else:
+            row_id = ids[0]
+            if row_id in user_by_id:
+                _add_missing_config(row, user_by_id[row_id])
+                shared.add(row_id)
+            else:
+                template_only.append(row)
+
+    if not shared:
+        head = yaml.dump(template_only, Dumper=Dumper, allow_unicode=True, sort_keys=False, default_flow_style=False) if template_only else ""
+        return head + user_text
+    merged = template_only + user
+    return yaml.dump(merged, Dumper=Dumper, allow_unicode=True, sort_keys=False, default_flow_style=False)
+
+
 def prepare_profile():
     # Legacy images left whole-profile copies in this directory; clean them on every start.
     prune_profile_backups()
@@ -696,7 +803,17 @@ def prepare_profile():
         apply_profile_variant(staging, PROFILE_VARIANT_DIR)
     user_patch = PROFILE_DIR / "cordis.patch.yml"
     if user_patch.is_file():
-        shutil.copy2(user_patch, staging / user_patch.name)
+        template_patch = staging / user_patch.name
+        if template_patch.is_file():
+            template_patch.write_text(
+                merge_profile_patch(
+                    template_patch.read_text(encoding="utf-8"),
+                    user_patch.read_text(encoding="utf-8"),
+                ),
+                encoding="utf-8",
+            )
+        else:
+            shutil.copy2(user_patch, template_patch)
     shutil.copy2(profile_source_dir() / PROFILE_SOURCE_MARKER, staging / PROFILE_SOURCE_MARKER)
     if PROFILE_DIR.exists():
         shutil.rmtree(PROFILE_DIR)

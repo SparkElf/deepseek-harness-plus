@@ -33,5 +33,25 @@
     "file": "packages/experimental/client-ui-rewind/lib/types/types.d.ts",
     "reason": "上游 rc.1 refactor! 删除 experimental client-ui-rewind 包（撤回功能）；部署面零引用已证。",
     "guide": "docs/upgrade-guide/v0.3.0-alpha.1/client-ui-rewind-removed/guide.md"
+  },
+  {
+    "file": "packages/bundle/plus/lib/types/apply.d.ts",
+    "reason": "republish 层退役：isRedirectAlias 重定向助手删除，official 经 apply 源码链接而非 republish 别名；消费者同 PR 更新。",
+    "guide": "docs/upgrade-guide/v0.3.0-rc.1/plus-republish-retired/guide.md"
+  },
+  {
+    "file": "packages/bundle/plus/lib/types/manifest.d.ts",
+    "reason": "republish 层退役：deriveRedirects/republishedName/assertRedirectsPublished 重定向导出删除；消费者同 PR 更新。",
+    "guide": "docs/upgrade-guide/v0.3.0-rc.1/plus-republish-retired/guide.md"
+  },
+  {
+    "file": "packages/bundle/plus/lib/types/official-closure.generated.d.ts",
+    "reason": "republish 层退役：official-closure.generated 生成模块随 gen-official-closure 脚本删除；official 闭包由源码链接提供。",
+    "guide": "docs/upgrade-guide/v0.3.0-rc.1/plus-republish-retired/guide.md"
+  },
+  {
+    "file": "packages/bundle/plus/lib/types/profile.d.ts",
+    "reason": "republish 层退役：alignOfficialVersions/realignedOverride 重对齐导出删除；official 版本由源码 build 对齐而非 registry 重对齐。",
+    "guide": "docs/upgrade-guide/v0.3.0-rc.1/plus-republish-retired/guide.md"
   }
 ]

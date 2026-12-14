@@ -72,17 +72,15 @@ function main(): void {
     if (name.startsWith('@deepseek-ai/dsh') || name.startsWith('@sparkelf/')) continue
     minimumRange(range, 'distribution dependencies.' + name)
   }
-  // A range on an official package drifts to the newest matching prerelease: under semver's
-  // prerelease rule `0.2.2-rc.1` satisfies `>=0.2.2-alpha.2`, so a distribution that declares one
-  // runtime generation installs another and its own profile comparison fails. Exact versions are
-  // the only form that keeps the package and the runtime it declares in one generation.
-  // `workspace:*` holds the same generation: pnpm resolves it to the local member, never the
-  // registry, and the plus release expands it to that exact version before publishing.
-  for (const [name, spec] of Object.entries(dependencies)) {
-    if (!name.startsWith('@deepseek-ai/dsh')) continue
-    if (valid(String(spec)) !== null) continue
-    if (spec === 'workspace:*') continue
-    throw new Error('distribution dependencies.' + name + ' must be an exact version or workspace:*, got ' + String(spec))
+  // Official @deepseek-ai/dsh-* packages come from the source checkout linked during apply;
+  // keeping them out of the distribution's npm dependencies avoids republishing or stale pins.
+  for (const field of ['dependencies', 'optionalDependencies'] as const) {
+    const map = distribution[field] === undefined ? {} : object(distribution[field], 'distribution ' + field)
+    for (const name of Object.keys(map)) {
+      if (name.startsWith('@deepseek-ai/dsh')) {
+        throw new Error('distribution ' + field + '.' + name + ' must not pin official @deepseek-ai/dsh* packages; source apply links them')
+      }
+    }
   }
   const profile = object(plus.profile, 'dshPlus.profile')
   const bundles = array(profile.bundles, 'dshPlus.profile.bundles').map((value, index) =>
@@ -138,27 +136,27 @@ function main(): void {
   }
   const patchSet = object(plus.patchSet, 'dshPlus.patchSet')
   const patchEntries = array(patchSet.entries, 'dshPlus.patchSet.entries')
-  const redirects = new Map<string, string>()
+  let sourceEntryCount = 0
   for (const [index, raw] of patchEntries.entries()) {
     const entry = object(raw, 'dshPlus.patchSet.entries[' + String(index) + ']')
     const target = object(entry.target, 'dshPlus.patchSet.entries[' + String(index) + '].target')
     if (target.kind !== 'dsh-source') continue
-    if (target.republish === false) {
-      string(target.reason, 'dshPlus.patchSet.entries[' + String(index) + '].target.reason')
-      continue
+    sourceEntryCount += 1
+    if (target.republish !== undefined) {
+      throw new Error('dshPlus.patchSet.entries[' + String(index) + '].target.republish is retired')
     }
-    for (const [packageIndex, name] of array(target.packages, 'target.packages').entries()) {
-      const official = string(name, 'target.packages[' + String(packageIndex) + ']')
-      if (!official.startsWith('@deepseek-ai/')) throw new Error('patch target ' + official + ' is not an official package')
-      redirects.set(official, 'npm:@sparkelf/' + official.slice('@deepseek-ai/'.length) + '@' + runtimeVersion)
+    const paths = array(target.paths, 'dshPlus.patchSet.entries[' + String(index) + '].target.paths')
+    if (paths.length === 0) throw new Error('dshPlus.patchSet.entries[' + String(index) + '].target.paths must not be empty')
+    if (target.packages !== undefined) {
+      for (const [packageIndex, name] of array(target.packages, 'target.packages').entries()) {
+        const official = string(name, 'target.packages[' + String(packageIndex) + ']')
+        if (!official.startsWith('@deepseek-ai/')) throw new Error('patch target ' + official + ' is not an official package')
+      }
     }
   }
-  if (redirects.size === 0) throw new Error('dshPlus.patchSet must republish at least one package')
-  for (const [name, spec] of redirects) {
-    if (!spec.endsWith('@' + runtimeVersion)) throw new Error('redirect for ' + name + ' does not name the runtime version')
-  }
+  if (sourceEntryCount === 0) throw new Error('dshPlus.patchSet must declare at least one dsh-source entry')
   if (!satisfies(runtimeVersion, compatibilityFloor)) {
-    throw new Error('dshPlus.compatibility.dsh (' + compatibilityFloor + ') must admit the runtime the redirects name ' + runtimeVersion
+    throw new Error('dshPlus.compatibility.dsh (' + compatibilityFloor + ') must admit the declared runtime ' + runtimeVersion
       + '; a prerelease floor admits only its own major.minor.patch, so it moves with the runtime')
   }
   const profileDependencies = object(profile.dependencies, 'dshPlus.profile.dependencies')
@@ -171,11 +169,11 @@ function main(): void {
     return spec
   }
   for (const [name, spec] of Object.entries(profileDependencies)) {
-    // Which packages are "ours" is a prefix, not a list: the repository publishes every
-    // @sparkelf package, and a range on one of them drifts with our release cadence the same
-    // way an official range drifts with the runtime. Third-party plugins keep their own lines.
+    if (name.startsWith('@deepseek-ai/')) {
+      throw new Error('dshPlus.profile.dependencies.' + name + ' must not declare official @deepseek-ai/* packages; source apply links them')
+    }
     const ours = name.startsWith('@sparkelf/') || String(spec).startsWith('npm:@sparkelf/')
-    if (!ours && !name.startsWith('@deepseek-ai/dsh')) continue
+    if (!ours) continue
     const version = exactVersion(String(spec))
     if (version !== undefined && valid(version) !== null) continue
     throw new Error('dshPlus.profile.dependencies.' + name + ' must name an exact version, got ' + String(spec))
@@ -264,6 +262,7 @@ function main(): void {
     const row = object(raw, 'Plus Cordis row')
     const name = string(row.name, 'Plus Cordis row name')
     const packageName = packageNameFromSpecifier(name)
+    if (packageName.startsWith('@deepseek-ai/')) continue
     if (!ownsRuntimePackage(packageName)) throw new Error('distribution must own Cordis row package ' + packageName)
   }
   // Every edition's bundle rows must resolve in its projected dependencies: an npm alias

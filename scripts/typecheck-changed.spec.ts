@@ -81,4 +81,14 @@ describe('selectTypecheckScope', () => {
   it('treats an unrecognized top-level directory as infrastructure', () => {
     expect(selectTypecheckScope(['unknown-area/file.ts']).mode).toBe('full')
   })
+
+  it('skips full typecheck for non-TypeScript image, workflow, patch, and deploy assets', () => {
+    expect(selectTypecheckScope([
+      'scripts/deploy/build-personal-release.sh',
+      'scripts/deploy/install-deploy-tools.sh',
+      'images/workspace/context/apply-plus.sh',
+      '.github/workflows/ci.yml',
+      'patches/foo/patch.diff',
+    ])).toEqual({ mode: 'skip', projects: [] })
+  })
 })

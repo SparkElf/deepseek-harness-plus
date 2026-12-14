@@ -1,7 +1,7 @@
 {
   "name": "@sparkelf/dsh-plus",
   "description": "DeepSeek Harness Plus official-base Web distribution profile and ranged compatibility patchset",
-  "version": "0.2.9-alpha.279",
+  "version": "0.2.9-alpha.280",
   "publishConfig": {
     "access": "public"
   },
@@ -46,8 +46,7 @@
       "dsh": ">=0.3.0-rc.1"
     },
     "runtime": {
-      "version": "0.3.0-rc.1",
-      "republishVersion": "0.3.0-rc.1-sparkelf.1"
+      "version": "0.3.0-rc.1"
     },
     "omission": {
       "package": "@sparkelf/dsh-omitted",
@@ -98,77 +97,32 @@
         "dsh-video-preview": "0.1.4",
         "@sparkelf/dsh-mobile-bridge": "0.2.25",
         "@sparkelf/dsh-task-bus": "0.2.2",
-        "@deepseek-ai/dsh-experimental-auto-review": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-timeline": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-client-ui-connectors": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-experimental-liveshare": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-experimental-liveshare-protocol": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-session-auto-resume": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-client-ui-office-frame-forwarding": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-client-ui-brand-official": "0.3.0-rc.1",
         "@sparkelf/dsh-genui": "0.18.0-sparkelf.3",
-        "@deepseek-ai/dsh-anonymous-user-id": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-attachment": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-compaction": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-deepseek-account": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-fs": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-jobs": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-llm-deepseek": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-ptc-runtime": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-sandbox": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-session-persistence": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-session-telemetry": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-session-title-llm": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-shell": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-spill": "0.3.0-rc.1",
         "@anysearch/anysearch-dsh": "0.1.8",
-        "@deepseek-ai/dsh-workflow": "0.3.0-rc.1",
         "@sparkelf/dsh-artifact-app": "0.1.18",
         "@sparkelf/dsh-dataops-managed": "0.4.11",
         "@sparkelf/dsh-data-insight": "0.1.7",
         "@sparkelf/dsh-frontend-dev": "0.1.3",
         "@sparkelf/dsh-query-result-analysis": "0.1.4",
         "@sparkelf/dsh-knowledge-base": "0.6.81",
-        "@deepseek-ai/dsh-client-ui-plugin-manager": "0.3.0-rc.1",
         "dshmarket": "1.85.1",
         "@sparkelf/dsh-credential-manager": "0.1.6",
         "@sparkelf/dsh-group-chat": "0.5.13",
         "@sparkelf/dsh-kb-citation": "0.1.7",
         "@sparkelf/dsh-dataops-account": "0.2.0",
         "@sparkelf/dsh-ocr": "0.1.1",
-        "@sparkelf/dsh-client-ui-skill-center": "0.2.9-alpha.279",
-        "@sparkelf/dsh-bot-agent": "0.2.9-alpha.279",
-        "@deepseek-ai/cordis-plugin-group": "1.2.0",
-        "@deepseek-ai/dsh-home-paths": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-launch-environment": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-agent": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-llm": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-scope": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-system-prompt": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-bash-local": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-client-store": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-sdk-protocol": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-util-workspace-path": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-tool-session-query": "0.3.0-rc.1",
+        "@sparkelf/dsh-client-ui-skill-center": "0.2.9-alpha.280",
+        "@sparkelf/dsh-bot-agent": "0.2.9-alpha.280",
         "@sparkelf/dsh-dataops-im": "0.1.3",
-        "@deepseek-ai/dsh-error": "0.3.0-rc.1",
-        "@sparkelf/dsh-web-runtime-compat": "0.2.9-alpha.279",
+        "@sparkelf/dsh-web-runtime-compat": "0.2.9-alpha.280",
         "@sparkelf/dsh-right-bg-anim": "1.1.2",
         "@sparkelf/dsh-system-patrol": "0.1.0",
         "dsh-mobile-bridge": "npm:@sparkelf/dsh-mobile-bridge@0.2.25",
-        "@deepseek-ai/dsh-client-ui-exec-host": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-exec-host": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-exec-host-ssh": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-exec-host-ssh-config": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-tool-exec-host": "0.3.0-rc.1",
         "@sparkelf/dsh-dolphinscheduler": "0.1.1",
         "@sparkelf/dsh-proactive-agent": "0.1.13",
-        "@sparkelf/dsh-proactive-toggle": "0.2.9-alpha.279",
-        "@sparkelf/dsh-mcp-server": "0.2.9-alpha.279",
-        "@deepseek-ai/dsh-session-data": "0.3.0-rc.1",
-        "@deepseek-ai/dsh-session-query": "0.3.0-rc.1",
-        "@sparkelf/dsh-cockpit-3d-generator": "0.1.1",
-        "@deepseek-ai/dsh-web-app": "0.3.0-rc.1"
+        "@sparkelf/dsh-proactive-toggle": "0.2.9-alpha.280",
+        "@sparkelf/dsh-mcp-server": "0.2.9-alpha.280",
+        "@sparkelf/dsh-cockpit-3d-generator": "0.1.1"
       },
       "allowBuilds": {
         "@deepseek-ai/dsh-subprocess-local": true,
@@ -236,21 +190,6 @@
           },
           "file": "./patches/bootstrap-exempt-names.patch",
           "retireWhen": "官方 app-boot 允许从 .env 设置 DSH_OFFICE_FONT_DIR 后退役"
-        },
-        {
-          "id": "compat-sparkelf-generation",
-          "dsh": ">=0.3.0-rc.1",
-          "target": {
-            "kind": "dsh-source",
-            "paths": [
-              "packages/boot/app-boot/"
-            ],
-            "packages": [
-              "@deepseek-ai/dsh-app-boot"
-            ]
-          },
-          "file": "./patches/compat-sparkelf-generation.patch",
-          "retireWhen": "官方 app-boot 兼容性校验承认 -sparkelf.N republish 代际后缀（与官方基线 API 同一）后退役"
         },
         {
           "id": "workspace-newsession-ordinary-origin",
@@ -593,9 +532,7 @@
             ],
             "paths": [
               "packages/client/ui-workspace/"
-            ],
-            "republish": false,
-            "reason": "@sparkelf/dsh-client-ui-workspace 没有 npm 发布；dsh-plus 在 profile 安装后会把源码树里的 official workspace 软链进 profile（linkOfficialPackages），补丁实现由源码树提供，不需要 republish。"
+            ]
           },
           "file": "./patches/workspace-hide-group-rooms.patch",
           "retireWhen": "官方 ui-workspace 提供工作区隐藏/过滤标记（如 hidden）后退役"
@@ -760,9 +697,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-client-ui-tool"
-            ],
-            "republish": false,
-            "reason": "@sparkelf/dsh-client-ui-tool 没有 npm 发布；dsh-plus 在 profile 安装后把源码树里的 official workspace 软链进 profile（linkOfficialPackages），工具失败红字中文本地化由源码树提供，不需要 republish。"
+            ]
           },
           "file": "./patches/client-ui-tool-plus.patch",
           "retireWhen": "官方 ui-tool 原生把工具失败摘要按 error.code 本地化（中文文案）后退役"
@@ -777,9 +712,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-client-ui-conversation"
-            ],
-            "republish": false,
-            "reason": "@sparkelf/dsh-client-ui-conversation 没有 npm 发布；dsh-plus 在 profile 安装后把源码树里的 official workspace 软链进 profile（linkOfficialPackages），会话查询/搜索工具失败红字的中文 locale 词条由源码树提供，不需要 republish。"
+            ]
           },
           "file": "./patches/client-ui-conversation-plus.patch",
           "retireWhen": "官方 ui-conversation 原生包含 tool.sessionQuery/tool.search 失败码的中文 locale 词条后退役"
@@ -1019,9 +952,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-tool-session-query"
-            ],
-            "republish": false,
-            "reason": "@sparkelf/dsh-tool-session-query 没有 npm 发布；dsh-plus 在 profile 安装后把源码树里的 official workspace 软链进 profile（linkOfficialPackages），退化查询防呆由源码树提供，不需要 republish。"
+            ]
           },
           "file": "./patches/tool-session-query-plus.patch",
           "retireWhen": "官方 tool-session-query 原生拒绝退化查询（单字/停用词/纯标点/空白）后退役"
@@ -1081,9 +1012,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-ssh-helper-runtime"
-            ],
-            "republish": false,
-            "reason": "private workspace helper; source patch only, never republished or installed as a profile dependency"
+            ]
           },
           "file": "./patches/ssh-helper-runtime-plus.patch",
           "retireWhen": "官方原生包含后退役"
@@ -1113,9 +1042,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-official-bundles"
-            ],
-            "republish": false,
-            "reason": "mirror 经 linkOfficialPackages 从补丁源码构建（同 tool-session-query-plus），免 registry alias 与 workspace 依赖坏包"
+            ]
           },
           "file": "./patches/official-bundles-environment-visible.patch",
           "retireWhen": "官方 plugin-manager 原生向部署列出 environment 可选 bundle 后退役"
@@ -1130,9 +1057,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-apps-cli.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1147,9 +1072,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-desktop-host"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-apps-desktop-host.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1164,9 +1087,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-desktop-publisher"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-apps-desktop-publisher.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1181,9 +1102,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-desktop"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-apps-desktop.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1198,9 +1117,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-plugin-market-generator"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-apps-plugin-market-generator.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1215,9 +1132,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-web-frontend"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-apps-web.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1229,9 +1144,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-AGENTS.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1243,9 +1156,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-README.i18n.yaml.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1257,9 +1168,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-README.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1271,9 +1180,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-README.zh.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1285,9 +1192,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/account/README.i18n.yaml/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-account-README.i18n.yaml.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1299,9 +1204,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/account/README.md/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-account-README.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1313,9 +1216,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/account/README.zh.md/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-account-README.zh.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1327,9 +1228,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/attachment/README.i18n.yaml/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-attachment-README.i18n.yaml.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1341,9 +1240,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/attachment/README.md/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-attachment-README.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1355,9 +1252,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/attachment/README.zh.md/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-attachment-README.zh.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1372,9 +1267,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-attachment"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-attachment-attachment.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1389,9 +1282,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-app-boot"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-boot-app-boot.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1403,9 +1294,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/bundle/README.i18n.yaml/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-bundle-README.i18n.yaml.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1417,9 +1306,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/bundle/README.md/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-bundle-README.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1431,9 +1318,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/bundle/README.zh.md/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-bundle-README.zh.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1448,9 +1333,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-base"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-bundle-base.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1465,9 +1348,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-headless"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-bundle-headless.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1482,9 +1363,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-sdk-app"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-bundle-sdk-app.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1499,9 +1378,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-client-store"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-client-store.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1513,9 +1390,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/client/tsdown.client.ts/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-client-tsdown.client.ts.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1530,9 +1405,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-client-ui-action-cards"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-client-ui-action-cards.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1547,9 +1420,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-client-ui-agent-preset"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-client-ui-agent-preset.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1564,9 +1435,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-client-ui-conversation"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-client-ui-conversation.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1581,9 +1450,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-client-ui-input-trigger"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-client-ui-input-trigger.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1598,9 +1465,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-client-ui-layout"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-client-ui-layout.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1615,9 +1480,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-client-ui-plugin-manager"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-client-ui-plugin-manager.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1632,9 +1495,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-client-ui-primitives"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-client-ui-primitives.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1649,9 +1510,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-client-ui-schedule"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-client-ui-schedule.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1666,9 +1525,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-client-ui-settings-account"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-client-ui-settings-account.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1683,9 +1540,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-client-ui-settings-models"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-client-ui-settings-models.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1700,9 +1555,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-client-ui-sidebar-documentpreview"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-client-ui-sidebar-documentpreview.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1717,9 +1570,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-client-ui-sidebar-right"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-client-ui-sidebar-right.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1734,9 +1585,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-client-ui-subagent"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-client-ui-subagent.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1751,9 +1600,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-client-ui-theme"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-client-ui-theme.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1768,9 +1615,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-client-ui-tool"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-client-ui-tool.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1785,9 +1630,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-client-ui-user-questions"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-client-ui-user-questions.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1802,9 +1645,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-client-ui-workspace"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-client-ui-workspace.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1816,9 +1657,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/code-runtime/README.i18n.yaml/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-code-runtime-README.i18n.yaml.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1830,9 +1669,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/code-runtime/README.md/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-code-runtime-README.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1844,9 +1681,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/code-runtime/README.zh.md/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-code-runtime-README.zh.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1861,9 +1696,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-code-runtime-worker-thread"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-code-runtime-code-runtime-worker-thread.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1878,9 +1711,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-code-runtime"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-code-runtime-code-runtime.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1895,9 +1726,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-compaction-basic"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-compaction-compaction-basic.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1912,9 +1741,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-compaction-image-offload"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-compaction-compaction-image-offload.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1929,9 +1756,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-compaction-tool-result-pruner"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-compaction-compaction-tool-result-pruner.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1946,9 +1771,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-compaction"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-compaction-compaction.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1963,9 +1786,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-dingtalk"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-connector-dingtalk.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1980,9 +1801,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-feishu"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-connector-feishu.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -1997,9 +1816,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-tencent-meeting"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-connector-tencent-meeting.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2014,9 +1831,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-wecom"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-connector-wecom.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2031,9 +1846,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-agent-loop"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-core-agent-loop.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2048,9 +1861,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-session-store"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-core-session-store.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2065,9 +1876,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-session"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-core-session.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2082,9 +1891,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-tools"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-core-tools.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2096,9 +1903,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/credentials/README.i18n.yaml/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-credentials-README.i18n.yaml.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2110,9 +1915,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/credentials/README.md/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-credentials-README.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2124,9 +1927,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/credentials/README.zh.md/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-credentials-README.zh.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2141,9 +1942,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-authorization"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-credentials-authorization.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2158,9 +1957,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-credentials"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-credentials-credentials.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2175,9 +1972,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-tool-document"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-document-tool-document.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2189,9 +1984,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/e2b/README.i18n.yaml/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-e2b-README.i18n.yaml.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2203,9 +1996,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/e2b/README.md/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-e2b-README.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2217,9 +2008,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/e2b/README.zh.md/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-e2b-README.zh.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2234,9 +2023,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-e2b"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-e2b-e2b.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2251,9 +2038,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-fs-e2b"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-e2b-fs-e2b.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2268,9 +2053,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-subprocess-e2b"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-e2b-subprocess-e2b.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2282,9 +2065,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/experimental/README.i18n.yaml/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-experimental-README.i18n.yaml.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2296,9 +2077,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/experimental/README.md/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-experimental-README.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2310,9 +2089,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/experimental/README.zh.md/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-experimental-README.zh.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2327,9 +2104,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-experimental-claude-code-mods"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-experimental-claude-code-mods.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2344,9 +2119,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-client-ui-connectors"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-experimental-client-ui-connectors.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2361,9 +2134,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-client-ui-exec-host"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-experimental-client-ui-exec-host.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2378,9 +2149,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-experimental-client-ui-stats"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-experimental-client-ui-stats.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2395,9 +2164,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-experimental-code-runtime-python"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-experimental-code-runtime-python.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2412,9 +2179,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-hook-protocol"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-experimental-hook-protocol.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2429,9 +2194,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-hooks-claude-code"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-experimental-hooks-claude-code.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2446,9 +2209,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-hooks-codex"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-experimental-hooks-codex.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2463,9 +2224,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-experimental-liveshare"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-experimental-liveshare.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2480,9 +2239,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-cordis-client-runner"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-extensions-cordis-client-runner.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2497,9 +2254,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-cordis-host-runner"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-extensions-cordis-host-runner.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2514,9 +2269,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-jobs-local"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-jobs-jobs-local.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2531,9 +2284,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-jobs"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-jobs-jobs.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2548,9 +2299,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-llm-deepseek"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-llm-llm-deepseek.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2565,9 +2314,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-llm-pi-ai"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-llm-llm-pi-ai.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2582,9 +2329,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-llm"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-llm-llm.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2599,9 +2344,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-lsp-stdio"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-lsp-lsp-stdio.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2616,9 +2359,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-tool-lsp"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-lsp-tool-lsp.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2630,9 +2371,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/mcp/README.i18n.yaml/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-mcp-README.i18n.yaml.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2644,9 +2383,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/mcp/README.md/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-mcp-README.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2658,9 +2395,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/mcp/README.zh.md/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-mcp-README.zh.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2675,9 +2410,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-agent-preset-registry"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-preset-agent-preset-registry.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2692,9 +2425,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-agent-preset"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-preset-agent-preset.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2706,9 +2437,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/ptc-runtime/README.i18n.yaml/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-ptc-runtime-README.i18n.yaml.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2720,9 +2449,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/ptc-runtime/README.md/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-ptc-runtime-README.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2734,9 +2461,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/ptc-runtime/README.zh.md/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-ptc-runtime-README.zh.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2748,9 +2473,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/runtime-diagnostics/README.i18n.yaml/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-runtime-diagnostics-README.i18n.yaml.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2762,9 +2485,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/runtime-diagnostics/README.md/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-runtime-diagnostics-README.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2776,9 +2497,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/runtime-diagnostics/README.zh.md/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-runtime-diagnostics-README.zh.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2793,9 +2512,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-invariants"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-runtime-diagnostics-invariants.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2810,9 +2527,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-sandbox-windows-acl"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-sandbox-sandbox-windows-acl.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2827,9 +2542,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-schedule"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-schedule-schedule.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2844,9 +2557,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-tool-schedule"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-schedule-tool-schedule.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2861,9 +2572,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-sdk-jsonrpc-server"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-sdk-server.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2878,9 +2587,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-session-log-export"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-session-query-session-log-export.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2895,9 +2602,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-session-query-sqlite"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-session-query-session-query-sqlite.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2912,9 +2617,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-session-query"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-session-query-session-query.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2929,9 +2632,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-session-format-v3-to-v4"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-session-session-format-v3-to-v4.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2946,9 +2647,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-session-persistence-jsonl"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-session-session-persistence-jsonl.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2963,9 +2662,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-session-stats"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-session-session-stats.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2980,9 +2677,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-skill-filesystem"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-skill-skill-filesystem.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -2997,9 +2692,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-skill"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-skill-skill.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -3014,9 +2707,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-tool-skill"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-skill-tool-skill.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -3031,9 +2722,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-ssh-helper-runtime"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-ssh-ssh-helper-runtime.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -3048,9 +2737,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-storage-domain"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-storage-storage-domain.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -3065,9 +2752,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-storage-json"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-storage-storage-json.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -3082,9 +2767,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-storage-sqlite"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-storage-storage-sqlite.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -3099,9 +2782,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-storage"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-storage-storage.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -3116,9 +2797,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-subagent-fork-in-process"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-subagent-subagent-fork-in-process.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -3133,9 +2812,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-subagent"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-subagent-subagent.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -3150,9 +2827,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-tool-subagent"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-subagent-tool-subagent.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -3167,9 +2842,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-agent-team"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-team-agent-team.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -3181,9 +2854,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/terminal/README.i18n.yaml/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-terminal-README.i18n.yaml.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -3195,9 +2866,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/terminal/README.md/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-terminal-README.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -3209,9 +2878,7 @@
             "kind": "dsh-source",
             "paths": [
               "packages/terminal/README.zh.md/"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-terminal-README.zh.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -3226,9 +2893,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-util-file-operations"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-util-file-operations.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -3243,9 +2908,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-official-bundles"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-util-official-bundles.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -3260,9 +2923,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-util-time"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-util-time.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -3277,9 +2938,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-web-search-exa"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-web-web-search-exa.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -3294,9 +2953,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-web-search-perplexity"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-web-web-search-perplexity.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -3311,9 +2968,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-workflow-ptc"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/residual-packages-workflow-workflow-ptc.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -3328,9 +2983,7 @@
             ],
             "packages": [
               "@deepseek-ai/dsh-desktop"
-            ],
-            "republish": false,
-            "reason": "既有 baked plus 行为按干净重做铁律重新声明；source-base mirror 从补丁源码构建承载该行为，registry 消费者经已 republish 包获得，未 republish 面暂取官方变体（随后续批次收编）。"
+            ]
           },
           "file": "./patches/desktop-plus-branding-assets.patch",
           "retireWhen": "官方包原生提供该行为后退役"
@@ -3343,7 +2996,6 @@
             "paths": [
               "./"
             ],
-            "republish": false,
             "reason": "core-js funding-banner postinstall 是无害 no-op 广告非 build；official allowBuilds 未列致 pnpm11 strictDepBuilds 硬拒 source install。显式 reviewed 拒绝（core-js:false），守卫对其余未列 install script 保留。"
           },
           "file": "./patches/residual-pnpm-workspace-core-js-allowbuilds.patch",
@@ -3357,7 +3009,6 @@
             "paths": [
               "./"
             ],
-            "republish": false,
             "reason": "fork root aggregate/config 对 pure official 的 plus delta：plus-only 包 references＋host tsdown entry/typert plugin 对齐。mirror profile plus-only＝source link，image 同口径从 source build plus-only，root aggregate 须含其 references。"
           },
           "file": "./patches/residual-root-tsconfig-host-plus-only.patch",
@@ -3371,7 +3022,6 @@
             "paths": [
               "./"
             ],
-            "republish": false,
             "reason": "fork root aggregate/config 对 pure official 的 plus delta：plus-only 包 references＋host tsdown entry/typert plugin 对齐。mirror profile plus-only＝source link，image 同口径从 source build plus-only，root aggregate 须含其 references。"
           },
           "file": "./patches/residual-root-tsdown-entry-align.patch",
@@ -3728,11 +3378,9 @@
     }
   },
   "dependencies": {
-    "@deepseek-ai/dsh-computer-use": "workspace:*",
-    "@deepseek-ai/dsh-experimental-computer-use-cua-driver-mcp": "workspace:*",
-    "@sparkelf/dsh-plugin-backup": "workspace:>=0.2.9-alpha.279",
-    "@sparkelf/dsh-plugin-mcp-credentials": "workspace:>=0.2.9-alpha.279",
-    "@sparkelf/dsh-web-search-mixed": "workspace:>=0.2.9-alpha.279",
+    "@sparkelf/dsh-plugin-backup": "workspace:>=0.2.9-alpha.280",
+    "@sparkelf/dsh-plugin-mcp-credentials": "workspace:>=0.2.9-alpha.280",
+    "@sparkelf/dsh-web-search-mixed": "workspace:>=0.2.9-alpha.280",
     "semver": ">=7.7.3",
     "yaml": ">=2.9.0"
   },
@@ -3746,9 +3394,5 @@
   },
   "bin": {
     "dsh-plus": "lib/bin.js"
-  },
-  "optionalDependencies": {
-    "@deepseek-ai/dsh-computer-use": "workspace:*",
-    "@deepseek-ai/dsh-experimental-computer-use-cua-driver-mcp": "workspace:*"
   }
 }

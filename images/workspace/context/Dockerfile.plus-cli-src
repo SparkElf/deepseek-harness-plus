@@ -151,19 +151,14 @@ COPY vendor/${DATAOPS_VENDORED_DATAOPS_MANAGED} /opt/dataops-vendor/${DATAOPS_VE
 RUN echo "${DATAOPS_VENDORED_DATAOPS_MANAGED_SHA256}  /opt/dataops-vendor/${DATAOPS_VENDORED_DATAOPS_MANAGED}" | sha256sum -c -
 
 COPY sparkelf-dsh-plus-${DSH_PLUS_VERSION}.tgz /tmp/sparkelf-dsh-plus.tgz
-# This deployment pins the Exa provider to the published 0.2.2-rc.1 build. An older pin's
-# `^0.1.6-alpha.1` peer set cannot satisfy this 0.2.2-rc.2 runtime, and the distribution's
-# intranet-team edition historically omitted the capability outright. Edit the tarball's own
-# metadata before anything installs it, so the profile projection, the global install and
-# `/opt/sparkelf-dsh-plus.tgz` all agree on the same reviewed version. The profile carries the
-# exact-version exemption for rc.1 against this runtime below, where the packages are installed.
+# Official packages (`@deepseek-ai/*`) come directly from `/opt/dsh-source` via `dsh-plus apply`;
+# normalize any legacy scoped sidebar row on old tarballs while keeping the tarball free of `@deepseek-ai/*` pins.
 RUN set -eux; \
     mkdir -p /tmp/plus-pin; \
     tar -xzf /tmp/sparkelf-dsh-plus.tgz -C /tmp/plus-pin; \
-    node -e "const fs=require('fs');const f='/tmp/plus-pin/package/package.json';const j=JSON.parse(fs.readFileSync(f,'utf8'));j.dshPlus.profile.dependencies['@deepseek-ai/dsh-web-search-exa']='0.2.2-rc.1';for(const edition of Object.values(j.dshPlus.editions||{})){if(Array.isArray(edition.omit))edition.omit=edition.omit.filter(name=>name!=='@deepseek-ai/dsh-web-search-exa');for(const field of ['packages','bundles'])if(Array.isArray(edition[field]))edition[field]=edition[field].map(name=>name==='@sparkelf/dsh-better-sidebar'?'dsh-better-sidebar':name)}fs.writeFileSync(f,JSON.stringify(j,null,2)+'\n');"; \
+    node -e "const fs=require('fs');const f='/tmp/plus-pin/package/package.json';const j=JSON.parse(fs.readFileSync(f,'utf8'));for(const edition of Object.values(j.dshPlus.editions||{})){for(const field of ['packages','bundles'])if(Array.isArray(edition[field]))edition[field]=edition[field].map(name=>name==='@sparkelf/dsh-better-sidebar'?'dsh-better-sidebar':name)}fs.writeFileSync(f,JSON.stringify(j,null,2)+'\n');"; \
     tar -czf /tmp/sparkelf-dsh-plus.tgz -C /tmp/plus-pin package; \
-    rm -rf /tmp/plus-pin; \
-    tar -xOf /tmp/sparkelf-dsh-plus.tgz package/package.json | grep -q '"@deepseek-ai/dsh-web-search-exa": "0.2.2-rc.1"'
+    rm -rf /tmp/plus-pin
 # AnySearch is DataOps-only: its bundle patch selects the domestic search/fetch provider.
 # Add it to the intranet-team edition before pin-plus-plugins rewrites the dependency table,
 # so the profile projection, `dsh-plus apply` bundle rows, and the vendored tarball pin all
@@ -184,9 +179,6 @@ RUN set -eux; \
 # exactly like the Exa pin above.
 COPY profile-defaults/plugin-pins.json /tmp/dataops-plugin-pins.json
 COPY pin-plus-plugins.mjs /usr/local/lib/pin-plus-plugins.mjs
-# Host-generated profile lockfile (exact edition pins): the in-image profile install fetches
-# tarballs from it and installs --frozen-lockfile --offline, avoiding the VM metadata stall.
-COPY profile-lockfile/ /opt/profile-lockfile/
 RUN node /usr/local/lib/pin-plus-plugins.mjs \
       --tarball /tmp/sparkelf-dsh-plus.tgz \
       --pins /tmp/dataops-plugin-pins.json
@@ -236,17 +228,10 @@ RUN set -eux; \
 
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store,id=dsh-pnpm-store,sharing=locked \
     npm_config_ignore_scripts=true DSH_PLUS_INSTALL_REGISTRY="${DSH_PLUS_INSTALL_REGISTRY}" \
-      dsh-plus install --edition intranet-team --dry-run
-
-# The image builds the official source itself, so the profile drops the redirects for every
-# package the patch set touches; `apply` links those built workspaces into the profile scope
-# and installs the tree once. The registry keeps serving the untouched packages.
-COPY rewrite-profile-deps.mjs /usr/local/lib/rewrite-profile-deps.mjs
-RUN node /usr/local/lib/rewrite-profile-deps.mjs \
-      --profile /opt/dsh-home/profiles/dataops-web \
-      --source /opt/dsh-source \
-      --distribution /usr/local/lib/node_modules/@sparkelf/dsh-plus \
-      --distribution-tarball /opt/sparkelf-dsh-plus.tgz
+      dsh-plus install --edition intranet-team --dry-run \
+ && node -e "const fs=require('fs'),p='/opt/dsh-home/profiles/dataops-web/package.json',m=JSON.parse(fs.readFileSync(p,'utf8'));m.dependencies['@sparkelf/dsh-plus']='file:/opt/sparkelf-dsh-plus.tgz';fs.writeFileSync(p,JSON.stringify(m,null,2)+'\n');" \
+ && mkdir -p /opt/dsh-home/profiles/dataops-web/node_modules/@sparkelf/dsh-plus \
+ && tar -xzf /opt/sparkelf-dsh-plus.tgz --strip-components=1 -C /opt/dsh-home/profiles/dataops-web/node_modules/@sparkelf/dsh-plus
 
 # The post-apply install resolves the CDN URL straight from the package manifest, so rewrite the
 # dependency itself before apply runs. A pnpmfile hook would change the workspace checksum and the
@@ -270,7 +255,7 @@ ARG RUNTIME_PRUNE=0
 # A2 — follow-up-batch enable-state, NOT enabled this batch (B-now): COPY the host-pre-materialized
 # official-caliber profile (node_modules + rewritten deps + lockfile + cordis patch) so the image
 # runs zero pnpm / zero apply. Precondition: rebuild the base on node:24-trixie so the host-built
-# native addon ABI (v24 / 127) matches the image; the current base is node:26 (ABI 137) and would
+# native addon ABI (v24 / 137) matches the image; the current base is node:26 (ABI 147) and would
 # reject host-built addons. Enable together with the COPY-only plus-cli-src stage in the follow-up
 # batch (node24 base rebuild + A2 COPY-only + HOST materialization + dest=tar + verify).
 # COPY profile-materialized/ /opt/dsh-home/profiles/dataops-web/

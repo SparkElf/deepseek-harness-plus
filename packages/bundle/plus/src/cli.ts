@@ -9,18 +9,19 @@
  */
 
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { newerVersion } from './registry-versions.ts'
 import {
-  assertRedirectsPublished,
   projectEdition,
   readDistributionFacts,
   writeProfileProjection,
   type DistributionFacts,
 } from './manifest.ts'
+import { runApply } from './apply.ts'
+import { readPatchSet } from './patch-set.ts'
 import {
   CAPABILITIES,
   CAPABILITY_ENV_FILE,
@@ -53,7 +54,6 @@ import {
 } from './server.ts'
 import {
   DEFAULT_PROFILE,
-  applyProfileNpmPatches,
   ensureProfile,
   pnpmAvailable,
   pnpmInstallCommand,
@@ -97,6 +97,10 @@ interface StartOptions {
   readonly edition: string | undefined
   /** Packages the caller drops on top of the edition's own exclusions. */
   readonly exclude: readonly string[]
+  readonly dshRoot: string | undefined
+  readonly sourceRepo: string | undefined
+  readonly sourceDir: string | undefined
+  readonly skipBuild: boolean
 }
 
 function parseStartOptions(argv: readonly string[]): StartOptions {
@@ -107,6 +111,10 @@ function parseStartOptions(argv: readonly string[]): StartOptions {
   let capabilities: readonly string[] | undefined
   let edition: string | undefined
   const exclude: string[] = []
+  let dshRoot: string | undefined
+  let sourceRepo: string | undefined
+  let sourceDir: string | undefined
+  let skipBuild = false
   for (let index = 0; index < argv.length; index += 1) {
     const token = argv[index]
     if (token === '--port' || token === '-p') {
@@ -125,6 +133,7 @@ function parseStartOptions(argv: readonly string[]): StartOptions {
     }
     if (token === '--no-open') { open = false; continue }
     if (token === '--foreground') { foreground = true; continue }
+    if (token === '--skip-build') { skipBuild = true; continue }
     if (token === '--edition') {
       const value = argv[index + 1]
       if (value === undefined || value === '') throw new Error('--edition requires a value')
@@ -139,14 +148,31 @@ function parseStartOptions(argv: readonly string[]): StartOptions {
       index += 1
       continue
     }
+    if (token === '--dsh-root') {
+      const value = argv[index + 1]
+      if (value === undefined || value === '') throw new Error('--dsh-root requires a path')
+      dshRoot = value
+      index += 1
+      continue
+    }
+    if (token === '--source-repo') {
+      const value = argv[index + 1]
+      if (value === undefined || value === '') throw new Error('--source-repo requires a URL')
+      sourceRepo = value
+      index += 1
+      continue
+    }
+    if (token === '--source-dir') {
+      const value = argv[index + 1]
+      if (value === undefined || value === '') throw new Error('--source-dir requires a path')
+      sourceDir = value
+      index += 1
+      continue
+    }
     if (token === '--capabilities') {
       const value = argv[index + 1]
       if (value === undefined) throw new Error('--capabilities requires a comma-separated list, or an empty string for none')
       const stated = value === '' ? [] : value.split(',').map(entry => entry.trim()).filter(entry => entry !== '')
-      // A stated selection is the only way an unattended install chooses capabilities, so
-      // a name this release does not offer fails here: the deployment would otherwise
-      // start without a capability its caller believes it selected. Validating at parse
-      // time also makes the failure independent of what is installed.
       const offered = new Set(CAPABILITIES.map(capability => capability.id))
       for (const id of stated) {
         if (!offered.has(id)) {
@@ -159,7 +185,7 @@ function parseStartOptions(argv: readonly string[]): StartOptions {
     }
     throw new Error('unknown option: ' + String(token))
   }
-  return { port, host, open, foreground, capabilities, edition, exclude }
+  return { port, host, open, foreground, capabilities, edition, exclude, dshRoot, sourceRepo, sourceDir, skipBuild }
 }
 
 /**
@@ -297,16 +323,41 @@ async function start(argv: readonly string[]): Promise<number> {
     }
     console.log('pnpm installed.')
   }
-  const created = ensureProfile(paths, options.edition, options.exclude)
+  const patchLockPath = join(paths.profileDirectory, '.dsh-plus', 'patchset.lock.json')
+  const launcherBin = join(paths.profileDirectory, 'node_modules', '@deepseek-ai', 'dsh', 'lib', 'bin.js')
+  const distribution = readDistributionProfile(paths.distributionDirectory, options.edition, options.exclude)
+  let lockCurrent = false
+  if (existsSync(patchLockPath) && existsSync(launcherBin)) {
+    try {
+      const locked = JSON.parse(readFileSync(patchLockPath, 'utf8')) as { distribution?: { version?: string } }
+      lockCurrent = locked.distribution?.version === distribution.version
+    } catch {
+      lockCurrent = false
+    }
+  }
+  const created = !existsSync(join(paths.profileDirectory, 'package.json'))
+  if (!lockCurrent || options.dshRoot !== undefined) {
+    const dshRoot = resolveOrPrepareSourceCheckout(paths, {
+      dshRoot: options.dshRoot,
+      sourceDir: options.sourceDir,
+      sourceRepo: options.sourceRepo,
+      skipBuild: options.skipBuild,
+    })
+    ensureProfile(paths, options.edition, options.exclude, false, false)
+    runApply([
+      'apply',
+      '--dsh-root',
+      dshRoot,
+      '--profile',
+      paths.profileDirectory,
+      ...(options.edition === undefined ? [] : ['--edition', options.edition]),
+      ...options.exclude.flatMap(entry => ['--exclude', entry]),
+      ...(options.skipBuild ? ['--skip-build'] : []),
+    ])
+  }
   console.log(created
     ? 'Created the ' + paths.profileName + ' profile at ' + paths.profileDirectory
     : 'Using the existing ' + paths.profileName + ' profile')
-  // The profile symlinks the consumer's packages, so a patch lands on the installed
-  // copy the launcher loads. A reinstall restores the published bytes, which is why
-  // this runs on every start rather than only when the profile was created.
-  for (const label of applyProfileNpmPatches(paths.distributionDirectory, paths.profileDirectory)) {
-    console.log('Applied the reviewed patch ' + label)
-  }
   // A layer written by an earlier release can still insert the retired Exa provider, whose
   // package the profile no longer installs; drop that row before the launcher reads the layer.
   const capabilityPatchPath = join(paths.profileDirectory, CAPABILITY_PATCH_FILE)
@@ -715,18 +766,90 @@ interface InstallOptions {
   readonly edition: string | undefined
   /** Packages the caller drops on top of the edition's own exclusions. */
   readonly exclude: readonly string[]
-  /** Write the profile files without installing the dependency tree. */
+  /** Official DSH checkout to patch, build, and link against. */
+  readonly dshRoot: string | undefined
+  /** Git repository to clone official DSH from when `--dsh-root` is omitted. */
+  readonly sourceRepo: string | undefined
+  /** Directory to clone or reuse official DSH in when `--dsh-root` is omitted. */
+  readonly sourceDir: string | undefined
+  /** Reuse an already-built DSH checkout matching `.dataops-official-build.json`. */
+  readonly skipBuild: boolean
+  /** Write the profile skeleton without cloning, patching, or installing dependencies. */
   readonly dryRun: boolean
+}
+
+const DEFAULT_DSH_SOURCE_REPO = 'https://github.com/deepseek-ai/deepseek-harness.git'
+
+function gitCommand(cwd: string, args: readonly string[], inherit = false): string {
+  const result = spawnSync('git', [...args], {
+    cwd,
+    encoding: 'utf8',
+    stdio: inherit ? 'inherit' : 'pipe',
+  })
+  if (result.error !== undefined) throw result.error
+  if (result.status !== 0) {
+    throw new Error('git ' + args.join(' ') + ' failed with exit code ' + String(result.status))
+  }
+  return (result.stdout ?? '').trim()
+}
+
+function resolveOrPrepareSourceCheckout(
+  paths: StandalonePaths,
+  options: {
+    readonly dshRoot: string | undefined
+    readonly sourceDir: string | undefined
+    readonly sourceRepo: string | undefined
+    readonly skipBuild: boolean
+  },
+): string {
+  if (options.dshRoot !== undefined) {
+    const resolved = resolve(options.dshRoot)
+    if (!existsSync(resolved)) throw new Error('dsh-root does not exist: ' + resolved)
+    return resolved
+  }
+  const facts = readDistributionFacts(paths.distributionDirectory)
+  const manifest = JSON.parse(readFileSync(join(paths.distributionDirectory, 'package.json'), 'utf8')) as Record<string, unknown>
+  const { sourceBaseRevision } = readPatchSet(paths.distributionDirectory, manifest)
+  const targetDir = resolve(options.sourceDir ?? join(paths.home, 'sources', 'dsh-v' + facts.runtimeVersion))
+  const markerPath = join(targetDir, '.dataops-official-build.json')
+  if (options.skipBuild && existsSync(markerPath)) return targetDir
+
+  const repoUrl = options.sourceRepo ?? process.env.DSH_SOURCE_REPO ?? DEFAULT_DSH_SOURCE_REPO
+  const headMatches = (): boolean => {
+    if (!existsSync(join(targetDir, '.git'))) return false
+    const result = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: targetDir, encoding: 'utf8' })
+    return result.status === 0 && result.stdout.trim() === sourceBaseRevision
+  }
+  if (headMatches()) return targetDir
+
+  if (!existsSync(targetDir)) {
+    mkdirSync(dirname(targetDir), { recursive: true })
+    const tag = 'dsh-v' + facts.runtimeVersion
+    const cloneResult = spawnSync('git', ['clone', '--no-tags', '--depth', '50', '--branch', tag, repoUrl, targetDir], { stdio: 'inherit' })
+    if (cloneResult.status !== 0) {
+      gitCommand(dirname(targetDir), ['clone', '--no-tags', repoUrl, targetDir], true)
+    }
+  }
+  if (!headMatches()) {
+    gitCommand(targetDir, ['fetch', '--no-tags', repoUrl, sourceBaseRevision], true)
+    gitCommand(targetDir, ['checkout', '--detach', sourceBaseRevision], true)
+  }
+  return targetDir
 }
 
 function parseInstallOptions(argv: readonly string[]): InstallOptions {
   let edition: string | undefined
   const exclude: string[] = []
+  let dshRoot: string | undefined
+  let sourceRepo: string | undefined
+  let sourceDir: string | undefined
+  let skipBuild = false
   let dryRun = false
   for (let index = 0; index < argv.length; index += 1) {
     const token = argv[index]
     const value = argv[index + 1]
     if (token === '--dry-run') { dryRun = true; continue }
+    if (token === '--skip-build') { skipBuild = true; continue }
     if (token === '--edition') {
       if (value === undefined || value === '') throw new Error('--edition requires a value')
       edition = value
@@ -739,17 +862,35 @@ function parseInstallOptions(argv: readonly string[]): InstallOptions {
       index += 1
       continue
     }
+    if (token === '--dsh-root') {
+      if (value === undefined || value === '') throw new Error('--dsh-root requires a path')
+      dshRoot = value
+      index += 1
+      continue
+    }
+    if (token === '--source-repo') {
+      if (value === undefined || value === '') throw new Error('--source-repo requires a URL')
+      sourceRepo = value
+      index += 1
+      continue
+    }
+    if (token === '--source-dir') {
+      if (value === undefined || value === '') throw new Error('--source-dir requires a path')
+      sourceDir = value
+      index += 1
+      continue
+    }
     throw new Error('unknown option: ' + String(token))
   }
-  return { edition, exclude, dryRun }
+  return { edition, exclude, dshRoot, sourceRepo, sourceDir, skipBuild, dryRun }
 }
 
 /**
- * Materialize a profile without starting the server.
+ * Materialize a profile by applying the Plus patch set onto official DSH sources.
  *
- * The build system installs the distribution once and needs the profile on disk before it
- * snapshots the image; starting a server to create it would also start a process the image
- * must then kill.
+ * Without `--dry-run`, ensures the official DSH source checkout at `--dsh-root` (or clones the
+ * pinned `sourceBase` revision into `<DSH_HOME>/sources/`), materializes the minimal plugin
+ * manifest, and invokes `dsh-plus apply` to patch, build, install, and link `@deepseek-ai/*`.
  *
  * @param argv - arguments after the command word.
  * @returns the process exit code.
@@ -757,10 +898,29 @@ function parseInstallOptions(argv: readonly string[]): InstallOptions {
 function install(argv: readonly string[]): number {
   if (argv.includes('--help') || argv.includes('-h')) { console.log(USAGE); return 0 }
   const options = parseInstallOptions(argv)
-  // One axis: the edition names the package and bundle set this deployment installs, and its
-  // profile name travels with it. No edition means the full distribution.
   const paths = resolvePaths(declarationAnchor(), process.env, options.edition)
-  const created = ensureProfile(paths, options.edition, options.exclude, options.dryRun)
+  if (options.dryRun) {
+    const created = ensureProfile(paths, options.edition, options.exclude, true)
+    console.log((created ? 'Created the ' : 'Using the existing ') + paths.profileName + ' profile at ' + paths.profileDirectory)
+    return 0
+  }
+  const created = ensureProfile(paths, options.edition, options.exclude, false, false)
+  const dshRoot = resolveOrPrepareSourceCheckout(paths, {
+    dshRoot: options.dshRoot,
+    sourceDir: options.sourceDir,
+    sourceRepo: options.sourceRepo,
+    skipBuild: options.skipBuild,
+  })
+  runApply([
+    'apply',
+    '--dsh-root',
+    dshRoot,
+    '--profile',
+    paths.profileDirectory,
+    ...(options.edition === undefined ? [] : ['--edition', options.edition]),
+    ...options.exclude.flatMap(entry => ['--exclude', entry]),
+    ...(options.skipBuild ? ['--skip-build'] : []),
+  ])
   console.log((created ? 'Created the ' : 'Using the existing ') + paths.profileName + ' profile at ' + paths.profileDirectory)
   return 0
 }
@@ -771,22 +931,14 @@ interface ManifestOptions {
   readonly out: string | undefined
   readonly edition: string | undefined
   readonly exclude: readonly string[]
-  readonly runtime: string | undefined
-  readonly registry: string
-  readonly verify: boolean
   readonly check: boolean
 }
 
 function parseManifestOptions(argv: readonly string[]): ManifestOptions {
   let distribution: string | undefined
   let out: string | undefined
-  // The DataOps workspace image is the only build consumer of this command, so its edition is
-  // the default; a generic caller states the edition it wants.
   let edition: string | undefined = DEFAULT_EDITION
   const exclude: string[] = []
-  let runtime: string | undefined
-  let registry = 'https://registry.npmjs.org'
-  let verify = false
   let check = false
   for (let index = 0; index < argv.length; index += 1) {
     const token = argv[index]
@@ -795,20 +947,14 @@ function parseManifestOptions(argv: readonly string[]): ManifestOptions {
     if (token === '--out') { if (value === undefined) throw new Error('--out requires a value'); out = value; index += 1; continue }
     if (token === '--edition') { if (value === undefined) throw new Error('--edition requires a value'); edition = value; index += 1; continue }
     if (token === '--exclude') { if (value === undefined) throw new Error('--exclude requires a package name'); exclude.push(value); index += 1; continue }
-    if (token === '--runtime') { if (value === undefined) throw new Error('--runtime requires a value'); runtime = value; index += 1; continue }
-    if (token === '--registry') { if (value === undefined) throw new Error('--registry requires a value'); registry = value; index += 1; continue }
-    if (token === '--verify') { verify = true; continue }
     if (token === '--check') { check = true; continue }
     throw new Error('unknown option: ' + String(token))
   }
-  return { distribution, out, edition, exclude, runtime, registry, verify, check }
+  return { distribution, out, edition, exclude, check }
 }
 
 /**
- * Write or verify the profile manifest a build installs.
- *
- * `--out` names the profile directory. `--check` compares what is there against a fresh
- * projection instead of writing, so a committed profile cannot drift from the distribution.
+ * Write or verify the minimal profile plugin manifest a source-apply build installs.
  *
  * @param argv - arguments after the command word.
  * @returns the process exit code.
@@ -816,11 +962,8 @@ function parseManifestOptions(argv: readonly string[]): ManifestOptions {
 async function manifest(argv: readonly string[]): Promise<number> {
   const options = parseManifestOptions(argv)
   const directory = options.distribution ?? resolveDistributionDirectory(declarationAnchor())
-  const facts: DistributionFacts = options.runtime === undefined
-    ? readDistributionFacts(directory)
-    : { ...readDistributionFacts(directory), runtimeVersion: options.runtime }
+  const facts: DistributionFacts = readDistributionFacts(directory)
   const projection = projectEdition(facts, options.edition, options.exclude)
-  if (options.verify) await assertRedirectsPublished({ ...facts.redirects, ...projection.omittedPackages }, options.registry)
   if (options.out === undefined) throw new Error('manifest requires --out <directory>')
   if (options.check) {
     const written = join(options.out, 'package.json')
@@ -831,7 +974,6 @@ async function manifest(argv: readonly string[]): Promise<number> {
     }
     const expectedDependencies: Record<string, string> = {
       '@sparkelf/dsh-plus': facts.version,
-      '@deepseek-ai/dsh': '>=' + facts.runtimeVersion,
       ...projection.dependencies,
     }
     const drift: string[] = []
@@ -854,7 +996,6 @@ async function manifest(argv: readonly string[]): Promise<number> {
     runtime: facts.runtimeVersion,
     bundles: projection.bundles.length,
     dependencies: Object.keys(projection.dependencies).length,
-    redirects: Object.keys(facts.redirects).length,
     overrides: Object.keys(projection.overrides).length,
     omitted: Object.keys(projection.omittedPackages),
   }))
@@ -883,8 +1024,6 @@ function inspect(argv: readonly string[]): number {
     profile: facts.name,
     bundles: facts.bundles,
     dependencies: facts.dependencies,
-    redirects: facts.redirects,
-    redirectPatch: facts.redirectIds,
     editions: Object.entries(facts.editions).map(([id, edition]) => ({
       id,
       label: edition.label,
@@ -901,10 +1040,11 @@ const USAGE = [
   'Usage: dsh-plus <command> [options]',
   '',
   'Commands:',
-  '  install       materialize the profile without starting the server',
+  '  install       apply patches onto official DSH sources and materialize the profile',
+  '  apply         apply the Plus patch set onto --dsh-root from a profile directory',
   '  manifest      write or verify the profile manifest a build installs',
   '  inspect       print the distribution facts as JSON',
-  '  start         start the server (first run creates the profile)',
+  '  start         start the server (first run applies and creates the profile)',
   '  stop          stop the server',
   '  status        report whether the server is running',
   '  capabilities  report or change the optional capabilities',
@@ -912,16 +1052,25 @@ const USAGE = [
   '  doctor        check this installation',
   '',
   'install options:',
-  '  --edition <id>  product edition to materialize (personal, team, intranet-team)',
-  '  --exclude <pkg> drop a package and its bundle row (repeatable)',
+  '  --dsh-root <dir>     existing official DSH checkout at sourceBase.revision',
+  '  --source-dir <dir>   directory to clone or reuse DSH source in (default ~/.dsh/sources/)',
+  '  --source-repo <url>  git repository URL for official DSH source',
+  '  --edition <id>       product edition to materialize (personal, team, intranet-team)',
+  '  --exclude <pkg>      drop a package and its bundle row (repeatable)',
+  '  --skip-build         reuse prebuilt DSH source matching .dataops-official-build.json',
+  '  --dry-run            write profile skeleton without cloning or installing',
+  '',
+  'apply options:',
+  '  --dsh-root <dir>     official DSH checkout directory (required)',
+  '  --profile <dir>      profile directory (default current directory)',
+  '  --edition <id>       product edition to materialize',
+  '  --exclude <pkg>      drop a package and its bundle row (repeatable)',
+  '  --skip-build         skip git apply and build:official, verifying the build marker',
   '',
   'manifest options:',
   '  --out <dir>          profile directory to write',
   '  --edition <id>       product edition to project (default: ' + DEFAULT_EDITION + ')',
   '  --exclude <pkg>      drop a package and its bundle row (repeatable)',
-  '  --runtime <version>  override the runtime version the redirects name',
-  '  --registry <url>     registry checked by --verify',
-  '  --verify             fail unless every redirect target is published',
   '  --check              compare --out with a fresh projection instead of writing',
   '',
   'start options:',
@@ -931,6 +1080,8 @@ const USAGE = [
   '  --foreground   run in this terminal instead of in the background',
   '  --edition <id> product edition to materialize',
   '  --exclude <pkg> drop a package and its bundle row (repeatable)',
+  '  --dsh-root <dir> existing official DSH checkout',
+  '  --skip-build   reuse prebuilt DSH source',
   '',
   'capabilities options:',
   '  --enable <ids>   enable the comma-separated capability ids',

@@ -6,8 +6,8 @@
  * manifest declares entries, and each entry's payload is a file under `patches/`. A
  * consumer resolves no independently published patch package.
  *
- * The two lists are governed differently. A Plus entry must target an official package
- * that the profile republishes and overrides; a third-party entry must name its upstream
+ * The two lists are governed differently. A Plus entry targets official DSH source paths
+ * patched during `dsh-plus apply`; a third-party entry must name its upstream
  * and a retirement condition, and never becomes part of the official patch set.
  */
 
@@ -26,7 +26,7 @@ export interface NpmPatchTarget {
 export interface SourcePatchTarget {
   readonly kind: 'dsh-source'
   readonly baseRevision: string
-  /** Official packages the patch modifies; each must be republished and overridden. */
+  /** Official packages the patch modifies, when applicable; empty for root or doc patches. */
   readonly packages: readonly string[]
   readonly paths: readonly string[]
 }
@@ -96,14 +96,10 @@ function sourceTarget(value: unknown, sourceBaseRevision: string, label: string)
     if (!path.endsWith('/')) throw new Error(label + '.paths entries must be repository directory prefixes')
     return path
   })
-  if (!Array.isArray(target.packages) || target.packages.length === 0) {
-    // A source-carried entry (republish:false) redirects nothing; group prose and
-    // build-config patches name no workspace package, so packages may be empty.
-    if (target.republish !== false) {
-      throw new Error(label + '.packages must be a non-empty array')
-    }
+  if (target.packages !== undefined && !Array.isArray(target.packages)) {
+    throw new Error(label + '.packages must be an array')
   }
-  const packages = (Array.isArray(target.packages) ? target.packages : []).map((entry, index) => {
+  const packages = (target.packages ?? []).map((entry, index) => {
     const name = string(entry, label + '.packages[' + String(index) + ']')
     if (!name.startsWith('@deepseek-ai/')) throw new Error(label + '.packages entries must be official package names')
     return name

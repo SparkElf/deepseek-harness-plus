@@ -10,7 +10,7 @@
  */
 
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { homedir } from 'node:os'
 import { dirname, join, posix, resolve, win32 } from 'node:path'
@@ -175,144 +175,19 @@ export function readDistributionProfile(distributionDirectory: string, editionId
 export function installProfilePackages(
   paths: StandalonePaths,
   omitted: ReadonlySet<string> = new Set(),
-  runtimeVersion?: string,
-  registry?: string,
 ): void {
-  // The profile owns its dependency tree: it declares the launcher and every plugin, so it can
-  // install without a consumer tree beside it. A globally installed distribution has none --
-  // its only node_modules is the one npm laid out around the command itself.
+  // The profile owns its dependency tree: it declares the plugins, so it can install without
+  // a consumer tree beside it. A globally installed distribution has none -- its only
+  // node_modules is the one npm laid out around the command itself.
   const profileModules = join(paths.profileDirectory, 'node_modules')
   if (existsSync(profileModules)) {
-    // A profile installed before the distribution declared overrides still needs the
-    // packages it reaches from the consumer tree, which npm nested rather than hoisted.
     linkNestedBundles(paths, profileModules)
     return
   }
   installWithRegistryFallback(paths.profileDirectory)
-  // A range admits the next prerelease, so the official family lands one generation ahead of
-  // the runtime the republished builds were cut against. Realign, then finish the tree.
-  if (runtimeVersion !== undefined && registry !== undefined) {
-    alignOfficialVersions(paths.profileDirectory, runtimeVersion, registry)
-  }
   alignReplacedPackageNames(profileModules, omitted)
   linkNestedBundles(paths, profileModules)
   assertProfileBundles(paths.profileDirectory)
-}
-
-/** Package names a package declares as peers on the official runtime family. */
-function officialPeers(profileDirectory: string): Set<string> {
-  const peers = new Set<string>()
-  const manifests: string[] = []
-  for (const scope of [join(profileDirectory, 'node_modules'), join(profileDirectory, 'node_modules', '@deepseek-ai')]) {
-    if (!existsSync(scope)) continue
-    for (const entry of readdirSync(scope)) {
-      if (entry.startsWith('.')) continue
-      if (entry.startsWith('@') && entry !== '@deepseek-ai') continue
-      if (entry === '@deepseek-ai') {
-        for (const scoped of readdirSync(scope)) manifests.push(join(scope, scoped, 'package.json'))
-        continue
-      }
-      manifests.push(join(scope, entry, 'package.json'))
-    }
-  }
-  for (const manifestPath of manifests) {
-    if (!existsSync(manifestPath)) continue
-    try {
-      const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { peerDependencies?: Record<string, string> }
-      for (const peer of Object.keys(manifest.peerDependencies ?? {})) {
-        if (peer.startsWith('@deepseek-ai/dsh') && peer !== '@deepseek-ai/dsh') peers.add(peer)
-      }
-    } catch {
-      // A package whose manifest cannot be read declares no peer this step can act on.
-    }
-  }
-  return peers
-}
-
-/**
- * Which of the given package versions a registry serves.
- *
- * The probe runs in one Node child: one process per name is slow, and the caller needs the
- * answer before the second install.
- *
- * @param names - package names to check.
- * @param version - exact version each must serve.
- * @param registry - registry base URL.
- * @returns the names the registry serves at that version.
- */
-function servedVersions(names: readonly string[], version: string, registry: string): Set<string> {
-  if (names.length === 0) return new Set()
-  const script = `
-    const [names, version, registry] = JSON.parse(process.argv[1])
-    const base = registry.replace(/\\/$/, '')
-    const queue = [...names]
-    const served = []
-    await Promise.all(Array.from({ length: 10 }, async () => {
-      while (queue.length > 0) {
-        const name = queue.shift()
-        try {
-          const response = await fetch(base + '/' + name.replace('/', '%2f') + '/' + version)
-          if (response.ok) served.push(name)
-        } catch {}
-      }
-    }))
-    process.stdout.write(served.join('\\n'))
-  `
-  const result = spawnSync(process.execPath, ['--input-type=module', '-e', script, JSON.stringify([names, version, registry])], { encoding: 'utf8' })
-  if (result.status !== 0) return new Set()
-  return new Set(result.stdout.split('\n').map(entry => entry.trim()).filter(entry => entry !== ''))
-}
-
-/**
- * Move the shared official services onto the runtime's exact version.
- *
- * The republished builds were cut against one runtime, and DSH disables a row when the exact
- * peers a plugin declares disagree with the process it shares. Plugins declare those services as
- * peers, so the names worth pinning are the peers actually installed -- read from the tree and
- * checked against the registry. The rest of the official family keeps its resolved versions:
- * pinning everything traded one mismatch for a tree with holes.
- *
- * @param profileDirectory - profile whose tree was just installed.
- * @param runtimeVersion - exact runtime the profile boots.
- * @param registry - registry the profile installs from.
- * @returns how many services were realigned.
- */
-/**
- * Decide the override version for one official package being realigned to the runtime.
- * A republish alias (`npm:@sparkelf/…`) keeps the republishVersion it was published as;
- * realigning it to runtimeVersion would name an unpublished official version. The plain
- * official family realigns to runtimeVersion.
- * @param current - the override value currently declared.
- * @param runtimeVersion - exact runtime the profile boots.
- * @returns the replacement version, or undefined to leave a republish alias untouched.
- */
-export function realignedOverride(current: unknown, runtimeVersion: string): string | undefined {
-  if (typeof current === 'string' && current.startsWith('npm:@sparkelf/')) return undefined
-  return runtimeVersion
-}
-
-export function alignOfficialVersions(profileDirectory: string, runtimeVersion: string, registry: string): number {
-  const wanted = [...officialPeers(profileDirectory)]
-  const served = servedVersions(wanted, runtimeVersion, registry)
-  if (served.size === 0) return 0
-  const workspacePath = join(profileDirectory, 'pnpm-workspace.yaml')
-  const document = parseDocument(readFileSync(workspacePath, 'utf8'))
-  let changed = 0
-  for (const name of served) {
-    // A patched package keeps its @sparkelf replacement at the republishVersion (-sparkelf.N
-    // generation) it was published as. Realigning it to runtimeVersion names the unpublished
-    // official version and pnpm fails NO_MATCHING; the plain official family still realigns.
-    const current = document.getIn(['overrides', name])
-    const replacement = realignedOverride(current, runtimeVersion)
-    if (replacement === undefined || current === replacement) continue
-    document.setIn(['overrides', name], replacement)
-    changed += 1
-  }
-  if (changed === 0) return 0
-  writeFileSync(workspacePath, String(document))
-  rmSync(join(profileDirectory, 'pnpm-lock.yaml'), { force: true })
-  installWithRegistryFallback(profileDirectory)
-  return changed
 }
 
 /**
@@ -428,7 +303,14 @@ export function alignReplacedPackageNames(profileModules: string, omitted: Reado
       continue
     }
     for (const scoped of readdirSync(join(profileModules, entry))) {
-      align(entry + '/' + scoped, join(profileModules, entry, scoped, 'package.json'))
+      if (scoped.startsWith('.')) continue
+      const pkgDir = join(profileModules, entry, scoped)
+      try {
+        if (lstatSync(pkgDir).isSymbolicLink()) continue
+      } catch {
+        continue
+      }
+      align(entry + '/' + scoped, join(pkgDir, 'package.json'))
     }
   }
 }
@@ -609,15 +491,14 @@ export function ensureProfile(
   editionId?: string,
   extraExcludes: readonly string[] = [],
   dryRun = false,
+  install = !dryRun,
 ): boolean {
   const manifestPath = join(paths.profileDirectory, 'package.json')
   const distribution = readDistributionProfile(paths.distributionDirectory, editionId, extraExcludes)
-  // The distribution owns the launcher pin, the runtime range and the plugin pins. Both the
-  // fresh and the upgrade path compose this same table, so an upgraded profile receives the
-  // current values just as a newly created one does instead of keeping its own release's pins.
+  // The distribution owns the launcher distribution pin and external/downstream plugin pins;
+  // official `@deepseek-ai/*` packages come from the patched DSH source linked during `apply`.
   const ownedDependencies: Record<string, string> = {
     '@sparkelf/dsh-plus': distribution.version,
-    '@deepseek-ai/dsh': distribution.dshRange,
     ...distribution.dependencies,
   }
   // The app-boot preflight reads this before importing any plugin, so an upgraded or
@@ -625,12 +506,15 @@ export function ensureProfile(
   writeProfileCompatibility(paths.profileDirectory, distribution.compatibilityExemptions, distribution.runtimeVersion)
   seedMarketSidebarEntry(paths.profileDirectory, editionId === undefined ? undefined : distribution.editions[editionId])
   if (existsSync(manifestPath)) {
-    // Align the distribution-owned pins on the upgrade path too: merge the current values into
-    // the existing manifest, preserve any additional dependencies the workspace carries, and
-    // rewrite only when a value actually changed. This is the same table the fresh path writes.
     const existing = JSON.parse(readFileSync(manifestPath, 'utf8')) as { dependencies?: Record<string, string> }
     const dependencies = { ...existing.dependencies }
     let pinsChanged = false
+    for (const name of Object.keys(dependencies)) {
+      if (name.startsWith('@deepseek-ai/')) {
+        delete dependencies[name]
+        pinsChanged = true
+      }
+    }
     for (const [name, spec] of Object.entries(ownedDependencies)) {
       if (dependencies[name] !== spec) {
         dependencies[name] = spec
@@ -640,10 +524,6 @@ export function ensureProfile(
     if (pinsChanged) {
       writeFileSync(manifestPath, JSON.stringify({ ...existing, dependencies }, null, 2) + '\n')
     }
-    // The workspace carries decisions the distribution owns — overrides and the build
-    // script allowlist — and a distribution release changes them. Rewriting on every
-    // start is what lets an upgraded installation receive the new values; a profile
-    // written once keeps whatever its own release decided and can never be corrected.
     writeProfileOverrides(
       paths.profileDirectory,
       distribution.overrides,
@@ -651,12 +531,10 @@ export function ensureProfile(
       { ...paths.omittedPackages, ...distribution.omittedPackages },
     )
     writeProfilePnpmfile(paths.profileDirectory)
-    if (!dryRun) {
+    if (!dryRun && install) {
       installProfilePackages(
         paths,
         new Set(Object.keys(distribution.omittedPackages)),
-        distribution.runtimeVersion,
-        registryOrder()[0],
       )
     }
     return false
@@ -666,9 +544,6 @@ export function ensureProfile(
     name: 'dsh-profile-' + paths.profileName,
     private: true,
     type: 'module',
-    // The launcher's own tree supplies every service package the bundles mount. A profile
-    // that lists only the distribution's plugins installs a partial tree and fails at load
-    // with a module the launcher would have carried.
     dependencies: ownedDependencies,
     dsh: {
       profile: {
@@ -678,7 +553,6 @@ export function ensureProfile(
     },
   }
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n')
-  // The overrides and pnpmfile must reach the workspace before the install that reads them.
   writeProfileOverrides(
     paths.profileDirectory,
     distribution.overrides,
@@ -686,12 +560,10 @@ export function ensureProfile(
     { ...paths.omittedPackages, ...distribution.omittedPackages },
   )
   writeProfilePnpmfile(paths.profileDirectory)
-  if (!dryRun) {
+  if (!dryRun && install) {
     installProfilePackages(
       paths,
       new Set(Object.keys(distribution.omittedPackages)),
-      distribution.runtimeVersion,
-      registryOrder()[0],
     )
   }
   return true
@@ -757,6 +629,14 @@ function writeProfileOverrides(
   const [documentError] = document.errors
   if (documentError !== undefined) throw new Error('Plus profile workspace is not valid YAML', { cause: documentError })
   if (document.get('packages') === undefined) document.set('packages', ['.'])
+  const existingOverrides = document.toJS()?.overrides
+  if (existingOverrides && typeof existingOverrides === 'object') {
+    for (const name of Object.keys(existingOverrides as Record<string, unknown>)) {
+      if (name.startsWith('@deepseek-ai/') && overrides[name] === undefined && omittedPackages[name] === undefined) {
+        document.deleteIn(['overrides', name])
+      }
+    }
+  }
   for (const [name, spec] of Object.entries(overrides)) document.setIn(['overrides', name], spec)
   // A capability the deployment omits is substituted rather than deleted, because npm's
   // override has no removal form. Writing it here keeps the omission in the one place

@@ -47,10 +47,13 @@ function project(editionId: string): { dependencies: Record<string, string>; bun
 }
 
 describe('cockpit-3d-generator edition projection', () => {
+  const expectedVersion = readDistributionProfile(DISTRIBUTION).dependencies[COCKPIT]
+
   for (const id of MOUNTED) {
     it(`${id} installs the skill carrier at the pinned version and mounts it as a bundle`, () => {
+      expect(expectedVersion).toBeTruthy()
       const { dependencies, bundles } = project(id)
-      expect(dependencies[COCKPIT]).toBe('0.1.0')
+      expect(dependencies[COCKPIT]).toBe(expectedVersion)
       expect(bundles).toContain(COCKPIT)
     })
   }
