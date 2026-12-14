@@ -18,6 +18,9 @@ packages:
   # Private package owning repository-level benchmark dependencies.
   - benchmarks
   - website
+  # Private closed-loop test framework kernel; stays outside packages/*/*
+  # publish-policy and 100% per-file coverage gates.
+  - tools/agent-test-kit
   # Deploy root of the single-exe build: a pure dependency manifest whose
   # closure is what the exe bundles and what the Python runtime distributes.
   - python/sdk-runtime

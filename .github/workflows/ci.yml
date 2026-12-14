@@ -95,7 +95,9 @@ jobs:
         run: pnpm run verify:plus-governance
 
       - name: Verify test governance
-        run: pnpm run verify-verify-kit-usage
+        run: |
+          pnpm run verify-verify-kit-usage
+          pnpm run test:lint
 
       - name: Verify dependency policy
         # A docs-only change set touches no manifest, so the policy is unchanged.

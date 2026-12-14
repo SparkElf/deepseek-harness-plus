@@ -132,7 +132,7 @@ export interface JourneyDefinition<TState = void> {
 
 ### 2.4 运行时错误捕获（ego-runtime-capture）
 
-真 ego Page 无 `.on()` 事件发射器；`page.events()` 读清本页缓冲的 CDP 事件。`armEgoRuntimeCapture(page)` 先 `egoAutomated.disable`（解除 page session 对 console 的 CDP 隐藏），再 Runtime/Log/Network.enable，泵询缓冲并映射：Runtime.exceptionThrown→pageerror、Runtime.consoleAPICalled(error)→console.error、非 network 源 Log.entryAdded(error)→console.error、Network.responseReceived≥500→http-5xx、非 canceled Network.loadingFailed→requestfailed。捕获句柄经 `createEgoSession(page,{runtimeErrorSource})` 注入；引擎在每个相位边界先 `await flushRuntimeErrors()` 再 drain，allowed5xxPatterns 在 session 合并层过滤。
+真 ego Page 无 `.on()` 事件发射器；`page.events()` 读清本页缓冲的 CDP 事件。`armEgoRuntimeCapture(page)` 先 `egoAutomated.disable`（解除 page session 对 console 的 CDP 隐藏），再 Runtime/Log/Network.enable，泵询缓冲并映射：Runtime.exceptionThrown→pageerror、Runtime.consoleAPICalled(error)→console.error、非 network 源 Log.entryAdded(error)→console.error、Network.responseReceived≥500→http-5xx、非 canceled Network.loadingFailed→requestfailed。捕获句柄经 `createEgoSession(page,{runtimeErrorSource})` 注入；引擎在每个相位边界先 `await flushRuntimeErrors()` 再 drain，allowed5xxPatterns 在 session 合并层过滤。项目可经 allowedRuntimeErrorPatterns 显式豁免已归因的第三方运行时噪声（如浏览器扩展 chrome.runtime.onMessage 异步监听器在导航时产生的 message-channel 关闭伪影），匹配 message 或 url；应用自身的 pageerror/console.error 仍须红灯。
 
 ### 2.5 通用增量路由与分层防漂移门禁
 
