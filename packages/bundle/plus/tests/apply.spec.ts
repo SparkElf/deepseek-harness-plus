@@ -124,6 +124,37 @@ describe('bundle lock versions', () => {
     )).toThrow('bundle @deepseek-ai/dsh-not-in-checkout is neither a profile dependency nor an official workspace package')
   })
 
+  it('locks the staged distribution carrier from node_modules when the manifest excludes its self-pin', () => {
+    // The registry shipped lockfile excludes the carrier self-pin; the builder stages the carrier
+    // and apply restores it from .ignored. The bundle lock resolves its version from the staged
+    // manifest, not the profile dependencies (absent) nor the official roster (not an official).
+    const root = fixture()
+    const profile = join(root, 'profile')
+    const staged = join(profile, 'node_modules/@sparkelf/dsh-plus')
+    mkdirSync(staged, { recursive: true })
+    writeFileSync(join(staged, 'package.json'), JSON.stringify({ name: '@sparkelf/dsh-plus', version: '0.2.9-alpha.285' }))
+
+    expect(projectBundleVersions(
+      ['@sparkelf/dsh-plus'],
+      {},
+      profile,
+      [],
+    )).toEqual([{ name: '@sparkelf/dsh-plus', version: '0.2.9-alpha.285' }])
+  })
+
+  it('apply restores the staged carrier after the install pass and before the bundle lock', () => {
+    const applySource = readFileSync(fileURLToPath(new URL('../src/apply.ts', import.meta.url)), 'utf8')
+    const install = applySource.indexOf('applySelectedPatches(')
+    const restore = applySource.indexOf('restoreStagedCarrier(profileDirectory)')
+    const link = applySource.indexOf('linkOfficialPackages(profileDirectory, dshRoot')
+    expect(install).toBeGreaterThan(-1)
+    expect(restore).toBeGreaterThan(install)
+    expect(link).toBeGreaterThan(restore)
+    // The restore moves the carrier back from .ignored only when absent (idempotent).
+    expect(applySource).toContain("resolve(profileDirectory, 'node_modules', '.ignored', '@sparkelf', 'dsh-plus')")
+    expect(applySource).toMatch(/existsSync\(ignored\) && !existsSync\(target\)/u)
+  })
+
   it('locks a declared bundle from the profile install, not the roster version', () => {
     const root = fixture()
     const profile = join(root, 'profile')
