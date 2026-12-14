@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-15-plus-apply-staged-carrier-resolution.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-15-plus-apply-staged-carrier-resolution.md
+/agent-note-plus-apply-restores-the-staged-carrier-and-resolves-its-bundle-version:
+  en: 8b1be4e0b41f9708
+  zh: 3d984870b294e596
+/agent-note-plus-apply-restores-the-staged-carrier-and-resolves-its-bundle-version/problem:
+  en: d55b176e83e9ce6c
+  zh: af98a1af63d41f18
+/agent-note-plus-apply-restores-the-staged-carrier-and-resolves-its-bundle-version/decision:
+  en: 3fef7eab9235b9e9
+  zh: 6ac74b23347cc080
+/agent-note-plus-apply-restores-the-staged-carrier-and-resolves-its-bundle-version/alternatives-considered:
+  en: 1ed888abae90ad65
+  zh: 9baecf976807bebd
+/agent-note-plus-apply-restores-the-staged-carrier-and-resolves-its-bundle-version/consequences:
+  en: d28444668f5a5e62
+  zh: 8bcf942831433ebc
+/agent-note-plus-apply-restores-the-staged-carrier-and-resolves-its-bundle-version/testing:
+  en: 0954b57d42766a54
+  zh: d221ffe2c8c69ec2
+/agent-note-plus-apply-restores-the-staged-carrier-and-resolves-its-bundle-version/related:
+  en: 06fbcb86c0a74ac6
+  zh: ba1a5a6af7c2733f

@@ -1381,6 +1381,14 @@ export function projectBundleVersions(
     }
     const directory = roster.get(name)
     if (directory === undefined) {
+      // The staged distribution carrier is excluded from the profile manifest (the shipped lockfile
+      // excludes its self-pin to avoid the unpublished-pin chicken-and-egg) but is present in
+      // node_modules after the builder stages it and apply restores it from .ignored. Resolve its
+      // version from the staged manifest rather than refusing the bundle the profile boots.
+      const stagedManifest = resolve(profileDirectory, 'node_modules', name, 'package.json')
+      if (existsSync(stagedManifest)) {
+        return { name, version: requireVersion(readJsonObject(stagedManifest, name + ' staged manifest').version, name + ' staged version') }
+      }
       throw new Error('bundle ' + name + ' is neither a profile dependency nor an official workspace package of the DSH checkout')
     }
     const manifest = readJsonObject(resolve(directory, 'package.json'), name + ' workspace manifest')
@@ -1506,6 +1514,25 @@ function runSourceOnlyApply(distributionDirectory: string, dshRoot: string): voi
 }
 
 /**
+ * Restore the staged distribution carrier the frozen install moved aside.
+ *
+ * The shipped lockfile excludes the carrier self-pin, so a frozen install treats the builder's
+ * manually staged `node_modules/@sparkelf/dsh-plus` as extraneous and moves it to
+ * `node_modules/.ignored`. The profile boots that carrier, so move it back before the bundle lock
+ * resolves its version. Idempotent: acts only when the carrier is absent and present under .ignored.
+ *
+ * @param profileDirectory - materialized Plus profile root.
+ */
+function restoreStagedCarrier(profileDirectory: string): void {
+  const ignored = resolve(profileDirectory, 'node_modules', '.ignored', '@sparkelf', 'dsh-plus')
+  const target = resolve(profileDirectory, 'node_modules', '@sparkelf', 'dsh-plus')
+  if (existsSync(ignored) && !existsSync(target)) {
+    mkdirSync(dirname(target), { recursive: true })
+    renameSync(ignored, target)
+  }
+}
+
+/**
  * Apply the installed Plus distribution metadata from a DSH profile directory.
  *
  * A full run owns both phases: source patches, the official build and its marker, and the
@@ -1538,6 +1565,7 @@ export function runApply(argv: readonly string[]): void {
     skipBuild,
     selection.sourceRevision,
   )
+  restoreStagedCarrier(profileDirectory)
   linkOfficialPackages(profileDirectory, dshRoot, selection.officialPackages, omittedSet)
   alignReplacedPackageNames(join(profileDirectory, 'node_modules'), omittedSet)
   const resolvedProfileDependencies = Object.keys(selection.profileDependencySpecs).sort().map((name) => {
