@@ -369,18 +369,17 @@ function heavyMemOk(availKb: number, swapFreeKb: number, env: NodeJS.ProcessEnv 
 
 describe('serial-heavy swap-aware heavy admission', () => {
   it.each([
-    // The four lead-specified controls: avail clause, empty swap, swap rescue, guardian.
+    // The four controls: avail clause, empty swap, swap rescue, guardian.
     [6606029, 1992294, 0], // 6.3G avail + 1.9G swap: avail clause admits
     [3145728, 0, 1], // 3G avail + no swap: blocked
-    [5242880, 4194304, 0], // 5G avail + 4G swap: rescue total 9G admits
-    [5242880, 262144, 1], // 5G avail + 256M swap: guardian below 512M blocks rescue
+    [3145728, 3145728, 0], // 3G avail + 3G swap: rescue total 6G admits
+    [3670016, 262144, 1], // 3.5G avail + 256M swap: guardian below 512M blocks rescue
     // Boundaries of the avail clause.
-    [6291456, 0, 0], // exactly 6G
-    [6291455, 0, 1], // 6G - 1K
+    [4194304, 0, 0], // exactly 4G
+    [4194303, 0, 1], // 4G - 1K
     // Boundaries of the rescue total; the guardian boundary is isolated under the override below.
-    [5242880, 3145728, 0], // total exactly 8G, swap above guardian
-    [5242880, 3145727, 1], // total 8G - 1K
-    [6186598, 524288, 1], // 5.9G avail + 512M swap: total below the 8G rescue floor
+    [3145728, 3145727, 1], // total 6G - 1K
+    [3670016, 524288, 1], // 3.5G avail + 512M swap: total below the 6G rescue floor
   ])('heavy_mem_ok avail=%iK swapfree=%iK -> %i', (avail, swap, status) => {
     const result = heavyMemOk(avail, swap)
     expect(result.status, result.stderr).toBe(status)
@@ -392,11 +391,11 @@ describe('serial-heavy swap-aware heavy admission', () => {
   })
 
   it('lets the guardian block the rescue alone when the avail override is higher', () => {
-    const env = { DSH_HEAVY_MIN_AVAIL_KB: '8388608' }
-    // 8G - 1K avail + 512M swap: rescue total clears 8G, guardian intact -> admits.
-    expect(heavyMemOk(8388607, 524288, env).status).toBe(0)
+    const env = { DSH_HEAVY_MIN_AVAIL_KB: '6291456' }
+    // 6G - 1K avail + 512M swap: rescue total clears 6G, guardian intact -> admits.
+    expect(heavyMemOk(6291455, 524288, env).status).toBe(0)
     // Same avail, guardian broken: only the avail clause counts, and it is 1K short.
-    expect(heavyMemOk(8388607, 524287, env).status).toBe(1)
+    expect(heavyMemOk(6291455, 524287, env).status).toBe(1)
   })
 
   it('keeps light and medium admission on pure MemAvailable', () => {
@@ -454,6 +453,7 @@ describe('serial-heavy heavy lock acquisition', () => {
     expect(result.status, result.stderr).toBe(0)
     expect(result.stdout).toBe('ok\n')
     expect(result.stderr).toContain('[serial-heavy] tier=heavy')
+    expect(result.stderr).toContain('cgroup=6G/8G/swap=1G')
     const probe = spawnSync('flock', ['-n', join(home, 'heavy.lock'), '-c', 'true'], { encoding: 'utf8' })
     expect(probe.status, probe.stderr).toBe(0)
   }, 30_000)
