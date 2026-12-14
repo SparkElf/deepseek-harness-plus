@@ -1,5 +1,7 @@
 # Bundled Offline Assets (`assets/`)
 
+English | [中文](README.zh.md)
+
 This directory follows the standard skill `assets/` specification for static resources bundled directly inside `cockpit-3d-generator` so generated cockpits remain reliable in offline, intranet, or sandboxed Canvas environments.
 
 ## 1. Offline Administrative & Global GeoJSON (`assets/geojson/`)

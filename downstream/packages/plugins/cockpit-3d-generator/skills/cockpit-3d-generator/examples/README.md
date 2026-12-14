@@ -1,5 +1,7 @@
 # Fused Reference Examples (`examples/`)
 
+English | [中文](README.zh.md)
+
 **11 self-contained single-file 3D/2.5D digital-twin cockpit examples**, fused for offline + host-contract compliance by `scripts/fuse-examples.mjs`. They span General presets (`G1`–`G3`), Policing/Emergency presets (`P1`–`P4`), and the all-in-one flagship.
 
 Every file is **vendor-inlined** (three/echarts/echarts-gl/chart.js/deck.gl/lucide from `../vendor/`, Tailwind Play precompiled or dropped, Google Fonts removed, bundled GeoJSON inline, online upgrade paths disabled) — **zero public CDN, zero external resource tag, opens offline in a browser**. Each carries the DataOps cockpit contract markers (`artifact-app`/`artifact-app-theme` meta, `data-slot="charts"`, guarded `artifactApp.ready()`) so it is publishable to the host without rework. Demo copy is neutralized to 万相 (D4); geographic district labels are boundary truth (450100/450000, attributed). Run `python3 ../scripts/audit_cockpit.py examples/*.html` — all PASS.

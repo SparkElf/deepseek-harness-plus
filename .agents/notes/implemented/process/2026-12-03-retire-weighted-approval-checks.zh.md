@@ -10,7 +10,7 @@ Status: implemented
 
 ## Decision
 
-规则集 `27532727` 要求团队 `20755048` 的一次批准，该团队的唯一成员是 `deepseek-ai-harness`。规则集 `20925054` 不要求 `weighted approval` 提交状态。工作流既不发布该状态，也不发布 `weighted approval decision` 检查运行。原生审批发布工作流仍提交或撤销自身带标记的评审，并在 PR 评论中说明未满足的策略要求。[委托工作流](../../../../.github/workflows/weighted-approval.yml)仍撤销被委托命令取代的人工评审、请求评审，并在确认撤销后调用原生审批发布工作流；这些操作不需要 `statuses: write` 或 `checks: write`。
+规则集 `27532727` 要求团队 `20755048` 的一次批准，该团队的唯一成员是 `deepseek-ai-harness`。规则集 `20925054` 不要求 `weighted approval` 提交状态。工作流既不发布该状态，也不发布 `weighted approval decision` 检查运行。原生审批发布工作流仍提交或撤销自身带标记的评审，并在 PR 评论中说明未满足的策略要求。委托工作流仍撤销被委托命令取代的人工评审、请求评审，并在确认撤销后调用原生审批发布工作流；这些操作不需要 `statuses: write` 或 `checks: write`。
 
 ## Alternatives considered
 

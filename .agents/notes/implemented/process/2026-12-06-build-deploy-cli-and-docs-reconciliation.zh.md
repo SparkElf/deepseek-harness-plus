@@ -9,7 +9,7 @@ Status: implemented
 构建与 3080 端口部署反复失败，核心原因在于 CLI、发布门禁、技能/文档与宿主工具链长期存在四类漂移：
 
 1. [`registryOrder`](../../../../packages/bundle/plus/src/profile.ts) 只检查 `LANG`、`LC_ALL` 与 `Intl.DateTimeFormat().resolvedOptions().locale`，在容器默认 `LANG=C.UTF-8` 且无 `npm_config_registry` 处理的环境下仍优先访问官方源，导致冷安装耗时或超时；同时 [`ensureProfile`](../../../../packages/bundle/plus/src/profile.ts) 缺少 `dsh-plus apply` 写入的 `.pnpmfile.cjs` `xlsx` 重定向，触发 SheetJS CDN 超时。
-2. [`package-patched-official.mjs`](../../../../scripts/release/package-patched-official.mjs) 仍保留已退役的 `packages/bundle/web-app` 和 `packages/client/connection`，而 [`package-patched-official.spec.ts`](../../../../scripts/release/package-patched-official.spec.ts) 仍读取已退役的 `dshPlus.patchPackages` 与 `patches/npm/*`。
+2. `package-patched-official.mjs` 仍保留已退役的 `packages/bundle/web-app` 和 `packages/client/connection`，而 `package-patched-official.spec.ts` 仍读取已退役的 `dshPlus.patchPackages` 与 `patches/npm/*`。
 3. [`publish-plus.mjs`](../../../../scripts/release/publish-plus.mjs) 发布前既不构建 `lib/` 也不检查 tarball 载荷与 `workspace:` 残留，也没有 `--dry-run`；[`bump-plus.mjs`](../../../../scripts/release/bump-plus.mjs) 在缺失 `patches/npm/*` 时直接报错；[`verify-plus-mirror-promotion.ts`](../../../../scripts/verify-plus-mirror-promotion.ts) 仍指向退役目录且根 `package.json` 缺少 `verify:plus-mirror-promotion`。
 4. 技能与文档内部自相矛盾或记录已废弃参数（如对 `release:ship`/`bump.ts` 传 `--family plus`、保留 `dsh-3080-restart --unit`、`dsh-promote-deployment/SKILL.md` 大段重复 pre-0.2.9 内容），同时 `/root/.dsh/` 热修未回流到 `scripts/deploy/` 且仍硬编码 Node `v24.18.0`、过期 `.22`/`plus-rc*` 校验以及不兼容 `--trusted-host localhost:3080` 的裸 `127.0.0.1` 探活。
 
