@@ -1,0 +1,37 @@
+# 融合参考示例（`examples/`）
+
+[English](README.md) | 中文
+
+**11 个自包含单文件 3D/2.5D 数字孪生驾驶舱示例**，由 `scripts/fuse-examples.mjs` 融合以满足离线 + 宿主契约合规。涵盖通用预设（`G1`–`G3`）、警务/应急预设（`P1`–`P4`）与全能旗舰。
+
+每个文件均**vendor 内联**（three/echarts/echarts-gl/chart.js/deck.gl/lucide 来自 `../vendor/`，Tailwind Play 预编译或移除，Google Fonts 移除，内置 GeoJSON 内联，在线升级路径禁用）——**零公共 CDN、零外部资源标签、浏览器离线可开**。每个都带 DataOps 驾驶舱契约标记（`artifact-app`/`artifact-app-theme` meta、`data-slot="charts"`、受守卫的 `artifactApp.ready()`），无需返工即可发布到宿主。演示文案中性化为万相（D4）；地理区县标签为边界事实（450100/450000，已署名）。运行 `python3 ../scripts/audit_cockpit.py examples/*.html`——全部 PASS。
+
+托管变体（DataOps 注入 ECharts/运行时）用 `--hosted` 生成；在 DataOps 注册的 8 个团队默认模板使用它。P1–P4 警务风格为可选 skill（技能）模块（`../references/styles/policing/`）；以下示例是这些风格的中性万相演示渲染。
+
+## 旗舰（P1–P4 实时切换 + 能力扩展）
+
+| 文件 | 风格 | 亮点 |
+| :--- | :--- | :--- |
+| `nanning_police_all_styles_flagship.html` | P1–P4 | 万相城市运行态势 3D 驾驶舱·全风格实战版：450100 南宁 12 区县真实 GeoJSON 内联；4 风格热切换 + 4 底图纹理切换；剧本巡航 Director Tour、24h 回放 Temporal Replay、1/3/5km 3D 战术封控圈、高清快照导出。 |
+
+## 通用 / 跨领域（G1–G3）
+
+| 文件 | 风格 | 亮点 |
+| :--- | :--- | :--- |
+| `china_wind_energy_neo_chinese_ink_v1.html` | G1 neo-chinese-ink | 风力能源监控 3D 大屏：宣纸浅灰 + ECharts-GL 中国 3D 水墨山脉浮雕 + 水墨云雾（china 地图仅个人外网模式，团队默认不含）。 |
+| `china_wind_energy_neo_chinese_ink_multistage.html` | G1 neo-chinese-ink | 风力能源多形态 3D：4 主舞台切换（风机孪生/全国态势/山地风场/巡检 AR）+ OKLCH 浅色水墨色板（china 地图仅个人外网）。 |
+| `nanning_homicide_prevention_neo_chinese_ink.html` | G1 neo-chinese-ink | 万相城市安全防控态势：浅色水墨 + 靛青/朱砂印章 + 南宁 12 区县高程浮雕 + 无人机 AR 快反视图（G1 团队代表）。 |
+| `nanning_police_gemini_aurora.html` | G2 gemini-aurora-dark | 万相·城市运行综合态势：深空黑曜石 #05070B + 钴蓝光场 + 磨砂极光雾/散景 + 4 层物理光场玻璃卡（G2 团队代表）。 |
+| `tianshu_spacestation_gemini_aurora.html` | G2 gemini-aurora-dark | 天枢·Ω 深空离心环空间站 3D 数字孪生：离心环实体孪生 + 流星光束排行 + 舱外无人机 AR 巡检（非真实地图，参考用）。 |
+| `nanning_wind_celadon_ink_relief.html` | G3 celadon-ink-relief-dark | 万相风电经营：深墨青 #0A1015 + 天青瓷 #78C8D0 + 程序化 FBM 青灰高程浮雕 + 南宁真实边界与风电场（G3 团队代表；Tailwind utility 预编译）。 |
+
+## 警务 / 应急风格参考（P1–P4，可选）
+
+四个均使用 Three.js + 内置 450100 南宁 12 区县 GeoJSON 内联（离线）。中性万相演示渲染；警务风格工艺位于 `../references/styles/policing/`。
+
+| 文件 | 风格 | 定位 |
+| :--- | :--- | :--- |
+| `nanning_style1_daylight_tactical.html` | P1 daylight-tactical | 冰川蓝白棚拍舞台、素瓷 3D 区县块、浅色政务态（P1 团队代表，light 主题）。 |
+| `nanning_style2_palantir_monochrome.html` | P2 palantir-monochrome | 深炭单色静音舞台、零霓虹噪声、仅异常/目标点亮（P2 团队代表）。 |
+| `nanning_style3_tactical_blueprint.html` | P3 tactical-blueprint | 哑光钴蓝等高线推演、坐标网格地面、抛物线调度弧（P3 团队代表）。 |
+| `nanning_style4_satellite_hud.html` | P4 satellite-ar-hud | 暗调卫星城市纹理覆真实 3D 几何、冰青发光边界、无人机光学遥测 HUD（P4 团队代表；离线程序化纹理，无外链瓦片）。 |

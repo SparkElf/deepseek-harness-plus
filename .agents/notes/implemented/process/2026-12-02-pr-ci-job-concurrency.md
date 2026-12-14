@@ -6,13 +6,13 @@ English | [中文](2026-12-02-pr-ci-job-concurrency.zh.md)
 
 ## Problem
 
-Pull-request checks queued independent jobs behind serialization introduced for resource planning rather than for data dependencies. The `node-compat` matrix allowed one leg at a time and waited for `publisher-isolated`; both publisher smokes were serialized by `max-parallel: 1`; and `windows-build` waited for `windows-publisher`. None of those edges carries an artifact or result into the dependent job. The Windows coverage split added a second shard lane under that layout, raising the planned peak to seventeen and increasing the queue delay. [ci-workflow.spec.ts](../../../../scripts/ci-workflow.spec.ts) owns the planned worker-job peak, but that guard is not a GitHub Actions scheduler; GitHub and Blacksmith runner availability remains outside repository control.
+Pull-request checks queued independent jobs behind serialization introduced for resource planning rather than for data dependencies. The `node-compat` matrix allowed one leg at a time and waited for `publisher-isolated`; both publisher smokes were serialized by `max-parallel: 1`; and `windows-build` waited for `windows-publisher`. None of those edges carries an artifact or result into the dependent job. The Windows coverage split added a second shard lane under that layout, raising the planned peak to seventeen and increasing the queue delay. ci-workflow.spec.ts owns the planned worker-job peak, but that guard is not a GitHub Actions scheduler; GitHub and Blacksmith runner availability remains outside repository control.
 
 ## Decision
 
-The planned peak in [ci-workflow.spec.ts](../../../../scripts/ci-workflow.spec.ts) rises from seventeen to twenty-one worker jobs. That ceiling counts the two publisher smokes, both compatibility legs, and the Windows build running beside the Windows publisher smoke in the existing phase model.
+The planned peak in ci-workflow.spec.ts rises from seventeen to twenty-one worker jobs. That ceiling counts the two publisher smokes, both compatibility legs, and the Windows build running beside the Windows publisher smoke in the existing phase model.
 
-Concurrency-only serialization is removed from [ci.yml](../../../../.github/workflows/ci.yml) and [ci-windows.yml](../../../../.github/workflows/ci-windows.yml):
+Concurrency-only serialization is removed from [ci.yml](../../../../.github/workflows/ci.yml) and ci-windows.yml:
 
 - `publisher-isolated` sets `max-parallel: 2`, so its Linux and macOS smokes start together.
 - `node-compat` sets `max-parallel: 2` and no longer needs `publisher-isolated`, so both supported Node versions start with the other lanes.

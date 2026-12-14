@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write downstream/packages/plugins/cockpit-3d-generator/skills/cockpit-3d-generator/examples/README.md
+/fused-reference-examples-examples:
+  en: 92e4784d7a99d97e
+  zh: 4c8d6ed37acbd373
+/fused-reference-examples-examples/flagship-p1-p4-live-switcher-capability-extensions:
+  en: a6fdae7c4109f37e
+  zh: 66f2457afdd37757
+/fused-reference-examples-examples/general-cross-domain-g1-g3:
+  en: 6f3d28837420b93f
+  zh: 00ee6bf4d7e2101d
+/fused-reference-examples-examples/policing-emergency-style-references-p1-p4-opt-in:
+  en: f010a47255a88ae3
+  zh: 5d31aa17e0540ad8
