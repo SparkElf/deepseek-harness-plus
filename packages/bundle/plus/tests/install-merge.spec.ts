@@ -1,11 +1,12 @@
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { profileInstallArgs } from '../src/apply.ts'
+import { repointCandidatesToPacks } from '../src/profile.ts'
 import { writeProfilePnpmfile } from '../src/profile-pnpmfile.ts'
 
 const nodeRequire = createRequire(import.meta.url)
@@ -112,5 +113,47 @@ describe('(a) install-count reduction guards', () => {
 
   it('runs the profile install only when composition or patch configuration changed', () => {
     expect(applySource).toContain('if (profileChanged || workspace.changed)')
+  })
+})
+
+// The apply path installs the profile in applySelectedPatches (and the prepareSelection pre-install),
+// not through installProfilePackages. Both must repoint unpublished candidates at local packs before
+// pnpm resolves them, sharing repointCandidatesToPacks with the registry install path; otherwise the
+// carrier launcher pin ensureProfile adds resolves from the registry and fails NO_MATCHING_VERSION.
+describe('apply-path packs repoint before profile install', () => {
+  const applySource = readFileSync(fileURLToPath(new URL('../src/apply.ts', import.meta.url)), 'utf8')
+
+  it('repoints packs before both apply-path profile installs', () => {
+    const applyBlock = applySource.slice(applySource.indexOf('function applySelectedPatches'))
+    const repointAt = applyBlock.indexOf('repointProfilePacks(profileDirectory)')
+    const installAt = applyBlock.indexOf("runPnpm(profileDirectory, profileInstallArgs(profileDirectory), 'pnpm install in Plus profile')")
+    expect(repointAt).toBeGreaterThan(-1)
+    expect(repointAt).toBeLessThan(installAt)
+    const preinstallBlock = applySource.slice(applySource.indexOf('let ranPreinstall = false'))
+    expect(preinstallBlock.indexOf('repointProfilePacks(profileDirectory)')).toBeGreaterThan(-1)
+  })
+
+  it('repoints the carrier launcher pin at a version-matched pack and leaves a published pin untouched', () => {
+    const root = mkdtempSync(join(tmpdir(), 'dsh-apply-repoint-'))
+    try {
+      const profile = join(root, 'profile')
+      const packs = join(root, 'packs')
+      const staging = join(root, 'staging', 'package')
+      mkdirSync(profile, { recursive: true })
+      mkdirSync(packs, { recursive: true })
+      mkdirSync(staging, { recursive: true })
+      writeFileSync(join(staging, 'package.json'), JSON.stringify({ name: '@sparkelf/dsh-plus', version: '0.2.9-alpha.280' }, null, 2) + '\n')
+      spawnSync('tar', ['-czf', join(packs, 'sparkelf-dsh-plus-0.2.9-alpha.280.tgz'), '-C', join(root, 'staging'), 'package'])
+      writeFileSync(join(profile, 'package.json'), JSON.stringify({
+        name: 'profile', private: true, version: '0.0.0',
+        dependencies: { '@sparkelf/dsh-plus': '0.2.9-alpha.280', '@sparkelf/dsh-bot-agent': '0.2.9-alpha.279' },
+      }, null, 2) + '\n')
+      repointCandidatesToPacks(profile, packs)
+      const deps = JSON.parse(readFileSync(join(profile, 'package.json'), 'utf8')).dependencies
+      expect(deps['@sparkelf/dsh-plus']).toBe(`file:${join(packs, 'sparkelf-dsh-plus-0.2.9-alpha.280.tgz')}`)
+      expect(deps['@sparkelf/dsh-bot-agent']).toBe('0.2.9-alpha.279')
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
   })
 })

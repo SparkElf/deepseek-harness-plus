@@ -19,7 +19,7 @@ import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { readPatchSet, type PatchSetEntry } from './patch-set.ts'
 import { projectEdition, readDistributionFacts, writeProfileCompatibility } from './manifest.ts'
-import { alignReplacedPackageNames } from './profile.ts'
+import { alignReplacedPackageNames, repointCandidatesToPacks } from './profile.ts'
 import { writeProfilePnpmfile } from './profile-pnpmfile.ts'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -685,6 +685,7 @@ function prepareSelection(
   ) || !existsSync(resolve(profileDirectory, 'node_modules', '@sparkelf/dsh-plus', 'package.json'))
   let ranPreinstall = false
   if (!canResolveWithoutPreinstall) {
+    repointProfilePacks(profileDirectory)
     runPnpm(profileDirectory, profileInstallArgs(profileDirectory), 'pnpm install Plus profile dependencies')
     ranPreinstall = true
   }
@@ -975,6 +976,21 @@ export function profileInstallArgs(profileDirectory: string): string[] {
   return ['install', '--no-frozen-lockfile']
 }
 
+/**
+ * Repoint unpublished candidate packages at local packs before a profile install resolves them.
+ *
+ * The apply path installs the profile here (not through `installProfilePackages`), so it shares the
+ * same `DSH_PLUS_PACKS_DIR` repoint the registry install path uses: the carrier launcher pin and any
+ * version-matched candidate dependency resolve from the local tarballs instead of failing
+ * `NO_MATCHING_VERSION` on an unpublished version. No-op when the env var is unset.
+ *
+ * @param profileDirectory - profile whose candidate declarations are repointed before install.
+ */
+function repointProfilePacks(profileDirectory: string): void {
+  const packsDir = process.env.DSH_PLUS_PACKS_DIR
+  if (packsDir !== undefined && packsDir !== '') repointCandidatesToPacks(profileDirectory, packsDir)
+}
+
 function runPnpm(profileDirectory: string, args: readonly string[], label: string): void {
   const result = spawnSync('pnpm', args, { cwd: profileDirectory, stdio: 'inherit', shell: process.platform === 'win32' })
   if (result.error !== undefined) throw result.error
@@ -1140,6 +1156,7 @@ function applySelectedPatches(
   const workspace = profilePatchConfiguration(profileDirectory, materialized.npmPatchFiles)
   if (workspace.changed) writeFileSync(workspacePath, workspace.text)
   if (profileChanged || workspace.changed) {
+    repointProfilePacks(profileDirectory)
     runPnpm(profileDirectory, profileInstallArgs(profileDirectory), 'pnpm install in Plus profile')
   }
   const sourceFiles = pendingSourcePatchFiles(materialized.patches)
