@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   hasTypertRemoteNavigation,
@@ -75,5 +77,19 @@ describe('publication payload policy', () => {
     expect(hasTypertRemoteNavigation({ exports: { './remote': './lib/remote.js' } })).toBe(false)
     expect(hasTypertRemoteNavigation({ exports: { './remote': { types: './lib/typert.remote-client.d.ts' } } })).toBe(false)
     expect(hasTypertRemoteNavigation(undefined)).toBe(false)
+  })
+
+  it('every packages/plus member files whitelist publishes no source or map intermediates', () => {
+    const membersRoot = resolve(import.meta.dirname, '..', 'packages', 'plus')
+    const offenders: string[] = []
+    for (const entry of readdirSync(membersRoot, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue
+      const manifestPath = join(membersRoot, entry.name, 'package.json')
+      const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { name: string, files?: string[] }
+      for (const file of manifest.files ?? []) {
+        if (isForbiddenPublicationFile(file)) offenders.push(`${manifest.name}: ${file}`)
+      }
+    }
+    expect(offenders).toEqual([])
   })
 })
