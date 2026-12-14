@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-14-query-skill-routing-and-table-exclusion.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-14-query-skill-routing-and-table-exclusion.md
+/agent-note-query-skill-routing-stability-and-proactive-table-exclusion:
+  en: 283c43c416cd78bc
+  zh: 45f6c746b28b628e
+/agent-note-query-skill-routing-stability-and-proactive-table-exclusion/problem:
+  en: 2861bce2f01cfd39
+  zh: fb79d0fea19e8392
+/agent-note-query-skill-routing-stability-and-proactive-table-exclusion/decision:
+  en: e4419f47d1f37c4c
+  zh: 9b49b4e5d9128d69
+/agent-note-query-skill-routing-stability-and-proactive-table-exclusion/verification:
+  en: d4f09ac5ccc6d44b
+  zh: 7231a71c16f5b281
+/agent-note-query-skill-routing-stability-and-proactive-table-exclusion/alternatives-considered:
+  en: 0dd1baa440e8e221
+  zh: 1bdd4a7e386c3ab5
+/agent-note-query-skill-routing-stability-and-proactive-table-exclusion/consequences:
+  en: c2bdf7c208a3417e
+  zh: ff2422bd02f7f0b2
+/agent-note-query-skill-routing-stability-and-proactive-table-exclusion/recorded-facts:
+  en: d1a71c0eb57dd362
+  zh: 9571563c69274a07

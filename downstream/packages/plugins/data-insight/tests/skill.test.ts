@@ -90,6 +90,19 @@ describe('data-insight skill registration', () => {
     expect(frontmatter).toContain('深度分析')
     expect(String(candidate!.description)).toContain('dataops-query')
   })
+
+  it('keeps catalog description, frontmatter and i18n identical', async () => {
+    // The catalog description is the routing text; the three carriers must not drift.
+    const text = await readFile(SKILL_FILE, 'utf8')
+    const frontmatter = /^---\n([\s\S]*?)\n---/u.exec(text)?.[1] ?? ''
+    const description = /^description:\s*(.+?)\s*$/mu.exec(frontmatter)?.[1] ?? ''
+    const { context, registered } = catalogContext()
+    apply(context as never)
+    const [candidate] = await registered[0]!.list()
+    expect(String(candidate!.description)).toBe(description)
+    const i18n = JSON.parse(await readFile(join(SKILL_ROOT, 'i18n/zh.json'), 'utf8')) as { description?: unknown }
+    expect(i18n.description).toBe(description)
+  })
 })
 
 describe('skill body sections', () => {
@@ -123,11 +136,12 @@ describe('skill body sections', () => {
 })
 
 describe('reference set completeness', () => {
-  it('ships all 42 migrated files', async () => {
+  it('ships all 43 migrated files', async () => {
     const files = await skillFiles(SKILL_ROOT)
-    expect(files).toHaveLength(42)
+    expect(files).toHaveLength(43)
     expect(files).toContain('SKILL.md')
     expect(files).toContain('i18n/zh.json')
+    expect(files).toContain('icon.svg')
     expect(files).toContain('references/_template.md')
     expect(files).toContain('references/functions/_index.md')
     expect(files).toContain('references/industries/_index.md')
