@@ -6,7 +6,7 @@
  * publish-plus rely on, and prove a bad bundle, an unclean boot, a lost session, and a stale
  * evidence file each turn the gate red. Every fixture lives in a per-test temp dir.
  */
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -15,6 +15,7 @@ import { describe, expect, it, onTestFinished } from 'vitest'
 // @ts-expect-error The gate is runtime JavaScript without declaration artifacts.
 import {
   bootHealthOk,
+  carrierRootCode,
   parseBootHealth,
   sessionRecoveryVerdict,
   verifyBootSmokeEvidence,
@@ -180,5 +181,60 @@ describe('verifyBootSmokeEvidence', () => {
   it('rejects evidence with no passing or skipped turn', () => {
     const { evidencePath, tarball } = evidenceFixture({ turn: 'fail' })
     expect(() => verifyBootSmokeEvidence(evidencePath, tarball)).toThrow(/no passing or explicitly skipped turn/u)
+  })
+})
+
+// The launch-token exchange answers 303 See Other (location ./, Set-Cookie dsh-auth); the
+// authenticated root is the 200 reached after following the redirect with a cookie jar. A bare
+// request stops at the 303, so carrierRootCode must follow with -L and a jar to read a healthy
+// carrier as 200, while a genuine 403/500/401 still reads red.
+describe('carrier root follows the launch-token exchange', () => {
+  // The fixture server runs in a child process: carrierRootCode uses execFileSync, which blocks
+  // this worker's event loop, so an in-process server could never accept the curl connection.
+  async function carrierFixture() {
+    const serverCode = `
+      const { createServer } = require('node:http');
+      const server = createServer((req, res) => {
+        const url = new URL(req.url, 'http://127.0.0.1');
+        const cookie = req.headers.cookie ?? '';
+        const token = url.searchParams.get('token');
+        if (token === 'valid') { res.writeHead(303, { location: './', 'set-cookie': 'dsh-auth=test; Path=/' }); res.end(); }
+        else if (token === 'forbidden') { res.writeHead(403); res.end(); }
+        else if (token === 'error') { res.writeHead(500); res.end(); }
+        else if (cookie.includes('dsh-auth=test')) { res.writeHead(200); res.end('ok'); }
+        else { res.writeHead(401); res.end(); }
+      });
+      server.listen(0, '127.0.0.1', () => { console.log(server.address().port); });
+    `
+    const child = spawn(process.execPath, ['-e', serverCode], { stdio: ['ignore', 'pipe', 'pipe'] })
+    const port = await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('fixture server start timeout')), 10000)
+      child.stdout.once('data', data => { clearTimeout(timer); resolve(Number.parseInt(data.toString().trim(), 10)) })
+      child.on('error', reject)
+    })
+    onTestFinished(() => { child.kill() })
+    return port
+  }
+
+  it('reads 200 after following the 303 exchange and lands the session cookie in the jar', async () => {
+    const port = await carrierFixture()
+    const jar = join(scratch(), 'auth-jar.txt')
+    expect(carrierRootCode(port, 'valid', jar)).toBe('200')
+    expect(readFileSync(jar, 'utf8')).toContain('dsh-auth')
+  })
+
+  it('reads a genuine 403 as red', async () => {
+    const port = await carrierFixture()
+    expect(carrierRootCode(port, 'forbidden', join(scratch(), 'jar.txt'))).toBe('403')
+  })
+
+  it('reads a genuine 500 as red', async () => {
+    const port = await carrierFixture()
+    expect(carrierRootCode(port, 'error', join(scratch(), 'jar.txt'))).toBe('500')
+  })
+
+  it('reads an unauthenticated root (no valid token) as 401', async () => {
+    const port = await carrierFixture()
+    expect(carrierRootCode(port, 'invalid', join(scratch(), 'jar.txt'))).toBe('401')
   })
 })
