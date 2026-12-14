@@ -2,8 +2,12 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 // @ts-expect-error The conductor is runtime JavaScript without declaration artifacts.
-import { KB_COCKPIT, computeWaves, orchestrate, pluginDirectories, pool, readbackSweep, syncMirror } from './release-wave.mjs'
+import { KB_COCKPIT, computeWaves, orchestrate, pluginDirectories, plusMemberDirectories, pool, readbackSweep, syncMirror } from './release-wave.mjs'
+
+/** The live repository root, for the plus-members coverage assertion against packages/plus. */
+const repoRoot = resolve(fileURLToPath(new URL('../..', import.meta.url)))
 
 /** A published member and a wave plan row, mirrored from the conductor's untyped JavaScript. */
 interface Member { name: string; version: string }
@@ -26,6 +30,16 @@ function fixtureRoot(): string {
   writeFileSync(join(priv, 'package.json'), JSON.stringify({ name: '@sparkelf/dsh-private', version: '1.0.0', private: true, scripts: { build: 'tsc' } }))
   mkdirSync(resolve(root, 'packages/bundle/plus'), { recursive: true })
   writeFileSync(resolve(root, 'packages/bundle/plus/package.json'), JSON.stringify({ name: '@sparkelf/dsh-plus', version: '0.2.9-alpha.279' }))
+  // Plus members carry no build script; a private member must be excluded.
+  const members = resolve(root, 'packages/plus')
+  const writeMember = (base: string, name: string, version: string, priv = false): void => {
+    const dir = join(members, base)
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ name, version, ...(priv ? { private: true } : {}) }))
+  }
+  writeMember('mcp-server', '@sparkelf/dsh-mcp-server', '0.2.9-alpha.280')
+  writeMember('omitted', '@sparkelf/dsh-omitted', '0.2.9-alpha.280')
+  writeMember('private-member', '@sparkelf/dsh-private-member', '1.0.0', true)
   return root
 }
 
@@ -85,6 +99,34 @@ describe('computeWaves', () => {
   it('excludes private and non-sparkelf plugins', () => {
     const root = track(fixtureRoot())
     expect(pluginDirectories(root).map((p: Member) => p.name)).not.toContain('@sparkelf/dsh-private')
+  })
+  it('derives the plus-members wave from packages/plus non-private @sparkelf, no build script required', () => {
+    const root = track(fixtureRoot())
+    const plan: Wave[] = computeWaves({ waves: ['plus-members'], stateDir: root, root })
+    const wave = plan.find((w: Wave) => w.id === 'plus-members')!
+    expect(wave.members.map((m: Member) => m.name).sort()).toEqual(['@sparkelf/dsh-mcp-server', '@sparkelf/dsh-omitted'])
+    expect(wave.commands.every(c => c.args.join(' ').includes('publish-package.mjs'))).toBe(true)
+  })
+  it('plus-members is disjoint from plus-line and kb-cockpit', () => {
+    const root = track(fixtureRoot())
+    const plan: Wave[] = computeWaves({ waves: ['plus-line', 'kb-cockpit', 'plus-members'], stateDir: root, root })
+    const names = (id: string): string[] => plan.find((w: Wave) => w.id === id)!.members.map((m: Member) => m.name)
+    const members = names('plus-members')
+    expect(members.filter(n => names('plus-line').includes(n) || names('kb-cockpit').includes(n))).toEqual([])
+  })
+  it('excludes private plus members', () => {
+    const root = track(fixtureRoot())
+    expect(plusMemberDirectories(root).map((p: Member) => p.name)).not.toContain('@sparkelf/dsh-private-member')
+  })
+  it('covers the nine packages/plus members on the live repository', () => {
+    const plan: Wave[] = computeWaves({ waves: ['plus-members'], root: repoRoot })
+    const names = plan.find((w: Wave) => w.id === 'plus-members')!.members.map((m: Member) => m.name)
+    const expected = [
+      '@sparkelf/dsh-plugin-backup', '@sparkelf/dsh-bot-agent', '@sparkelf/dsh-plugin-mcp-credentials',
+      '@sparkelf/dsh-mcp-server', '@sparkelf/dsh-omitted', '@sparkelf/dsh-proactive-toggle',
+      '@sparkelf/dsh-client-ui-skill-center', '@sparkelf/dsh-web-runtime-compat', '@sparkelf/dsh-web-search-mixed',
+    ]
+    for (const n of expected) expect(names).toContain(n)
   })
 })
 
@@ -167,6 +209,16 @@ describe('orchestrate', () => {
     expect(result.status).toBe('dry-run')
     expect(calls).toEqual([])
     expect(existsSync(state)).toBe(false)
+  })
+  it('default waves include plus-members alongside plus-line/kb-cockpit/plus', async () => {
+    const root = track(fixtureRoot())
+    const state = statePath(root)
+    const result = await orchestrate({ root, state, dryRun: true, log: () => {} })
+    const ids = result.plan.map((w: Wave) => w.id)
+    expect(ids).toContain('plus-members')
+    expect(ids).toContain('plus-line')
+    expect(ids).toContain('kb-cockpit')
+    expect(ids[ids.length - 1]).toBe('plus')
   })
 })
 

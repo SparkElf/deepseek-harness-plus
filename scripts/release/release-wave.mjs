@@ -15,11 +15,13 @@
  * against the source checkout, so officials are source-linked, never republished as @sparkelf
  * aliases. `republish` is rejected here so a stale invocation cannot revive the retired publisher.
  *
- * Wave dependency: `plus` publishes the distribution whose profile pins name the plugin versions,
- * so it runs after the other two. `plus-line` and `kb-cockpit` are independent package sets and run
- * in parallel. `plus-line` is every downstream plugin EXCEPT knowledge-base and cockpit-3d-generator,
- * which form the `kb-cockpit` wave; the partition is disjoint so no package is published twice.
- * publish-plus.mjs is invoked WITHOUT --with-plugins for the same reason.
+ * Wave dependency: `plus` publishes the distribution whose profile pins name the plugin and member
+ * versions, so it runs after the other three. `plus-line`, `kb-cockpit`, and `plus-members` are
+ * independent package sets and run in parallel. `plus-line` is every downstream plugin EXCEPT
+ * knowledge-base and cockpit-3d-generator, which form the `kb-cockpit` wave; `plus-members` is the
+ * `packages/plus/*` plus-only members. The three partitions are disjoint (downstream plugins vs the
+ * two named plugins vs packages/plus members) so no package is published twice. publish-plus.mjs is
+ * invoked WITHOUT --with-plugins for the same reason.
  *
  * Failure is a marker, not a rollback: npm publication cannot be unpublished, so a wave that
  * fails writes `.release-wave-state.json` naming every member's status and exits non-zero
@@ -29,7 +31,7 @@
  *
  * Usage:
  *   node scripts/release/release-wave.mjs [--tag alpha] [--dry-run]
- *     [--waves plus-line,kb-cockpit,plus] [--concurrency 4] [--state <path>] [--skip-sync]
+ *     [--waves plus-line,kb-cockpit,plus-members,plus] [--concurrency 4] [--state <path>] [--skip-sync]
  */
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -85,6 +87,35 @@ export function pluginDirectories(root = rootDir) {
 }
 
 /**
+ * Plus member directories: `packages/plus/*` non-private `@sparkelf` packages.
+ *
+ * These are the plus-only members the distribution mounts (mcp-server, bot-agent, proactive-toggle,
+ * ui-skill-center, web-runtime-compat, backup, mcp-credentials, omitted, web-search-mixed). Unlike
+ * downstream plugins they carry no build script, so the build-script rule does not apply. The
+ * derivation mirrors the `packages/plus` branch of `plusLineNames` in sync-latest-tags.mjs — the
+ * single source of the publishable plus-line population — so the conductor and the latest-tag policy
+ * agree on the member set.
+ * @param {string} [root] - repository root holding packages/plus.
+ * @returns {Array<{dir:string,name:string,version:string,base:string}>} publishable members sorted by directory.
+ */
+export function plusMemberDirectories(root = rootDir) {
+  const membersRoot = resolve(root, 'packages/plus')
+  if (!existsSync(membersRoot)) return []
+  const dirs = []
+  for (const entry of readdirSync(membersRoot, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue
+    const dir = join(membersRoot, entry.name)
+    const manifestPath = join(dir, 'package.json')
+    if (!existsSync(manifestPath)) continue
+    const manifest = readJson(manifestPath)
+    if (manifest.private === true) continue
+    if (typeof manifest.name !== 'string' || !manifest.name.startsWith('@sparkelf/')) continue
+    dirs.push({ dir, name: manifest.name, version: manifest.version, base: entry.name })
+  }
+  return dirs.sort((left, right) => left.dir.localeCompare(right.dir))
+}
+
+/**
  * Compute the wave plan: each wave's command(s) and the members it publishes.
  * @param {object} opts - tag, selected waves, state dir, repository root.
  * @returns {Array<{id:string, members:Array<{name:string,version:string}>, commands:Array<{args:string[],env?:object}>}>}
@@ -109,11 +140,12 @@ export function computeWaves(opts) {
   })
   if (wanted.has('plus-line')) plan.push(pluginWave('plus-line', plugins.filter(p => !KB_COCKPIT.includes(p.base))))
   if (wanted.has('kb-cockpit')) plan.push(pluginWave('kb-cockpit', plugins.filter(p => KB_COCKPIT.includes(p.base))))
+  if (wanted.has('plus-members')) plan.push(pluginWave('plus-members', plusMemberDirectories(root)))
   if (wanted.has('plus')) {
     plan.push({
       id: 'plus',
       members: [{ name: plusManifest.name, version: plusManifest.version }],
-      // No --with-plugins: plus-line and kb-cockpit already publish every downstream plugin.
+      // No --with-plugins: plus-line, kb-cockpit, and plus-members already publish every plugin and member.
       commands: [{ args: [process.execPath, resolve(here, 'publish-plus.mjs'), '--tag', tag] }],
     })
   }
@@ -234,7 +266,7 @@ export async function syncMirror(names, opts = {}) {
  */
 export async function orchestrate(opts) {
   const {
-    tag = 'alpha', waves = ['plus-line', 'kb-cockpit', 'plus'],
+    tag = 'alpha', waves = ['plus-line', 'kb-cockpit', 'plus-members', 'plus'],
     concurrency, state: statePath, dryRun = false, skipSync = false, root = rootDir,
     run = attempt, registry = REGISTRY, readbackOpts = {}, syncOpts = {}, log = console.log,
   } = opts
@@ -316,7 +348,7 @@ export async function orchestrate(opts) {
 }
 
 function parseArgs(argv) {
-  const opts = { waves: ['plus-line', 'kb-cockpit', 'plus'], tag: 'alpha' }
+  const opts = { waves: ['plus-line', 'kb-cockpit', 'plus-members', 'plus'], tag: 'alpha' }
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i]
     const value = argv[i + 1]
