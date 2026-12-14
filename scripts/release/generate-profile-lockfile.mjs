@@ -101,6 +101,33 @@ module.exports = {
 }
 
 /**
+ * Remove the distribution's carrier self-pin from the projected profile manifest.
+ *
+ * The projection pins the carrier (`@sparkelf/dsh-plus`) to the version being published, but that
+ * version is not on the registry yet at lockfile-generation time: the lockfile ships inside the dist
+ * tarball, so it must be generated before the dist is published, and resolving the carrier from the
+ * registry would fail with ERR_PNPM_NO_MATCHING_VERSION. The carrier is the distribution being
+ * applied — the consumer installs it separately (global install plus node_modules extraction), not
+ * as a registry-resolved profile dependency — so it must not enter the frozen profile-install set.
+ * Removing it lets `pnpm install --lockfile-only` resolve only the plugins and third-party closure.
+ * A `file:` provisional-tarball redirect cannot work here: the published dist tarball contains the
+ * lockfile while the provisional must be packed before it, so their bytes (and pnpm's recorded
+ * `file:` integrity) can never match.
+ * @param {string} profileDirectory - projected profile root.
+ * @param {string} distribution - distribution package dir whose manifest name is the carrier.
+ * @returns {boolean} whether a carrier self-pin was removed.
+ */
+export function excludeCarrierSelfPin(profileDirectory, distribution) {
+  const carrierName = JSON.parse(readFileSync(resolve(distribution, 'package.json'), 'utf8')).name
+  const manifestPath = resolve(profileDirectory, 'package.json')
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+  if (manifest.dependencies?.[carrierName] === undefined) return false
+  delete manifest.dependencies[carrierName]
+  writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n')
+  return true
+}
+
+/**
  * Generate one edition's lockfile into outDir/<edition>.
  * @param {object} opts - distribution dir, edition id, out dir, registry, source root, injected runners.
  * @returns {{edition:string, dest:string, officials:number}} the generation result.
@@ -112,6 +139,7 @@ export function generateEdition(opts) {
   const tmp = mkdtempSync(join(tmpdir(), 'dsh-profile-lockfile-'))
   try {
     runCli(process.execPath, [bin, 'manifest', '--distribution', distribution, '--edition', edition, '--out', tmp])
+    const carrierRemoved = excludeCarrierSelfPin(tmp, distribution)
     const officialNames = readOfficialRoster(root, runPnpm)
     writeOmittedOfficialPnpmfile(tmp, officialNames)
     runPnpm('pnpm', ['install', '--lockfile-only', '--dir', tmp, '--config.minimumReleaseAge=0'], {
@@ -124,8 +152,8 @@ export function generateEdition(opts) {
     mkdirSync(dest, { recursive: true })
     copyFileSync(manifestPath, join(dest, 'package.json'))
     copyFileSync(lockPath, join(dest, 'pnpm-lock.yaml'))
-    log('generate-profile-lockfile: ' + edition + ' → ' + dest + ' (omitted ' + String(officialNames.length) + ' source-linked official(s))')
-    return { edition, dest, officials: officialNames.length }
+    log('generate-profile-lockfile: ' + edition + ' → ' + dest + ' (carrier self-pin ' + (carrierRemoved ? 'excluded' : 'absent') + ', omitted ' + String(officialNames.length) + ' source-linked official(s))')
+    return { edition, dest, officials: officialNames.length, carrierRemoved }
   } finally {
     rmSync(tmp, { recursive: true, force: true })
   }
