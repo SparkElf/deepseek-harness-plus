@@ -3,8 +3,9 @@ import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { basename, join } from 'node:path'
+import { basename, join, win32 } from 'node:path'
 import { setViewport, DESKTOP_VIEWPORT } from './ego-page.mjs'
+import { readablePath } from './paths.mjs'
 
 /** Acceptance viewports: desktop 1440x900 and mobile 390x844. */
 export const VIEWPORTS = {
@@ -56,14 +57,17 @@ export function assertRepoPrivate(repo = '/root/projects/deepseek-harness-plus')
 
 /**
  * Capture one named screenshot set across viewports, with full-page capture and at most one retry per shot.
- * Runs on the ego (Windows) side; `dir` must be writable there (Windows path or WSL UNC path).
+ * Runs on the ego (Windows) side. `dir` may be a Windows path, a UNC path, or a WSL absolute path:
+ * on the Windows runtime a WSL absolute path is drive-relative (`/root/...` lands in `C:\root\...`),
+ * so it is mapped to its UNC form and the bytes land on the WSL filesystem, visible at `dir` from WSL.
  * @param page - ego page.
- * @param options - `{dir, name, viewports?, fullPage?}`; viewports defaults to desktop+mobile.
- * @returns `[{name, path, bytes, sha256}]` per captured file.
+ * @param options - `{dir, name, viewports?, fullPage?, distro?}`; viewports defaults to desktop+mobile, distro names the WSL distribution for the UNC mapping.
+ * @returns `[{name, path, bytes, sha256}]` per captured file; `path` keeps the caller's `dir` form (a WSL dir stays a WSL path).
  */
-export async function shotSet(page, { dir, name, viewports = ['desktop', 'mobile'], fullPage = true }) {
+export async function shotSet(page, { dir, name, viewports = ['desktop', 'mobile'], fullPage = true, distro }) {
   if (!dir || !name) throw new Error('shot: shotSet requires dir and name')
-  mkdirSync(dir, { recursive: true })
+  const fsDir = readablePath(dir, distro)
+  mkdirSync(fsDir, { recursive: true })
   const shots = []
   for (const viewport of viewports) {
     const size = VIEWPORTS[viewport]
@@ -71,7 +75,9 @@ export async function shotSet(page, { dir, name, viewports = ['desktop', 'mobile
     await setViewport(page, size, { mobile: viewport === 'mobile' })
     await page.evaluate(() => window.scrollTo(0, 0))
     await page.waitForTimeout(400)
-    const file = `${dir}/${name}-${viewport}.png`
+    const leaf = `${name}-${viewport}.png`
+    // A UNC dir is a Windows path: join it in Windows style even when the host runtime is POSIX.
+    const file = fsDir.startsWith('\\\\') ? win32.join(fsDir, leaf) : join(fsDir, leaf)
     let lastError
     for (let attempt = 0; attempt < 2; attempt += 1) {
       try {
@@ -84,7 +90,7 @@ export async function shotSet(page, { dir, name, viewports = ['desktop', 'mobile
     }
     if (lastError) throw new Error(`shot: screenshot failed twice (viewport=${viewport}): ${String(lastError).slice(0, 200)}`)
     const buffer = readFileSync(file)
-    shots.push({ name: `${name}-${viewport}`, path: file, bytes: buffer.length, sha256: createHash('sha256').update(buffer).digest('hex') })
+    shots.push({ name: `${name}-${viewport}`, path: `${dir}/${leaf}`, bytes: buffer.length, sha256: createHash('sha256').update(buffer).digest('hex') })
   }
   await setViewport(page, DESKTOP_VIEWPORT)
   return shots

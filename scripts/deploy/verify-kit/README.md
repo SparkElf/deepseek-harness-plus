@@ -21,10 +21,11 @@ Captured evidence archives locally by default; GitHub upload is opt-in (`--publi
 | Module | Runtime | Responsibility |
 |---|---|---|
 | `fixtures.mjs` | ego | `test.extend` runner: worker/test scopes, auto `auth` (login once + storageState reuse), serial execution, reverse teardown |
+| `ego-space.mjs` | ego | task-space resolution: reuse an existing space by name (ownership-aware resume/claim/takeOver), create otherwise, bounded retry over ego's transient registry failures |
 | `ego-login.mjs` | ego | DSH login (storageState → cookie-jar injection → one-time launch-token `commit` goto → open) and portal credentials-file login; credentials never logged |
 | `ego-page.mjs` | ego | stable goto (commit/domcontentloaded, retry ≤ 1), onboarding/preview acknowledgement, backdrop/inert cleanup, background programmatic click fallback |
-| `flows.mjs` | ego | every repeated walk: open-dsh, open-ai-workspace, nav-knowledge/skills/plugins/agents, open-super-assistant, open-share-panel, open-cockpit-share, read-model-selector, open-memory-settings (account menu → Settings → General, the proactive switch's home), read-schedule-row (scoped to the task-list `ul`, never sidebar session titles), dismiss-toast, clear-overlays, wait-app-ready, expand-sidebar-group, read-session-rows, run-schedule-now, read-skill-icon-state, open-skills-bundled, set-theme-preference |
-| `shot.mjs` | ego + WSL | desktop 1440×900 + mobile 390×844 + full-page capture; local-first archive to `/root/.dsh/evidence/`; opt-in (`--public-ok`, private-repo only) asset-branch upload via `dsh-upload-screenshot`; sha256 readback (HTTPS raw, git-object fallback) |
+| `flows.mjs` | ego | every repeated walk: open-dsh, open-ai-workspace, nav-knowledge/skills/plugins/agents, open-super-assistant, open-share-panel, open-cockpit-share, read-model-selector, open-memory-settings (account menu → Settings → General, the proactive switch's home), read-schedule-row (scoped to the task-list `ul`, never sidebar session titles), dismiss-toast, clear-overlays, wait-app-ready, open-session-chat, reveal-session-chrome, open-right-sidebar, reset-carrier-storage, expand-sidebar-group, read-session-rows, run-schedule-now, read-skill-icon-state, open-skills-bundled, set-theme-preference |
+| `shot.mjs` | ego + WSL | desktop 1440×900 + mobile 390×844 + full-page capture; WSL absolute dirs map to UNC on the Windows runtime so captures land WSL-visible; local-first archive to `/root/.dsh/evidence/`; opt-in (`--public-ok`, private-repo only) asset-branch upload via `dsh-upload-screenshot`; sha256 readback (HTTPS raw, git-object fallback) |
 | `assert.mjs` | ego + WSL | selector uniqueness, list loaded, no red banner, text present; runtime.log ready/clean, zero-skip, HTTP 200 |
 | `boot-target.mjs` | WSL | `dsh-verify-3091` wrapper (repo/profile/overlay/mock-port/keep-home), VERIFY_* export, harness-owned teardown trap |
 | `run-ego.mjs` | WSL | orchestrator: target.json + generated ego entry, PowerShell transport, `--prepare-only`/`--wait-external`/`--collect` for the approved cua `launch_app` fallback (generated `run-ego.cmd` keeps the quoting intact), `--upload --public-ok` |
@@ -78,6 +79,10 @@ launch-token → cookie-jar → open. Direct 3080 access uses an unconsumed toke
 strategy. Portal login reads the two-line credentials file (`docs/.local`), fills through the page,
 and never prints credentials. `storageState` is saved per run dir; ego's privacy guard blocks CDP
 cookie reads, so session reuse rides the persistent browser profile (`profilePersisted: true`).
+
+## Carrier stability
+
+The `page` fixture resolves its ego task space through `ego-space.mjs`: an existing space with the run's name is reused by numeric id following its ownership, a missing one is created, and each of three bounded attempts re-lists the spaces so a create racing another process converges to reuse; a persistent failure still throws. A fresh blank session hides its header chrome: `flows.openSessionChat` waits for the session row and either right-column state (the collapsed expand button or the already-open panel, which persists in the browser profile across runs), `flows.openRightSidebar` opens a collapsed column and waits for the open panel, and `flows.revealSessionChrome` sends one composer message only when the panel toggle is absent, then waits for the toggle. `shotSet` accepts a WSL absolute evidence dir: on the Windows ego runtime it maps to UNC so the bytes land on the WSL filesystem at the original path, and the receipt keeps the caller's dir form. The ego browser profile persists DSH layout and preference keys across runs, so `flows.resetCarrierStorage` clears the carrier origin's localStorage through CDP once per run (an in-app removeItem is defeated by the store's pagehide flush); acceptance walks then start from factory defaults.
 
 ## Self-test
 

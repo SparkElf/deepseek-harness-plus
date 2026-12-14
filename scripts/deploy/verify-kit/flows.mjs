@@ -286,6 +286,88 @@ export async function waitAppReady(page, { labels = ['新建会话', 'New sessio
 }
 
 /**
+ * Create and open a fresh session chat from the home shell: new-session button → first
+ * session row → right-column affordance. The expand button renders only while the right
+ * column is collapsed; an already-open panel (the state persists in the browser profile
+ * across runs) is equally ready. The header chrome (panel toggle) stays hidden until a
+ * message is sent ({@link revealSessionChrome}). Readiness is waited on selectors, never a fixed sleep.
+ * @param page - ego page on a DSH carrier at the home shell.
+ * @param options - `{newSessionLabels?, readyTimeout?, rowTimeout?, expandTimeout?}`; labels are exact button aria-labels (zh/en).
+ * @returns `{created: true}` after the session row is selected and the right column is addressable (collapsed expand button or open panel).
+ * @throws when the shell never becomes ready, the new-session button is absent, or the row/right-column selectors never appear.
+ */
+export async function openSessionChat(page, { newSessionLabels = ['新建会话', 'New session'], readyTimeout = 28000, rowTimeout = 30000, expandTimeout = 30000 } = {}) {
+  await waitAppReady(page, { timeout: readyTimeout })
+  await clearOverlays(page)
+  const clicked = await page.evaluate(labels => {
+    const hit = [...document.querySelectorAll('button[aria-label]')].find(button => labels.includes(button.getAttribute('aria-label')))
+    if (hit === undefined) return false
+    hit.click()
+    return true
+  }, newSessionLabels)
+  if (!clicked) throw new Error(`flows: new-session button [${newSessionLabels.join('|')}] not found`)
+  await page.waitForSelector('[data-row-key^="session:"]', { timeout: rowTimeout })
+  await page.evaluate(() => { document.querySelector('[data-row-key^="session:"]')?.click() })
+  await page.waitForSelector('[data-sidebar-right-expand], [data-sidebar-right-panel][data-sidebar-right-open]', { timeout: expandTimeout })
+  return { created: true }
+}
+
+/**
+ * Open the right sidebar when collapsed and wait until its panel is open; an already-open
+ * panel is left untouched. The expand affordance only renders while the column is collapsed,
+ * and the open/collapsed state persists in the browser profile across acceptance runs.
+ * @param page - ego page with a session chat open ({@link openSessionChat}).
+ * @param options - `{timeout?}` for the open-panel wait.
+ * @returns `{clicked}`; clicked=true means the expand button was pressed.
+ * @throws when the panel never reaches the open state within timeout.
+ */
+export async function openRightSidebar(page, { timeout = 15000 } = {}) {
+  const clicked = await page.evaluate(() => {
+    const expand = document.querySelector('[data-sidebar-right-expand]')
+    if (expand === null) return false
+    expand.click()
+    return true
+  })
+  await page.waitForSelector('[data-sidebar-right-panel][data-sidebar-right-open]', { timeout })
+  return { clicked }
+}
+
+/**
+ * Reveal the header chrome a blank session hides: when the panel toggle is absent, send one
+ * composer message and wait for the toggle to render; an already-visible toggle is left untouched
+ * and no message is sent. The message rides ego's keyboard insertText so the composer receives
+ * real input events.
+ * @param page - ego page with a session chat open ({@link openSessionChat}).
+ * @param options - `{message?, composerSelector?, toggleSelector?, timeout?, settle?}`; settle is the post-toggle animation stabilization in milliseconds.
+ * @returns `{revealed, alreadyVisible}`; revealed=true means one message was sent to bring the chrome up.
+ * @throws when the toggle never renders within timeout after the message.
+ */
+export async function revealSessionChrome(page, { message = 'hello', composerSelector = '[data-composer-input]', toggleSelector = '[data-session-panel-toggle]', timeout = 30000, settle = 600 } = {}) {
+  const visible = await page.evaluate(selector => Boolean(document.querySelector(selector)), toggleSelector)
+  if (visible) return { revealed: false, alreadyVisible: true }
+  await page.focus(composerSelector)
+  await page.keyboard.insertText(message)
+  await page.press(composerSelector, 'Enter')
+  await page.waitForSelector(toggleSelector, { timeout })
+  await page.waitForTimeout(settle)
+  return { revealed: true, alreadyVisible: false }
+}
+
+/**
+ * Clear the carrier origin's localStorage at the browser level so an acceptance run starts from
+ * factory defaults. The ego browser profile persists DSH layout and preference keys across runs,
+ * and an in-app `localStorage.removeItem` is defeated by the store's pagehide flush on reload;
+ * a CDP origin clear on the not-yet-mutated login page survives the next reload (verified on :3091).
+ * @param page - ego page already on the carrier origin (post-login, before any store mutation).
+ * @returns `{origin}` whose local storage was cleared.
+ */
+export async function resetCarrierStorage(page) {
+  const origin = new URL(await page.url()).origin
+  await page.cdp('Storage.clearDataForOrigin', { origin, storageTypes: 'local_storage' })
+  return { origin }
+}
+
+/**
  * Expand one collapsed sidebar workspace group by its header text prefix.
  * @param page - ego page on a DSH carrier.
  * @param options - `{label, settle?}`; label is the workspace header text prefix (e.g. `projects`), matched only on `data-row-key^="workspace:"` header rows, never session rows; settle is the post-click wait in milliseconds.

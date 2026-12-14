@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-14-verify-kit-carrier-stability.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-14-verify-kit-carrier-stability.md
+/agent-note-verify-kit-carrier-survives-ego-space-races-blank-session-chrome-and-wsl-shot-dirs:
+  en: a37e47ab844e793f
+  zh: d7661d1e3fa4c2ec
+/agent-note-verify-kit-carrier-survives-ego-space-races-blank-session-chrome-and-wsl-shot-dirs/problem:
+  en: 5c29bf7792ac92fd
+  zh: 9094d3c59f0c85c7
+/agent-note-verify-kit-carrier-survives-ego-space-races-blank-session-chrome-and-wsl-shot-dirs/decision:
+  en: 33c0d640823cd4dd
+  zh: eb4ad150f392e508
+/agent-note-verify-kit-carrier-survives-ego-space-races-blank-session-chrome-and-wsl-shot-dirs/alternatives-considered:
+  en: 63f6c084e117d61f
+  zh: 618648908f4436f3
+/agent-note-verify-kit-carrier-survives-ego-space-races-blank-session-chrome-and-wsl-shot-dirs/consequences:
+  en: 2e8809f3f777b05a
+  zh: 04eba0d31a3198ea
+/agent-note-verify-kit-carrier-survives-ego-space-races-blank-session-chrome-and-wsl-shot-dirs/testing:
+  en: 56ab2f0e2a19e824
+  zh: 8848b679a1633b13
+/agent-note-verify-kit-carrier-survives-ego-space-races-blank-session-chrome-and-wsl-shot-dirs/related:
+  en: 9d39720269ac70e1
+  zh: 9d39720269ac70e1
