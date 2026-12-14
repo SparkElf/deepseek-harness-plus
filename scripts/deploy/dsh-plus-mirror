@@ -146,46 +146,8 @@ compute_base_fingerprint() {
   tag_commit="$(git -C "$plus_repo" rev-parse "refs/tags/$tag^{commit}")"
   build_script="$DSH_HOME/dsh-plus-build"
   [ -f "$build_script" ] || build_script="$plus_repo/scripts/deploy/dsh-plus-build"
-  "$NODE_BIN/node" - "$plus_repo" "$tag" "$tag_commit" "$build_script" <<'NODE'
-const { createHash } = require('node:crypto')
-const { existsSync, readdirSync, readFileSync } = require('node:fs')
-const { join } = require('node:path')
-
-const [plusRepo, tag, tagCommit, buildScript] = process.argv.slice(2)
-const npmPatchDir = join(plusRepo, 'patches', 'npm')
-const patchFiles = []
-if (existsSync(npmPatchDir)) {
-  for (const entry of readdirSync(npmPatchDir).sort()) {
-    const manifestPath = join(npmPatchDir, entry, 'package.json')
-    if (!existsSync(manifestPath)) continue
-    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
-    if (manifest?.dshPatch?.variants?.[0]?.target?.kind !== 'dsh-source') continue
-    patchFiles.push(`patches/npm/${entry}/package.json`)
-    const patchesDir = join(npmPatchDir, entry, 'patches')
-    if (existsSync(patchesDir)) {
-      for (const patch of readdirSync(patchesDir).filter(file => file.endsWith('.patch')).sort()) {
-        patchFiles.push(`patches/npm/${entry}/patches/${patch}`)
-      }
-    }
-  }
-}
-const patchHash = createHash('sha256')
-for (const rel of patchFiles.sort()) {
-  patchHash.update(rel).update('\0').update(readFileSync(join(plusRepo, rel)))
-}
-const patchSetSha256 = patchHash.digest('hex')
-const buildScriptSha256 = createHash('sha256').update(readFileSync(buildScript)).digest('hex')
-const payload = {
-  version: 1,
-  tag,
-  tagCommit,
-  nodeAbi: process.versions.modules,
-  buildScriptSha256,
-  patchSetSha256,
-}
-const baseSignature = createHash('sha256').update(JSON.stringify(payload)).digest('hex')
-process.stdout.write(`${JSON.stringify({ ...payload, baseSignature }, null, 2)}\n`)
-NODE
+  # Single authority for the base fingerprint, shared with the reuse guard and its spec.
+  "$NODE_BIN/node" "$plus_repo/scripts/deploy/mirror-base-fingerprint.mjs" "$plus_repo" "$tag" "$tag_commit" "$build_script"
 }
 
 verify_reuse_source() {
@@ -212,8 +174,39 @@ const diffs = []
 for (const key of ['version', 'tagCommit', 'nodeAbi', 'buildScriptSha256', 'patchSetSha256', 'baseSignature']) {
   if (actual[key] !== expected[key]) diffs.push(`${key}: source=${JSON.stringify(actual[key])} current=${JSON.stringify(expected[key])}`)
 }
-if (diffs.length > 0) {
-  console.error('  [mirror] refusing --reuse-from due to base mismatch:\n    ' + diffs.join('\n    '))
+  if (diffs.length > 0) {
+    console.error('  [mirror] refusing --reuse-from due to base mismatch:\n    ' + diffs.join('\n    '))
+    process.exit(2)
+  }
+NODE
+}
+
+# base 不变强制复用（治理 G②）：官方 tag＋dsh-source 补丁集＋dsh-plus-build 签名＋Node ABI 与既有
+# 已建底座一致时，全量重建把 archive/补丁重放/tsc/全仓 build 重来一遍是纯浪费，必须 --reuse-from
+# 复用底座（仍重跑 profile/relink/carry/exemptions/repair）。扫描 $DSH_HOME/releases/plus/*/
+# .dsh-mirror-base.json；命中即拒绝并给出 reuse 命令。--force 是有理据全量重建（如疑底座损坏）的出口。
+# 旧建法未落 stamp 的底座不在此 corpus，守卫在首个 stamped 底座建成前不命中。
+require_reuse_for_unchanged_base() {
+  local expected_json="$1" force="$2"
+  [ "$force" = "1" ] && return 0
+  local releases="$DSH_HOME/releases/plus"
+  [ -d "$releases" ] || return 0
+  "$NODE_BIN/node" - "$releases" "$expected_json" <<'NODE'
+const { existsSync, readdirSync, readFileSync } = require('node:fs')
+const { join } = require('node:path')
+const [releases, expectedRaw] = process.argv.slice(2)
+const expected = JSON.parse(expectedRaw)
+for (const entry of readdirSync(releases).sort()) {
+  const stampPath = join(releases, entry, '.dsh-mirror-base.json')
+  if (!existsSync(stampPath)) continue
+  let actual
+  try { actual = JSON.parse(readFileSync(stampPath, 'utf8')) } catch { continue }
+  if (actual.baseSignature !== expected.baseSignature) continue
+  const prev = join(releases, entry)
+  console.error(`  [mirror] base unchanged: ${prev} already carries this exact base (tag/patches/build-signature/ABI).`)
+  console.error('  [mirror] a full rebuild would redo archive/patch-replay/tsc/build for nothing; reuse the built base:')
+  console.error(`  [mirror]   dsh-plus-mirror build --tag ${expected.tag} --into <tree>-next --reuse-from ${prev}`)
+  console.error('  [mirror] pass --force only for a justified full rebuild (e.g. suspect base corruption).')
   process.exit(2)
 }
 NODE
@@ -222,6 +215,8 @@ NODE
 # ── build ─────────────────────────────────────────────────────────────────────
 cmd_build() {
   local tag="" mirror="" runtime="" reuse_from="" force="0"
+  local started_at
+  started_at="$(date +%s)"
   while [ $# -gt 0 ]; do
     case "$1" in
       --tag) tag="$2"; shift 2 ;;
@@ -249,6 +244,10 @@ cmd_build() {
 
   local base_fingerprint
   base_fingerprint="$(compute_base_fingerprint "$PLUS_REPO" "$tag")"
+
+  if [ -z "$reuse_from" ]; then
+    require_reuse_for_unchanged_base "$base_fingerprint" "$force"
+  fi
 
   if [ -n "$reuse_from" ]; then
     verify_reuse_source "$reuse_from" "$mirror" "$base_fingerprint"
@@ -491,6 +490,24 @@ PROFILE
 
   step "done: $mirror"
   step "promote it with: dsh-plus-switch $mirror"
+
+  # 构建时长预算门（治理 G①③）：personal mirror 建≤30min。超预算即停报 lead 派治理子代理，
+  # 不等 1h 长任务规则。台账 dir 存在时追加一行（OVER 行归因由 lead 补，check-build-duration 校验）。
+  local elapsed budget verdict ledger_dir
+  elapsed=$(( $(date +%s) - started_at ))
+  budget="${DSH_MIRROR_BUILD_BUDGET_SECONDS:-1800}"
+  verdict=PASS
+  [ "$elapsed" -le "$budget" ] || verdict=OVER
+  step "build duration: ${elapsed}s (personal-mirror budget ${budget}s) ${verdict}"
+  if [ "$verdict" = OVER ]; then
+    echo "  [mirror] OVER BUDGET: stop before publish/switch; report lead to dispatch a governance subagent now (do not wait for the 1h rule)." >&2
+  fi
+  ledger_dir="${DSH_GOVERNANCE_LEDGER_DIR:-/root/.dsh/evidence/governance-ledger}"
+  if [ -d "$ledger_dir" ]; then
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+      "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${DSH_BATCH_NAME:-unknown}" personal-mirror mirror-build \
+      "$elapsed" "$budget" "$verdict" "" >> "$ledger_dir/build-durations.tsv"
+  fi
 }
 
 # ── check ─────────────────────────────────────────────────────────────────────

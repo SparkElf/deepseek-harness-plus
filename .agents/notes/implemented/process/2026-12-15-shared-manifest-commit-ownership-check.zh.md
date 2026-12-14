@@ -26,7 +26,7 @@ Status: implemented
 
 ## Testing
 
-verify-plus-governance 与 carrier lockfile 生成（generate-profile-lockfile）对 registry 解析 cockpit pin；回退恢复无 ERR_PNPM_NO_MATCHING_VERSION 生成。教训为程序性（提交归属），由既有 AGENTS 规则钉而非代码 spec。
+verify-plus-governance 与 carrier lockfile 生成（generate-profile-lockfile）对 registry 解析 cockpit pin；回退恢复无 ERR_PNPM_NO_MATCHING_VERSION 生成。教训为程序性（提交归属）；既有 AGENTS 规则现由机械 staged 归属核对（`scripts/deploy/check-staged-attribution.mjs`，spec `scripts/deploy/check-staged-attribution.spec.mjs`）支撑，lead 集成前命中他批在途前缀的 staged 路径即拒。
 
 ## Related
 
