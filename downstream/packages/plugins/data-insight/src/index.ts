@@ -37,7 +37,7 @@ const SKILL_ROOT = fileURLToPath(new URL('../skills/data-insight-analysis/', imp
  */
 const SKILL = {
   name: SKILL_NAME,
-  description: '基于数据做深度分析、归因诊断、异常排查、趋势研判与业务洞察提炼；可协同 dataops-query 多轮取数验证假设。单纯查数/拉表/出报表仅用 dataops-query。',
+  description: '当用户需要基于数据进行深度分析、归因诊断、异常排查、趋势研判或提炼业务洞察时触发（如“为什么跌了”、“分析一下异常”、“帮我看看有什么问题”）。先判取数形态：团队/受管部署的平台数据一律委托 dataops-query 多轮取数验证假设；个人版（无问数）仅分析用户提供/上传的数据并明确提示问数不可用。不触发：单纯查数、取数、拉表、出报表、问数（那是 dataops-query 技能）。',
   summary: '数据深度分析、归因诊断与业务洞察',
   invocation: { modelInvocable: true, userInvocable: true },
   provider: SKILL_NAME,

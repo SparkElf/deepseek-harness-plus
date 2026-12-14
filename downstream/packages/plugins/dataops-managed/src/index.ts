@@ -341,19 +341,21 @@ export function adoptRequestJwt(
 const QUERY_SKILL_NAME = 'dataops-query'
 /** Location of the skill document inside the published package. */
 const QUERY_SKILL_FILE = new URL('../skills/dataops-query/SKILL.md', import.meta.url)
-/** Package root, which the skill loads its relative resources against. */
-const QUERY_SKILL_ROOT = fileURLToPath(new URL('../', import.meta.url))
+/** Skill directory, which the skill loads its relative `references/` and `scripts/` against. */
+const QUERY_SKILL_ROOT = fileURLToPath(new URL('../skills/dataops-query/', import.meta.url))
 
 /**
  * Describe the query skill to the catalog without reading it.
  *
- * The description repeats what the skill file declares, because a catalog listing must
- * answer whether the skill applies before its content is loaded.
+ * The description is the routing text the model sees before loading the skill, so it
+ * carries the user vocabulary and both sides of the analysis boundary. It must stay
+ * identical to the SKILL.md frontmatter and the i18n restatement; the routing spec
+ * pins the three carriers together.
  */
 const QUERY_SKILL = {
   name: QUERY_SKILL_NAME,
   description:
-    '用户问数、取数、查数据、要报表时使用。包含选表策略（优先总表；有地域区分时先大后小）、取数前与用户确认资源清单、以及超时时主动分批次。',
+    '用户问数、取数、查数、查数据、拉表、拉数据、看数据、出报表、要报表、统计、有多少、查一下、平台数据、SQL 取数时使用（data query, pull tables, reports, SQL）。选表与生成 SQL 前主动排除 old/tmp 类备份表、临时表与系统 schema，披露被排除表数；管理员另提醒是否经治理链置 AI 不可见。单纯查数/拉表/出报表仅用本技能；深度分析、归因诊断、异常排查、趋势研判触发 data-insight-analysis，本技能作其取数执行层。',
   summary: '自然语言问数取数与报表查询',
   invocation: { modelInvocable: true, userInvocable: true },
   provider: QUERY_SKILL_NAME,
