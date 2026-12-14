@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-14-merge-flow-standing-orders.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-14-merge-flow-standing-orders.md
+/agent-note-merge-flow-standing-orders-and-merge-queue-feasibility:
+  en: 5c6d64a99c1f2b69
+  zh: 4e611773a8863fe5
+/agent-note-merge-flow-standing-orders-and-merge-queue-feasibility/problem:
+  en: d272db78b31cdabe
+  zh: dd308e333921dca6
+/agent-note-merge-flow-standing-orders-and-merge-queue-feasibility/decision:
+  en: c33ef506817c9335
+  zh: cdcd33725961ae27
+/agent-note-merge-flow-standing-orders-and-merge-queue-feasibility/alternatives-considered:
+  en: 86eec35f3ef4439c
+  zh: 02d004a32b085087
+/agent-note-merge-flow-standing-orders-and-merge-queue-feasibility/consequences:
+  en: b3b8a056db398383
+  zh: 5c77d09ae3a4f2dc
+/agent-note-merge-flow-standing-orders-and-merge-queue-feasibility/runbook:
+  en: bc7f6f586ea25793
+  zh: e82c87b537cadfab
