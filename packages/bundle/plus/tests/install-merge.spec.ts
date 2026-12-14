@@ -101,13 +101,13 @@ describe('(b) the profile pnpmfile strips source-linked official packages', () =
 describe('(a) install-count reduction guards', () => {
   const applySource = readFileSync(fileURLToPath(new URL('../src/apply.ts', import.meta.url)), 'utf8')
 
-  it('runs the source install only when patches are pending or the source tree has no node_modules', () => {
-    expect(applySource).toContain("if (sourceFiles.length > 0 || !existsSync(resolve(dshRoot, 'node_modules')))")
+  it('runs the source install only when node_modules is absent or a source patch touches manifests', () => {
+    expect(applySource).toContain("if (!existsSync(resolve(dshRoot, 'node_modules')) || manifestTouched)")
   })
 
   it('skips the pre-install when every dependency and npm patch target resolves without it', () => {
     expect(applySource).toContain('if (!canResolveWithoutPreinstall)')
-    expect(applySource).toContain('needsProfileInstall: !ranPreinstall && (requirementsChanged || missingInstalled)')
+    expect(applySource).toContain('needsProfileInstall: !ranPreinstall && (requirementsChanged || missingInstalled || compositionChanged)')
   })
 
   it('runs the profile install only when composition or patch configuration changed', () => {

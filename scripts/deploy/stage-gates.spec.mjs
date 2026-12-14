@@ -210,13 +210,14 @@ describe('Dockerfile stage-gate wiring', () => {
     expect(gate).toBeGreaterThan(install)
   })
 
-  it('runs the apply gate after the source phase and the profile gate after the profile phase', () => {
+  it('runs the apply and profile-install gates after the profile phase', () => {
     const sourcePhase = plus.indexOf('apply-plus.sh --phase source')
-    const applyGate = plus.indexOf('stage-gates.mjs apply')
     const profilePhase = plus.indexOf('apply-plus.sh --phase profile')
+    const applyGate = plus.indexOf('stage-gates.mjs apply')
     const profileGate = plus.indexOf('stage-gates.mjs profile-install')
-    expect(applyGate).toBeGreaterThan(sourcePhase)
-    expect(profileGate).toBeGreaterThan(profilePhase)
+    expect(profilePhase).toBeGreaterThan(sourcePhase)
+    expect(applyGate).toBeGreaterThan(profilePhase)
+    expect(profileGate).toBeGreaterThan(applyGate)
   })
 
   it('runs the runtime-boot gate in the runtime layer', () => {

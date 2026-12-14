@@ -5,11 +5,11 @@
 #   full     the existing chain: source patches, official build, profile install/link,
 #            post-apply repairs, build-only cleanup. Default when no phase is given.
 #   source   the source half only: source patches, one official build + marker, and the
-#            compiled-bundle repair. The profile is installed here as a side effect of
-#            `dsh-plus apply`, but profile-only repairs are left to the profile phase.
-#   profile  the profile half only: `dsh-plus apply --skip-build` verifies the marker from
-#            the source phase, then reinstalls, relinks and repairs the profile. It never
-#            runs pnpm install in the source tree or build:official.
+#            compiled-bundle repair (`--source-only`). Neither fetches nor installs the profile,
+#            leaving the profile phase to run pnpm fetch + frozen/offline install once.
+#   profile  the profile half only: `pnpm fetch` + `dsh-plus apply --skip-build` verifies the marker
+#            from the source phase, then installs, relinks and repairs the profile in one pass.
+#            It never runs pnpm install in the source tree or build:official.
 #
 # RUNTIME_PRUNE=1 enables the optional runtime prune from context/runtime-prune.sh. It runs at the
 # end of the source phase (and of a full run), in the same layer that created the build output, so
@@ -82,6 +82,11 @@ export npm_config_workspace_concurrency="${npm_config_workspace_concurrency:-1}"
 cd /opt/dsh-home/profiles/dataops-web
 
 prepare_profile_workspace() {
+  printf 'registry=%s\n' "${DSH_PLUS_INSTALL_REGISTRY:-https://registry.npmmirror.com}" > /opt/dsh-source/.npmrc
+  if [ "$phase" = "source" ]; then
+    return 0
+  fi
+
   node -e "const fs=require('fs');const p='pnpm-workspace.yaml';let t=fs.readFileSync(p,'utf8');t=/^autoInstallPeers:/m.test(t)?t.replace(/^autoInstallPeers:.*$/m,'autoInstallPeers: false'):'autoInstallPeers: false\n'+t;fs.writeFileSync(p,t)"
   # The release being installed is minutes old; the release-age window would refuse it and
   # silently resolve an older version that satisfies the same range. Nothing here needs the
@@ -112,8 +117,6 @@ module.exports = {
 }
 PNPMFILE
   test -s .pnpmfile.cjs
-
-  printf 'registry=%s\n' "${DSH_PLUS_INSTALL_REGISTRY:-https://registry.npmmirror.com}" > /opt/dsh-source/.npmrc
 }
 
 patch_source_inputs() {
@@ -175,6 +178,12 @@ apply_distribution() {
   echo "[post-build] profile rewrite (dsh-plus apply) START $(date +%H:%M:%S)"
   local edition="${DSH_PLUS_EDITION:-intranet-team}"
   local apply_args=(apply --dsh-root /opt/dsh-source --edition "$edition")
+  if [ "$phase" = "source" ]; then
+    apply_args+=(--source-only)
+    dsh-plus "${apply_args[@]}"
+    echo "[post-build] source phase (dsh-plus apply --source-only) DONE $(date +%H:%M:%S)"
+    return 0
+  fi
   if [ "$skip_build" = "1" ]; then
     apply_args+=(--skip-build)
   fi
@@ -269,7 +278,9 @@ assert_no_source_build() {
   echo "  official build output untouched (${after})"
 }
 
-patch_compiled_chat_bundle() {
+if [ "$phase" != "profile" ]; then
+  patch_compiled_chat_bundle
+fi() {
   # The profile links `@deepseek-ai/dsh-client-ui-chat` from /opt/dsh-source and serves its client
   # bundle from `lib/client.js`. The source patch above only reaches the browser if the official
   # build recompiles ui-chat; in the image the prebuilt `lib/` is what ships, so a box rebuilt from
@@ -381,7 +392,9 @@ apply_distribution
 if [ "$phase" = "profile" ]; then
   assert_no_source_build "$build_stamp"
 fi
-patch_compiled_chat_bundle
+if [ "$phase" != "profile" ]; then
+  patch_compiled_chat_bundle
+fi
 if [ "$phase" != "source" ]; then
   test -f /opt/dsh-home/profiles/dataops-web/.dsh-plus/patchset.lock.json
   flatten_slots

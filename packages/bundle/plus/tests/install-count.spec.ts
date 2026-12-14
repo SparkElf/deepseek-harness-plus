@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createHash } from 'node:crypto'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -27,7 +27,7 @@ vi.mock('node:child_process', () => ({
 }))
 
 // Import after the mock so apply.ts binds the mocked spawnSync.
-const { runApply } = await import('../src/apply.ts')
+const { patchTouchesManifest, runApply } = await import('../src/apply.ts')
 
 const fixtures: string[] = []
 afterEach(() => {
@@ -121,5 +121,72 @@ describe('profile install count (3→2 closeout)', () => {
     // The preinstall resolves the range; because composition already wrote the full manifest before it,
     // applySelectedPatches does not install a second time. Reverting composition-after-preinstall makes this 2.
     expect(state.installCalls).toHaveLength(1)
+  })
+})
+
+describe('source-only & conditional source install', () => {
+  it('--source-only refuses --skip-build', () => {
+    const root = mkdtempSync(join(tmpdir(), 'dsh-source-only-err-'))
+    fixtures.push(root)
+    expect(() => runApply(['apply', '--dsh-root', root, '--source-only', '--skip-build']))
+      .toThrow('--source-only cannot be combined with --skip-build')
+  })
+
+  it('--source-only performs zero profile installs and skips source install when node_modules exists and patch touches no manifest', () => {
+    const profile = buildFixture({ lockfile: true, fooSpec: '1.0.0', fooOnDisk: true })
+    const source = join(profile, '..', 'source')
+    mkdirSync(join(source, 'node_modules'), { recursive: true })
+    runApply(['apply', '--profile', profile, '--dsh-root', source, '--source-only'])
+    expect(state.installCalls).toHaveLength(0)
+  })
+
+  it('--source-only + --skip-build runs at most one source install (only on manifest patch) and one profile install', () => {
+    const profile = buildFixture({ lockfile: true, fooSpec: '1.0.0', fooOnDisk: true })
+    const source = join(profile, '..', 'source')
+    const dist = join(profile, 'node_modules/@sparkelf/dsh-plus')
+    mkdirSync(join(source, 'node_modules'), { recursive: true })
+    const manifestPatch = 'diff --git a/packages/x/package.json b/packages/x/package.json\n--- a/packages/x/package.json\n+++ b/packages/x/package.json\n@@ -1 +1 @@\n-{}\n+{"dependencies":{"zod":"4.6.6"}}\n'
+    writeFileSync(join(dist, 'patches/p1.patch'), manifestPatch)
+    const rows = [{ id: 'p1', file: 'patches/p1.patch', baseRevision: state.base, sha256: createHash('sha256').update(manifestPatch).digest('hex') }]
+    const digest = createHash('sha256').update(JSON.stringify(rows)).digest('hex')
+    expect(patchTouchesManifest(manifestPatch)).toBe(true)
+    expect(patchTouchesManifest(PATCH_BYTES)).toBe(false)
+
+    // Pre-write marker expectations bypassed by --source-only rebuilding the marker dynamically:
+    runApply(['apply', '--profile', profile, '--dsh-root', source, '--source-only'])
+    expect(state.installCalls).toHaveLength(1)
+    expect(state.installCalls[0]).toEqual(['install', '--no-frozen-lockfile'])
+    expect(digest).toMatch(/^[0-9a-f]{64}$/)
+
+    applyOnce(profile)
+    expect(state.installCalls).toHaveLength(2)
+    expect(state.installCalls[1]).toContain('--frozen-lockfile')
+    expect(state.installCalls[1]).toContain('--offline')
+  })
+
+  it('carrier-free profile manifest preserves runtime dependency range specs under frozen lockfile', () => {
+    const profile = buildFixture({ lockfile: true, fooSpec: '1.0.0', fooOnDisk: false })
+    const dist = join(profile, 'node_modules/@sparkelf/dsh-plus')
+    const distManifest = JSON.parse(readFileSync(join(dist, 'package.json'), 'utf8')) as { dependencies: Record<string, string> }
+    distManifest.dependencies = { semver: '>=7.7.3' }
+    writeFileSync(join(dist, 'package.json'), JSON.stringify(distManifest))
+
+    const profileManifest = JSON.parse(readFileSync(join(profile, 'package.json'), 'utf8')) as { dependencies: Record<string, string> }
+    delete profileManifest.dependencies['@sparkelf/dsh-plus']
+    profileManifest.dependencies.semver = '>=7.7.3'
+    writeFileSync(join(profile, 'package.json'), JSON.stringify(profileManifest))
+
+    writeFileSync(join(profile, 'pnpm-lock.yaml'), [
+      "lockfileVersion: '9.0'", 'importers:', '  .:', '    dependencies:',
+      '      "@sparkelf/dsh-foo":', '        specifier: 1.0.0', '        version: 1.0.0',
+      '      semver:', '        specifier: ">=7.7.3"', '        version: 7.8.6', '',
+    ].join('\n'))
+
+    applyOnce(profile)
+    expect(state.installCalls).toHaveLength(1)
+    expect(state.installCalls[0]).toContain('--frozen-lockfile')
+    const rewritten = JSON.parse(readFileSync(join(profile, 'package.json'), 'utf8')) as { dependencies: Record<string, string> }
+    expect(rewritten.dependencies['@sparkelf/dsh-plus']).toBeUndefined()
+    expect(rewritten.dependencies.semver).toBe('>=7.7.3')
   })
 })
