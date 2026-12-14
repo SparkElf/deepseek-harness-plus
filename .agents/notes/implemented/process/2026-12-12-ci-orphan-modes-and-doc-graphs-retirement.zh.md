@@ -6,7 +6,7 @@ Status: implemented
 
 ## 问题
 
-[CI 重建为保留契约套件](2026-12-11-ci-rebuild-keep17-contracts.zh.md)之后，`scripts/run-gates.ts` 仍带着十八个 workflow 已不存在的 `ci-*` 模式：只有 `ci-contracts` 还有活消费者（`.github/workflows/ci.yml` 里的 `check:ci:contracts`），其余模式、它们的门禁构造函数和 `check:ci*` 包脚本只能从 `scripts/run-gates.spec.ts` 到达。同一次清理删除了 `scripts/gen-doc-graphs.ts`，留下六份没有生成器的生成文档——`docs/capability-seams.md`、`docs/graph-atlas.md`、`docs/event-producer-consumer.md`、`docs/agent-lifecycle.md`、`docs/tool-execution-pipeline.md`（各带中文对应稿与配对记录）以及 `apps/cli/composition.md`——它们的文件头仍指示读者运行已删除的脚本，内容却在持续偏离它曾经投影的源码。`release.yml` 仍通过 `DSH_CI_FAILOVER_LINUX` 选择已退役的 `vm-backup` 自托管池，该池已不存在。
+[CI 重建为保留契约套件](2026-12-11-ci-rebuild-keep17-contracts.zh.md)之后，`scripts/run-gates.ts` 仍带着十八个 workflow 已不存在的 `ci-*` 模式：只有 `ci-contracts` 还有活消费者（`.github/workflows/ci.yml` 里的 `check:ci:contracts`），其余模式、它们的门禁构造函数和 `check:ci*` 包脚本只能从 `scripts/run-gates.spec.ts` 到达。同一次清理删除了 `scripts/gen-doc-graphs.ts`，留下六份没有生成器的生成文档——`docs/capability-seams.md`、`docs/graph-atlas.md`、`docs/event-producer-consumer.md`、`docs/agent-lifecycle.md`、`docs/tool-execution-pipeline.md`（各带中文对应稿与配对记录）以及 `apps/cli/composition.md`——它们的文件头仍指示读者运行已删除的脚本，内容却在持续偏离它曾经投影的源码。`release.yml` 仍通过 `DSH_CI_FAILOVER_LINUX` 选择已退役的 `vm-backup` 自托管池，该池已不存在；[已归档的故障切换手册](../../archived/process/2026-07-26-ci-failover-runbook.md)与[已归档的 blacksmith 故障切换支路](../../archived/process/2026-09-09-blacksmith-failover-leg.md)记录了这套已退役的切换设计。
 
 ## 决策
 
