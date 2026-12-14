@@ -133,9 +133,13 @@ export function rewrite(map) {
 function buildPlusBundle() {
   // tsc never deletes a retired source's emit: #931 removed official-closure.generated from
   // src, but its stale lib/types output kept shipping in the tarball. Remove the declaration
-  // tree (including its tsbuildinfo) so the rebuild emits exactly the current sources; tsdown's
-  // own clean glob then refreshes the lib/*.js bundles from the fresh lib/types inputs.
+  // tree so the rebuild emits exactly the current sources; tsdown's own clean glob then
+  // refreshes the lib/*.js bundles from the fresh lib/types inputs.
   rmSync(join(plusDir, 'lib', 'types'), { recursive: true, force: true })
+  // tsrs keeps the incremental state beside outDir (lib/tsconfig.tsbuildinfo), not inside it.
+  // Deleting only lib/types leaves that state claiming the deleted outputs are current, so the
+  // rebuild skips emit and tsdown fails with UNRESOLVED_ENTRY on every lib/types entry.
+  rmSync(join(plusDir, 'lib', 'tsconfig.tsbuildinfo'), { force: true })
   execFileSync('pnpm', ['exec', 'tsc-compat', '-b', 'packages/bundle/plus'], {
     cwd: rootDir,
     stdio: 'inherit',

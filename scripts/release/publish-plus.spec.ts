@@ -160,4 +160,12 @@ describe('publish-plus clean-before-pack', () => {
     expect(clean).toBeGreaterThan(-1)
     expect(tsc).toBeGreaterThan(clean)
   })
+  it('invalidates the incremental state beside outDir before the tsc rebuild', () => {
+    // tsrs stores lib/tsconfig.tsbuildinfo outside lib/types; a clean that misses it lets the
+    // rebuild skip emit, and tsdown then refuses every lib/types entry (UNRESOLVED_ENTRY).
+    const clean = source.indexOf("rmSync(join(plusDir, 'lib', 'tsconfig.tsbuildinfo')")
+    const tsc = source.indexOf("'tsc-compat', '-b', 'packages/bundle/plus'")
+    expect(clean).toBeGreaterThan(-1)
+    expect(tsc).toBeGreaterThan(clean)
+  })
 })
