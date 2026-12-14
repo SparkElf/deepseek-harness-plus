@@ -12,10 +12,10 @@ Status: implemented
 
 **当前 house 保护下 merge queue 不可行。** 证据（`gh api`，2026-12-14）：
 
-- master ruleset（id 20839256）要求状态检查 `Required PR evidence` 与 `Diff and composition metadata`，并带严格 up-to-date 策略。
+- master ruleset（id 20839256）要求状态检查 `PR scope` 与 `Checks`，并带严格 up-to-date 策略；前幻影 contexts `Required PR evidence` 与 `Diff and composition metadata`（下方证据所引）的退役归 [ruleset 对齐决策](2026-12-14-master-ruleset-align-real-checks.zh.md)。
 - 本仓没有任何 workflow、脚本或宿主工具发布这两个 context：PR #947 的 head commit 与 master 合并 commit 只携带 github-actions check runs（declarations、pack、contracts、PR scope、Dependency layout、issue workflows）；两个 required context 均不出现。每次合并都经 `gh pr merge --admin` 绕过落地。
 - GitHub merge queue 在 merge-group head SHA 上等齐 required checks。无发布者时，启用的队列永久停滞；继续 `--admin` 合并则完全绕过队列。要启用需为两个幻影 check 新建 `merge_group` 发布者、给 ci/release workflows 加 `merge_group` 触发、并改 house 合并流——成本超过收益，且单身份加权批准约束不变。
-- 幻影 check 治理是另一 task（`master-ruleset-phantom-checks`）；本 note 记录发现，不改 ruleset。
+- 幻影 check 治理已落地于 [ruleset 对齐决策](2026-12-14-master-ruleset-align-real-checks.zh.md)：required contexts 为真实的 `PR scope` 与 `Checks`。merge queue 仍不可行——ci workflows 无 `merge_group` 触发，单身份加权批准约束不变。
 
 **Standing orders 替代队列的串行化收益：**
 
@@ -27,7 +27,7 @@ Status: implemented
 
 **现在启用 merge queue。** 拒绝：幻影 required checks 使队列停滞（上述证据）。
 
-**为幻影 check 建 merge_group 发布者。** 本批拒绝：这两个 check 在本 fork 的预期断言未定义（从未有发布者）；设计它们归另 task。
+**为幻影 check 建 merge_group 发布者。** 本批拒绝：这两个 check 在本 fork 的预期断言未定义（从未有发布者）；幻影治理 task 以 ruleset 对齐真实检查面收口，而非新建发布者。
 
 **每次 rebase 前继续请示。** 拒绝：每会话 10+ 轮可预测往返，每轮代价一次 CI 重跑墙。
 

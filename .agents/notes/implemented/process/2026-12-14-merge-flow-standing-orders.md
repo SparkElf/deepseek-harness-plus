@@ -12,10 +12,10 @@ The session's ~20 PRs plus ~8 rebase reruns paid 9–12 min of hosted CI per rou
 
 **Merge queue is not feasible under the current house protection.** Evidence (`gh api`, 2026-12-14):
 
-- The master ruleset (id 20839256) requires the status checks `Required PR evidence` and `Diff and composition metadata` with a strict up-to-date policy.
+- The master ruleset (id 20839256) requires the status checks `PR scope` and `Checks` with a strict up-to-date policy; the [ruleset alignment decision](2026-12-14-master-ruleset-align-real-checks.md) owns the retirement of the former phantom contexts `Required PR evidence` and `Diff and composition metadata` quoted in the evidence below.
 - No workflow, script, or host tool in this repository publishes either context: PR #947's head commit and the master merge commit carry only github-actions check runs (declarations, pack, contracts, PR scope, Dependency layout, issue workflows); neither required context appears. Every merge lands via `gh pr merge --admin` bypass.
 - GitHub merge queue waits for the required checks on the merge-group head SHA. With no publisher, an enabled queue stalls indefinitely; continuing `--admin` merges bypasses the queue entirely. Enabling it would require building `merge_group` publishers for both phantom checks, adding `merge_group` triggers to the ci/release workflows, and changing the house merge flow — cost exceeds the benefit, and the single-identity weighted-approval constraint is unchanged.
-- Phantom-check governance is a separate task (`master-ruleset-phantom-checks`); this note records the finding, not a ruleset change.
+- Phantom-check governance landed in the [ruleset alignment decision](2026-12-14-master-ruleset-align-real-checks.md): the required contexts are the real `PR scope` and `Checks`. Merge queue remains infeasible — the ci workflows carry no `merge_group` triggers, and the single-identity weighted-approval constraint is unchanged.
 
 **Standing orders replace the queue's serialization benefit:**
 
@@ -27,7 +27,7 @@ The session's ~20 PRs plus ~8 rebase reruns paid 9–12 min of hosted CI per rou
 
 **Enable merge queue now.** Rejected: the phantom required checks stall the queue (evidence above).
 
-**Build merge_group publishers for the phantom checks.** Rejected for this batch: the checks' intended assertions are undefined in this fork (no publisher ever existed); designing them is the separate phantom-checks task.
+**Build merge_group publishers for the phantom checks.** Rejected for this batch: the checks' intended assertions are undefined in this fork (no publisher ever existed); the phantom-checks task resolved by aligning the ruleset to the real check surface instead of building publishers.
 
 **Keep asking before each rebase.** Rejected: 10+ predictable round-trips per session, each costing a CI rerun wall.
 
