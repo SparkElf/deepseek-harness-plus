@@ -66,7 +66,7 @@ function mockRun(failSubstring?: string) {
 
 /** A command runner whose matching member fails with npm's E409 already-published conflict. */
 function e409Run(match: string, variant: 'published' | 'staged' = 'published') {
-  const run = (command: string, args: string[]) => {
+  const run = (_command: string, args: string[]) => {
     if (args.join(' ').includes(match)) {
       return {
         status: 1,
