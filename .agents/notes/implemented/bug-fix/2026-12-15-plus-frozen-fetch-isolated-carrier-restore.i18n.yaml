@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-15-plus-frozen-fetch-isolated-carrier-restore.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-15-plus-frozen-fetch-isolated-carrier-restore.md
+/agent-note-plus-frozen-fetch-uses-the-isolated-linker-and-the-builder-restores-the-staged-carrier:
+  en: d458c6c368fdffb0
+  zh: ea3a1bb56e470605
+/agent-note-plus-frozen-fetch-uses-the-isolated-linker-and-the-builder-restores-the-staged-carrier/problem:
+  en: 14ddfcf64d33e897
+  zh: b0f73da42b438a1e
+/agent-note-plus-frozen-fetch-uses-the-isolated-linker-and-the-builder-restores-the-staged-carrier/decision:
+  en: 7e6d5478c1f78acc
+  zh: 5e9d06978e3d8c44
+/agent-note-plus-frozen-fetch-uses-the-isolated-linker-and-the-builder-restores-the-staged-carrier/alternatives-considered:
+  en: 04bbdde8d4896dae
+  zh: 6fd2d14fd578639a
+/agent-note-plus-frozen-fetch-uses-the-isolated-linker-and-the-builder-restores-the-staged-carrier/consequences:
+  en: 98234055f7d23d24
+  zh: e9079729d2f807fb
+/agent-note-plus-frozen-fetch-uses-the-isolated-linker-and-the-builder-restores-the-staged-carrier/testing:
+  en: 03e03dde3fd047c9
+  zh: f907a45f27fddf6b
+/agent-note-plus-frozen-fetch-uses-the-isolated-linker-and-the-builder-restores-the-staged-carrier/related:
+  en: 318de14eafa63869
+  zh: 7200bb8a10936e41

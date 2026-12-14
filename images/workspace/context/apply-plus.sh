@@ -215,6 +215,13 @@ apply_distribution() {
       PNPM_CONFIG_MINIMUM_RELEASE_AGE=0 \
       dsh-plus "${apply_args[@]}"
   fi
+  # Restore the carrier if the frozen install moved it to .ignored (excluded from the shipped
+  # lockfile). Idempotent: only acts when the carrier is absent and present under .ignored.
+  local profile_dir=/opt/dsh-home/profiles/dataops-web
+  if [ -d "$profile_dir/node_modules/.ignored/@sparkelf/dsh-plus" ] && [ ! -e "$profile_dir/node_modules/@sparkelf/dsh-plus" ]; then
+    mkdir -p "$profile_dir/node_modules/@sparkelf"
+    mv "$profile_dir/node_modules/.ignored/@sparkelf/dsh-plus" "$profile_dir/node_modules/@sparkelf/dsh-plus"
+  fi
   echo "[post-build] profile rewrite (dsh-plus apply) DONE $(date +%H:%M:%S)"
 }
 

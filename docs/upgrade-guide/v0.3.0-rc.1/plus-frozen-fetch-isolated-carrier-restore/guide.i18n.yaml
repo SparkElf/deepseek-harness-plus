@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.3.0-rc.1/plus-frozen-fetch-isolated-carrier-restore/guide.md
+/:
+  en: e405d5e81136f3c9
+  zh: 8762bd214ac2c69c
+/plus-frozen-fetch-isolated-linker-and-carrier-restore:
+  en: a2ec0ba0ae1f249a
+  zh: 9e3a4caf65545096
+/plus-frozen-fetch-isolated-linker-and-carrier-restore/change:
+  en: 454dbc96e84eae70
+  zh: 36ca5545019e301c
+/plus-frozen-fetch-isolated-linker-and-carrier-restore/migration:
+  en: 67bc251f1557026f
+  zh: 697f22d681e59564
