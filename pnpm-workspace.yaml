@@ -62,6 +62,12 @@ overrides:
   'undici@^8': '8.12.4'
   '@deepseek-ai/cosmokit': 'link:vendor/cosmokit'
   '@deepseek-ai/schemastery': 'link:vendor/schemastery'
+  # Base-consistent pin: the reviewed official base is dsh-v0.3.0-rc.1 (dshPlus.sourceBase
+  # bb6cdc38, runtime 0.3.0-rc.1). Open consumer ranges (>=0.3.0-alpha.1) otherwise drift to the
+  # same-day upstream 0.3.0-rc.2, which the minimumReleaseAge supply-chain policy rejects as an
+  # unreviewed release. Pin every resolution to the base generation; linkWorkspacePackages maps
+  # it to the workspace source. Consuming 0.3.0-rc.2 waits for the base-upgrade batch.
+  '@deepseek-ai/dsh-host-webserver': '0.3.0-rc.1'
 
 peerDependencyRules:
   allowedVersions:
