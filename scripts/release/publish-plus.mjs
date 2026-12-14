@@ -270,11 +270,11 @@ async function main() {
 
   const stagingDir = mkdtempSync(join(tmpdir(), 'dsh-plus-publish-'))
   try {
-    const packOut = execFileSync('npm', ['pack', '--json', '--pack-destination', stagingDir], {
+    const packJson = execFileSync('npm', ['pack', '--json', '--pack-destination', stagingDir], {
       cwd: plusDir,
       encoding: 'utf8',
     })
-    const parsedPack = JSON.parse(packOut)
+    const parsedPack = JSON.parse(packJson)
     const filename = parsedPack?.[0]?.filename
     if (typeof filename !== 'string' || filename === '') {
       throw new Error('publish-plus: npm pack --json did not return a tarball filename')
