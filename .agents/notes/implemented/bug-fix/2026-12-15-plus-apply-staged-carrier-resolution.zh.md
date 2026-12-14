@@ -30,4 +30,4 @@ packages/bundle/plus/tests/apply.spec.ts 钉 projectBundleVersions 从 node_modu
 
 ## Related
 
-[frozen fetch isolated-linker Agent Note](2026-12-15-plus-frozen-fetch-isolated-carrier-restore.zh.md) 拥有 fetch linker 与构建器侧恢复；本 note 拥有使 frozen 建完整的 apply 内恢复与 bundle 解析。
+[frozen fetch isolated-linker Agent Note](2026-12-15-plus-frozen-fetch-isolated-carrier-restore.zh.md) 拥有 fetch linker 与构建器侧恢复；本 note 拥有使 frozen 建完整的 apply 内恢复与 bundle 解析。[carrier 暂存依赖所有权 note](../process/2026-12-15-carrier-staged-dep-ownership.zh.md) 为所有权权威：apply 单一拥有暂存 carrier 保证，构建器恢复为待去重批的 belt-and-braces 重复。
