@@ -28,6 +28,10 @@ DataOps host sync extracts the package: offline from the `npm pack` tarball carr
 
 **Provision at pack time instead of committed bytes.** Rejected: committed bytes make the tarball reproducible without a network fetch and reviewable in git, the form the cockpit skill vendor already uses.
 
+## Consequences
+
+Host asset sync is decoupled from the workspace image: offline delivery carries a ~0.9 MB tarball (2.4 MB of vendor bytes), and the pins have one source with a parity gate over the derived copies. The trade-off keeps a duplicate provisioning path alive by design: the workspace image base layer still provisions the same assets as a host fallback, and the context copy plus the `verify-workspace-image` vendor assertion remain until the next image batch removes that production. Asset cadence is independent of Plus releases (unchanged pins publish nothing), and the release-wave member derivation covers plugins, plus members, and the distribution — not payload packages.
+
 ## Related
 
 - Agent Note [cockpit-3d-generator skill carrier](../feature/2026-12-12-cockpit-3d-generator-skill-carrier.md) — the committed-vendor-bytes carrier precedent.

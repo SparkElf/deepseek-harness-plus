@@ -4,7 +4,7 @@ Status: implemented
 
 English | [中文](2026-12-12-base-upgrade-030a1-clean-refork.zh.md)
 
-## Context
+## Problem
 
 The Plus base moved from official `dsh-v0.2.3-alpha.4` to `dsh-v0.3.0-alpha.1`. The upgrade mandate forbids incremental file-swaps of official packages: the official layer must be pure upstream and self-consistent, and every Plus fork must travel through `dshPlus.patchSet` or a Plus-only package.
 
@@ -15,6 +15,12 @@ Rebuild the official layer from the pure new tag, rebase the 59 existing patch e
 ## Rationale
 
 The iron rule keeps the official layer auditable: a reader can reconstruct the fork from pure upstream plus declared patches. Re-declaring baked residuals prevents behavior loss when a patch is retired, and the byte assertion proves the declaration is complete rather than approximate.
+
+## Alternatives considered
+
+**Incremental file-swaps of official packages.** Rejected by the upgrade mandate: the official layer must stay pure upstream and self-consistent, so every Plus difference travels through `dshPlus.patchSet` or a Plus-only package rather than an untracked file edit.
+
+**Leave the baked Plus behavior undeclared.** Rejected: retiring a patch would silently drop behavior that was never re-declared. The 137 residual entries with reasons keep every baked difference auditable, and the byte-reproduction assertion proves the declaration complete rather than approximate.
 
 ## Consequences
 
