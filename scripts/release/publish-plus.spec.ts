@@ -84,6 +84,16 @@ describe('publish-plus packed tarball gate', () => {
     const { tarball, staging } = packedFixture('>=4.0.1')
     expect(() => { verifyPackedTarball(tarball, staging) }).not.toThrow()
   })
+
+  it('rejects a packed tarball carrying the retired official-closure generated module (#931 tombstone)', () => {
+    const { tarball, staging } = packedFixture('>=4.0.1')
+    const packageDir = join(staging, 'fixture', 'package')
+    for (const rel of ['lib/types/official-closure.generated.d.ts', 'lib/types/official-closure.generated.js']) {
+      writeFileSync(join(packageDir, rel), 'void 0\n')
+    }
+    execFileSync('tar', ['-czf', tarball, '-C', join(staging, 'fixture'), 'package'])
+    expect(() => { verifyPackedTarball(tarball, staging) }).toThrow(/retired republish-layer output/u)
+  })
 })
 
 /** A distribution tarball that declares editions, with or without the per-edition profile lockfile. */
@@ -136,5 +146,18 @@ describe('publish-plus --pack-out retain destination', () => {
   })
   it('retains the verified tarball at the --pack-out option path', () => {
     expect(source).toContain('copyFileSync(tarballPath, packOut)')
+  })
+})
+
+// tsc keeps a retired source's emit forever; the #931 official-closure residue shipped in the
+// published tarball because nothing removed lib/types before the rebuild. The clean must run
+// before tsc, or the same stale output is repacked.
+describe('publish-plus clean-before-pack', () => {
+  const source = readFileSync(fileURLToPath(new URL('./publish-plus.mjs', import.meta.url)), 'utf8')
+  it('removes the stale declaration tree before the tsc rebuild', () => {
+    const clean = source.indexOf("rmSync(join(plusDir, 'lib', 'types')")
+    const tsc = source.indexOf("'tsc-compat', '-b', 'packages/bundle/plus'")
+    expect(clean).toBeGreaterThan(-1)
+    expect(tsc).toBeGreaterThan(clean)
   })
 })
