@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-14-install-merge-wave-lockfile-abi-gate.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-14-install-merge-wave-lockfile-abi-gate.md
+/agent-note-install-merge-release-wave-shipped-profile-lockfile-and-image-abi-gate:
+  en: d5a948e2dbcc5adb
+  zh: 5f1841c7d2fba64c
+/agent-note-install-merge-release-wave-shipped-profile-lockfile-and-image-abi-gate/problem:
+  en: 9d3442d452cb48d8
+  zh: f8f2734c94b60da9
+/agent-note-install-merge-release-wave-shipped-profile-lockfile-and-image-abi-gate/decision:
+  en: 14706d1fe0f1f61a
+  zh: 3069198be1a5e31d
+/agent-note-install-merge-release-wave-shipped-profile-lockfile-and-image-abi-gate/consequences:
+  en: 0eea1e34dc2570be
+  zh: 1a491a428fcb0d57
+/agent-note-install-merge-release-wave-shipped-profile-lockfile-and-image-abi-gate/alternatives-considered:
+  en: 112e035b7741f62d
+  zh: f9119dbff46bd0ef
+/agent-note-install-merge-release-wave-shipped-profile-lockfile-and-image-abi-gate/verification:
+  en: 3d984d5eaa034815
+  zh: bc8ccd497d93df84
