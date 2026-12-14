@@ -1,8 +1,9 @@
 /**
- * The skill carrier must register the three frontend skills with the catalog
+ * The skill carrier must register the four frontend skills with the catalog
  * metadata the skill center renders, serve each document byte-for-byte, keep the
  * catalog descriptions in agreement with the frontmatter, and ship the complete
- * resource set each skill's workflow loads (guides, references, script, example).
+ * resource set each skill's workflow loads (guides, references, script, example,
+ * icon).
  */
 
 import { readFile, readdir } from 'node:fs/promises'
@@ -12,7 +13,7 @@ import { describe, expect, it } from 'vitest'
 import { apply } from '../src/index.ts'
 
 const SKILLS_ROOT = fileURLToPath(new URL('../skills/', import.meta.url))
-const SKILL_NAMES = ['modern-web-guidance', 'extract-design-md', 'design-md-spec'] as const
+const SKILL_NAMES = ['modern-web-guidance', 'extract-design-md', 'design-md-spec', 'dsh-official-plugin-artwork'] as const
 
 /** One registered provider as the fake catalog received it. */
 interface RegisteredProvider {
@@ -51,7 +52,7 @@ async function filesUnder(directory: string, prefix = ''): Promise<string[]> {
 }
 
 describe('frontend-dev skill registration', () => {
-  it('registers exactly the three skills as bundled providers', async () => {
+  it('registers exactly the four skills as bundled providers', async () => {
     const { context, registered } = catalogContext()
     apply(context as never)
     expect(registered.map(provider => provider.name)).toEqual([...SKILL_NAMES])
@@ -102,6 +103,7 @@ describe('frontend-dev skill registration', () => {
       'modern-web-guidance': '检索现代 Web 平台最佳实践指南（214 条，离线可用）',
       'extract-design-md': '从前端源码或线上页面提取设计系统生成 DESIGN.md',
       'design-md-spec': '编写/校验/对比/导出设计系统规范文档（视觉 identity 与 design tokens）',
+      'dsh-official-plugin-artwork': '绘制与评审 DSH 官方插件图标及功能预览图（含实验插件）',
     }
     const { context, registered } = catalogContext()
     apply(context as never)
@@ -121,6 +123,7 @@ describe('frontend-dev skill registration', () => {
       'modern-web-guidance': ['MANDATORY', 'DO NOT trigger for'],
       'extract-design-md': ['reverse-engineer a design system', 'live website URL'],
       'design-md-spec': ['DESIGN.md', 'extract-design-md'],
+      'dsh-official-plugin-artwork': ['official DeepSeek Harness plugin icons', 'Not for toolbar or action icons'],
     }
     for (const [index, name] of SKILL_NAMES.entries()) {
       const text = await readFile(join(SKILLS_ROOT, name, 'SKILL.md'), 'utf8')
@@ -166,6 +169,18 @@ describe('resource set completeness', () => {
     for (const file of ['DESIGN.md', 'design_tokens.json', 'tailwind.config.js', 'README.md']) {
       expect(files).toContain(`references/examples/atmospheric-glass/${file}`)
     }
+  })
+
+  it('ships the artwork icon and card beside the official-plugin-artwork skill', async () => {
+    const files = await filesUnder(join(SKILLS_ROOT, 'dsh-official-plugin-artwork'))
+    expect(files).toContain('SKILL.md')
+    expect(files).toContain('icon.svg')
+    expect(files).toContain('i18n/zh.json')
+    // The skill defers drawing rules to the dsh-doc owner instead of restating them.
+    const text = await readFile(join(SKILLS_ROOT, 'dsh-official-plugin-artwork', 'SKILL.md'), 'utf8')
+    expect(text).toContain('`dsh-doc` skill')
+    expect(text).toContain('references/artwork.md')
+    expect(text).toContain('## Review and verify')
   })
 
   it('discloses the puppeteer dependency and the script audit facts', async () => {

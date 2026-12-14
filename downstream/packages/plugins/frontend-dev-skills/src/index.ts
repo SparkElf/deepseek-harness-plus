@@ -1,16 +1,18 @@
 /**
  * Frontend development skill pack carrier.
  *
- * Three bundled skills travel with this package so the guidance corpus, the
- * extraction script, and the format spec are versioned together: modern web
- * best-practice search/retrieve with an offline guides fallback, design-system
- * extraction from source code or a live URL into DESIGN.md, and the DESIGN.md
- * format specification with its CLI workflow.
+ * Four bundled skills travel with this package so the guidance corpus, the
+ * extraction script, the format spec, and the official plugin artwork rules are
+ * versioned together: modern web best-practice search/retrieve with an offline
+ * guides fallback, design-system extraction from source code or a live URL into
+ * DESIGN.md, the DESIGN.md format specification with its CLI workflow, and the
+ * drawing/review guidance for official DeepSeek Harness plugin icons and feature
+ * previews.
  *
- * The plugin owns only the three skill registrations. Each skill's resources
- * (guides, references, scripts, examples) resolve relative to its own directory
- * through `resourceBase`, and `path` lets the skill center open the detail panel
- * from the published package.
+ * The plugin owns only the four skill registrations. Each skill's resources
+ * (guides, references, scripts, examples, icons) resolve relative to its own
+ * directory through `resourceBase`, and `path` lets the skill center open the
+ * detail panel from the published package.
  *
  * @module @sparkelf/dsh-frontend-dev
  */
@@ -34,7 +36,7 @@ interface BundledSkill {
 }
 
 /**
- * The three skills, in the order the skill center lists them.
+ * The four skills, in the order the skill center lists them.
  *
  * The descriptions repeat the frontmatter because a catalog listing must answer
  * whether a skill applies before its content is loaded; `tests/skill.test.ts`
@@ -60,6 +62,11 @@ const SKILLS: readonly BundledSkill[] = [
       + 'Use for: authoring or editing a DESIGN.md, describing a visual identity as a design system, design-token schema questions, linting/diffing DESIGN.md files, and exporting tokens to Tailwind v3/v4 or W3C DTCG. Do NOT trigger for extracting a design system from existing source code or a live URL — that is the `extract-design-md` skill.',
     summary: '编写/校验/对比/导出设计系统规范文档（视觉 identity 与 design tokens）',
   },
+  {
+    dir: 'dsh-official-plugin-artwork',
+    description: 'Draw and review official DeepSeek Harness plugin icons and optional feature previews, including experimental plugins. Use for package artwork and PluginArtwork glyphs; covers official references and palettes, feature previews, package metadata gates, and designer review, and links the shared drawing rules that the `dsh-doc` skill ships. Not for toolbar or action icons.',
+    summary: '绘制与评审 DSH 官方插件图标及功能预览图（含实验插件）',
+  },
 ]
 
 /** The catalog entry for one bundled skill, resolved against the published package. */
@@ -83,7 +90,7 @@ function skillEntry(skill: BundledSkill) {
 }
 
 /**
- * Register the three skills as bundled providers.
+ * Register the four skills as bundled providers.
  * @param ctx - DSH Host context with the skill registry.
  */
 export function apply(ctx: Context): void {

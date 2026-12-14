@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-14-artwork-skill-frontend-dev-carrier.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-14-artwork-skill-frontend-dev-carrier.md
+/agent-note-bundle-the-dsh-official-plugin-artwork-skill-in-the-frontend-dev-design-skill-pack:
+  en: a8a0ebbe83ce11bb
+  zh: 59a8364c55fe2503
+/agent-note-bundle-the-dsh-official-plugin-artwork-skill-in-the-frontend-dev-design-skill-pack/problem:
+  en: 19a324e2b97cc9b0
+  zh: d2ff1a053582bd2c
+/agent-note-bundle-the-dsh-official-plugin-artwork-skill-in-the-frontend-dev-design-skill-pack/decision:
+  en: 8842e837a3ad0629
+  zh: 0e4cab398bfa4305
+/agent-note-bundle-the-dsh-official-plugin-artwork-skill-in-the-frontend-dev-design-skill-pack/alternatives-considered:
+  en: 00a29853feaacdf1
+  zh: d099ab667716acf0
+/agent-note-bundle-the-dsh-official-plugin-artwork-skill-in-the-frontend-dev-design-skill-pack/consequences:
+  en: d68d63df2dd23957
+  zh: 542b335258503034
+/agent-note-bundle-the-dsh-official-plugin-artwork-skill-in-the-frontend-dev-design-skill-pack/verification:
+  en: e8b7e229722fe3c3
+  zh: 2e2857f051d42d74
+/agent-note-bundle-the-dsh-official-plugin-artwork-skill-in-the-frontend-dev-design-skill-pack/related:
+  en: c908f83e86658387
+  zh: e9ba5215b8fa2976
