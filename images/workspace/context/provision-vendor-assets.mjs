@@ -1,16 +1,19 @@
 #!/usr/bin/env node
 /**
- * 万相静态资产预置（团队版内网代理的资产来源）。
+ * 万相静态资产预置核心：资产线 @sparkelf/dsh-vendor-assets 的 pins 与预置/校验合同单一源。
  *
- * build 时从 npm registry 拉取 pinned 包，抽取白名单文件落到 <out>/<lib>@<ver>/，
- * 生成 manifest.json（version/bytes/sha256/integrity）。运行期不回源：内网镜像携带
- * 全部资产，宿主 nginx 以 /static/vendor/ alias 直出，backend /api/static/vendor/manifest
- * 只读清单并校验存在/size。目录名带版本、内容不可变；manifest.json 原子替换，
- * 旧版本目录保留供回滚。integrity 即 SRI，供在线态 <script integrity=...> 使用。
+ * 从 npm registry 拉取 pinned 包，抽取白名单文件落到 <out>/<lib>@<ver>/，
+ * 生成 manifest.json（version/bytes/sha256/integrity）。目录名带版本、内容不可变；
+ * manifest.json 原子替换，旧版本目录保留供回滚。integrity 即 SRI，供在线态
+ * <script integrity=...> 使用。
+ *
+ * 两个消费方共用本合同：资产包预置（同目录 provision-package.mjs，在其上追加
+ * provenance 与许可声明）；工作区镜像构建（images/workspace/context/provision-vendor-assets.mjs
+ * 是本脚本的逐字节派生副本，verify-vendor-assets-line 门断言不漂移）。
  *
  * 预置：node provision-vendor-assets.mjs --out /opt/dataops/vendor [--pin <lib>=<ver> ...]
  * 校验：node provision-vendor-assets.mjs --verify /opt/dataops/vendor
- * 测试：node --test infra/docker-workspace/vendor-assets.test.mjs
+ * 测试：node --test infra/docker-workspace/vendor-assets.test.mjs（dataops 仓）
  *
  * registry 沿用 npm 自身配置（NPM_CONFIG_REGISTRY / .npmrc），镜像构建里即内网可达的镜像源。
  */
@@ -169,8 +172,14 @@ export function verifyVendorTree(outDir, manifest) {
   return { count, totalBytes };
 }
 
-/** npm pack 拉取 pinned tarball 并解包；返回解包后的 package 目录。 */
-function fetchPackage(libName, version, workDir) {
+/**
+ * npm pack 拉取 pinned tarball 并解包；返回解包后的 package 目录。
+ * @param {string} libName - npm 包名（与 VENDOR_LIBS 键一致）。
+ * @param {string} version - pinned 版本。
+ * @param {string} workDir - 临时工作目录（pack/extract 落其下，调用方负责清理）。
+ * @returns {string} 解包后的 package 目录路径。
+ */
+export function fetchPackage(libName, version, workDir) {
   const packDir = mkdtempSync(join(workDir, 'pack-'));
   const packed = spawnSync('npm', [
     'pack', `${libName}@${version}`, '--pack-destination', packDir,

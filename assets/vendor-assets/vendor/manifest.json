@@ -1,0 +1,219 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-14T03:07:17.396Z",
+  "baseUrl": "/static/vendor/",
+  "libs": {
+    "echarts": {
+      "version": "5.5.0",
+      "dir": "echarts@5.5.0",
+      "files": {
+        "echarts.min.js": {
+          "bytes": 1029203,
+          "sha256": "42f8329d989b6f6539dd2b15bbdf0d82025762ac112fbb60dc57b27d7bcf3946",
+          "integrity": "sha256-QvgynZibb2U53SsVu98NggJXYqwRL7tg3FeyfXvPOUY="
+        }
+      }
+    },
+    "marked": {
+      "version": "12.0.2",
+      "dir": "marked@12.0.2",
+      "files": {
+        "marked.min.js": {
+          "bytes": 35479,
+          "sha256": "15fabce5b65898b32b03f5ed25e9f891a729ad4c0d6d877110a7744aa847a894",
+          "integrity": "sha256-Ffq85bZYmLMrA/XtJen4kacprUwNbYdxEKd0SqhHqJQ="
+        }
+      }
+    },
+    "katex": {
+      "version": "0.16.10",
+      "dir": "katex@0.16.10",
+      "files": {
+        "katex.min.js": {
+          "bytes": 275309,
+          "sha256": "9f45307c5794ed247a0d095f3a62e52ef2215a67b2327203a7fd919959ae79d1",
+          "integrity": "sha256-n0UwfFeU7SR6DQlfOmLlLvIhWmeyMnIDp/2RmVmuedE="
+        },
+        "katex.min.css": {
+          "bytes": 23197,
+          "sha256": "7e5db7914b97e596a36c1abb67ccc7f174f8bb71d38c9a88c55b262ed1737f97",
+          "integrity": "sha256-fl23kUuX5ZajbBq7Z8zH8XT4u3HTjJqIxVsmLtFzf5c="
+        },
+        "fonts/KaTeX_AMS-Regular.woff2": {
+          "bytes": 28076,
+          "sha256": "0cdd387c9590a1a9f9794560022dbb59654a7d86f187aa0c81495ad42d3a7308",
+          "integrity": "sha256-DN04fJWQoan5eUVgAi27WWVKfYbxh6oMgUla1C06cwg="
+        },
+        "fonts/KaTeX_Caligraphic-Bold.woff2": {
+          "bytes": 6912,
+          "sha256": "de7701e42cf1f4cf0b766c03fb27977207eee2f4fd5d76fa82188406da43ea4c",
+          "integrity": "sha256-3ncB5Czx9M8LdmwD+yeXcgfu4vT9XXb6ghiEBtpD6kw="
+        },
+        "fonts/KaTeX_Caligraphic-Regular.woff2": {
+          "bytes": 6908,
+          "sha256": "5d53e70ad607c2352162dec9e0923fb54ecdafaccbf604cd8dcf7d00facb989b",
+          "integrity": "sha256-XVPnCtYHwjUhYt7J4JI/tU7Nr6zL9gTNjc99APrLmJs="
+        },
+        "fonts/KaTeX_Fraktur-Bold.woff2": {
+          "bytes": 11348,
+          "sha256": "74444efd593c005e3f4573b44524704c0af0a937fe911cca9e94068d0d140d3f",
+          "integrity": "sha256-dERO/Vk8AF4/RXO0RSRwTArwqTf+kRzKnpQGjQ0UDT8="
+        },
+        "fonts/KaTeX_Fraktur-Regular.woff2": {
+          "bytes": 11316,
+          "sha256": "51814d270d06ff0255dba0799994fa4d8c84d11f09951d47595f4abb1f3602dc",
+          "integrity": "sha256-UYFNJw0G/wJV26B5mZT6TYyE0R8JlR1HWV9Kux82Atw="
+        },
+        "fonts/KaTeX_Main-Bold.woff2": {
+          "bytes": 25324,
+          "sha256": "0f60d1b897938ec918c8ce073092411baf9438f6739465693ff18b0f9d20b021",
+          "integrity": "sha256-D2DRuJeTjskYyM4HMJJBG6+UOPZzlGVpP/GLD50gsCE="
+        },
+        "fonts/KaTeX_Main-BoldItalic.woff2": {
+          "bytes": 16780,
+          "sha256": "99cd42a3c072d918f2f44984a807cf7aa16e13545fd0875fc07c6c65f99e715b",
+          "integrity": "sha256-mc1Co8By2Rjy9EmEqAfPeqFuE1Rf0IdfwHxsZfmecVs="
+        },
+        "fonts/KaTeX_Main-Italic.woff2": {
+          "bytes": 16988,
+          "sha256": "97479ca6cce906abc961ecac96faa5f9ca2e61b8e7670d475826bcdee9a7c267",
+          "integrity": "sha256-l0ecpszpBqvJYeyslvql+couYbjnZw1HWCa83umnwmc="
+        },
+        "fonts/KaTeX_Main-Regular.woff2": {
+          "bytes": 26272,
+          "sha256": "c2342cd8b869e01752a9321dc17213fc40d4d04c79688c1d43f2cf316abd7866",
+          "integrity": "sha256-wjQs2Lhp4BdSqTIdwXIT/EDU0Ex5aIwdQ/LPMWq9eGY="
+        },
+        "fonts/KaTeX_Math-BoldItalic.woff2": {
+          "bytes": 16400,
+          "sha256": "dc47344dbb6cb5b655c8460d561f4df5f501b90c804ad3c6cec65fe322351ab1",
+          "integrity": "sha256-3Ec0TbtstbZVyEYNVh9N9fUBuQyAStPGzsZf4yI1GrE="
+        },
+        "fonts/KaTeX_Math-Italic.woff2": {
+          "bytes": 16440,
+          "sha256": "7af58c5ec8f132a2ddde9027c6d7814decce4d3b822a11192a42a20e2e973264",
+          "integrity": "sha256-evWMXsjxMqLd3pAnxteBTezOTTuCKhEZKkKiDi6XMmQ="
+        },
+        "fonts/KaTeX_SansSerif-Bold.woff2": {
+          "bytes": 12216,
+          "sha256": "e99ae51144bf1232efcc1bfe5add36262c6866b0faab24fa75740e1b98577a62",
+          "integrity": "sha256-6ZrlEUS/EjLvzBv+Wt02JixoZrD6qyT6dXQOG5hXemI="
+        },
+        "fonts/KaTeX_SansSerif-Italic.woff2": {
+          "bytes": 12028,
+          "sha256": "00b26ac825e2095056396e0553b8ac26d3f8ad158c3826e28b4c45b385c4714a",
+          "integrity": "sha256-ALJqyCXiCVBWOW4FU7isJtP4rRWMOCbii0xFs4XEcUo="
+        },
+        "fonts/KaTeX_SansSerif-Regular.woff2": {
+          "bytes": 10344,
+          "sha256": "68e8c73ef42afd3ccec58bf0fba302cce448938e7fc020a5e31f8a952eee1342",
+          "integrity": "sha256-aOjHPvQq/TzOxYvw+6MCzORIk45/wCCl4x+KlS7uE0I="
+        },
+        "fonts/KaTeX_Script-Regular.woff2": {
+          "bytes": 9644,
+          "sha256": "036d4e95149b69ff9bcc0cd55771efeb25ffa3947293e69acd78d5ac328c684b",
+          "integrity": "sha256-A21OlRSbaf+bzAzVV3Hv6yX/o5Ryk+aazXjVrDKMaEs="
+        },
+        "fonts/KaTeX_Size1-Regular.woff2": {
+          "bytes": 5468,
+          "sha256": "6b47c40166b6dbe21a5dfca7718413f2147fd2399be1ba605d8ad39cedf25dfe",
+          "integrity": "sha256-a0fEAWa22+IaXfyncYQT8hR/0jmb4bpgXYrTnO3yXf4="
+        },
+        "fonts/KaTeX_Size2-Regular.woff2": {
+          "bytes": 5208,
+          "sha256": "d04c54219f9eaec6d4d4fd42dfb28785975a4794d6b2fc71e566b9cd6db842dd",
+          "integrity": "sha256-0ExUIZ+ersbU1P1C37KHhZdaR5TWsvxx5Wa5zW24Qt0="
+        },
+        "fonts/KaTeX_Size3-Regular.woff2": {
+          "bytes": 3624,
+          "sha256": "73d591271b1604960cb10bb90fee021670af7297017e0e98480b332d11f51995",
+          "integrity": "sha256-c9WRJxsWBJYMsQu5D+4CFnCvcpcBfg6YSAszLRH1GZU="
+        },
+        "fonts/KaTeX_Size4-Regular.woff2": {
+          "bytes": 4928,
+          "sha256": "a4af7d414440a1c1790825cfb700cf9cf43b0f2c4b04f0ebc523011ad9853ec0",
+          "integrity": "sha256-pK99QURAocF5CCXPtwDPnPQ7DyxLBPDrxSMBGtmFPsA="
+        },
+        "fonts/KaTeX_Typewriter-Regular.woff2": {
+          "bytes": 13568,
+          "sha256": "71d517d67827787cfabdf186914cc3358eda539e37931941f2b2fd4a21f68c0b",
+          "integrity": "sha256-cdUX1ngneHz6vfGGkUzDNY7aU543kxlB8rL9SiH2jAs="
+        }
+      }
+    },
+    "gsap": {
+      "version": "3.12.5",
+      "dir": "gsap@3.12.5",
+      "files": {
+        "gsap.min.js": {
+          "bytes": 72214,
+          "sha256": "28033e449a31ebcc396e5be8b13b63152bf03094288fb5867034321927bce087",
+          "integrity": "sha256-KAM+RJox68w5blvosTtjFSvwMJQoj7WGcDQyGSe84Ic="
+        },
+        "ScrollTrigger.min.js": {
+          "bytes": 43380,
+          "sha256": "ad33c2df9ada8a663c2147357828f980d0b7ca731ef33eb3c6e4f327c3b2cda5",
+          "integrity": "sha256-rTPC35raimY8IUc1eCj5gNC3ynMe8z6zxuTzJ8OyzaU="
+        }
+      }
+    },
+    "three": {
+      "version": "0.165.0",
+      "dir": "three@0.165.0",
+      "files": {
+        "three.module.min.js": {
+          "bytes": 677935,
+          "sha256": "1af5bef9a9fd79fcb73fcfd3e4dd2ac0cea8720205bc7607d67369ce194a87fa",
+          "integrity": "sha256-GvW++an9efy3P8/T5N0qwM6ocgIFvHYH1nNpzhlKh/o="
+        }
+      }
+    }
+  },
+  "provenance": {
+    "line": "@sparkelf/dsh-vendor-assets",
+    "registry": "https://registry.npmjs.org/",
+    "generatedAt": "2026-12-14T03:07:02.924Z",
+    "sources": {
+      "echarts": {
+        "package": "echarts",
+        "version": "5.5.0",
+        "registry": "https://registry.npmjs.org/",
+        "tarball": "https://registry.npmjs.org/echarts/-/echarts-5.5.0.tgz",
+        "integrity": "sha512-rNYnNCzqDAPCr4m/fqyUFv7fD9qIsd50S6GDFgO1DxZhncCsNsG7IfUlAlvZe5oSEQxtsjnHiUuppzccry93Xw==",
+        "fetchedAt": "2026-12-14T03:07:02.924Z"
+      },
+      "marked": {
+        "package": "marked",
+        "version": "12.0.2",
+        "registry": "https://registry.npmjs.org/",
+        "tarball": "https://registry.npmjs.org/marked/-/marked-12.0.2.tgz",
+        "integrity": "sha512-qXUm7e/YKFoqFPYPa3Ukg9xlI5cyAtGmyEIzMfW//m6kXwCy2Ps9DYf5ioijFKQ8qyuscrHoY04iJGctu2Kg0Q==",
+        "fetchedAt": "2026-12-14T03:07:02.924Z"
+      },
+      "katex": {
+        "package": "katex",
+        "version": "0.16.10",
+        "registry": "https://registry.npmjs.org/",
+        "tarball": "https://registry.npmjs.org/katex/-/katex-0.16.10.tgz",
+        "integrity": "sha512-ZiqaC04tp2O5utMsl2TEZTXxa6WSC4yo0fv5ML++D3QZv/vx2Mct0mTlRx3O+uUkjfuAgOkzsCmq5MiUEsDDdA==",
+        "fetchedAt": "2026-12-14T03:07:02.924Z"
+      },
+      "gsap": {
+        "package": "gsap",
+        "version": "3.12.5",
+        "registry": "https://registry.npmjs.org/",
+        "tarball": "https://registry.npmjs.org/gsap/-/gsap-3.12.5.tgz",
+        "integrity": "sha512-srBfnk4n+Oe/ZnMIOXt3gT605BX9x5+rh/prT2F1SsNJsU1XuMiP0E2aptW481OnonOGACZWBqseH5Z7csHxhQ==",
+        "fetchedAt": "2026-12-14T03:07:02.924Z"
+      },
+      "three": {
+        "package": "three",
+        "version": "0.165.0",
+        "registry": "https://registry.npmjs.org/",
+        "tarball": "https://registry.npmjs.org/three/-/three-0.165.0.tgz",
+        "integrity": "sha512-cc96IlVYGydeceu0e5xq70H8/yoVT/tXBxV/W8A/U6uOq7DXc4/s1Mkmnu6SqoYGhSRWWYFOhVwvq6V0VtbplA==",
+        "fetchedAt": "2026-12-14T03:07:02.924Z"
+      }
+    }
+  }
+}

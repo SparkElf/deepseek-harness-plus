@@ -310,8 +310,8 @@
     },
     {
       "path": "context/provision-vendor-assets.mjs",
-      "bytes": 11316,
-      "sha256": "a910f939bcf01142ed75b697603c365ba2a8cd2f45a88aa75a1d2c1ea10f3eac"
+      "bytes": 11796,
+      "sha256": "2cb9f030bcfef53cef343721686b46d753657994dbf7cfaea96c43320a86cdea"
     },
     {
       "path": "context/prune-inactive-runtime-packages.py",

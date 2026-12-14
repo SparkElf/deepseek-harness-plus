@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-14-vendor-assets-standalone-line.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-14-vendor-assets-standalone-line.md
+/agent-note-wanxiang-vendor-assets-ship-as-a-standalone-managed-package:
+  en: 169f257e4fc27460
+  zh: a7da7b1c2a1c48bd
+/agent-note-wanxiang-vendor-assets-ship-as-a-standalone-managed-package/problem:
+  en: 7dbfeed982212eee
+  zh: 4331386d9b48c140
+/agent-note-wanxiang-vendor-assets-ship-as-a-standalone-managed-package/decision:
+  en: 99c904e98e42d275
+  zh: f0361bc14a79ecbd
+/agent-note-wanxiang-vendor-assets-ship-as-a-standalone-managed-package/alternatives-considered:
+  en: fa1dcd7f17f4489c
+  zh: 0e67ee9dec98ef39
+/agent-note-wanxiang-vendor-assets-ship-as-a-standalone-managed-package/related:
+  en: 3942830882255090
+  zh: ffa4d4f60ba9cb93
