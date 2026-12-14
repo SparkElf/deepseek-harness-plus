@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-14-release-and-image-gates-shift-left.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-14-release-and-image-gates-shift-left.md
+/agent-note-release-and-workspace-image-gates-shift-left:
+  en: afc219441a262042
+  zh: a9251ad749495f54
+/agent-note-release-and-workspace-image-gates-shift-left/problem:
+  en: 7ef733f3e634c393
+  zh: 6855a1d65e235f0f
+/agent-note-release-and-workspace-image-gates-shift-left/decision:
+  en: 6240b32f67dd7737
+  zh: c1c35fe659b6136b
+/agent-note-release-and-workspace-image-gates-shift-left/alternatives-considered:
+  en: 9c1d4e3afa93a7b2
+  zh: fb7944daf321f261
+/agent-note-release-and-workspace-image-gates-shift-left/consequences:
+  en: eeb757f9d6903862
+  zh: 5b1caf500006af4b

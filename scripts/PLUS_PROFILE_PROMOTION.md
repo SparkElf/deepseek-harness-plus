@@ -31,6 +31,22 @@ This runbook is mandatory for a production Plus profile promotion. Package versi
 
 The verifier fingerprints runtime JavaScript, CSS, JSON, YAML, WebAssembly, and package manifests while ignoring source maps and declarations. This makes same-version payload drift a blocking production change.
 
+## Registry Boot Smoke Before npm Publish
+
+A packed-tarball payload gate proves the bytes are well-formed; it cannot prove the installed bundle boots. A deferred plugin, a split typert registry, or a session that does not survive a restart leaves no trace in the tarball, so publication waits on an installed carrier.
+
+Before `node scripts/release/publish-plus.mjs` publishes a real (non-`--dry-run`) release, run the registry boot smoke against the exact tarball and keep its evidence:
+
+```sh
+pnpm run release:boot-smoke -- --tarball <plus.tgz> --edition personal \
+  --registry https://registry.npmjs.org --evidence-out <evidence.json>
+node scripts/release/publish-plus.mjs --tag alpha --boot-smoke-evidence <evidence.json>
+```
+
+The gate installs the candidate from the registry into an isolated `DSH_HOME`, boots the carrier, runs one real model turn through the shared verify kit, restarts, and asserts the session survived with zero typert ownership errors and zero skipped plugins. It writes a green-run evidence file naming the tarball SHA-256; `publish-plus` refuses a real publish without evidence for that exact tarball. `--skip-turn` runs the keyless boot/recovery subset when no model key is available; a real turn is required for a release that mounts model-facing tools. `--dry-run` packing is exempt so it can be rehearsed without a carrier.
+
+The pre-publish republish set (the patched official packages) is not yet on the registry when a candidate is built; pass `--packs <dir>` to repoint the profile overrides at the local `file:` tarballs for that rehearsal. A published candidate resolves from the registry directly and needs no repoint.
+
 ## User-facing GitHub Release
 
 - Use a `plus-vX.Y.Z` product tag. A `plus-npm-v*` tag may identify an npm sequence, but it must not create a user-facing GitHub Release.

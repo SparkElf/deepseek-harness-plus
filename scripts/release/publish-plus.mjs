@@ -10,10 +10,17 @@
  *
  * Usage:
  *   node scripts/release/publish-plus.mjs [--tag alpha] [--dry-run] [--skip-build] [--with-plugins]
+ *     [--boot-smoke-evidence <evidence.json>]
  *
  * --with-plugins first publishes every publishable downstream/packages/plugins/* package
  * through the ported tarball gate (scripts/release/plugins/publish-package.mjs), then the
  * distribution. Plugin versions must already be bumped; npm refuses a duplicate version.
+ *
+ * A real publication (not --dry-run) requires --boot-smoke-evidence naming the green run of
+ * scripts/deploy/registry-boot-smoke.mjs for this exact tarball: the isolated registry install,
+ * boot, real turn, and session recovery must pass before the bundle reaches consumers. Run the
+ * gate first (`pnpm run release:boot-smoke -- --tarball <tgz> --evidence-out <json>`), then publish
+ * with its evidence. --dry-run is exempt so packing can be rehearsed without a carrier.
  *
  * After a successful non-dry-run publication, the plus-line population (downstream plugins and
  * packages/plus members) has its npm `latest` dist-tag synced to each package's newest published
@@ -28,6 +35,7 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { workspaceVersions } from './plugins/workspace-protocol.mjs'
 import { plusLineNames, syncLatestTags } from './sync-latest-tags.mjs'
+import { verifyBootSmokeEvidence } from '../deploy/registry-boot-smoke.mjs'
 
 const rootDir = resolve(fileURLToPath(new URL('../..', import.meta.url)))
 const plusDir = resolve(rootDir, 'packages/bundle/plus')
@@ -51,6 +59,7 @@ function parseArgs(argv) {
   let dryRun = false
   let skipBuild = false
   let withPlugins = false
+  let bootSmokeEvidence
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i]
     if (arg === '--dry-run') { dryRun = true; continue }
@@ -65,9 +74,18 @@ function parseArgs(argv) {
       i += 1
       continue
     }
+    if (arg === '--boot-smoke-evidence') {
+      const value = argv[i + 1]
+      if (value === undefined || value === '' || value.startsWith('--')) {
+        throw new Error('publish-plus: --boot-smoke-evidence requires a non-empty path')
+      }
+      bootSmokeEvidence = resolve(value)
+      i += 1
+      continue
+    }
     throw new Error('publish-plus: unknown option ' + arg)
   }
-  return { tag, dryRun, skipBuild, withPlugins }
+  return { tag, dryRun, skipBuild, withPlugins, bootSmokeEvidence }
 }
 
 /**
@@ -190,7 +208,7 @@ function publishPlugins({ tag, dryRun }) {
 }
 
 async function main() {
-  const { tag, dryRun, skipBuild, withPlugins } = parseArgs(process.argv.slice(2))
+  const { tag, dryRun, skipBuild, withPlugins, bootSmokeEvidence } = parseArgs(process.argv.slice(2))
   if (!skipBuild) buildPlusBundle()
 
   // Pre-publish governance: includes the edition projection gate that every bundle row
@@ -224,6 +242,19 @@ async function main() {
     }
     const tarballPath = join(stagingDir, filename)
     verifyPackedTarball(tarballPath, stagingDir)
+
+    // Pre-publish boot gate: a real publication waits on a green registry boot-smoke run for this
+    // exact tarball. The payload gate above proves the bytes are well-formed; only an installed,
+    // booted carrier proves the plugins mount, the typert registry is single, and a session
+    // survives a restart. --dry-run rehearses packing without a carrier and is exempt.
+    if (!dryRun) {
+      if (bootSmokeEvidence === undefined) {
+        throw new Error('publish-plus: a real publish requires --boot-smoke-evidence; run '
+          + '`pnpm run release:boot-smoke -- --tarball <tgz> --evidence-out <json>` first')
+      }
+      verifyBootSmokeEvidence(bootSmokeEvidence, tarballPath)
+      console.log('publish-plus: registry boot-smoke evidence verified for ' + tarballPath)
+    }
 
     const publishArgs = ['publish', tarballPath, `--registry=${REGISTRY}`, '--tag', tag]
     if (dryRun) publishArgs.push('--dry-run')
