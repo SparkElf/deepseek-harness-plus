@@ -6,7 +6,7 @@ English | [中文](2026-12-14-base-consistent-host-webserver-pin.zh.md)
 
 ## Problem
 
-The pnpm supply-chain policy (`minimumReleaseAge`, 24h default, exact-version `minimumReleaseAgeExclude` only for governance-reviewed same-day releases) rejected `@deepseek-ai/dsh-host-webserver@0.3.0-rc.2`, published 2026-12-14T08:33Z inside the cutoff. Every PR's immutable CI install went red on this master lockfile entry, unrelated to the PR diff. Open consumer ranges (`>=0.3.0-alpha.1` in `packages/plus/mcp-server`, `downstream/packages/plugins/knowledge-base`, and `>=0.2.3-alpha.4` peers) drifted the npm resolution to rc.2, while the reviewed official base is `dsh-v0.3.0-rc.1` (`dshPlus.sourceBase` bb6cdc38, `dshPlus.runtime.version` 0.3.0-rc.1; the workspace source `packages/host/webserver` is 0.3.0-rc.1).
+The pnpm supply-chain policy (`minimumReleaseAge`, 24h default, exact-version `minimumReleaseAgeExclude` only for governance-reviewed same-day releases) rejected `@deepseek-ai/dsh-host-webserver@0.3.0-rc.2`, published 2026-12-14T08:33Z inside the cutoff. Every PR's immutable CI install went red on this master lockfile entry, unrelated to the PR diff. Open consumer ranges (`>=0.3.0-alpha.1` in `packages/plus/mcp-server`, `downstream/packages/plugins/knowledge-base`, and `>=0.2.3-alpha.4` peers) drifted the npm resolution to rc.2, while the reviewed official base is `dsh-v0.3.0-rc.1` (`dshPlus.sourceBase` at that release tag, `dshPlus.runtime.version` 0.3.0-rc.1; the workspace source `packages/host/webserver` is 0.3.0-rc.1).
 
 ## Decision
 

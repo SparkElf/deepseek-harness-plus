@@ -1,6 +1,6 @@
 /**
  * Base-consistent Host webserver pin: the reviewed official base (dshPlus.runtime.version,
- * sourceBase bb6cdc38 = dsh-v0.3.0-rc.1) is the only generation the supply-chain policy admits
+ * sourceBase at release tag dsh-v0.3.0-rc.1) is the only generation the supply-chain policy admits
  * without a same-day review. Open consumer ranges (>=0.3.0-alpha.1) otherwise drift to a freshly
  * published upstream release the minimumReleaseAge policy rejects, turning every PR's immutable
  * install red. The pnpm-workspace override pins every resolution to the base generation, which

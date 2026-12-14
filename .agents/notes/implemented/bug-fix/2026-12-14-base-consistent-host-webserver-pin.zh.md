@@ -6,7 +6,7 @@ Status: implemented
 
 ## Problem
 
-pnpm 供应链策略（`minimumReleaseAge` 默认 24h，`minimumReleaseAgeExclude` 仅豁免治理评审过的精确同日版本）拒绝了 `@deepseek-ai/dsh-host-webserver@0.3.0-rc.2`（2026-12-14T08:33Z 发布，落在 cutoff 内）。每个 PR 的 immutable CI install 都因这条 master lockfile 条目变红，与 PR diff 无关。开放消费区间（`packages/plus/mcp-server`、`downstream/packages/plugins/knowledge-base` 的 `>=0.3.0-alpha.1`，及 `>=0.2.3-alpha.4` peer）把 npm 解析漂移到 rc.2；而已评审官方 base 是 `dsh-v0.3.0-rc.1`（`dshPlus.sourceBase` bb6cdc38、`dshPlus.runtime.version` 0.3.0-rc.1；workspace 源 `packages/host/webserver` 即 0.3.0-rc.1）。
+pnpm 供应链策略（`minimumReleaseAge` 默认 24h，`minimumReleaseAgeExclude` 仅豁免治理评审过的精确同日版本）拒绝了 `@deepseek-ai/dsh-host-webserver@0.3.0-rc.2`（2026-12-14T08:33Z 发布，落在 cutoff 内）。每个 PR 的 immutable CI install 都因这条 master lockfile 条目变红，与 PR diff 无关。开放消费区间（`packages/plus/mcp-server`、`downstream/packages/plugins/knowledge-base` 的 `>=0.3.0-alpha.1`，及 `>=0.2.3-alpha.4` peer）把 npm 解析漂移到 rc.2；而已评审官方 base 是 `dsh-v0.3.0-rc.1`（`dshPlus.sourceBase` 在该 release tag、`dshPlus.runtime.version` 0.3.0-rc.1；workspace 源 `packages/host/webserver` 即 0.3.0-rc.1）。
 
 ## Decision
 
