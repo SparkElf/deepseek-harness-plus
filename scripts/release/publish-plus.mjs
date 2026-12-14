@@ -14,6 +14,12 @@
  * --with-plugins first publishes every publishable downstream/packages/plugins/* package
  * through the ported tarball gate (scripts/release/plugins/publish-package.mjs), then the
  * distribution. Plugin versions must already be bumped; npm refuses a duplicate version.
+ *
+ * After a successful non-dry-run publication, the plus-line population (downstream plugins and
+ * packages/plus members) has its npm `latest` dist-tag synced to each package's newest published
+ * version through scripts/release/sync-latest-tags.mjs. The distribution bundle itself is exempt:
+ * its `latest` is frozen by product release-channel decision while the `alpha` tag carries the
+ * new line.
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, globSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
@@ -21,6 +27,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { workspaceVersions } from './plugins/workspace-protocol.mjs'
+import { plusLineNames, syncLatestTags } from './sync-latest-tags.mjs'
 
 const rootDir = resolve(fileURLToPath(new URL('../..', import.meta.url)))
 const plusDir = resolve(rootDir, 'packages/bundle/plus')
@@ -182,7 +189,7 @@ function publishPlugins({ tag, dryRun }) {
   }
 }
 
-function main() {
+async function main() {
   const { tag, dryRun, skipBuild, withPlugins } = parseArgs(process.argv.slice(2))
   if (!skipBuild) buildPlusBundle()
 
@@ -225,9 +232,20 @@ function main() {
     writeFileSync(manifestPath, original)
     rmSync(stagingDir, { recursive: true, force: true })
   }
+
+  // The plus-line `latest` policy applies after the release lands: a tagless install of any
+  // plugin or member must resolve the newest published build, not a stale one a new baseline
+  // rejects. syncLatestTags never moves the bundle's own frozen `latest`.
+  if (!dryRun) {
+    const { applied } = await syncLatestTags({ names: plusLineNames(rootDir), registry: REGISTRY })
+    console.log(`publish-plus: ${applied} plus-line latest tag(s) moved`)
+  }
 }
 
 if (process.argv[1] !== undefined
   && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
-  main()
+  main().catch((error) => {
+    console.error(error)
+    process.exitCode = 1
+  })
 }

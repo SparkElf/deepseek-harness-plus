@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-14-plus-latest-tag-policy.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-14-plus-latest-tag-policy.md
+/agent-note-plus-latest-tag-policy:
+  en: 844049c8f8091d47
+  zh: 475811b0147c5db2
+/agent-note-plus-latest-tag-policy/problem:
+  en: ddeb1dbaa3761f18
+  zh: 655348e8c408e2d6
+/agent-note-plus-latest-tag-policy/decision:
+  en: 449c071c4af149a9
+  zh: 381818ed65834bac
+/agent-note-plus-latest-tag-policy/alternatives-considered:
+  en: 38992f91ce4ac1a8
+  zh: 7a419634ac50de06
+/agent-note-plus-latest-tag-policy/consequences:
+  en: b1d1091fa5a04c05
+  zh: 91be330b64c76b15

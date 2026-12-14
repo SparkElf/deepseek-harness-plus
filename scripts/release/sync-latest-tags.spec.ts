@@ -1,0 +1,107 @@
+/** Latest-tag policy: repaired/plus-line `latest` tracks the newest published version; the bundle stays frozen. */
+
+// @ts-expect-error The sync module is runtime JavaScript without declaration artifacts.
+import { BUNDLE_FROZEN_LATEST, BUNDLE_NAME, LATEST_TAG_EXEMPT, newestVersion, planLatestMoves, plusLineNames, repairedOfficialNames } from './sync-latest-tags.mjs'
+// @ts-expect-error The packaging module is runtime JavaScript without declaration artifacts.
+import { PATCHED_WORKSPACES } from './package-patched-official.mjs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+
+const root = fileURLToPath(new URL('../..', import.meta.url))
+
+/** One registry packument row as planLatestMoves consumes it. */
+function packument(name: string, latest: string | undefined, versions: string[]) {
+  return { name, distTags: latest === undefined ? {} : { latest }, versions }
+}
+
+describe('newestVersion', () => {
+  it('orders the plus prerelease line numerically: alpha.279 beats alpha.253 and alpha.125', () => {
+    expect(newestVersion(['0.2.9-alpha.253', '0.2.9-alpha.279', '0.2.9-alpha.125'])).toBe('0.2.9-alpha.279')
+  })
+
+  it('orders republish generation suffixes numerically: sparkelf.10 beats sparkelf.9', () => {
+    expect(newestVersion(['0.3.0-sparkelf.9', '0.3.0-sparkelf.10'])).toBe('0.3.0-sparkelf.10')
+  })
+
+  it('ranks a stable release above its own prereleases', () => {
+    expect(newestVersion(['0.3.0-rc.1', '0.3.0'])).toBe('0.3.0')
+  })
+
+  it('picks the highest stable patch', () => {
+    expect(newestVersion(['0.6.80', '0.6.81'])).toBe('0.6.81')
+  })
+
+  it('returns undefined when nothing is published', () => {
+    expect(newestVersion([])).toBeUndefined()
+  })
+})
+
+describe('planLatestMoves', () => {
+  it('moves a stale latest to the newest published version', () => {
+    const moves = planLatestMoves([packument('@sparkelf/dsh-knowledge-base', '0.6.80', ['0.6.80', '0.6.81'])])
+    expect(moves).toEqual([{ name: '@sparkelf/dsh-knowledge-base', from: '0.6.80', to: '0.6.81' }])
+  })
+
+  it('moves a plus member across the prerelease line to the newest alpha', () => {
+    const moves = planLatestMoves([packument('@sparkelf/dsh-bot-agent', '0.2.9-alpha.145', ['0.2.9-alpha.145', '0.2.9-alpha.279'])])
+    expect(moves).toEqual([{ name: '@sparkelf/dsh-bot-agent', from: '0.2.9-alpha.145', to: '0.2.9-alpha.279' }])
+  })
+
+  it('leaves an aligned latest alone', () => {
+    expect(planLatestMoves([packument('@sparkelf/dsh-base', '0.3.0-sparkelf.2', ['0.3.0-sparkelf.1', '0.3.0-sparkelf.2'])])).toEqual([])
+  })
+
+  it('plans a move from null when the package has no latest tag', () => {
+    const moves = planLatestMoves([packument('@sparkelf/dsh-chart', undefined, ['0.1.4'])])
+    expect(moves).toEqual([{ name: '@sparkelf/dsh-chart', from: null, to: '0.1.4' }])
+  })
+
+  it('skips a package with no published versions', () => {
+    expect(planLatestMoves([packument('@sparkelf/dsh-dataops-model-default', undefined, [])])).toEqual([])
+  })
+
+  it('never moves the bundle: its latest stays frozen while alpha carries the new line', () => {
+    expect(LATEST_TAG_EXEMPT.has(BUNDLE_NAME)).toBe(true)
+    expect(BUNDLE_FROZEN_LATEST).toBe('0.2.9-alpha.253')
+    const bundle = packument(BUNDLE_NAME, BUNDLE_FROZEN_LATEST, ['0.2.9-alpha.253', '0.2.9-alpha.279'])
+    expect(planLatestMoves([bundle])).toEqual([])
+  })
+})
+
+describe('population discovery', () => {
+  it('covers every publishable downstream plugin and every public packages/plus member', () => {
+    const names = plusLineNames(root)
+    expect(names).toContain('@sparkelf/dsh-knowledge-base')
+    const membersRoot = join(root, 'packages/plus')
+    const members = readdirSync(membersRoot, { withFileTypes: true })
+      .filter(entry => entry.isDirectory())
+      .map(entry => JSON.parse(readFileSync(join(membersRoot, entry.name, 'package.json'), 'utf8')) as { name: string, private?: boolean })
+      .filter(manifest => manifest.private !== true)
+    expect(members.length).toBeGreaterThan(0)
+    for (const manifest of members) expect(names).toContain(manifest.name)
+  })
+
+  it('excludes private packages and the distribution bundle', () => {
+    const names = plusLineNames(root)
+    const pluginsRoot = join(root, 'downstream/packages/plugins')
+    for (const entry of readdirSync(pluginsRoot, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue
+      const manifestPath = join(pluginsRoot, entry.name, 'package.json')
+      if (!existsSync(manifestPath)) continue
+      const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { name: string, private?: boolean }
+      if (manifest.private === true) expect(names).not.toContain(manifest.name)
+    }
+    expect(names).not.toContain(BUNDLE_NAME)
+  })
+
+  it('derives one scope-rewritten name per patched official workspace', () => {
+    const names = repairedOfficialNames(root)
+    expect(names).toHaveLength(PATCHED_WORKSPACES.length)
+    for (const name of names) expect(name.startsWith('@sparkelf/')).toBe(true)
+    expect(names).toContain('@sparkelf/dsh-base')
+    expect(names).toContain('@sparkelf/dsh-web-frontend')
+    expect(names).not.toContain(BUNDLE_NAME)
+  })
+})
