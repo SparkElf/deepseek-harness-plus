@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-14-session-query-patch-official-base.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-14-session-query-patch-official-base.md
+/agent-note-session-query-optimization-patches-replay-zero-fuzz-from-pure-official-source:
+  en: 60f251f048575b5c
+  zh: ce98878967a8d133
+/agent-note-session-query-optimization-patches-replay-zero-fuzz-from-pure-official-source/problem:
+  en: d3d414c3198029c7
+  zh: 33688bb58a600331
+/agent-note-session-query-optimization-patches-replay-zero-fuzz-from-pure-official-source/decision:
+  en: b7e14b3b164ff591
+  zh: 5d6a9c341a1afb43
+/agent-note-session-query-optimization-patches-replay-zero-fuzz-from-pure-official-source/alternatives-considered:
+  en: 33a3ace981733c50
+  zh: 032e41f7960f7b90
+/agent-note-session-query-optimization-patches-replay-zero-fuzz-from-pure-official-source/consequences:
+  en: f556f25f8f5bf1a3
+  zh: c83ad1a7e4ae4449
+/agent-note-session-query-optimization-patches-replay-zero-fuzz-from-pure-official-source/testing:
+  en: f5a2f7090cca7cd8
+  zh: 17e8b206359938dc
