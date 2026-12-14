@@ -13,7 +13,7 @@ Status: implemented
 - base bundle 不再配置 `delegated-full-access`；配置表只保留官方可切换预设。
 - `selectable` 字段从 `PresetSpec`、插件 Config 与目录 `PresetOption` 移除；`names`、`catalog()`、`optionOf()`、写路径与客户端选择面回到只 advertise 官方表加固定 Auto contribution，不做额外过滤。该 gate 恰好只有一个消费方（被退役的条目），保留它会留下没有 owner 的抽象。
 - 日志中记录了退役身份的已存会话保留其持久事实：`current()` 通过普通旋钮数学解析未知记录选择——第一个匹配的配置组合，否则派生 `custom`。在 base 表（Full access = `allow`）下委派子代理的钉死组合派生 `custom`；在官方式表（Full access = `never`）下匹配 `danger-full-access`。两条路径都不改写已存旋钮，也不在 resume 时抛错。
-- 部署 profile 与 mirror 中退役条目的副本由正规发布批次的 profile 重物化消除，而非热改。
+- 部署 profile 与 mirror 中退役条目的副本由正规发布批次的 profile 重物化消除，而非热改：`ensureProfile` 与 `dsh-plus start` 对 profile 的 `cordis.patch.yml` 应用 `retireDelegatedPermissionPreset`；mirror 构建在 `carry-profile-state` 整份替换 loader layer 之后重跑 `install --dry-run`，携带副本在 launcher 读取前即被清理。
 
 ## 考虑过的替代方案
 
@@ -29,7 +29,7 @@ Status: implemented
 
 ## 测试
 
-`packages/interaction/permission-presets/tests/permission-presets.spec.ts`（"retired preset identities in stored sessions"）固定：带退役身份与钉死旋钮的 seed 在 Full-access-`allow` 表下 resume 不抛错、派生 `custom`，且已存选择与旋钮不被改写；同一 seed 在官方 Full-access-`never` 表下匹配 `danger-full-access`。被反向移除的仅供显示测试套件回到官方目录与选择面行为。
+`packages/interaction/permission-presets/tests/permission-presets.spec.ts`（"retired preset identities in stored sessions"）固定：带退役身份与钉死旋钮的 seed 在 Full-access-`allow` 表下 resume 不抛错、派生 `custom`，且已存选择与旋钮不被改写；同一 seed 在官方 Full-access-`never` 表下匹配 `danger-full-access`。被反向移除的仅供显示测试套件回到官方目录与选择面行为。`packages/bundle/plus/tests/retired-permission-preset.spec.ts` 固定 layer 迁移：退役键连同其仅供显示字段与附着注释被移除，其余行逐字保留；drop 幂等；坏 YAML 与缺失 layer 不动；`ensureProfile` 在两条重物化路径上都清理携带的漂移 layer。
 
 ## 相关
 

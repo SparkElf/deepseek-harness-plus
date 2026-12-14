@@ -13,7 +13,7 @@ A deployment profile patch named the delegated child's pinned bundle (`danger-fu
 - The base bundle no longer configures `delegated-full-access`; the configured table holds only the official selectable presets.
 - The `selectable` field is removed from `PresetSpec`, the plugin Config, and the catalog `PresetOption`; `names`, `catalog()`, `optionOf()`, the write path, and the client pick surfaces return to advertising and filtering nothing beyond the official table plus the fixed Auto contribution. The gate had exactly one consumer, the retired entry, so keeping it would leave an abstraction without an owner.
 - Stored sessions whose log records the retired identity keep their durable facts: `current()` resolves an unknown recorded selection through the ordinary knob mathematics — the first configured bundle that matches, else the derived `custom`. With the base table (Full access = `allow`) a delegated child's pinned bundle derives `custom`; with an official-style table (Full access = `never`) it matches `danger-full-access`. Neither path rewrites the stored knobs nor throws at resume.
-- Deployment profile and mirror copies of the retired entry are eliminated by profile rematerialization in the regular release batch, not by hot edits.
+- Deployment profile and mirror copies of the retired entry are eliminated by profile rematerialization in the regular release batch, not by hot edits: `ensureProfile` and `dsh-plus start` apply `retireDelegatedPermissionPreset` to the profile's `cordis.patch.yml`, and the mirror build re-runs `install --dry-run` after `carry-profile-state` replaces the loader layer, so a carried copy is cleaned before the launcher reads it.
 
 ## Alternatives considered
 
@@ -29,7 +29,7 @@ Child sessions carrying the retired identity show the official derived state (`c
 
 ## Testing
 
-`packages/interaction/permission-presets/tests/permission-presets.spec.ts` ("retired preset identities in stored sessions") pins: a seeded retired identity plus pinned knobs resumes without error and derives `custom` under a Full-access-`allow` table with the stored selection and knobs untouched; the same seed matches `danger-full-access` under the official Full-access-`never` table. The reverted display-only suites return to the official catalog and pick-surface behavior.
+`packages/interaction/permission-presets/tests/permission-presets.spec.ts` ("retired preset identities in stored sessions") pins: a seeded retired identity plus pinned knobs resumes without error and derives `custom` under a Full-access-`allow` table with the stored selection and knobs untouched; the same seed matches `danger-full-access` under the official Full-access-`never` table. The reverted display-only suites return to the official catalog and pick-surface behavior. `packages/bundle/plus/tests/retired-permission-preset.spec.ts` pins the layer migration: the retired key with its display-only fields and attached comments is removed while every other row stays verbatim, the drop is idempotent, malformed or absent layers are left alone, and `ensureProfile` cleans a carried drift layer on both materialization paths.
 
 ## Related
 
