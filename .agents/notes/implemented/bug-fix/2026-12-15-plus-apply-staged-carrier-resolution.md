@@ -30,4 +30,4 @@ The frozen registry release build failed at the bundle lock after the official b
 
 ## Related
 
-The [frozen fetch isolated-linker Agent Note](2026-12-15-plus-frozen-fetch-isolated-carrier-restore.md) owns the fetch linker and the builder-side restore; this note owns the apply-internal restoration and bundle resolution that make the frozen build complete.
+The [frozen fetch isolated-linker Agent Note](2026-12-15-plus-frozen-fetch-isolated-carrier-restore.md) owns the fetch linker and the builder-side restore; this note owns the apply-internal restoration and bundle resolution that make the frozen build complete. The [carrier staged-dep ownership note](../process/2026-12-15-carrier-staged-dep-ownership.md) is the ownership authority: apply solely owns the staged-carrier guarantee, and the builder restore is a belt-and-braces duplicate pending the dedup batch.

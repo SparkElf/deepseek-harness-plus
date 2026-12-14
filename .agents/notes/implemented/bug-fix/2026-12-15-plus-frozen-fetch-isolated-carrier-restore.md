@@ -32,4 +32,4 @@ Two defects blocked the frozen registry release build once the shipped lockfile 
 
 ## Related
 
-The [apply fetch-after-materialization Agent Note](2026-12-15-plus-apply-fetch-after-materialization.md) owns the fetch ordering; this note owns the fetch linker and the staged-carrier restoration.
+The [apply fetch-after-materialization Agent Note](2026-12-15-plus-apply-fetch-after-materialization.md) owns the fetch ordering; this note owns the fetch linker and the staged-carrier restoration. The [carrier staged-dep ownership note](../process/2026-12-15-carrier-staged-dep-ownership.md) demotes the builder restore to a belt-and-braces duplicate: apply solely owns the staged-carrier guarantee, and the dedup batch owns removing the builder copies.

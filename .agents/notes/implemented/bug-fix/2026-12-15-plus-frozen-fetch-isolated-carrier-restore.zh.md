@@ -32,4 +32,4 @@ packages/bundle/plus/tests/install-merge.spec.ts 钉源序（物化→isolated f
 
 ## Related
 
-[apply fetch-after-materialization Agent Note](2026-12-15-plus-apply-fetch-after-materialization.zh.md) 拥有 fetch 时序；本 note 拥有 fetch linker 与暂存 carrier 恢复。
+[apply fetch-after-materialization Agent Note](2026-12-15-plus-apply-fetch-after-materialization.zh.md) 拥有 fetch 时序；本 note 拥有 fetch linker 与暂存 carrier 恢复。[carrier 暂存依赖所有权 note](../process/2026-12-15-carrier-staged-dep-ownership.zh.md) 将构建器恢复降为 belt-and-braces 重复：apply 单一拥有暂存 carrier 保证，去重批拥有移除构建器副本。

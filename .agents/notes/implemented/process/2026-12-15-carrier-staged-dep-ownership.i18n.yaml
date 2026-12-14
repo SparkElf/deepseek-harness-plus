@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-15-carrier-staged-dep-ownership.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-15-carrier-staged-dep-ownership.md
+/agent-note-plus-carrier-staged-dependency-apply-owns-the-restore-builders-keep-temporary-duplicates:
+  en: bc5b879a70aeb5d0
+  zh: 9ba50e2a8116b817
+/agent-note-plus-carrier-staged-dependency-apply-owns-the-restore-builders-keep-temporary-duplicates/problem:
+  en: 9f3631518879b736
+  zh: e29ebadc2e9829e6
+/agent-note-plus-carrier-staged-dependency-apply-owns-the-restore-builders-keep-temporary-duplicates/decision:
+  en: 0b4635d110e1f363
+  zh: 6ac1bc5b678bf0a4
+/agent-note-plus-carrier-staged-dependency-apply-owns-the-restore-builders-keep-temporary-duplicates/alternatives-considered:
+  en: 06b8924f2768bd4c
+  zh: 8d091275aa5d1a95
+/agent-note-plus-carrier-staged-dependency-apply-owns-the-restore-builders-keep-temporary-duplicates/consequences:
+  en: 4337f3c89afe5fc6
+  zh: cf398722c6fb4485
+/agent-note-plus-carrier-staged-dependency-apply-owns-the-restore-builders-keep-temporary-duplicates/testing:
+  en: 088c5453d3ed513a
+  zh: 60f5949307126063
+/agent-note-plus-carrier-staged-dependency-apply-owns-the-restore-builders-keep-temporary-duplicates/related:
+  en: 6fbe559a396f1122
+  zh: ad5f2b4d68a502bd
