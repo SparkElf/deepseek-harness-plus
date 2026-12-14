@@ -19,6 +19,9 @@
   config:
     path: !!js dshHomePath('storages/session-query.sqlite')
     openAt: first-search
+    # Graceful reconcile opt-in for every edition: edition containers carry no home
+    # layer, so the bundle default bounds one observation's cold reads by wall clock.
+    reconcileBudgetMs: 25000
 
 # The model-facing tools over that index: search, trace, and event read. The
 # backend above answers only once something mounts the tools that call it, so a

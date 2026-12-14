@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-14-plus-bundle-reconcile-budget-defaults.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-14-plus-bundle-reconcile-budget-defaults.md
+/agent-note-plus-bundle-default-carries-session-query-reconcilebudgetms-for-every-edition:
+  en: 0606378006515920
+  zh: 9f4105afe91a3686
+/agent-note-plus-bundle-default-carries-session-query-reconcilebudgetms-for-every-edition/problem:
+  en: 99118b7e71b23434
+  zh: c3e578a82233dbdc
+/agent-note-plus-bundle-default-carries-session-query-reconcilebudgetms-for-every-edition/decision:
+  en: a96b8db966278290
+  zh: b0d32865c4d5da45
+/agent-note-plus-bundle-default-carries-session-query-reconcilebudgetms-for-every-edition/alternatives-considered:
+  en: 92f8a8d0c8a0ba3b
+  zh: 17fdf1cabe111dc3
+/agent-note-plus-bundle-default-carries-session-query-reconcilebudgetms-for-every-edition/consequences:
+  en: b6f47bf60cb321c7
+  zh: 39876d88ab98e395
+/agent-note-plus-bundle-default-carries-session-query-reconcilebudgetms-for-every-edition/testing:
+  en: 77dac0ae5c2de41a
+  zh: c87c410e3ac4966d
+/agent-note-plus-bundle-default-carries-session-query-reconcilebudgetms-for-every-edition/related:
+  en: 00b4cb108a3350ad
+  zh: 60c50ac5b633ed5c
