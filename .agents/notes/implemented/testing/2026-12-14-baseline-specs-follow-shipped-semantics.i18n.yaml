@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-14-baseline-specs-follow-shipped-semantics.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/testing/2026-12-14-baseline-specs-follow-shipped-semantics.md
+/agent-note-baseline-seat-and-session-panel-specs-follow-the-shipped-persistence-and-global-panel-semantics:
+  en: fafc1ae9320536fd
+  zh: 2b76c9362579a762
+/agent-note-baseline-seat-and-session-panel-specs-follow-the-shipped-persistence-and-global-panel-semantics/problem:
+  en: 472ab4e8d511baa0
+  zh: cc1d0c0202aee7ae
+/agent-note-baseline-seat-and-session-panel-specs-follow-the-shipped-persistence-and-global-panel-semantics/decision:
+  en: 3f89a440256dbef6
+  zh: 6cdf9949bae51266
+/agent-note-baseline-seat-and-session-panel-specs-follow-the-shipped-persistence-and-global-panel-semantics/alternatives-considered:
+  en: 510332e74b308e87
+  zh: 4068d134cd3a955e
+/agent-note-baseline-seat-and-session-panel-specs-follow-the-shipped-persistence-and-global-panel-semantics/consequences:
+  en: 55aafdfe49eccc4a
+  zh: a705c6879703c5ad
+/agent-note-baseline-seat-and-session-panel-specs-follow-the-shipped-persistence-and-global-panel-semantics/testing:
+  en: 10d834a55dfc0556
+  zh: 3bfbf5f8d007e049
+/agent-note-baseline-seat-and-session-panel-specs-follow-the-shipped-persistence-and-global-panel-semantics/related:
+  en: c4f972d1aed0a1fa
+  zh: 2860a7d98c02bef3

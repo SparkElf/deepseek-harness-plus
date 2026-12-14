@@ -52,19 +52,23 @@ const REGISTERED = [entry('environment', 0), entry('changes', 100), entry('subag
 const ids = (source: ReturnType<typeof sectionSource>): string[] => source.getSnapshot().map(section => section.id)
 
 beforeEach(() => { localStorage.clear() })
-afterEach(() => { localStorage.clear() })
+afterEach(() => { vi.useRealTimers(); localStorage.clear() })
 
 describe('sectionSource order', () => {
   it('shows the registered order until the reader moves a section, then persists the order of every live section', () => {
+    vi.useFakeTimers()
     const source = sectionSource(contextOf([...REGISTERED]).ctx)
     expect(ids(source)).toEqual(['environment', 'changes', 'subagents', 'jobs'])
     expect(localStorage.getItem(SECTION_ORDER_STORAGE_KEY)).toBeNull()
     source.move('jobs', 'changes', 'before')
     expect(ids(source)).toEqual(['environment', 'jobs', 'changes', 'subagents'])
+    // Persisted writes are debounced: the order lands after the trailing window.
+    vi.advanceTimersByTime(300)
     expect(JSON.parse(localStorage.getItem(SECTION_ORDER_STORAGE_KEY) ?? 'null')).toEqual(['environment', 'jobs', 'changes', 'subagents'])
     source.move('jobs', 'subagents', 'after')
     expect(ids(source)).toEqual(['environment', 'changes', 'subagents', 'jobs'])
     source.move('subagents', 'changes', 'before')
+    vi.advanceTimersByTime(300)
     // Another plugin instance, as after a reload, reads the same order.
     expect(ids(sectionSource(contextOf([...REGISTERED]).ctx))).toEqual(['environment', 'subagents', 'changes', 'jobs'])
   })

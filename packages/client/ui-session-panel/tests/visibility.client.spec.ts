@@ -39,6 +39,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   localStorage.clear()
   vi.unstubAllGlobals()
 })
@@ -175,6 +176,7 @@ describe('SessionPanelState visibility', () => {
   })
 
   it('flips and persists the docking preference when the gutter has room, closing any overlay', () => {
+    vi.useFakeTimers()
     const { state, a } = newState()
     state.toggle(A)
     expect(state.visibility.getSnapshot().overlay).toBe(A)
@@ -182,6 +184,8 @@ describe('SessionPanelState visibility', () => {
     expect(state.visibility.getSnapshot().overlay).toBeNull()
     state.toggle(A)
     expect(state.visibility.getSnapshot()).toEqual({ pinned: false, overlay: null })
+    // Persisted writes are debounced: the preference lands after the trailing window.
+    vi.advanceTimersByTime(300)
     expect(localStorage.getItem(PINNED_STORAGE_KEY)).toBe('false')
     expect(new SessionPanelState().visibility.getSnapshot().pinned).toBe(false)
     state.toggle(A)
