@@ -1234,6 +1234,7 @@ function listOfficialWorkspacePackages(dshRoot: string): OfficialWorkspacePackag
  * @param profileDirectory - materialized Plus profile root.
  * @param cliScope - official packages already installed under the DSH CLI.
  * @param workspacePackages - additional official source workspaces required by external peers.
+ * @param omittedNames - official package names the profile omits; their scope links are skipped.
  */
 export function materializeOfficialPackageScope(
   profileDirectory: string,

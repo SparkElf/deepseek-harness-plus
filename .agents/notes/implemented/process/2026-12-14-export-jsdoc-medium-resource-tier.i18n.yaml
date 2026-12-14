@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-14-export-jsdoc-medium-resource-tier.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-14-export-jsdoc-medium-resource-tier.md
+/agent-note-verify-export-jsdoc-runs-at-the-medium-resource-tier:
+  en: aa3dbc5abdaf294d
+  zh: f6a6203141426362
+/agent-note-verify-export-jsdoc-runs-at-the-medium-resource-tier/problem:
+  en: d41768b49b9e60e0
+  zh: f482e6c3b6937620
+/agent-note-verify-export-jsdoc-runs-at-the-medium-resource-tier/decision:
+  en: 87aa5c208da7973e
+  zh: afde48f6fe2d59b1
+/agent-note-verify-export-jsdoc-runs-at-the-medium-resource-tier/alternatives-considered:
+  en: 5db7c843670d4ec0
+  zh: 5a1ef31ebdd2459c
+/agent-note-verify-export-jsdoc-runs-at-the-medium-resource-tier/consequences:
+  en: 1211d28a35c462ce
+  zh: 622e9d955c3d2181

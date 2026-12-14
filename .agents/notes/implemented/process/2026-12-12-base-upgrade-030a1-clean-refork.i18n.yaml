@@ -5,15 +5,18 @@
 /agent-note-upgrade-the-plus-base-to-0-3-0-alpha-1-by-clean-re-fork:
   en: 86f311d758387b96
   zh: 42f4c7c068adfe1f
-/agent-note-upgrade-the-plus-base-to-0-3-0-alpha-1-by-clean-re-fork/context:
-  en: 0d50da152aebbac8
-  zh: 570416a88399b631
+/agent-note-upgrade-the-plus-base-to-0-3-0-alpha-1-by-clean-re-fork/problem:
+  en: a903b2618ea131b0
+  zh: 642cca015672aebb
 /agent-note-upgrade-the-plus-base-to-0-3-0-alpha-1-by-clean-re-fork/decision:
   en: c321031273a8460c
   zh: 69c00c4a2ca0ca4d
 /agent-note-upgrade-the-plus-base-to-0-3-0-alpha-1-by-clean-re-fork/rationale:
   en: dda4bcaa4b8792ce
   zh: b207abb6bc0327dd
+/agent-note-upgrade-the-plus-base-to-0-3-0-alpha-1-by-clean-re-fork/alternatives-considered:
+  en: 3d4c01a995467572
+  zh: 680269449d906aac
 /agent-note-upgrade-the-plus-base-to-0-3-0-alpha-1-by-clean-re-fork/consequences:
   en: 933683523598788a
   zh: a541c5088facd0fa

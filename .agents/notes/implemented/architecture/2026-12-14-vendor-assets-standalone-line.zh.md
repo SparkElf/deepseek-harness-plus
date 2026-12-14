@@ -28,6 +28,10 @@ DataOps 宿主 sync 从包提取：离线用部署包随带的 `npm pack` tarbal
 
 **pack 时预置而非提交字节。** 否决：提交字节使 tarball 离线可复现、git 里可审，正是 cockpit 技能 vendor 已用的形态。
 
+## 后果
+
+宿主资产同步与工作区镜像解耦：离线交付携带约 0.9 MB tarball（vendor 字节 2.4 MB），pins 单一源并由 parity 门覆盖派生副本。代价是有意保留一条重复预置路径：工作区镜像 base 层仍预置同一份资产作宿主 fallback，上下文副本与 `verify-workspace-image` vendor 断言留到下一镜像批移除该生产。资产节奏独立于 Plus 发行（pins 不变不发），release-wave 成员派生覆盖插件、plus 成员与 distribution，不覆盖 payload 包。
+
 ## 相关
 
 - Agent Note [cockpit-3d-generator 技能载体](../feature/2026-12-12-cockpit-3d-generator-skill-carrier.zh.md)——提交 vendor 字节的载体先例。

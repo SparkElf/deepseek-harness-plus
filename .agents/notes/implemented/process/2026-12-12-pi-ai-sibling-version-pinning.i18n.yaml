@@ -5,15 +5,18 @@
 /agent-note-pin-pi-ai-sibling-packages-to-the-patch-generation-during-a-base-upgrade:
   en: eadfbc0447da75f7
   zh: e5e0070c77711567
-/agent-note-pin-pi-ai-sibling-packages-to-the-patch-generation-during-a-base-upgrade/context:
-  en: 046e71c3e9b5b70a
-  zh: 7580b9c9752cbc51
+/agent-note-pin-pi-ai-sibling-packages-to-the-patch-generation-during-a-base-upgrade/problem:
+  en: 2e4e5a6304204382
+  zh: 7e54eba51bf3be24
 /agent-note-pin-pi-ai-sibling-packages-to-the-patch-generation-during-a-base-upgrade/decision:
   en: e0cfdfaa375daf07
   zh: 84bd092bec01a4f6
 /agent-note-pin-pi-ai-sibling-packages-to-the-patch-generation-during-a-base-upgrade/rationale:
   en: 9151354f9580fe40
   zh: 8cd4bb88c9dbe936
+/agent-note-pin-pi-ai-sibling-packages-to-the-patch-generation-during-a-base-upgrade/alternatives-considered:
+  en: 869ead77f766dff6
+  zh: cc4370c16ef5086f
 /agent-note-pin-pi-ai-sibling-packages-to-the-patch-generation-during-a-base-upgrade/consequences:
   en: ec2203af205edad4
   zh: 7d6540e475a6746c

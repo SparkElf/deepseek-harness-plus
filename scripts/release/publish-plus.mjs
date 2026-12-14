@@ -131,6 +131,11 @@ export function rewrite(map) {
 }
 
 function buildPlusBundle() {
+  // tsc never deletes a retired source's emit: #931 removed official-closure.generated from
+  // src, but its stale lib/types output kept shipping in the tarball. Remove the declaration
+  // tree (including its tsbuildinfo) so the rebuild emits exactly the current sources; tsdown's
+  // own clean glob then refreshes the lib/*.js bundles from the fresh lib/types inputs.
+  rmSync(join(plusDir, 'lib', 'types'), { recursive: true, force: true })
   execFileSync('pnpm', ['exec', 'tsc-compat', '-b', 'packages/bundle/plus'], {
     cwd: rootDir,
     stdio: 'inherit',
@@ -196,6 +201,12 @@ export function verifyPackedTarball(tarballPath, stagingDir) {
 
   const builtJs = globSync('lib/**/*.js', { cwd: pkgRoot })
   if (builtJs.length === 0) throw new Error('publish-plus: no built JS files under lib/')
+  // Tombstone for the retired republish layer (#931): a stale build must never ship the
+  // generated official-closure module again, even if a caller skipped the clean rebuild.
+  const retired = globSync('**/official-closure.generated.*', { cwd: pkgRoot })
+  if (retired.length > 0) {
+    throw new Error('publish-plus: packed tarball carries retired republish-layer output ' + retired.join(', ') + ' (#931); rebuild with a clean lib/types')
+  }
   for (const rel of builtJs) {
     execFileSync(process.execPath, ['--check', join(pkgRoot, rel)], { stdio: 'inherit' })
   }

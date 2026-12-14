@@ -4,7 +4,7 @@ Status: implemented
 
 [English](2026-12-12-base-upgrade-030a1-clean-refork.md) | 中文
 
-## 背景
+## 问题
 
 Plus 基线从官方 `dsh-v0.2.3-alpha.4` 迁到 `dsh-v0.3.0-alpha.1`。升级令禁止对官方包做增量文件替换：官方层必须纯上游且自洽，每个 Plus 分叉必须经 `dshPlus.patchSet` 或 Plus 自有包承载。
 
@@ -15,6 +15,12 @@ Plus 基线从官方 `dsh-v0.2.3-alpha.4` 迁到 `dsh-v0.3.0-alpha.1`。升级�
 ## 理由
 
 铁律让官方层可审计：读者能从纯上游加已声明补丁重建分叉。重新声明 baked residual 防止补丁退役时丢行为，逐字节断言证明声明完整而非近似。
+
+## 备选与否决
+
+**对官方包做增量文件替换。** 升级令否决：官方层必须纯上游且自洽，每个 Plus 差异经 `dshPlus.patchSet` 或 Plus 自有包承载，而非不可追踪的文件改动。
+
+**baked 的 Plus 行为保持未声明。** 否决：补丁退役会静默丢失从未重新声明的行为。137 个附理由的 residual 条目让每处 baked 差异可审计，逐字节重现断言证明声明完整而非近似。
 
 ## 后果
 
