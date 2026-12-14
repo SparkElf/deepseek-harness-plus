@@ -1,9 +1,8 @@
 #!/usr/bin/env node
 /**
- * Publish a Plus release as one wave instead of four hand-run sequences.
+ * Publish a Plus release as one wave instead of hand-run sequences.
  *
- * The four publishers already exist and are correct on their own:
- *   republish-patched-official.mjs  ~50 patched official workspaces as @sparkelf aliases
+ * The publishers already exist and are correct on their own:
  *   plugins/publish-package.mjs     each downstream plugin (the plus-line)
  *   publish-plus.mjs                the @sparkelf/dsh-plus distribution
  * What a release lost when a human ran them in sequence was the joins: knowledge-base and
@@ -12,12 +11,15 @@
  * each wave finished. This conductor runs the independent waves in parallel, then does ONE
  * readback sweep over the whole member set and ONE npmmirror sync pass.
  *
- * Wave dependency: `plus` publishes the distribution whose profile pins name the plugin and
- * republished-alias versions, so it runs after the other three. `republish`, `plus-line`, and
- * `kb-cockpit` are independent package sets and run in parallel. `plus-line` is every
- * downstream plugin EXCEPT knowledge-base and cockpit-3d-generator, which form the `kb-cockpit`
- * wave; the partition is disjoint so no package is published twice. publish-plus.mjs is invoked
- * WITHOUT --with-plugins for the same reason.
+ * The republish wave is retired: #931 returned the patched official workspaces to `dsh-plus apply`
+ * against the source checkout, so officials are source-linked, never republished as @sparkelf
+ * aliases. `republish` is rejected here so a stale invocation cannot revive the retired publisher.
+ *
+ * Wave dependency: `plus` publishes the distribution whose profile pins name the plugin versions,
+ * so it runs after the other two. `plus-line` and `kb-cockpit` are independent package sets and run
+ * in parallel. `plus-line` is every downstream plugin EXCEPT knowledge-base and cockpit-3d-generator,
+ * which form the `kb-cockpit` wave; the partition is disjoint so no package is published twice.
+ * publish-plus.mjs is invoked WITHOUT --with-plugins for the same reason.
  *
  * Failure is a marker, not a rollback: npm publication cannot be unpublished, so a wave that
  * fails writes `.release-wave-state.json` naming every member's status and exits non-zero
@@ -26,9 +28,8 @@
  * registry's E409 staging window is tolerated by the underlying publishers.
  *
  * Usage:
- *   node scripts/release/release-wave.mjs --source <built-mirror> [--tag alpha] [--dry-run]
- *     [--waves republish,plus-line,kb-cockpit,plus] [--concurrency 4] [--state <path>]
- *     [--skip-sync] [--version <republish-semver>]
+ *   node scripts/release/release-wave.mjs [--tag alpha] [--dry-run]
+ *     [--waves plus-line,kb-cockpit,plus] [--concurrency 4] [--state <path>] [--skip-sync]
  */
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -85,28 +86,19 @@ export function pluginDirectories(root = rootDir) {
 
 /**
  * Compute the wave plan: each wave's command(s) and the members it publishes.
- * @param {object} opts - source mirror, tag, republish version, selected waves, state dir.
+ * @param {object} opts - tag, selected waves, state dir, repository root.
  * @returns {Array<{id:string, members:Array<{name:string,version:string}>, commands:Array<{args:string[],env?:object}>}>}
  */
 export function computeWaves(opts) {
-  const { source, tag = 'alpha', version, waves, stateDir, root = rootDir } = opts
+  const { tag = 'alpha', waves, root = rootDir } = opts
   const plugins = pluginDirectories(root)
   const plusManifest = readJson(resolve(root, 'packages/bundle/plus/package.json'))
-  const republishDir = join(stateDir, 'republish')
   const plan = []
   const wanted = new Set(waves)
 
+  // The republish publisher is retired (#931); refuse it so a stale --waves cannot revive it.
   if (wanted.has('republish')) {
-    if (source === undefined) throw new Error('release-wave: the republish wave requires --source <built-mirror>')
-    const args = [resolve(here, 'republish-patched-official.mjs'), '--source', resolve(source)]
-    if (version !== undefined) args.push('--version', version)
-    plan.push({
-      id: 'republish',
-      // Members are read from the packaged trees after the wave runs (single source = the pack output).
-      members: [],
-      readMembersFrom: republishDir,
-      commands: [{ args: [process.execPath, ...args], env: { DSH_PLUS_PACKAGE_DIR: republishDir } }],
-    })
+    throw new Error('release-wave: the republish wave is retired (#931); officials are source-linked by dsh-plus apply, not republished')
   }
   const pluginWave = (id, list) => ({
     id,
@@ -126,26 +118,6 @@ export function computeWaves(opts) {
     })
   }
   return plan
-}
-
-/**
- * Read the members a republish wave packaged: each output subtree's manifest name@version.
- * @param {string} dir - the republish pack output directory.
- * @returns {Array<{name:string,version:string}>} packaged members sorted by name.
- */
-export function readRepublishMembers(dir) {
-  if (!existsSync(dir)) return []
-  const members = []
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue
-    const manifestPath = join(dir, entry.name, 'package.json')
-    if (!existsSync(manifestPath)) continue
-    const manifest = readJson(manifestPath)
-    if (typeof manifest.name === 'string' && typeof manifest.version === 'string') {
-      members.push({ name: manifest.name, version: manifest.version })
-    }
-  }
-  return members.sort((left, right) => left.name.localeCompare(right.name))
 }
 
 /**
@@ -262,12 +234,12 @@ export async function syncMirror(names, opts = {}) {
  */
 export async function orchestrate(opts) {
   const {
-    source, tag = 'alpha', version, waves = ['republish', 'plus-line', 'kb-cockpit', 'plus'],
+    tag = 'alpha', waves = ['plus-line', 'kb-cockpit', 'plus'],
     concurrency, state: statePath, dryRun = false, skipSync = false, root = rootDir,
     run = attempt, registry = REGISTRY, readbackOpts = {}, syncOpts = {}, log = console.log,
   } = opts
   const stateDir = resolve(statePath, '..')
-  const plan = computeWaves({ source, tag, version, waves, stateDir, root })
+  const plan = computeWaves({ tag, waves, stateDir, root })
   const state = loadState(statePath)
   state.status = 'running'
   state.waves ??= {}
@@ -276,7 +248,7 @@ export async function orchestrate(opts) {
   if (dryRun) {
     log('release-wave: dry run, nothing published')
     for (const wave of plan) {
-      const members = wave.readMembersFrom !== undefined ? '(read from pack output after publish)' : wave.members.map(m => m.name + '@' + m.version).join(', ')
+      const members = wave.members.map(m => m.name + '@' + m.version).join(', ')
       log('  wave ' + wave.id + ': ' + String(wave.commands.length) + ' command(s); members: ' + members)
     }
     return { status: 'dry-run', plan }
@@ -291,13 +263,12 @@ export async function orchestrate(opts) {
     const already = state.waves[wave.id]?.status === 'published'
     if (already) { log('release-wave: wave ' + wave.id + ' already published; skipping'); return }
     log('release-wave: wave ' + wave.id + ' START (' + String(wave.commands.length) + ' command(s))')
-    // republish is one ordered command; plugin waves publish their members in a bounded pool.
+    // A single-command wave (plus) runs directly; plugin waves publish their members in a bounded pool.
     const results = wave.commands.length === 1
       ? [await (async () => { try { runCommand(wave.commands[0]); return { ok: true } } catch (e) { return { ok: false, error: String(e.message) } } })()]
       : await pool(wave.commands.map(command => async () => runCommand(command)), concurrency ?? Math.max(1, Math.min(4, availableParallelism() - 1)))
     const failed = results.filter(r => !r.ok)
-    let members = wave.members
-    if (wave.readMembersFrom !== undefined) members = readRepublishMembers(wave.readMembersFrom)
+    const members = wave.members
     for (const member of members) state.members[member.name + '@' + member.version] = { ...member, wave: wave.id, status: failed.length > 0 ? 'partial' : 'published' }
     state.waves[wave.id] = { status: failed.length > 0 ? 'failed' : 'published', errors: failed.map(f => f.error) }
     saveState(statePath, state)
@@ -345,13 +316,11 @@ export async function orchestrate(opts) {
 }
 
 function parseArgs(argv) {
-  const opts = { waves: ['republish', 'plus-line', 'kb-cockpit', 'plus'], tag: 'alpha' }
+  const opts = { waves: ['plus-line', 'kb-cockpit', 'plus'], tag: 'alpha' }
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i]
     const value = argv[i + 1]
-    if (arg === '--source') { opts.source = value; i += 1; continue }
     if (arg === '--tag') { opts.tag = value; i += 1; continue }
-    if (arg === '--version') { opts.version = value; i += 1; continue }
     if (arg === '--waves') { opts.waves = value.split(',').map(s => s.trim()).filter(Boolean); i += 1; continue }
     if (arg === '--concurrency') { opts.concurrency = Number.parseInt(value, 10); i += 1; continue }
     if (arg === '--state') { opts.state = value; i += 1; continue }

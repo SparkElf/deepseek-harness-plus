@@ -181,11 +181,23 @@ apply_distribution() {
   # pnpm 11 reads the PNPM_CONFIG_* spelling and ignores npm_config_*; the frozen/offline mode is
   # passed on the CLI by `dsh-plus apply` (profileInstallArgs) because a CLI --no-frozen-lockfile
   # would override PNPM_CONFIG_FROZEN_LOCKFILE. Only registry/store/release-age travel by env here.
+  # Lockfile source, in priority order: the build-context /opt/profile-lockfile (legacy host input),
+  # else the per-edition lockfile shipped inside the installed distribution tarball. Either present
+  # selects the frozen/offline branch; neither present falls back to the online install (which warns).
+  local lockdir=""
   if [ -f /opt/profile-lockfile/pnpm-lock.yaml ]; then
-    echo "[post-build] profile fetch START $(date +%H:%M:%S)"
+    lockdir=/opt/profile-lockfile
+  else
+    local dist=/usr/local/lib/node_modules/@sparkelf/dsh-plus
+    if [ -f "$dist/profile-lockfile/$edition/pnpm-lock.yaml" ]; then
+      lockdir="$dist/profile-lockfile/$edition"
+    fi
+  fi
+  if [ -n "$lockdir" ]; then
+    echo "[post-build] profile fetch START $(date +%H:%M:%S) (lockfile: $lockdir)"
     PNPM_CONFIG_REGISTRY="${DSH_PLUS_INSTALL_REGISTRY:-https://registry.npmjs.org}" \
-      pnpm fetch --dir /opt/profile-lockfile --config.minimumReleaseAge=0
-    cp /opt/profile-lockfile/pnpm-lock.yaml /opt/profile-lockfile/package.json \
+      pnpm fetch --dir "$lockdir" --config.minimumReleaseAge=0
+    cp "$lockdir/pnpm-lock.yaml" "$lockdir/package.json" \
       /opt/dsh-home/profiles/dataops-web/
     echo "[post-build] profile fetch DONE $(date +%H:%M:%S)"
     PNPM_CONFIG_REGISTRY="${DSH_PLUS_INSTALL_REGISTRY:-https://registry.npmjs.org}" \

@@ -3,7 +3,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync, existsSync
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 // @ts-expect-error The conductor is runtime JavaScript without declaration artifacts.
-import { KB_COCKPIT, computeWaves, orchestrate, pluginDirectories, pool, readRepublishMembers, readbackSweep, syncMirror } from './release-wave.mjs'
+import { KB_COCKPIT, computeWaves, orchestrate, pluginDirectories, pool, readbackSweep, syncMirror } from './release-wave.mjs'
 
 /** A published member and a wave plan row, mirrored from the conductor's untyped JavaScript. */
 interface Member { name: string; version: string }
@@ -63,7 +63,7 @@ function servedAttempt(members: Member[]) {
 describe('computeWaves', () => {
   it('partitions downstream plugins disjointly: plus-line excludes kb-cockpit', () => {
     const root = track(fixtureRoot())
-    const plan: Wave[] = computeWaves({ source: '/mirror', waves: ['republish', 'plus-line', 'kb-cockpit', 'plus'], stateDir: root, root })
+    const plan: Wave[] = computeWaves({ waves: ['plus-line', 'kb-cockpit', 'plus'], stateDir: root, root })
     const plusLine = plan.find((w: Wave) => w.id === 'plus-line')!
     const kbCockpit = plan.find((w: Wave) => w.id === 'kb-cockpit')!
     expect(plusLine.members.map((m: Member) => m.name)).toEqual(['@sparkelf/dsh-foo-plugin'])
@@ -78,9 +78,9 @@ describe('computeWaves', () => {
     expect(plus.commands[0]!.args.join(' ')).not.toContain('--with-plugins')
     expect(plus.members).toEqual([{ name: '@sparkelf/dsh-plus', version: '0.2.9-alpha.279' }])
   })
-  it('requires --source for the republish wave', () => {
+  it('rejects the retired republish wave so a stale invocation cannot revive it (negative control)', () => {
     const root = track(fixtureRoot())
-    expect(() => computeWaves({ waves: ['republish'], stateDir: root, root })).toThrow(/--source/)
+    expect(() => computeWaves({ waves: ['republish', 'plus-line'], stateDir: root, root })).toThrow(/republish wave is retired/u)
   })
   it('excludes private and non-sparkelf plugins', () => {
     const root = track(fixtureRoot())
@@ -184,14 +184,6 @@ describe('helpers', () => {
     expect(peak).toBeLessThanOrEqual(2)
     expect(results.filter(r => r.ok)).toHaveLength(5)
     expect(results.filter(r => !r.ok)).toHaveLength(1)
-  })
-  it('readRepublishMembers reads packaged subtree manifests', () => {
-    const root = track(fixtureRoot())
-    const dir = join(root, 'republish')
-    mkdirSync(join(dir, 'pkg-a'), { recursive: true })
-    writeFileSync(join(dir, 'pkg-a/package.json'), JSON.stringify({ name: '@sparkelf/a', version: '1.0.0' }))
-    expect(readRepublishMembers(dir)).toEqual([{ name: '@sparkelf/a', version: '1.0.0' }])
-    expect(readRepublishMembers(join(root, 'absent'))).toEqual([])
   })
   it('readbackSweep reports pending and stale tags', async () => {
     const members: Member[] = [{ name: '@sparkelf/a', version: '1.0.0' }, { name: '@sparkelf/b', version: '2.0.0' }]
