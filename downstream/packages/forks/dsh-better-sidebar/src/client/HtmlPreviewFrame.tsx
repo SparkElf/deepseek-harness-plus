@@ -1,17 +1,19 @@
 /**
  * The HTML preview iframe shared by the editor's html viewer and the changes
- * tab. In a normal web deployment it is the historical route-src frame. In the
- * desktop shell with the sandbox ON it must be self-contained: the shell
- * rejects every `dsh-app:` request from an opaque-origin subframe (#1143),
- * so the trusted top frame fetches the document and its local resources,
+ * tab. The trusted top frame fetches the saved document and its local assets,
  * rewrites them through `html-preview-inline.ts`, and frames the result as a
- * sandboxed `blob:` document. The blob frame's sandbox never gains
- * `allow-same-origin`; the web route-src frame grants it so the session cookie
- * reaches the preview route (see HTML_IFRAME_SANDBOX / HTML_BLOB_SANDBOX).
+ * `blob:` document. A sandboxed frame stays in an opaque origin (no
+ * `allow-same-origin`); an unsandboxed web frame inherits the GUI origin from
+ * the blob and keeps the full-privilege escape hatch. Only the unsandboxed
+ * desktop shell keeps a route-src frame, where `dsh-app:` requests from the
+ * frame are accepted. Inlining also keeps relative assets working in a web
+ * sandbox: an opaque route-src frame's subresource requests are cross-site and
+ * the host fence rejects them (upstream #1317), while the top-frame fetch is
+ * same-origin and the inlined blob issues no further route requests.
  */
 import { useEffect, useState, type ReactNode } from 'react'
 import { hostHttpBase, isDesktopShell } from './desktop-env.ts'
-import { HTML_BLOB_SANDBOX, HTML_IFRAME_SANDBOX } from './html-preview.ts'
+import { HTML_IFRAME_SANDBOX } from './html-preview.ts'
 import { inlineHtmlDocument } from './html-preview-inline.ts'
 
 /** One preview frame; `src` is the route URL of the saved HTML file. */
@@ -37,15 +39,15 @@ async function fetchInlineResource(url: string, signal: AbortSignal): Promise<{ 
 }
 
 /**
- * Render the HTML preview. Browser / unsandboxed desktop: route-src iframe,
- * exactly as before. Sandboxed desktop: fetch the saved document and its local
- * assets from the top frame, then frame an inlined blob. A fetch failure falls
- * back to route-src rather than inventing a new error surface.
+ * Render the HTML preview. Sandboxed (any shell) and unsandboxed web: fetch the
+ * saved document and its local assets from the top frame, then frame an inlined
+ * blob. Unsandboxed desktop: route-src iframe. A fetch failure falls back to
+ * route-src rather than inventing a new error surface.
  */
 export function HtmlPreviewFrame(props: HtmlPreviewFrameProps): ReactNode {
   const { src, title, className, sandboxed } = props
   const baseUrl = props.baseUrl ?? hostHttpBase()
-  const inline = sandboxed && isDesktopShell(baseUrl)
+  const inline = sandboxed || !isDesktopShell(baseUrl)
   const [blobUrl, setBlobUrl] = useState<string | undefined>(undefined)
   const [failed, setFailed] = useState(false)
 
@@ -91,7 +93,7 @@ export function HtmlPreviewFrame(props: HtmlPreviewFrameProps): ReactNode {
     <iframe
       className={className}
       src={frameSrc}
-      sandbox={sandboxed ? (inline ? HTML_BLOB_SANDBOX : HTML_IFRAME_SANDBOX) : undefined}
+      sandbox={sandboxed ? HTML_IFRAME_SANDBOX : undefined}
       referrerPolicy="no-referrer"
       allow=""
       title={title}

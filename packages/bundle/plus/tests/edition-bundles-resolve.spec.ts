@@ -38,7 +38,7 @@ function distribution(row: string): string {
       profile: {
         bundles,
         compatibility: [],
-        dependencies: { 'dsh-better-sidebar': 'npm:@sparkelf/dsh-better-sidebar@0.33.0-sparkelf.1', '@deepseek-ai/dsh-web-app': '0.2.2-alpha.2' },
+        dependencies: { 'dsh-better-sidebar': 'npm:@sparkelf/dsh-better-sidebar@0.33.0-sparkelf.2', '@deepseek-ai/dsh-web-app': '0.2.2-alpha.2' },
         allowBuilds: {},
       },
       patchSet: {
@@ -108,7 +108,7 @@ function policeDistribution(source: string, options: { publicSources?: boolean }
       profile: {
         bundles,
         compatibility: [],
-        dependencies: { 'dsh-better-sidebar': 'npm:@sparkelf/dsh-better-sidebar@0.33.0-sparkelf.1', '@deepseek-ai/dsh-web-app': '0.2.2-alpha.2' },
+        dependencies: { 'dsh-better-sidebar': 'npm:@sparkelf/dsh-better-sidebar@0.33.0-sparkelf.2', '@deepseek-ai/dsh-web-app': '0.2.2-alpha.2' },
         allowBuilds: {},
       },
       patchSet: {

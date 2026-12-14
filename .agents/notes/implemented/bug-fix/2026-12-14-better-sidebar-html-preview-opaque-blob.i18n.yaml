@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-14-better-sidebar-html-preview-opaque-blob.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-14-better-sidebar-html-preview-opaque-blob.md
+/agent-note-better-sidebar-html-preview-is-an-opaque-inlined-blob-not-a-same-origin-route-frame:
+  en: 8f5411acfdc9f30d
+  zh: 6bb9bfb7946e7950
+/agent-note-better-sidebar-html-preview-is-an-opaque-inlined-blob-not-a-same-origin-route-frame/problem:
+  en: 256fa050a6fa8a52
+  zh: 0d1143c11644a3c2
+/agent-note-better-sidebar-html-preview-is-an-opaque-inlined-blob-not-a-same-origin-route-frame/decision:
+  en: 8d569d30a0489d3c
+  zh: 8dedc4c8e8d623eb
+/agent-note-better-sidebar-html-preview-is-an-opaque-inlined-blob-not-a-same-origin-route-frame/alternatives-considered:
+  en: 3a812a941314a9d6
+  zh: c7a7df91810e7394
+/agent-note-better-sidebar-html-preview-is-an-opaque-inlined-blob-not-a-same-origin-route-frame/verification:
+  en: 768c45c53d3acf47
+  zh: 01f9dca541c23d97

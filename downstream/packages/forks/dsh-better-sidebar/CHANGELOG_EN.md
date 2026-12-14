@@ -4,6 +4,10 @@
 >
 > 📝 The Chinese [CHANGELOG](./CHANGELOG.md) is the authoritative, item-by-item record; this file carries the English summaries and has historically lagged behind it. Where the two disagree, the Chinese one is current.
 
+### v0.33.0-sparkelf.2
+
+- 🔒 **HTML preview sandbox becomes a self-contained opaque blob; the `allow-same-origin` weakening is reverted** (fixes upstream [#1317](https://github.com/omdsh-dev/DSH-better-sidebar/issues/1317), closes the [#1217](https://github.com/omdsh-dev/DSH-better-sidebar/issues/1217)-class same-origin hole): sparkelf.1 added `allow-same-origin` to both the preview iframe and the `/sidebar/html` route CSP so the sandboxed preview carried the login cookie — at the cost of running the previewed page in the GUI origin with access to session APIs. Browser mode now uses the same path as the desktop shell: the trusted top frame fetches the document and its local assets same-origin and frames an inlined `blob:`. The sandboxed frame stays opaque (no `allow-same-origin`, no `allow-top-navigation`); relative css/js/img render as inlined `data:` URLs instead of triggering the host fence's 403 on opaque subresource requests. The route CSP also drops `allow-same-origin`, so top-level loads and popups stay opaque. The unsandboxed "do not enable" escape hatch in browser mode also uses a blob (inherits the GUI origin, keeps full privilege); the unsandboxed desktop shell keeps route-src. Default render + the preview/edit source toggle + the first-open sandbox prompt are unchanged.
+
 ### v0.33.0-sparkelf.1
 
 - ⬆️ **Synced upstream v0.31.0 → v0.33.0** (three-way merge, merge-base v0.30.1): Side Chat PTC tool trees and per-thread page mode, start-page takeover (adaptive two columns, configurable rows, "More" overflow), Markdown `data:`/`file://` images, self-contained sandboxed blob frames for desktop-shell HTML previews, keystroke protection during save, bounded preview for huge single-line files, WSL Git UNC re-spelling, `freshId` for plain-HTTP LAN, late settings reads adopted, the Git details close button pinned to the tab row, and pure-CSS bottom-workbench collapse in fullscreen.

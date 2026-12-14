@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.3.0-rc.1/better-sidebar-html-preview-opaque-blob/guide.md
+/:
+  en: 0bfa726d45a2b6ac
+  zh: a1721a198b901851
+/better-sidebar-html-preview-sandbox-is-now-an-opaque-blob:
+  en: ac2ffd35e824b338
+  zh: 515cada545e6ad66
+/better-sidebar-html-preview-sandbox-is-now-an-opaque-blob/change:
+  en: 14a9e6793cac7da3
+  zh: 76beaec90f55ab9c
+/better-sidebar-html-preview-sandbox-is-now-an-opaque-blob/migration:
+  en: 4d5ac5aa16a3c7ee
+  zh: 46f925dbd55478a7
