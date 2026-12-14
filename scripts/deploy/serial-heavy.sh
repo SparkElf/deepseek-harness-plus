@@ -13,10 +13,10 @@
 #                         MemAvailable >= 4.0G, NODE_OPTIONS --max-old-space-size=3072,
 #                         cgroup v2 MemoryHigh=3500M MemoryMax=4500M MemorySwapMax=512M CPUQuota=300%
 #   --heavy             : 1 exclusive flock slot ($DSH_HOME/heavy.lock), memory admitted
-#                         before locking: MemAvailable >= 6.0G or (SwapFree >= 512M and
-#                         avail+SwapFree >= 8.0G); interruptible wait (DSH_WAIT_POLL, 5s),
+#                         before locking: MemAvailable >= 4.0G or (SwapFree >= 512M and
+#                         avail+SwapFree >= 6.0G); interruptible wait (DSH_WAIT_POLL, 5s),
 #                         NODE_OPTIONS --max-old-space-size=4096,
-#                         cgroup v2 MemoryHigh=8G MemoryMax=10G MemorySwapMax=1G CPUQuota=400%
+#                         cgroup v2 MemoryHigh=6G MemoryMax=8G MemorySwapMax=1G CPUQuota=400%
 #   --auto (default)    : fail-closed classifier; single-project compiles, vitest, and pairing
 #                         route to light, pnpm install/tsdown/multi-project compiles route to medium,
 #                         aggregate typecheck/full builds/lint/coverage/docker/unknown route to heavy.
@@ -55,12 +55,12 @@ LIGHT_SLOTS="${DSH_LIGHT_SLOTS:-3}"
 MEDIUM_SLOTS="${DSH_MEDIUM_SLOTS:-2}"
 LIGHT_MIN_AVAIL_KB="${DSH_LIGHT_MIN_AVAIL_KB:-2621440}"    # 2.5 GiB
 MEDIUM_MIN_AVAIL_KB="${DSH_MEDIUM_MIN_AVAIL_KB:-4194304}"  # 4.0 GiB
-HEAVY_MIN_AVAIL_KB="${DSH_HEAVY_MIN_AVAIL_KB:-6291456}"    # 6.0 GiB
+HEAVY_MIN_AVAIL_KB="${DSH_HEAVY_MIN_AVAIL_KB:-4194304}"    # 4.0 GiB
 # Swap rescue: at or above the guardian's SwapFree floor, combined avail+swap headroom
 # at the rescue total also admits heavy; below the floor only the MemAvailable clause
 # counts, because a nearly exhausted swap is not reclaimable headroom.
 HEAVY_SWAP_GUARD_MIN_FREE_KB="${DSH_HEAVY_SWAP_GUARD_MIN_FREE_KB:-524288}"   # 512 MiB
-HEAVY_SWAP_RESCUE_TOTAL_KB="${DSH_HEAVY_SWAP_RESCUE_TOTAL_KB:-8388608}"      # 8.0 GiB
+HEAVY_SWAP_RESCUE_TOTAL_KB="${DSH_HEAVY_SWAP_RESCUE_TOTAL_KB:-6291456}"      # 6.0 GiB
 
 LOCK_FILE_HELD=""
 CHILD_PID=""
@@ -75,9 +75,10 @@ mem_swap_free_kb() {
 }
 
 # Heavy admission: MemAvailable at the tier threshold, or — only while the swap guardian
-# holds — combined avail+SwapFree headroom at the rescue total. WSL2 kernel overhead keeps
-# MemAvailable structurally below the old 7G floor on this host even when the working set
-# fits the tier's cgroup caps; swap headroom is reclaimable memory the old floor ignored.
+# holds — combined avail+SwapFree headroom at the rescue total. The production steady state
+# (web, IDE/language servers, services, WSL2 kernel overhead) keeps MemAvailable near 5G on
+# this host, so the floor sits below that steady state and the rescue counts reclaimable
+# swap headroom for transient dips; a floor above the steady state deadlocks the queue.
 heavy_mem_ok() {
   local avail_kb swap_free_kb
   avail_kb=$(mem_available_kb)
@@ -493,8 +494,8 @@ main() {
     heavy)
       MIN_AVAIL_KB="$HEAVY_MIN_AVAIL_KB"
       HEAP_MB="${DSH_HEAVY_HEAP_MB:-4096}"
-      MEM_HIGH="${DSH_HEAVY_MEM_HIGH:-8G}"
-      MEM_MAX="${DSH_HEAVY_MEM_MAX:-10G}"
+      MEM_HIGH="${DSH_HEAVY_MEM_HIGH:-6G}"
+      MEM_MAX="${DSH_HEAVY_MEM_MAX:-8G}"
       SWAP_MAX="${DSH_HEAVY_SWAP_MAX:-1G}"
       CPU_QUOTA="${DSH_HEAVY_CPU_QUOTA:-400%}"
       ;;
