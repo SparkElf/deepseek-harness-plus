@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-14-master-ruleset-align-real-checks.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-14-master-ruleset-align-real-checks.md
+/agent-note-master-required-checks-align-with-the-real-ci-surface:
+  en: e453ec90ef9a0cab
+  zh: f9d11e6c73241ace
+/agent-note-master-required-checks-align-with-the-real-ci-surface/problem:
+  en: c12718558bc8168d
+  zh: e8c3c301a5d0d269
+/agent-note-master-required-checks-align-with-the-real-ci-surface/decision:
+  en: 588f11321637ecfb
+  zh: 07080736010a7516
+/agent-note-master-required-checks-align-with-the-real-ci-surface/alternatives-considered:
+  en: 62629ca4408ebc0d
+  zh: f76a855ea207d3fa
+/agent-note-master-required-checks-align-with-the-real-ci-surface/consequences:
+  en: 5ad538e67a90ec2a
+  zh: 161eb3041b12de45
