@@ -1143,12 +1143,23 @@ return maplibregl$1;
       minZoom: null, maxZoom: null, poi: [], convert: 'wgs84', onSelect: null,
       search: true, attribution: '', crs: null, basemap3D: false, background: '#0a1628'
     }, options);
-    let name = opts.engine;
-    if (name === 'auto') name = hasWebGL2() && engines.maplibre ? 'maplibre' : 'leaflet';
+    const auto = opts.engine === 'auto';
+    // auto: GPU 可用走 MapLibre；传入自定义 CRS（地方坐标系，proj4leaflet）时走 Leaflet。
+    let name = auto ? (hasWebGL2() && engines.maplibre && !opts.crs ? 'maplibre' : 'leaflet') : opts.engine;
     const eng = engines[name];
     if (!eng) throw Error('地图引擎未注册：' + name + '（需先内联对应适配器脚本）');
     const conv = converters[opts.convert] || converters.wgs84;
-    const inst = eng.create(container, opts, util, conv);
+    let inst;
+    try {
+      inst = eng.create(container, opts, util, conv);
+    } catch (error) {
+      // auto 模式下 MapLibre 初始化失败（WebGL 上下文创建失败、着色器/贴图异常等）回退 Leaflet，不黑屏。
+      if (auto && name === 'maplibre' && engines.leaflet) {
+        container.replaceChildren();
+        inst = engines.leaflet.create(container, opts, util, conv);
+        name = 'leaflet';
+      } else throw error;
+    }
     inst.engine = name;
     return inst;
   };

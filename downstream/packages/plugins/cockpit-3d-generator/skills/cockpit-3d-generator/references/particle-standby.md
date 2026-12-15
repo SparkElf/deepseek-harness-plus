@@ -13,7 +13,7 @@
 
 ## 接入步骤
 
-1. 若页面尚未引入 Three.js，先内联 `vendor/three.min.js`（r128）。只想要 CPU 档可省略。
+1. 若页面尚未引入 Three.js，先内联 `vendor/three@0.128.0/three.min.js`（r128）。只想要 CPU 档可省略。
 2. 内联 `components/particle-standby.js`（经典脚本，注册 `window.CockpitUI.particleStandby`）。
 3. 在页头放一个触发按钮，调用组件：
 

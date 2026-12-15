@@ -296,7 +296,7 @@
     {
       "path": "context/profile-defaults/plugin-pins.json",
       "bytes": 1791,
-      "sha256": "8da02d3ff9f7b0c3256b96eedada0793c9179ceb2c31c9ac172c6108c117f758"
+      "sha256": "e549d4c7276e097268ac3dfe481a1b5b7e07315b0dccaac705aa5c33ae041c9b"
     },
     {
       "path": "context/profile-variants/im-test/cordis.patch.yml",
