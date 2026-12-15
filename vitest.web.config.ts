@@ -1,4 +1,3 @@
-import tsconfigPaths from 'vite-tsconfig-paths'
 import { configDefaults, defineConfig } from 'vitest/config'
 import WebSnapshotSequencer from './scripts/web-snapshot-sequencer.ts'
 import { webSnapshotProjects } from './scripts/web-snapshot-projects.ts'
@@ -19,10 +18,8 @@ export default defineConfig({
   // Same resolution note as vitest.config.ts: the tsconfig.base.json paths
   // facade has no include (match-all), so apps/web/tests resolves bare
   // workspace imports to source like every other lane.
-  plugins: [
-    tsconfigPaths({ projects: ['./tsconfig.base.json'] }),
-    standardDecoratorPlugin(),
-  ],
+  resolve: { tsconfigPaths: true },
+  plugins: [standardDecoratorPlugin()],
   test: {
     execArgv: vitestExecArgv,
     // Serial, main, and sliced long-file projects; see scripts/web-snapshot-projects.ts.

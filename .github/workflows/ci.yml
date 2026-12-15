@@ -195,7 +195,7 @@ jobs:
 
       - name: Install Chromium
         if: ${{ steps.plan.outputs.selected == 'true' }}
-        run: pnpm exec playwright install --with-deps chromium
+        run: pnpm --dir apps/web exec playwright install --with-deps chromium
 
       - name: Run affected replay specs
         if: ${{ steps.plan.outputs.selected == 'true' }}
