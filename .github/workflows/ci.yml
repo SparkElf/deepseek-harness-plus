@@ -99,8 +99,11 @@ jobs:
           pnpm run verify-verify-kit-usage
           pnpm run test:lint
 
-      - name: Test-kit framework unit tests
-        run: pnpm --dir tools/agent-test-kit test
+      - name: Test-kit framework unit tests and package build
+        run: |
+          pnpm --dir tools/agent-test-kit test
+          pnpm --dir tools/agent-test-kit run build
+          node tools/agent-test-kit/dist/core/cli.js --help > /dev/null
 
       - name: Test governance affected plan
         env:

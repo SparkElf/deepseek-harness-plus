@@ -77,14 +77,27 @@ describe('portability and runtime boundary guards', () => {
     expect(indexContent).not.toContain('playwright-runner')
 
     const pkgJson = JSON.parse(readFileSync(resolve(KIT_ROOT, 'package.json'), 'utf8')) as {
-      exports?: Record<string, string>
+      exports?: Record<string, string | { types?: string; default?: string }>
+      files?: string[]
+      private?: boolean
       dependencies?: Record<string, string>
       devDependencies?: Record<string, string>
     }
     expect(pkgJson.exports?.['./playwright']).toBeUndefined()
-    expect(pkgJson.exports?.['.']).toBe('./core/index.ts')
-    expect(pkgJson.exports?.['./core']).toBe('./core/index.ts')
-    expect(pkgJson.exports?.['./cli']).toBe('./core/cli.ts')
+    expect(pkgJson.exports?.['.']).toEqual({
+      types: './dist/core/index.d.ts',
+      default: './dist/core/index.js',
+    })
+    expect(pkgJson.exports?.['./core']).toEqual({
+      types: './dist/core/index.d.ts',
+      default: './dist/core/index.js',
+    })
+    expect(pkgJson.exports?.['./cli']).toEqual({
+      types: './dist/core/cli.d.ts',
+      default: './dist/core/cli.js',
+    })
+    expect(pkgJson.private).not.toBe(true)
+    expect(pkgJson.files).toEqual(expect.arrayContaining(['bin/**', 'dist/**', 'skills/**', 'templates/**']))
     for (const deps of [pkgJson.dependencies ?? {}, pkgJson.devDependencies ?? {}]) {
       for (const name of Object.keys(deps)) {
         expect(name, 'package.json must not depend on Playwright').not.toMatch(/playwright/i)

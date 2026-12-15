@@ -40,6 +40,7 @@ python/**/__pycache__/
 python/**/.pytest_cache/
 packages/**/__pycache__/
 apps/web/dist/
+tools/agent-test-kit/dist/
 apps/web/dist-legacy/
 .artifacts/
 .dsh-build/
