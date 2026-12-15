@@ -2967,18 +2967,6 @@
           "retireWhen": "官方 allowBuilds 原生列出 core-js 后退役"
         },
         {
-          "id": "residual-root-pnpm-workspace-plus",
-          "dsh": ">=0.3.0-rc.2",
-          "target": {
-            "kind": "dsh-source",
-            "paths": [
-              "./"
-            ]
-          },
-          "file": "./patches/residual-root-pnpm-workspace-plus.patch",
-          "retireWhen": "官方 workspace 原生提供 Plus 的 workspace/overrides/allowBuilds 定制后退役"
-        },
-        {
           "id": "residual-root-tsconfig-host-plus-only",
           "dsh": ">=0.3.0-rc.2",
           "target": {
