@@ -3,11 +3,14 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write tools/agent-test-kit/README.md
 /agent-test-kit:
-  en: af599a144470d5a7
-  zh: 3087d474420e91ce
-/agent-test-kit/why-agent-test-kit:
-  en: c00fe69a856b5004
-  zh: 3b1e9b2510c8fa67
+  en: 8e821c914506b825
+  zh: 4d552a8a21f45e68
+/agent-test-kit/three-core-pillars:
+  en: c0881b10cd0e710b
+  zh: 306b36df8503a8ad
+/agent-test-kit/three-core-pillars/guarantees-built-on-the-pillars:
+  en: 084663f77ce4ba7b
+  zh: 76e4a132d5d738f3
 /agent-test-kit/architecture:
   en: a01b13e966634d02
   zh: 843538c47b9fae3a

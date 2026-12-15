@@ -3,7 +3,7 @@
 English | [中文](README.zh.md)
 
 <p align="center">
-  <img src="./assets/hero-en.png" alt="Agent Test Kit — closed-loop test governance for AI-built apps" width="100%" />
+  <img src="./assets/hero-en.png" alt="Agent Test Kit — incremental, semantic, reusable test governance for AI-built apps" width="100%" />
 </p>
 
 <p align="center">
@@ -21,35 +21,42 @@ English | [中文](README.zh.md)
   <img alt="Default carrier: ego-lite" src="https://img.shields.io/badge/carrier-ego--lite-0369a1" />
 </p>
 
-**Closed-loop test governance for AI-built apps.**
+**Incremental. Semantic. Reusable. Test governance for AI-built apps.**
 
 AI coding agents can ship a feature faster than a reviewer can manually verify it. A click test is not enough: the button may work, the backend write may fail, the refresh may lose the state, and the evidence may vanish with the terminal scrollback.
 
-Agent Test Kit is a CLI framework that turns testing into a repeatable governance loop:
+Agent Test Kit makes testing three things at once:
 
-1. **Route a change** to the right test domains and tiers.
-2. **Drive real UI flows** through a reusable, typed semantic layer.
-3. **Prove the whole loop**: live UI + backend readback + zero runtime errors + reload/restart persistence + recovery + cleanup.
-4. **Keep evidence** (phase, diagnostics, screenshots/logs) and ship with **CI gates** that stay cheap.
+1. **Incremental testing** — route every change to the exact domains, subtags, and tiers it can affect, including config, dynamic wiring, and escalation paths that import graphs miss.
+2. **Semantic testing** — describe user intent as reusable `flows` anchored on `data-testid`; compose them into explicit journey phases instead of raw DOM click chains.
+3. **Reusable testing** — share one flow library, catalog, adapter, and impact map across journeys, lanes, and profiles; scaffold new scenarios from the same templates.
+4. **Closed-loop proof** — verify live UI, backend readback, zero runtime errors, reload/restart persistence, recovery, and cleanup.
 
 It is deliberately opinionated about defaults — ego-lite for UI, cgroup resource budgets on Linux, and a DSH reference adapter — while keeping the seam replaceable for teams with a different stack.
 
 ---
 
-## Why Agent Test Kit?
+## Three core pillars
 
-| Problem with "just run E2E" | What Agent Test Kit does |
+**Incremental. Semantic. Reusable.** Everything else in Agent Test Kit exists to make these three properties real for agent-built software.
+
+| Pillar | What it means | What it gives you |
+|---|---|---|
+| **Incremental testing** | A change routes through `tests/impact-domains.yaml` to exact domains, subtags, and tiers (`unit` / `replay` / `journeys`) — including config, escalation globs, replay specs, and journey mappings. | Runs only what the change can affect; unmapped modules and journeys fail lint so the route cannot drift. |
+| **Semantic testing** | Tests express business intent: reusable flows (`loginWithCredentials`, `selectOrCreateWorkspace`, ...) drive the UI through `data-testid` anchors; journeys compose flows into explicit phases. | Tests stay readable and survive UI refactors; failures name the failed phase instead of a selector line. |
+| **Reusable testing** | One flow library serves every journey, lane, and profile; `FLOWS-CATALOG.md` is generated from flows; adapters, tiers, and escalation are declared once. | New scenarios assemble from existing parts instead of growing a second test suite. |
+
+### Guarantees built on the pillars
+
+| Guarantee | Mechanism |
 |---|---|
-| UI tests click buttons but never verify backend truth | `assertLive` checks UI **and** `readBackendState` in the same phase |
-| A pass means nothing if reload/restart loses state | `persistenceCheck` requires reload or carrier restart and re-verification |
-| Runtime errors are silently ignored | `armEgoRuntimeCapture` fails on page errors, console errors, failed requests, and unexpected 5xx |
-| Tests duplicate login/navigation/click chains | flows live in `tests/flows/*.flow.ts`; `gen-catalog` turns them into a searchable catalog |
-| A change to config or dynamic wiring runs nothing | impact router maps paths, escalation globs, subtags, replay specs, and journeys |
-| AI-generated tests drift away from the architecture | AST lint + impact-domain drift lint + catalog freshness gates |
-| Real LLM calls make tests flaky and expensive | keyless mock Messages API + replay/golden evidence path |
-| Heavy CI jobs starve the dev machine | serial slots + Node heap caps + cgroup memory/swap/CPU fences |
+| Closed-loop truth | Five-phase journey contract: `setup` → `act` → `assertLive` (UI + backend) → `persistenceCheck` (reload/restart) → recovery + cleanup; `act(ui)` has no adapter write handle. |
+| Zero silent runtime errors | `armEgoRuntimeCapture` fails on page errors, console errors, failed requests, and unexpected 5xx. |
+| Deterministic AI turns | Keyless mock Messages API + replay/golden evidence path. |
+| Agent-safe governance | AST lint + impact-domain drift + catalog freshness + generic `test-governance` skill workflow. |
+| Host-safe local runs | ego-lite default carrier, Linux cgroup resource budgets, serialized heavy slots; every seam is replaceable. |
 
-> **Not just a browser wrapper.** The framework model is *journey = contract*. The carrier is how you drive it; the adapter is how you read your application state; the impact router is how you decide what to run.
+> **Not just a browser wrapper.** The framework model is *journey = contract*. Incremental routing decides what to run; semantic flows decide how to act; reusable journeys compose proof; the carrier and adapter keep the implementation replaceable.
 
 ---
 

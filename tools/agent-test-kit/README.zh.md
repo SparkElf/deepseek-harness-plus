@@ -3,7 +3,7 @@
 [English](README.md) | 中文
 
 <p align="center">
-  <img src="./assets/hero-zh.png" alt="Agent Test Kit — 面向 AI 应用与 Coding Agent 的闭环测试治理框架" width="100%" />
+  <img src="./assets/hero-zh.png" alt="Agent Test Kit — 增量、语义化、可复用测试治理框架" width="100%" />
 </p>
 
 <p align="center">
@@ -21,35 +21,42 @@
   <img alt="默认载体：ego-lite" src="https://img.shields.io/badge/carrier-ego--lite-0369a1" />
 </p>
 
-**面向 AI 应用与 Coding Agent 的闭环测试治理框架。**
+**增量测试 · 语义化测试 · 可复用测试 —— 面向 AI 应用的测试治理框架。**
 
 AI Coding Agent 交付功能的速度，已经快过人工逐项验收的速度。只点一下按钮不算测试通过：按钮可能点得动，后端写入却失败了；页面能刷新，状态却丢了；失败后只有终端滚屏，没有可追溯证据。
 
-Agent Test Kit 用一条可重复的治理闭环解决这件事：
+Agent Test Kit 同时解决三件事：
 
-1. **按变更选测**：把改动路由到正确的测试域和分层。
-2. **用真实 UI 驱动流程**：通过可复用、带类型的语义交互层操作界面。
-3. **证明完整闭环**：界面状态 + 后端读回 + 零运行时错误 + 刷新/重启持久化 + 恢复路径 + 清理。
-4. **沉淀证据并接入 CI**：失败给出阶段诊断和截图/日志；CI 只跑真正受影响的测试。
+1. **增量测试** —— 每次变更只路由到可能受影响的域、子标签和分层，覆盖静态 import 图看不到的配置、动态装配与 escalation 路径。
+2. **语义化测试** —— 用业务语义 `flows` 描述用户意图（以 `data-testid` 为锚点），再按阶段组合成 journey，而不是在用例里写裸 DOM 点击链。
+3. **可复用测试** —— 一套 flow 库、catalog、adapter 和影响面映射被多条 journey、多个车道和多个 profile 复用；新场景从同一模板脚手架生成。
+4. **闭环验证** —— 同时验证实时界面、后端读回、零运行时错误、刷新/重启持久化、恢复路径与清理。
 
 它**有意保持强默认**：UI 默认用 ego-lite，Linux 上用 cgroup 做资源围栏，DSH 作为参考适配器；同时保留替换入口，方便不同技术栈的团队接入。
 
 ---
 
-## 为什么需要 Agent Test Kit？
+## 三大核心支柱
 
-| “只跑 E2E”的常见问题 | Agent Test Kit 的做法 |
+**增量 · 语义化 · 可复用。** Agent Test Kit 的其他能力都服务于一件事：让这三个属性在 AI 构建的软件上真正成立。
+
+| 支柱 | 含义 | 带来什么 |
+|---|---|---|
+| **增量测试** | 变更通过 `tests/impact-domains.yaml` 路由到准确的域、子标签和分层（`unit` / `replay` / `journeys`），覆盖配置、escalation glob、replay spec 与 journey 映射。 | 只跑变更可能影响的内容；未映射模块和旅程会被 lint 拦截，路由表不会静默漂移。 |
+| **语义化测试** | 测试表达业务意图：可复用 flows（`loginWithCredentials`、`selectOrCreateWorkspace` 等）通过 `data-testid` 锚点驱动界面，journey 将 flows 组合成明确阶段。 | 测试可读、抗 UI 重构；失败直接指向失败阶段，而不是某条选择器。 |
+| **可复用测试** | 一套 flow 库服务所有 journey、车道与 profile；`FLOWS-CATALOG.md` 从 flows 自动生成；adapter、分层和 escalation 只声明一次。 | 新场景由现有部件组合，而不是长出第二套测试栈。 |
+
+### 建立在支柱之上的保障
+
+| 保障 | 机制 |
 |---|---|
-| UI 测试点了按钮，却没有验证后端真实状态 | `assertLive` 在同一阶段同时检查 UI 与 `readBackendState` |
-| 刷新或重启后状态丢失，测试却仍然绿 | `persistenceCheck` 强制 reload 或重启载体后再验证 UI + 后端 |
-| 页面报错、请求失败被忽略 | `armEgoRuntimeCapture` 捕获 pageerror、console.error、失败请求和意外 5xx |
-| 登录、导航、点击链在每条测试里重复 | 交互下沉到 `tests/flows/*.flow.ts`，`gen-catalog` 生成可检索目录 |
-| 改配置或动态插件装配时，一个测试都不跑 | 影响面路由覆盖路径、escalation glob、子标签、replay spec 与 journey |
-| AI 生成测试不断偏离架构约定 | AST lint + impact-domain 漂移检查 + catalog 新鲜度门禁 |
-| 真实 LLM 调用让测试又贵又不稳定 | 无密钥 mock Messages API + replay/黄金证据路径 |
-| 重任务把开发机内存打满、拖死服务 | 串行槽位 + Node 堆上限 + cgroup 内存/swap/CPU 围栏 |
+| 闭环真实性 | 五阶段旅程契约：`setup` → `act` → `assertLive`（界面 + 后端）→ `persistenceCheck`（reload/restart）→ recovery + cleanup；`act(ui)` 不持有 adapter 写权限。 |
+| 零静默运行时错误 | `armEgoRuntimeCapture` 捕获 pageerror、console.error、失败请求和意外 5xx。 |
+| AI 应用确定性 | 无密钥 mock Messages API + replay/黄金证据路径。 |
+| Agent 友好治理 | AST lint + 影响面漂移检查 + catalog 新鲜度 + 通用 `test-governance` skill 工作流。 |
+| 本地运行安全 | ego-lite 默认载体、Linux cgroup 资源预算、重任务串行槽位；每一层都保留替换入口。 |
 
-> **它不只是浏览器封装。** 核心模型是“**journey 即契约**”：载体负责驱动界面，适配器负责读应用状态，影响面路由负责决定该跑哪些测试。
+> **它不只是浏览器封装。** 核心模型是“**journey 即契约**”：增量路由决定跑什么，语义 flows 决定怎么做，可复用 journey 组合出证明，载体与适配器保持实现可替换。
 
 ---
 
