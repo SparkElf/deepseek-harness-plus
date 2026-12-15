@@ -285,8 +285,8 @@
     },
     {
       "path": "context/profile-defaults/cordis.patch.yml",
-      "bytes": 30985,
-      "sha256": "c315881426c7d644bada81b2d35b2db90fed34ee3796e4856f9b706fb6800d0d"
+      "bytes": 31390,
+      "sha256": "3368840aaf6a195458972cfb34e76069321a0fa35d6cf7f5c077c515027bea1b"
     },
     {
       "path": "context/profile-variants/im-test/cordis.patch.yml",
