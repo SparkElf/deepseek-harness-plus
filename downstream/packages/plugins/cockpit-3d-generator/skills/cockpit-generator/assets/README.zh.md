@@ -2,7 +2,7 @@
 
 [English](README.md) | 中文
 
-本目录遵循标准 skill（技能）`assets/` 规范，把静态资源直接内置于 `cockpit-3d-generator`，使生成的驾驶舱在离线、内网或沙箱化 Canvas 环境中保持可靠。
+本目录遵循标准 skill（技能）`assets/` 规范，把静态资源直接内置于 `cockpit-generator`，使生成的驾驶舱在离线、内网或沙箱化 Canvas 环境中保持可靠。
 
 ## 1. 离线行政区划与全球 GeoJSON（`assets/geojson/`）
 

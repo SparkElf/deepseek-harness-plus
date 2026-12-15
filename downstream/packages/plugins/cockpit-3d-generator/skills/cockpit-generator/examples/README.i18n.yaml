@@ -1,22 +1,22 @@
 # Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
 # section, a hash of its English and Chinese blocks outside code blocks and generated regions.
 # After editing either side, bring the other along and re-record with:
-#   pnpm run verify-translation-pairing --write downstream/packages/plugins/cockpit-3d-generator/skills/cockpit-3d-generator/examples/README.md
+#   pnpm run verify-translation-pairing --write downstream/packages/plugins/cockpit-3d-generator/skills/cockpit-generator/examples/README.md
 /fused-reference-examples-examples:
-  en: 92e4784d7a99d97e
-  zh: 4c8d6ed37acbd373
+  en: 2bebaf6bbfc41e21
+  zh: d2ee14ccf6d4f544
 /fused-reference-examples-examples/flagship-p1-p4-live-switcher-capability-extensions:
   en: a6fdae7c4109f37e
   zh: 66f2457afdd37757
-/fused-reference-examples-examples/general-cross-domain-g1-g3:
-  en: 6f3d28837420b93f
-  zh: 00ee6bf4d7e2101d
+/fused-reference-examples-examples/general-cross-domain-g1-g5:
+  en: 61a76ede839434f0
+  zh: e35a7d09da58205f
 /fused-reference-examples-examples/policing-emergency-style-references-p1-p4-opt-in:
   en: f010a47255a88ae3
   zh: 5d31aa17e0540ad8
 /fused-reference-examples-examples/components:
-  en: e53d4f317437bb2a
-  zh: e53d4f317437bb2a
+  en: 280350131734afc0
+  zh: 280350131734afc0
 /fused-reference-examples-examples/section:
-  en: 10729d05b2b1ca6a
-  zh: 10729d05b2b1ca6a
+  en: af527eb7ae4bbe0b
+  zh: af527eb7ae4bbe0b

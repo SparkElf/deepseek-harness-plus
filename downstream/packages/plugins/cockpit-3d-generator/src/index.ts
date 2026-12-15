@@ -16,17 +16,17 @@ import { fileURLToPath } from 'node:url'
 import type { Context } from '@deepseek-ai/cordis'
 import { BUNDLED_SKILL_RANK } from '@deepseek-ai/dsh-skill'
 
-export const name = 'cockpit-3d-generator'
+export const name = 'cockpit-generator'
 export const inject = ['skills']
 
 /** The skill directory name under `skills/`, equal to the skill name. */
-const SKILL_DIR = 'cockpit-3d-generator'
+const SKILL_DIR = 'cockpit-generator'
 
 /** Catalog trigger text; repeats the SKILL.md frontmatter description. */
-const DESCRIPTION = 'Design and generate single-file, interactive 100vh 3D and 2.5D digital twin cockpit dashboards (HTML/Three.js/Parallax/ECharts) with scenario-categorized visual styles (General + Policing), offline bundled GeoJSON assets, optional map surface textures, flexible information density, and an Agent intranet/offline fusion protocol. Use when the user asks to create a 3D or 2D dashboard, command center cockpit, digital twin big screen, spatial situation awareness screen, or data visualization cockpit (驾驶舱, 数字孪生大屏, 3D态势大屏, 2D视差驾驶舱, 指挥中心大屏). In team/intranet mode read references/intranet-local-profile.md first and follow the artifact-app-authoring publish contract; for non-spatial metric report pages use data-dashboard instead.'
+const DESCRIPTION = 'Design and generate single-file, interactive, 100vh 2D, 2.5D and 3D digital twin cockpit dashboards (HTML/Canvas/SVG/Three.js/ECharts), with scenario-categorized visual styles (General G1–G5 + Policing P1–P4), offline bundled GeoJSON assets and reusable cockpit UI components (2D/3D administrative maps, a four-engine zoomable map facade MapLibre/Leaflet/esri-leaflet/@arcgis/core for intranet ArcGIS tile services with POI overlay, and a particle-flow standby screen with Three.js+GLSL / Canvas 2D dual tiers), optional map surface textures, flexible information density, and an Agent intranet/offline fusion protocol. Use when the user asks to create a 2D or 3D dashboard, command center cockpit, digital twin big screen, spatial situation awareness screen, data visualization cockpit, a cockpit standby/idle particle animation, or an intranet ArcGIS tile basemap (驾驶舱, 驾驶舱生成, 数字孪生大屏, 3D态势大屏, 2D视差驾驶舱, 2D数据看板, 指挥中心大屏, 粒子待机, 待机动画, 驾驶舱组件, ArcGIS 瓦片底图, 内网地图服务, 全球安全态势, 深空哨兵, 代理之城, 偏心布局, Agent City, 炭黑极简). In team/intranet mode read references/intranet-local-profile.md first and follow the artifact-app-authoring publish contract; for non-spatial metric report pages use data-dashboard instead.'
 
 /** One-line card introduction; repeats the SKILL.md frontmatter summary. */
-const SUMMARY = '生成 3D/2.5D 数字孪生驾驶舱大屏（离线自包含单文件，内网融合就绪）'
+const SUMMARY = '生成 2D/3D/2.5D 数字孪生驾驶舱大屏（离线单文件、可复用组件、内网融合就绪）'
 
 /** The catalog entry for the bundled skill, resolved against the published package. */
 function skillEntry() {

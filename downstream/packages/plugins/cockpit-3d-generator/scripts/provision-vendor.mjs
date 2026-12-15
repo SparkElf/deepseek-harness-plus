@@ -21,7 +21,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const PACKAGE_ROOT = fileURLToPath(new URL('..', import.meta.url))
-const DEFAULT_OUT = join(PACKAGE_ROOT, 'skills/cockpit-3d-generator/vendor')
+const DEFAULT_OUT = join(PACKAGE_ROOT, 'skills/cockpit-generator/vendor')
 const DEFAULT_REGISTRY = 'https://registry.npmmirror.com'
 
 /** Pinned libraries the examples reference; only the distributable each needs is kept. */

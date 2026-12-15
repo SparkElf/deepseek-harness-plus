@@ -2,7 +2,7 @@
 
 English | [中文](README.zh.md)
 
-**11 self-contained single-file 3D/2.5D digital-twin cockpit examples**, fused for offline + host-contract compliance by `scripts/fuse-examples.mjs`. They span General presets (`G1`–`G3`), Policing/Emergency presets (`P1`–`P4`), and the all-in-one flagship.
+**13 self-contained single-file 2D/3D digital-twin cockpit examples**, fused for offline + host-contract compliance by `scripts/fuse-examples.mjs`. They span General presets (`G1`–`G5`), Policing/Emergency presets (`P1`–`P4`), and the all-in-one flagship.
 
 Every file is **vendor-inlined** (three/echarts/echarts-gl/chart.js/deck.gl/lucide from `../vendor/`, Tailwind Play precompiled or dropped, Google Fonts removed, bundled GeoJSON inline, online upgrade paths disabled) — **zero public CDN, zero external resource tag, opens offline in a browser**. Each carries the DataOps cockpit contract markers (`artifact-app`/`artifact-app-theme` meta, `data-slot="charts"`, guarded `artifactApp.ready()`) so it is publishable to the host without rework. Demo copy is neutralized to 万相 (D4); geographic district labels are boundary truth (450100/450000, attributed). Run `python3 ../scripts/audit_cockpit.py examples/*.html` — all PASS.
 
@@ -14,7 +14,7 @@ The hosted variant (DataOps injects ECharts/runtime) is generated with `--hosted
 | :--- | :--- | :--- |
 | `nanning_police_all_styles_flagship.html` | P1–P4 | 万相城市运行态势 3D 驾驶舱·全风格实战版：450100 南宁 12 区县真实 GeoJSON 内联；4 风格热切换 + 4 底图纹理切换；剧本巡航 Director Tour、24h 回放 Temporal Replay、1/3/5km 3D 战术封控圈、高清快照导出。 |
 
-## General / cross-domain (G1–G3)
+## General / cross-domain (G1–G5)
 
 | File | Style | Highlights |
 | :--- | :--- | :--- |
@@ -24,6 +24,8 @@ The hosted variant (DataOps injects ECharts/runtime) is generated with `--hosted
 | `nanning_police_gemini_aurora.html` | G2 gemini-aurora-dark | 万相·城市运行综合态势：深空黑曜石 #05070B + 钴蓝光场 + 磨砂极光雾/散景 + 4 层物理光场玻璃卡（G2 团队代表）。 |
 | `tianshu_spacestation_gemini_aurora.html` | G2 gemini-aurora-dark | 天枢·Ω 深空离心环空间站 3D 数字孪生：离心环实体孪生 + 流星光束排行 + 舱外无人机 AR 巡检（非真实地图，参考用）。 |
 | `nanning_wind_celadon_ink_relief.html` | G3 celadon-ink-relief-dark | 万相风电经营：深墨青 #0A1015 + 天青瓷 #78C8D0 + 程序化 FBM 青灰高程浮雕 + 南宁真实边界与风电场（G3 团队代表；Tailwind utility 预编译）。 |
+| `sentinel_globe_dark.html` | G4 sentinel-globe-dark | Global security posture center: deep-navy canvas + cyan/magenta neon 3D Earth (Three.js textured globe, glowing arcs, travelling pulses), slim icon rail + search top bar, three-column cards with floating stat chips around the globe; clicking an alert 「处理」 opens an incident detail drawer. |
+| `agent_city_charcoal.html` | G5 agent-city-charcoal | Agent City charcoal minimal console with an off-center layout: the 3D isometric agent city sits at the upper-right (Three.js orthographic scene with podium/roof/antenna details, glowing road ring and moving light dots), left metric-card rail and two bottom cards; light tab navigation. |
 
 ## Policing / emergency style references (P1–P4, opt-in)
 
@@ -38,7 +40,7 @@ All four use Three.js + bundled 450100 Nanning 12-district GeoJSON inline (offli
 
 ## 通用组件预览（components/）
 
-除 11 个驾驶舱示例外，新增三个自包含组件预览页（依赖内联、离线可用）：
+除 13 个驾驶舱示例外，新增三个自包含组件预览页（依赖内联、离线可用）：
 
 | 文件 | 内容 |
 | :--- | :--- |
@@ -48,4 +50,4 @@ All four use Three.js + bundled 450100 Nanning 12-district GeoJSON inline (offli
 
 ## 粒子待机集成（全部驾驶舱示例）
 
-11 个驾驶舱示例均内联 `components/particle-standby.js`：页头「粒子待机」按钮手动进入，5 分钟无操作自动进入；待机时宿主渲染循环暂停、唤醒恢复；有 WebGL2 走 Three.js+GLSL，无则 Canvas 2D 兜底。详见 `../references/particle-standby.md`。
+11 个驾驶舱平台示例均内联 `components/particle-standby.js`（G4/G5 两页为风格预览，不含粒子待机）：页头「粒子待机」按钮手动进入，5 分钟无操作自动进入；待机时宿主渲染循环暂停、唤醒恢复；有 WebGL2 走 Three.js+GLSL，无则 Canvas 2D 兜底。详见 `../references/particle-standby.md`。

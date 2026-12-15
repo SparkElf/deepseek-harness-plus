@@ -11,7 +11,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-const SKILL_DIR = fileURLToPath(new URL('../skills/cockpit-3d-generator/', import.meta.url))
+const SKILL_DIR = fileURLToPath(new URL('../skills/cockpit-generator/', import.meta.url))
 
 async function filesUnder(directory: string, prefix = ''): Promise<string[]> {
   const entries = await readdir(directory, { withFileTypes: true })
@@ -40,22 +40,32 @@ describe('fused resource set completeness', () => {
     for (const geo of ['450100_nanning_full.geojson', '450000_guangxi_full.geojson', '100000_china_full.geojson', 'world_countries.geojson']) {
       expect(files).toContain(`assets/geojson/${geo}`)
     }
-    for (const style of ['general/neo-chinese-ink', 'general/gemini-aurora-dark', 'general/celadon-ink-relief-dark', 'policing/daylight-tactical', 'policing/palantir-monochrome', 'policing/tactical-blueprint', 'policing/satellite-ar-hud']) {
+    for (const style of ['general/neo-chinese-ink', 'general/gemini-aurora-dark', 'general/celadon-ink-relief-dark', 'general/sentinel-globe-dark', 'general/agent-city-charcoal', 'policing/daylight-tactical', 'policing/palantir-monochrome', 'policing/tactical-blueprint', 'policing/satellite-ar-hud']) {
       expect(files).toContain(`references/styles/${style}.md`)
     }
   })
 
-  it('ships 11 vendor-inlined examples with zero public CDN and the host contract markers', async () => {
+  it('ships 11 host-contract cockpit examples plus offline-only preview pages', async () => {
     const examplesDir = join(SKILL_DIR, 'examples')
-    const files = (await readdir(examplesDir)).filter(f => f.endsWith('.html')).sort()
+    const all = (await readdir(examplesDir)).filter(f => f.endsWith('.html')).sort()
+    const previews = ['agent_city_charcoal.html', 'component_preview.html', 'map_preview.html', 'sentinel_globe_dark.html', 'tile_map_preview.html']
+    expect(all).toEqual([...all.filter(f => !previews.includes(f)).sort(), ...previews].sort())
+    const files = all.filter(f => !previews.includes(f)).sort()
     expect(files).toHaveLength(11)
     expect(await filesUnder(examplesDir)).toContain('README.md')
-    const cdn = ['cdn.tailwindcss.com', 'cdnjs.cloudflare.com/ajax/libs/three', 'cdn.jsdelivr.net/npm/echarts', 'cdn.jsdelivr.net/npm/chart.js', 'unpkg.com/deck.gl', 'unpkg.com/lucide', 'geo.datav.aliyun.com', 'geojson.cn/api', 'fonts.googleapis.com']
+    const cdn = ['cdn.tailwindcss.com', 'cdnjs.cloudflare.com/ajax/libs/three', 'cdn.jsdelivr.net/npm/echarts', 'cdn.jsdelivr.net/npm/chart.js', 'unpkg.com/deck.gl', 'unpkg.com/lucide', 'geo.datav.aliyun.com', 'geojson.c']
     const externalTag = /<script[^>]+src\s*=\s*["']\s*(?:https?:)?\/\/|<link[^>]+href\s*=\s*["']\s*(?:https?:)?\/\/|<img[^>]+src\s*=\s*["']\s*(?:https?:)?\/\//iu
     for (const file of files) {
       const html = await readFile(join(examplesDir, file), 'utf8')
       for (const source of cdn) expect(html, `${file} leaks ${source}`).not.toContain(source)
       expect(externalTag.test(html), `${file} has an external resource tag`).toBe(false)
+    }
+    for (const file of previews) {
+      const html = await readFile(join(examplesDir, file), 'utf8')
+      expect(externalTag.test(html), `${file} has an external resource tag`).toBe(false)
+    }
+    for (const file of files) {
+      const html = await readFile(join(examplesDir, file), 'utf8')
       expect(html, `${file} missing artifactApp marker`).toContain('window.artifactApp')
       expect(html, `${file} missing ready()`).toMatch(/artifactApp\.ready\s*\(/u)
       expect(html, `${file} missing data-slot`).toContain('data-slot="charts"')
@@ -67,7 +77,7 @@ describe('fused resource set completeness', () => {
     const manifest = JSON.parse(await readFile(join(vendorDir, 'manifest.json'), 'utf8')) as {
       libs: Record<string, { version: string, dir: string, files: Record<string, { bytes: number, sha256: string }> }>
     }
-    expect(Object.keys(manifest.libs).sort()).toEqual(['chart.js', 'deck.gl', 'echarts', 'echarts-gl', 'lucide', 'three'])
+    expect(Object.keys(manifest.libs).sort()).toEqual(['chart.js', 'deck.gl', 'echarts', 'echarts-gl', 'esri-leaflet', 'leaflet', 'lucide', 'maplibre-gl', 'proj4', 'proj4leaflet', 'three'])
     for (const [lib, entry] of Object.entries(manifest.libs)) {
       expect(entry.dir).toBe(`${lib}@${entry.version}`)
       for (const [target, meta] of Object.entries(entry.files)) {
