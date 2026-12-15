@@ -132,7 +132,8 @@ FROM source-deps AS plus-inputs
 ARG DSH_PLUS_VERSION=0.2.9-alpha.172
 ARG DSH_PLUS_INSTALL_REGISTRY=https://mirrors.cloud.tencent.com/npm
 
-# The sidebar pin is the registry-published 0.33.0-sparkelf.2 (npm alias in plugin-pins.json).
+# The sidebar pin is the registry-published 0.33.0-sparkelf.2, carried by the tarball's own
+# dshPlus.profile.dependencies (the single source of plugin versions).
 # This tarball stays as a byte-for-byte mirror for offline inspection: the layer copies the
 # bytes early and verifies their digest, so a replaced or stale file fails the build rather
 # than silently shipping other bytes beside the profile.
@@ -143,7 +144,8 @@ COPY vendor/${DATAOPS_VENDORED_SIDEBAR} /opt/dataops-vendor/${DATAOPS_VENDORED_S
 RUN echo "${DATAOPS_VENDORED_SIDEBAR_SHA256}  /opt/dataops-vendor/${DATAOPS_VENDORED_SIDEBAR}" | sha256sum -c -
 
 # The managed plugin is published to npm; this tarball stays as a byte-for-byte mirror for
-# offline inspection. The install pin is the registry version in plugin-pins.json — a
+# offline inspection. The install pin is the registry version in the tarball's
+# dshPlus.profile.dependencies — a
 # `file:` pin would fail the plus edition alias check (pitfalls 23.3).
 ARG DATAOPS_VENDORED_DATAOPS_MANAGED=sparkelf-dsh-dataops-managed-0.4.11.tgz
 ARG DATAOPS_VENDORED_DATAOPS_MANAGED_SHA256=79bb90e660d7384b4f6c052bbdd4b2329e63e131d7348daeaa53f4c588348b6a
@@ -160,9 +162,8 @@ RUN set -eux; \
     tar -czf /tmp/sparkelf-dsh-plus.tgz -C /tmp/plus-pin package; \
     rm -rf /tmp/plus-pin
 # AnySearch is DataOps-only: its bundle patch selects the domestic search/fetch provider.
-# Add it to the intranet-team edition before pin-plus-plugins rewrites the dependency table,
-# so the profile projection, `dsh-plus apply` bundle rows, and the vendored tarball pin all
-# agree. The source distribution carries the same rows; this keeps an older reviewed tarball
+# Add it to the intranet-team edition so the profile projection, `dsh-plus apply` bundle rows,
+# and the pinned dependency table all agree. The source distribution carries the same rows; this keeps an older reviewed tarball
 # installable without republishing plus.
 RUN set -eux; \
     mkdir -p /tmp/plus-anysearch; \
@@ -171,17 +172,8 @@ RUN set -eux; \
     tar -czf /tmp/sparkelf-dsh-plus.tgz -C /tmp/plus-anysearch package; \
     rm -rf /tmp/plus-anysearch; \
     tar -xOf /tmp/sparkelf-dsh-plus.tgz package/package.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);const e=j.dshPlus.editions["intranet-team"];for(const field of ["packages","bundles"])if(!e[field].includes("@anysearch/anysearch-dsh"))throw new Error("anysearch missing from "+field);if(j.dshPlus.profile.dependencies["@anysearch/anysearch-dsh"]===undefined)throw new Error("anysearch missing from profile dependencies");console.log("anysearch joined the intranet-team edition")})'
-# DataOps raises four plugin pins past the reviewed plus edition (officecli style packs,
-# the government office skill body, the sidebar roster fix, and the dataops-managed browser
-# skill providers). The exact versions live in a checked-in JSON file so a plugin fix is one
-# reviewable change -- package bytes, this pin, and the assertion after `apply` -- instead of a
-# container commit. Rewrite the tarball's own dependency table before anything installs it,
-# exactly like the Exa pin above.
-COPY profile-defaults/plugin-pins.json /tmp/dataops-plugin-pins.json
-COPY pin-plus-plugins.mjs /usr/local/lib/pin-plus-plugins.mjs
-RUN node /usr/local/lib/pin-plus-plugins.mjs \
-      --tarball /tmp/sparkelf-dsh-plus.tgz \
-      --pins /tmp/dataops-plugin-pins.json
+# Plugin versions are owned by the distribution: the image installs the tarball's own
+# dshPlus.profile.dependencies table with no image-side override.
 # `@sparkelf/dsh-dataops-im` is DataOps-only: the reviewed edition neither installs nor mounts it,
 # so the pin alone would put the reviewed bytes in the dependency table while nothing ever loads
 # the settings page. Add it to the one edition this image installs, in both lists — the package
@@ -347,14 +339,6 @@ RUN set -eux; \
     test -f /opt/dsh-plus/node_modules/@deepseek-ai/dsh/lib/bin.js; \
     test -f /opt/dsh-plus/node_modules/@sparkelf/dsh-plus/package.json
 
-# The pins were rewritten into the tarball; prove the install resolved those exact packages in
-# both trees the image ships (the template is a copy of the installed profile).
-RUN node /usr/local/lib/pin-plus-plugins.mjs \
-      --verify-profile /opt/dsh-home/profiles/dataops-web \
-      --pins /tmp/dataops-plugin-pins.json \
- && node /usr/local/lib/pin-plus-plugins.mjs \
-      --verify-profile /opt/dataops-dsh-profile-template \
-      --pins /tmp/dataops-plugin-pins.json
 # The officecli engine and the asset name it was built from travel together: the runtime layer
 # installs the binary under the name the npm launcher resolves for its own architecture.
 

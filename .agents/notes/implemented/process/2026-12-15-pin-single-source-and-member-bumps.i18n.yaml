@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-15-pin-single-source-and-member-bumps.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-15-pin-single-source-and-member-bumps.md
+/agent-note-one-source-for-image-plugin-pins-and-changed-only-plus-bumps:
+  en: c668fc8cafa98e78
+  zh: c71028efdbce28b9
+/agent-note-one-source-for-image-plugin-pins-and-changed-only-plus-bumps/problem:
+  en: 856a47dd8c429af0
+  zh: ed430c031fe3932e
+/agent-note-one-source-for-image-plugin-pins-and-changed-only-plus-bumps/decision:
+  en: cfab92d54ed98b67
+  zh: 40068a3775f76c96
+/agent-note-one-source-for-image-plugin-pins-and-changed-only-plus-bumps/alternatives-considered:
+  en: 51b4a10356a76058
+  zh: 9d82cb6e98e8883c
+/agent-note-one-source-for-image-plugin-pins-and-changed-only-plus-bumps/consequences:
+  en: f0421fc4ac1d3557
+  zh: 5e14247d12b2f2e0
+/agent-note-one-source-for-image-plugin-pins-and-changed-only-plus-bumps/testing:
+  en: f0297d61ad014487
+  zh: e343d012b26e1fa5
+/agent-note-one-source-for-image-plugin-pins-and-changed-only-plus-bumps/related:
+  en: b1b261d7d58c39c5
+  zh: 6455b3ade7cd6ca3

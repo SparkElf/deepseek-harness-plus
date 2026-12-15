@@ -249,11 +249,6 @@
       "sha256": "8348d005b5411dd6e0037f438c156cc46dabe20e7bb6b8c18f851173d2c1ad7b"
     },
     {
-      "path": "context/pin-plus-plugins.mjs",
-      "bytes": 6745,
-      "sha256": "2e8676551abced87aa6543eb90e2083865641bdb51d199f647af3564a5cec712"
-    },
-    {
       "path": "context/platform-sidecars/package-lock.json",
       "bytes": 4760,
       "sha256": "86c2e568bbcb8c6e0b7654328cbb060dd96202768cf96ade897528ddd8d6c0d8"
@@ -292,11 +287,6 @@
       "path": "context/profile-defaults/cordis.patch.yml",
       "bytes": 30985,
       "sha256": "c315881426c7d644bada81b2d35b2db90fed34ee3796e4856f9b706fb6800d0d"
-    },
-    {
-      "path": "context/profile-defaults/plugin-pins.json",
-      "bytes": 1791,
-      "sha256": "e549d4c7276e097268ac3dfe481a1b5b7e07315b0dccaac705aa5c33ae041c9b"
     },
     {
       "path": "context/profile-variants/im-test/cordis.patch.yml",

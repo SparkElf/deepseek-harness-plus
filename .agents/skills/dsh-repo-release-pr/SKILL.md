@@ -105,7 +105,8 @@ gh pr view <n> --json reviewDecision,mergeStateStatus,statusCheckRollup
 pnpm exec vitest run scripts/release/package-patched-official.spec.ts
 pnpm run verify:plus-governance
 
-# 2. Bump Plus 版本（packages/bundle/plus 及现存 packages/plus/*）并刷新 lockfile
+# 2. Bump Plus 版本并刷新 lockfile：发行版一定升到 <version>，packages/plus/* 成员只升自上次
+#    发布以来源码真改过的那些（按 git 历史自动判断），没改的成员保留原版本；可用 --members 手动指定
 node scripts/release/bump-plus.mjs <version> --dry-run
 node scripts/release/bump-plus.mjs <version>
 

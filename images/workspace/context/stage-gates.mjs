@@ -295,9 +295,6 @@ async function main() {
   if (gate === 'source-install') report(gate, checkSourceInstall(source))
   else if (gate === 'apply') report(gate, checkBundleMounts(profile))
   else if (gate === 'profile-install') {
-    // pin-guard: the reviewed plugin pins must hold in the installed profile.
-    execFileSync(process.execPath, ['/usr/local/lib/pin-plus-plugins.mjs', '--verify-profile', profile,
-      '--pins', '/tmp/dataops-plugin-pins.json'], { stdio: 'inherit' })
     report(gate, checkPluginFacesAndPeers(profile))
   } else if (gate === 'runtime-boot') {
     report(gate, await checkRuntimeBoot({
