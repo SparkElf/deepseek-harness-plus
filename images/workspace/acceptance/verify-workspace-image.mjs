@@ -750,13 +750,31 @@ try {
   // rather than the installation. The profile resolves its own tree, so a pin that never reached
   // it reinstalls the pinned-away version and the fix stays out of every workspace the image
   // serves -- while the registry and the installation both look correct.
+  // The version pins are the distribution's whole profile.dependencies table, while an edition
+  // installs only its packages list: packages outside this edition have no installed tree to
+  // compare and are reported as skipped; a declared dependency that is missing still fails.
   const pinEntries = Object.entries(pinsMap)
   for (const [name, version] of pinEntries) {
-    expectInContainer(name + ' at ' + version + ' reaches the profile',
-      "node -e 'const p=\"/opt/dataops-dsh-profile-template/node_modules/" + name + "/package.json\"; "
-        + "if (JSON.parse(require(\"node:fs\").readFileSync(p)).version !== \"" + version + "\") process.exit(1); "
-        + "console.log(\"pinned\")'",
-      'pinned')
+    const packagePath = '/opt/dataops-dsh-profile-template/node_modules/' + name + '/package.json'
+    const manifestPath = '/opt/dataops-dsh-profile-template/package.json'
+    const nodeScript = "const fs=require('node:fs');"
+      + 'const p=' + JSON.stringify(packagePath) + ';'
+      + 'const m=JSON.parse(fs.readFileSync(' + JSON.stringify(manifestPath) + ",'utf8'));"
+      + 'const declared=Object.prototype.hasOwnProperty.call(m.dependencies||{},' + JSON.stringify(name) + ');'
+      + "if(!fs.existsSync(p)){console.log(declared?'missing':'not-in-profile');process.exit(declared?1:0)}"
+      + "if(JSON.parse(fs.readFileSync(p,'utf8')).version!==" + JSON.stringify(version) + "){console.log('wrong-version');process.exit(1)}"
+      + "console.log('pinned')"
+    const probe = 'printf %s ' + Buffer.from(nodeScript).toString('base64') + ' | base64 -d | node -'
+    const output = inContainer(probe)
+    if (output.includes('pinned') && !output.includes('wrong-version')) {
+      console.log('  ok   ' + name + ' at ' + version + ' reaches the profile')
+      continue
+    }
+    if (output.includes('not-in-profile')) {
+      console.log('  --   ' + name + ' at ' + version + ' is not installed by this edition; pin check skipped')
+      continue
+    }
+    expectInContainer(name + ' at ' + version + ' reaches the profile', probe, 'pinned')
   }
   expectInContainer('the launcher and config editor share dsh-app-boot',
     "node -e 'const {createRequire}=require(\"node:module\"); " +
@@ -1113,18 +1131,30 @@ print("seeded")
   console.log('booted profile');
   expectInContainer('the profile keeps the variant name',
     'test -d ' + profile + ' && echo present', 'present')
-  // The start seeds the two container defaults into the profile patch, so the saved rows are
-  // required to survive *in place* while the file is allowed to grow behind them. A byte-exact
-  // comparison would fail on the seed rows the service appends, and a comparison that ignored the
-  // saved rows would pass on an image that dropped them; a prefix check holds both.
+  // The refresh is an additive merge: template rows the user patch does not name are appended,
+  // and a shared id keeps every user-set config value while gaining the template keys it lacks.
+  // The user row here shares id llm-pi-ai with the template, so the merged file is re-serialized
+  // and a byte-prefix check no longer describes the contract. Assert what the merge promises
+  // instead: the user's provider entry survives value-for-value and the template additions
+  // actually arrive.
   const prefixCheck = 'printf %s ' + Buffer.from(userPatch).toString('base64') + ' | base64 -d > /tmp/user-patch.yml'
     + ' && python3 -c "'
-    + "import pathlib; "
-    + "user = pathlib.Path('/tmp/user-patch.yml').read_bytes(); "
-    + "saved = pathlib.Path('" + profile + "/cordis.patch.yml').read_bytes(); "
-    + "print('retained' if saved.startswith(user) else 'REWRITTEN')"
+    + "import pathlib, re, yaml; "
+    + "yaml.SafeLoader.yaml_implicit_resolvers = {c: [(t, r) for t, r in v if t != 'tag:yaml.org,2002:bool'] for c, v in yaml.SafeLoader.yaml_implicit_resolvers.items()}; "
+    + "yaml.SafeLoader.add_implicit_resolver('tag:yaml.org,2002:bool', re.compile(r'^(?:true|True|TRUE|false|False|FALSE)$'), list('tTfF')); "
+    + "yaml.SafeLoader.add_constructor(None, lambda l, n: l.construct_scalar(n)); "
+    + "load = lambda f: yaml.load(pathlib.Path(f).read_text(), Loader=yaml.SafeLoader) or []; "
+    + "rows = {}; "
+    + "saved = load('" + profile + "/cordis.patch.yml'); "
+    + "[rows.setdefault(r['id'], r) for r in saved if isinstance(r, dict) and r.get('id')]; "
+    + "[rows.setdefault(e['id'], e) for r in saved if isinstance(r, dict) for e in (r.get('insert') or []) if isinstance(e, dict) and e.get('id')]; "
+    + "up = load('/tmp/user-patch.yml')[0]['config']['providers']['verify-preserved-route']; "
+    + "p = rows['llm-pi-ai']['config']['providers']['verify-preserved-route']; "
+    + "assert p == up, (p, up); "
+    + "assert 'artifact-app' in rows; "
+    + "print('retained')"
     + '"'
-  expectInContainer('image upgrade retains every line of the user model patch',
+  expectInContainer('image upgrade keeps user model patch values and adds template rows',
     prefixCheck, 'retained')
   expectInContainer('the start seeds the workspace default appearance',
     'grep -A3 "^  config:" ' + profile + '/cordis.patch.yml | grep -c "preference: dark"',
