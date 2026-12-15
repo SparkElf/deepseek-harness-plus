@@ -1,73 +1,73 @@
-# Agent Test Kit — GitHub 宣传文案（中英对照素材）
+# Agent Test Kit — GitHub 宣传文案（中英文素材）
 
-本文档提供可直接粘贴的 GitHub 文案：仓库信息、topics、Release Notes、发布公告和短社媒文案。英文版见 [launch-copy.md](./launch-copy.md)。
+本文档提供可直接粘贴的 GitHub 文案，全部用产品介绍的口吻写：仓库信息、话题标签、发布说明、发布公告和短社媒文案。英文版见 [launch-copy.md](./launch-copy.md)。
 
 ## 仓库信息
 
 | 字段 | 建议文案 |
 |---|---|
 | 仓库名 | `agent-test-kit` |
-| 一句话简介（EN） | Incremental, semantic, reusable test governance for AI-built apps: change-aware test selection, `data-testid` flows, and closed-loop journeys. |
-| 一句话简介（ZH） | 面向 AI 应用的增量、语义化、可复用测试治理框架：按变更选测、语义 flows、可复用 journey 与闭环证据。 |
-| 口号 | **增量、语义化、可复用 —— 不是点一下就算过，而是完整闭环的可验证证明。** / **Incremental. Semantic. Reusable. Not a click test — a closed-loop proof.** |
-| GitHub topics | `agentic-testing`, `test-governance`, `test-automation`, `impact-analysis`, `semantic-testing`, `reusable-tests`, `e2e-testing`, `ai-agents`, `developer-tools`, `typescript`, `cli` |
+| 一句话简介（EN） | Turn one-off verification scripts into reusable business steps, pick only the tests a change can affect, and prove the page, backend, and restart state really work. |
+| 一句话简介（ZH） | 把一次次临时写的验证脚本，变成可复用、能按改动自动挑选、并且能证明页面、后台和重启后状态真的可用的验收测试。 |
+| 口号 | **不用每次重写脚本；改了什么就测什么；点了没报错不算通过。** / **Know what to test. Reuse what you write. A green click is not a pass.** |
+| GitHub 话题标签 | `agentic-testing`, `test-governance`, `test-automation`, `impact-analysis`, `semantic-testing`, `reusable-tests`, `e2e-testing`, `ai-agents`, `developer-tools`, `typescript`, `cli` |
 | 许可证 | MIT |
-| 状态 | `0.1.0-alpha` —— API 可能变动 |
+| 状态 | `0.1.0-alpha`，接口可能调整 |
 
 ## 宣传素材
 
 | 素材 | 路径 | 用途 |
 |---|---|---|
-| 主视觉（EN） | [`../assets/hero-en.png`](../assets/hero-en.png) | 仓库社交预览图 / README 头图 |
+| 主视觉（EN） | [`../assets/hero-en.png`](../assets/hero-en.png) | 仓库社交预览图 / 英文 README 头图 |
 | 主视觉（ZH） | [`../assets/hero-zh.png`](../assets/hero-zh.png) | 中文 README / 中文公告 |
-| 架构图 | [`../assets/architecture.png`](../assets/architecture.png) | “工作原理”章节 |
-| 闭环图 | [`../assets/closed-loop.png`](../assets/closed-loop.png) | 五阶段旅程契约 |
-| 真实输出 | [`../assets/terminal-demo.png`](../assets/terminal-demo.png) | 证据点 / Release Notes |
+| 架构图 | [`../assets/architecture.png`](../assets/architecture.png) | “它是怎么工作的”章节 |
+| 五步闭环图 | [`../assets/closed-loop.png`](../assets/closed-loop.png) | 五步验收说明 |
+| 真实输出 | [`../assets/terminal-demo.png`](../assets/terminal-demo.png) | 真实运行结果 / 发布说明 |
 
 ## 核心卖点
 
-1. **增量测试 —— 只跑变更真正影响的内容。** `test:affected` 通过 `impact-domains.yaml` 把 diff 路由到准确的域、子标签和分层（`unit` / `replay` / `journeys`），覆盖配置、动态装配、escalation glob、replay spec 与 journey 映射；未映射模块和旅程会被 lint 拦截，路由表不会静默漂移。
-2. **语义化测试 —— 描述用户意图，而不是写 DOM 点击链。** 可复用 flows 通过 `data-testid` 锚点操作界面（`loginWithCredentials`、`selectOrCreateWorkspace` 等）；journey 把 flows 组合成明确阶段：setup → act → assert live → persistence → recovery + cleanup。
-3. **可复用测试 —— 一套 flow 库，服务多种场景。** `FLOWS-CATALOG.md` 由 flows 自动生成；同一套 flows、adapter、分层与 escalation 映射服务所有 journey、车道和 profile；`init` / `new-journey` 用同一套模板生成项目骨架。
-4. **闭环验证 —— 让三大支柱可信的护栏。** `assertLive` 同时检查界面与后端读回；`persistenceCheck` reload/重启后再验证；运行时捕获对 pageerror / console.error / 失败请求 / 意外 5xx 红灯；失败输出阶段、诊断、artifacts 和下一步提示。
-5. **强默认最佳实践。** ego-lite 作为默认 UI 载体、Linux cgroup 资源预算、无密钥 mock LLM、DSH 参考适配器——同时提供环境变量/配置/adapter 覆盖入口。
+1. **语义化复用 —— 不再每次重写验证脚本。** 登录、打开工作区、发送消息、关闭弹窗写成有业务名字、有参数、有说明的语义测试模块，工具自动生成模块清单，新场景从统一模板生成。
+2. **改了什么，就只测什么。** 一份影响面映射覆盖代码路径、配置文件、插件动态装配和业务场景；执行前先告诉你这次会跑哪些测试，没被映射覆盖的代码或场景会直接报错。
+3. **点了没报错不算通过。** 每条业务场景必须走完五步：准备、操作、当场核对、重启后再核对、恢复与清理。既看页面，也查后台数据和重启后的状态，页面报错、失败请求和服务端错误都会判失败。
+4. **失败能查清原因。** 报告直接给出失败步骤、诊断信息、截图或日志，以及下一步该查哪里。
+5. **默认配置好用，也能换。** 默认使用 ego-lite 浏览器、Linux 系统资源限制、DSH 参考适配器和本地模拟 AI 服务，每一项都有明确的替换方式。
 
 ## GitHub Release：v0.1.0-alpha
 
-**标题：** `v0.1.0-alpha — 面向 AI 应用的增量、语义化、可复用测试治理框架`
+**标题：** `v0.1.0-alpha — 不用每次重写测试脚本，改了什么就测什么`
 
 **正文：**
 
-> **Alpha 版本。** Agent Test Kit 已在我们的参考集成中验证可用，但 API 仍处于 1.0 之前，外部项目接入仍在验证中。
+> **0.1 预览版。** Agent Test Kit 已在我们的参考项目中验证可用，但还不是成熟的通用标准。
 >
-> ### 三大核心支柱
+> ### 它解决的三个测试痛点
 >
-> - **增量测试：** 跨 unit / replay / journeys 的按变更路由，附带漂移 lint。
-> - **语义化测试：** 基于 `data-testid` 的可复用 flows + 五阶段闭环 journey。
-> - **可复用测试：** 自动生成的 flow catalog、单一 adapter/影响面映射、模板脚手架 journey。
+> - **一次性脚本越堆越多、没有复用：** 把常用操作沉淀成共享业务步骤，自动生成步骤清单，新场景用统一模板。
+> - **按改动选测试漏掉动态装配：** 一份影响面映射覆盖配置、插件装配和业务场景；没有覆盖到的代码或场景会在规则检查里报错。
+> - **点了按钮就算通过、没有真正验证：** 五步闭环同时检查页面和后台，拒绝运行时错误，并在刷新或重启后再核对一遍。
 >
 > ### 本次包含
 >
-> - **CLI 内核：** `init`、`new-journey`、`gen-catalog`、`lint`、`affected`
-> - **影响面路由：** 路径/域/子标签映射，支持 escalation glob、static leaf、replay spec 与 journey 选择
-> - **闭环旅程：** 五阶段 —— setup、act、assert live、persistence、recovery + cleanup
-> - **载体 + 适配器模型：** 强默认 ego-lite；提供 DSH 参考适配器
-> - **确定性：** 无密钥 mock LLM + replay 证据
-> - **打包：** 独立 `dist/*.js` + `*.d.ts`、双模式 `bin`、templates、Agent skill、assets 与 docs 随包
+> - **常用命令：** `init`、`new-journey`、`gen-catalog`、`lint`、`affected`
+> - **按改动选测试：** 覆盖代码路径、配置文件、升级规则、页面回放和完整业务场景
+> - **共享业务步骤：** `tests/flows/*.flow.ts` 与自动生成的 `FLOWS-CATALOG.md`
+> - **五步业务场景：** 准备、操作、当场核对、重启后再核对、恢复与清理
+> - **浏览器驱动 + 应用适配器：** 默认 ego-lite；提供 DSH 参考适配器
+> - **本地模拟 AI 服务：** 对话轮次稳定可重复，不需要真实密钥
 >
 > ### 本次验证结果
 >
-> - 框架单测 8 个文件 / 34 个用例全部通过
-> - 7/7 条参考闭环旅程在隔离源目标（`:3091`）通过，包含真实插件 bundle 开关及重启持久化
-> - PR CI 接入框架单测、包构建、affected plan、affected unit 选测和门控 replay job
-> - `npm pack --dry-run` 包含构建产物、bin、templates、skills、assets 与 docs
+> - 框架单测 8 个文件、34 个用例全部通过
+> - 7/7 条参考业务场景在隔离测试服务上通过，包括一个真实插件开关在重启后保持状态
+> - 自动检查覆盖框架单测、包构建、受改动影响的单元测试，以及带条件的浏览器回放任务
+> - 独立打包产物包含构建后的 JavaScript、类型声明、命令行入口、模板、AI 助手说明、图片和文档
 >
 > ### 已知限制
 >
-> - 尚未完成首个外部项目的真实接入
-> - hosted runner 上 build + replay 首跑暴露了上游 e2e 存量基线失败，replay 仍在稳定中
-> - UI 旅程默认使用 Windows/WSL 的 ego-lite 载体；cgroup 预算约束 Linux/WSL 侧
-> - alpha 版本之间 API 可能变化
+> - 还没有第二个真实项目接入并验证
+> - 托管 CI 上的完整浏览器回放任务还在稳定中，第一次完整运行暴露了旧浏览器测试里已有的失败
+> - 页面场景默认使用 Windows/WSL 上的 ego-lite 浏览器驱动；Linux 资源限制作用于 Linux/WSL 一侧
+> - 预览版之间可能有接口调整
 >
 > ### 尝鲜方式
 >
@@ -77,38 +77,42 @@
 > node tools/agent-test-kit/bin/test-kit.mjs init --dir ../my-app
 > ```
 >
-> 架构、三大支柱、五阶段旅程契约与覆盖入口见 [README](../README.zh.md)。
+> 三大测试痛点、五步闭环和默认配置的替换方式见 [README](../README.zh.md)。
 
 ## 发布公告
 
-我们做 **Agent Test Kit**，核心是三个在 AI 构建的代码库里反复缺失的东西：**增量测试、语义化测试、可复用测试**，再用一套闭环契约保证它们不流于形式。
+我们做 **Agent Test Kit**，是因为用 AI 编程助手做开发时，反复撞上三个测试问题：
 
-- **增量测试**：一次变更通过单一影响面映射精准路由到可能受影响的域、子标签和分层——unit、replay、闭环 journeys——覆盖静态 import 图看不到的配置、动态插件装配、escalation 路径与 replay spec。未映射的模块和旅程会被 lint 拦截，映射表不会静默腐烂。
-- **语义化测试**：测试用业务语义描述用户意图，复用 `data-testid` 锚点的 flows，而不是写裸 DOM 点击链。journey 把 flows 组合成明确阶段——setup → act → assert live → persistence → recovery + cleanup——并且只通过语义层驱动界面。
-- **可复用测试**：一套 flow 库服务所有 journey、车道与 profile。`FLOWS-CATALOG.md` 由 flows 生成，adapter 与分层只声明一次，`init` / `new-journey` 用同一套模板生成新场景。
-- **闭环验证**：三大支柱外面的护栏。`assertLive` 同时检查实时界面与后端读回；`persistenceCheck` reload/重启后再次验证；运行时捕获对 pageerror、console.error、失败请求和意外 5xx 红灯；失败直接给出失败阶段、诊断、artifacts 和下一步提示。
-- **Agent 友好工作流**：通用 `test-governance` skill 要求 Agent 写测试前先查影响面、加交互前先读 flow catalog、绝不用 sleep 掩盖持久化失败。
+1. **每做一个任务就多一个临时验证脚本。** 登录、导航、关闭弹窗在每个脚本里重复写一遍，没有共享的业务步骤库。
+2. **按改动选测试要么太粗，要么只能全量跑。** 改了配置文件或插件装配，只看代码引用关系发现不了，结果要么漏测，要么一改一行代码就等整套测试。
+3. **测试点了按钮、退出码是 0，却什么都证明不了。** 没检查后台有没有保存、刷新或重启后状态还在不在，也没检查页面报错。
 
-我们的参考集成已经有 7/7 条闭环旅程在隔离 `:3091` 目标上全绿，CI 也接入了框架单测、affected unit 选测和门控 replay job。当前是 **0.1 alpha**：核心闭环可用并经过验证，但外部接入、replay 稳定性和 API 稳定性仍在打磨。
+Agent Test Kit 用一套工作流同时解决这三个问题：
 
-**增量、语义化、可复用 —— 不是点一下就算过，而是完整闭环的可验证证明。**
+- **常用操作写一次，做成可复用的语义测试模块。** 登录、创建工作区、发消息、关闭弹窗沉淀成有名字、有说明的语义模块；工具自动生成可检索的模块清单，新场景从统一的五步模板生成。
+- **从真实改动决定测什么。** 一份影响面映射覆盖代码路径、配置文件、插件装配和业务场景；`test-kit affected --plan` 先展示这次要跑哪些单元测试、页面回放和业务场景；没有覆盖到的代码或场景会在规则检查里报错。
+- **让“通过”真正有含义。** 每条业务场景都必须走完准备、操作、当场核对、重启后再核对、恢复与清理五步；既核对页面和后台真实数据，也拒绝页面报错、失败请求和意外服务端错误，刷新或重启后再核对一次。
+
+我们的参考项目已经有 7/7 条业务场景在隔离测试服务上通过，自动检查也覆盖了框架单测、受改动影响的单元测试和带条件的浏览器回放任务。当前仍是 **0.1 预览版**：核心流程可用并经过验证，外部项目接入、浏览器回放稳定性和接口稳定性还在打磨。
+
+**改完代码，知道该测什么；测试写得让人看懂；通过时是真的通过。**
 
 ## 短社媒文案
 
 | 渠道 | 文案 |
 |---|---|
-| GitHub / X（EN） | Incremental tests, semantic flows, reusable journeys. Agent Test Kit routes a change to only the tests it affects, drives UI through `data-testid` flows, and proves backend + persistence in a closed loop. `0.1 alpha` is open for feedback. |
-| LinkedIn（EN） | We just open-sourced the alpha of Agent Test Kit — a test governance framework built on three pillars: **incremental** change-aware test selection, **semantic** reusable flows/journeys, and **reusable** catalog + adapter + impact map. Closed-loop UI + backend + persistence + runtime-error checks keep them honest. ego-lite, cgroup budgets, and a DSH reference adapter are opinionated defaults with override seams. |
-| GitHub / X（ZH） | 增量测试、语义化测试、可复用测试。Agent Test Kit 按变更只跑受影响的测试，用 `data-testid` 语义 flows 驱动 UI，并在闭环里验证后端、持久化与零运行时错误。0.1 alpha 开放试用。 |
-| LinkedIn（ZH） | 我们开源了 Agent Test Kit 的 0.1 alpha：围绕三个支柱——**增量测试**（按变更路由 unit/replay/journeys）、**语义化测试**（业务 flows + 五阶段闭环 journey）、**可复用测试**（flow catalog + adapter + 单一影响面映射）。默认内置 ego-lite、cgroup 资源预算与 DSH 参考适配器，同时保留覆盖入口。 |
+| GitHub / X（EN） | Tired of writing a new verification script for every task and waiting for the whole suite after a one-line change? Agent Test Kit turns common operations into reusable business steps, picks tests from the actual change, and checks page + backend + restart state. `0.1 preview` is open for feedback. |
+| LinkedIn（EN） | We open-sourced the 0.1 preview of Agent Test Kit. It fixes three everyday testing problems: one-off scripts with no reuse, change-based test selection that misses config and plugin wiring, and click tests that pass without proving backend or restart persistence. It ships simple commands, shared business steps with a catalog, a five-step acceptance loop, and sensible defaults (including a default browser driver, Linux resource limits, and a reference adapter). |
+| GitHub / X（ZH） | 每次验证从零写脚本？改一行代码等整套测试？点了按钮没报错就算过？Agent Test Kit 把常用操作变成可复用步骤，按改动精准挑测试，并用五步闭环核对页面、后台和重启后的状态。0.1 预览版开放试用。 |
+| LinkedIn（ZH） | 我们开源了 Agent Test Kit 的 0.1 预览版。它针对三个日常测试痛点：一次性脚本没有复用、按改动选测试漏掉配置和插件装配、只点页面不验证后台和重启后状态。提供共享业务步骤与步骤清单、五步验收闭环、按改动挑测试，以及一套可直接替换的默认配置（默认浏览器驱动、Linux 资源限制、参考适配器）。 |
 
 ## 文案口径护栏
 
 | 可以说 | 不要说 |
 |---|---|
-| “三大支柱：增量测试、语义化测试、可复用测试” | “又一个 E2E 运行器” |
-| “0.1 alpha，已在参考集成中验证可用” | “生产就绪”或“已在海量业务验证” |
-| “7/7 条参考闭环在隔离 :3091 全绿” | “任何应用拿来就能跑通” |
-| “强默认 + 明确覆盖入口” | “零配置” |
-| “默认围绕 ego-lite 载体构建” | “Playwright 即插即用替代品” |
-| “外部接入与 replay 稳定性仍在验证” | “行业标准 / 大厂验证过” |
+| “解决三个测试痛点：脚本不复用、按改动选测太粗、点了不算通过” | “又一个 E2E 运行器” |
+| “0.1 预览版，已在参考项目中验证可用” | “生产就绪”或“已在海量业务验证” |
+| “7/7 条参考业务场景在隔离测试服务上全绿” | “任何应用拿来就能跑通” |
+| “默认配置可以替换” | “零配置” |
+| “共享一套业务步骤库” | “Playwright 即插即用替代品” |
+| “外部接入、回放稳定性和接口稳定性仍在打磨” | “行业标准 / 大厂验证过” |
