@@ -27,7 +27,9 @@
  *
  * The pure helpers (verifyCandidateBundle, parseBootHealth, bootHealthOk, sessionRecoveryVerdict,
  * verifyBootSmokeEvidence) are exported so the spec can prove each rejection with a negative
- * control without a registry, a carrier, or a model key.
+ * control without a registry, a carrier, or a model key. bootTurnRecovery and allocatePort are
+ * exported for the frozen-apply gate (registry-frozen-apply.mjs), which rehearses the shipped
+ * lockfile consumption and then boots through the same health/turn/recovery owner.
  */
 import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -177,8 +179,12 @@ export function verifyBootSmokeEvidence(evidencePath, tarballPath) {
   return evidence
 }
 
-/** Allocate a free loopback port by binding once and releasing, for the isolated carrier. */
-function allocatePort() {
+/**
+ * Allocate a free loopback port by binding once and releasing, for the isolated carrier.
+ * Exported so the frozen-apply gate allocates the same way without a second owner.
+ * @returns {Promise<number>} the released loopback port.
+ */
+export function allocatePort() {
   return new Promise((resolvePromise, rejectPromise) => {
     const server = createServer()
     server.once('error', rejectPromise)
@@ -274,6 +280,68 @@ async function waitToken(logPath, timeoutMs) {
   throw new Error('registry-boot-smoke: carrier printed no launch token within ' + timeoutMs + 'ms')
 }
 
+/**
+ * Boot an installed carrier, read its health, optionally run the real turn, and prove session
+ * recovery across a restart. The online registry gate and the frozen-apply gate share this one
+ * owner of the 303 launch-token exchange, the typert/skip scan, and the recovery verdict, so the
+ * two gates cannot drift apart on what a clean boot means. The carrier is stopped on every exit
+ * path; the caller owns the home and staging directories.
+ *
+ * @param opts - home (DSH_HOME of the installed carrier), profile name, loopback port, stagingDir
+ *   for the web log/cookie jar/turn frames, skipTurn, turnTask path, rootDir the verify-kit runs from.
+ * @returns {Promise<{health: {token: string|null, typertErrors: number, pluginSkips: number, findings: string[]},
+ *   turn: string, recovery: {ok: boolean, lost: string[]}, sessionsBefore: number}>} the clean-boot
+ *   health, the turn verdict ('pass' or 'skipped'), and the restart recovery verdict.
+ */
+export async function bootTurnRecovery({ home, profile, port, stagingDir, skipTurn = false, turnTask, rootDir: root }) {
+  const logPath = join(stagingDir, 'web.log')
+  let child = null
+  try {
+    console.log('== boot carrier port=' + port)
+    ;({ child } = startCarrier({ home, profile, port, logPath }))
+    const token = await waitToken(logPath, 120000)
+    // The launch token exchange answers 303 See Other (location ./, Set-Cookie dsh-auth), not 200:
+    // follow the redirect with a cookie jar so the authenticated root reads 200. A bare request
+    // without -L stops at the 303 and would misread a healthy carrier as a failure.
+    const authJar = join(stagingDir, 'auth-jar.txt')
+    const rootCode = carrierRootCode(port, token, authJar)
+    if (rootCode !== '200') throw new Error('registry-boot-smoke: carrier root answered ' + rootCode + ', expected 200')
+    const health = parseBootHealth(readFileSync(logPath, 'utf8'))
+    if (!bootHealthOk(health)) {
+      throw new Error('registry-boot-smoke: boot not clean typert=' + health.typertErrors + ' skip=' + health.pluginSkips
+        + '\n' + health.findings.slice(0, 12).join('\n'))
+    }
+    console.log('  boot clean: token present, typert=0, skip=0')
+
+    // Real turn through the shared verify kit (needs a model key and the ego carrier).
+    let turn = 'skipped'
+    if (!skipTurn) {
+      console.log('== real turn (verify-kit ego)')
+      const task = turnTask ?? join(here, 'registry-boot-smoke-turn.mjs')
+      run(process.execPath, [join(here, 'verify-kit', 'run-ego.mjs'), '--task', task,
+        '--url', `http://127.0.0.1:${port}`, '--token', token], {
+        cwd: root,
+        env: { ...process.env, VERIFY_URL: `http://127.0.0.1:${port}`, VERIFY_TOKEN: token, DSH_EVIDENCE_DIR: join(stagingDir, 'turn-frames') },
+      })
+      turn = 'pass'
+    }
+
+    console.log('== session recovery')
+    const before = sessionDirs(home)
+    await stopCarrier(child, port)
+    child = null
+    ;({ child } = startCarrier({ home, profile, port, logPath }))
+    await waitToken(logPath, 120000)
+    const after = sessionDirs(home)
+    const recovery = sessionRecoveryVerdict(before, after)
+    if (!recovery.ok) throw new Error('registry-boot-smoke: restart lost session(s): ' + recovery.lost.join(', '))
+    console.log('  recovery ok: ' + before.length + ' session(s) survived the restart')
+    return { health, turn, recovery, sessionsBefore: before.length }
+  } finally {
+    await stopCarrier(child, port)
+  }
+}
+
 /** Stop the carrier process group and wait for the port to release. */
 async function stopCarrier(child, port) {
   if (child && child.pid) {
@@ -299,7 +367,6 @@ async function main() {
   const port = args.port ?? await allocatePort()
   const logPath = join(stagingDir, 'web.log')
   const profile = 'plus'
-  let child = null
   let exitCode = 0
   try {
     // Phase 1 — the bytes are installable.
@@ -324,47 +391,10 @@ async function main() {
         ...(args.packs !== undefined ? { DSH_PLUS_PACKS_DIR: args.packs } : {}) },
     })
 
-    // Phase 3 — boot and read the health.
-    console.log('== phase 3: boot carrier port=' + port)
-    ;({ child } = startCarrier({ home, profile, port, logPath }))
-    const token = await waitToken(logPath, 120000)
-    // The launch token exchange answers 303 See Other (location ./, Set-Cookie dsh-auth), not 200:
-    // follow the redirect with a cookie jar so the authenticated root reads 200. A bare request
-    // without -L stops at the 303 and would misread a healthy carrier as a failure.
-    const authJar = join(stagingDir, 'auth-jar.txt')
-    const rootCode = carrierRootCode(port, token, authJar)
-    if (rootCode !== '200') throw new Error('registry-boot-smoke: carrier root answered ' + rootCode + ', expected 200')
-    const health = parseBootHealth(readFileSync(logPath, 'utf8'))
-    if (!bootHealthOk(health)) {
-      throw new Error('registry-boot-smoke: boot not clean typert=' + health.typertErrors + ' skip=' + health.pluginSkips
-        + '\n' + health.findings.slice(0, 12).join('\n'))
-    }
-    console.log('  boot clean: token present, typert=0, skip=0')
-
-    // Phase 4 — real turn through the shared verify kit (needs a model key and the ego carrier).
-    let turn = 'skipped'
-    if (!args.skipTurn) {
-      console.log('== phase 4: real turn (verify-kit ego)')
-      const task = args.turnTask ?? join(here, 'registry-boot-smoke-turn.mjs')
-      run(process.execPath, [join(here, 'verify-kit', 'run-ego.mjs'), '--task', task,
-        '--url', `http://127.0.0.1:${port}`, '--token', token], {
-        cwd: rootDir,
-        env: { ...process.env, VERIFY_URL: `http://127.0.0.1:${port}`, VERIFY_TOKEN: token, DSH_EVIDENCE_DIR: join(stagingDir, 'turn-frames') },
-      })
-      turn = 'pass'
-    }
-
-    // Phase 5 — session recovery across a restart.
-    console.log('== phase 5: session recovery')
-    const before = sessionDirs(home)
-    await stopCarrier(child, port)
-    child = null
-    ;({ child } = startCarrier({ home, profile, port, logPath }))
-    await waitToken(logPath, 120000)
-    const after = sessionDirs(home)
-    const recovery = sessionRecoveryVerdict(before, after)
-    if (!recovery.ok) throw new Error('registry-boot-smoke: restart lost session(s): ' + recovery.lost.join(', '))
-    console.log('  recovery ok: ' + before.length + ' session(s) survived the restart')
+    // Phases 3–5 — boot, real turn, and restart recovery through the shared gate owner.
+    const { health, turn, sessionsBefore } = await bootTurnRecovery({
+      home, profile, port, stagingDir, skipTurn: args.skipTurn, turnTask: args.turnTask, rootDir,
+    })
 
     const evidence = {
       tarballSha256: createHash('sha256').update(readFileSync(args.tarball)).digest('hex'),
@@ -375,7 +405,7 @@ async function main() {
       pluginSkips: health.pluginSkips,
       turn,
       recoveryOk: true,
-      sessionsBefore: before.length,
+      sessionsBefore,
       timestamp: new Date().toISOString(),
     }
     if (args.evidenceOut !== undefined) {
@@ -389,7 +419,6 @@ async function main() {
     console.error('REGISTRY-BOOT-SMOKE-FAIL: ' + (error instanceof Error ? error.message : String(error)))
     if (existsSync(logPath)) console.error(readFileSync(logPath, 'utf8').split('\n').slice(-20).join('\n'))
   } finally {
-    await stopCarrier(child, port)
     if (!args.keep) {
       rmSync(stagingDir, { recursive: true, force: true })
       if (args.home === undefined) rmSync(home, { recursive: true, force: true })

@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-15-registry-frozen-apply-gate.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-15-registry-frozen-apply-gate.md
+/agent-note-the-publish-chain-rehearses-the-shipped-frozen-lockfile-end-to-end:
+  en: ed2a8251655f41f3
+  zh: ea41c0da2817b985
+/agent-note-the-publish-chain-rehearses-the-shipped-frozen-lockfile-end-to-end/problem:
+  en: d19e4bf368ec8dcb
+  zh: 86fb0ac931432198
+/agent-note-the-publish-chain-rehearses-the-shipped-frozen-lockfile-end-to-end/decision:
+  en: b0c99812b056a6ba
+  zh: dfbbb96c31f1d655
+/agent-note-the-publish-chain-rehearses-the-shipped-frozen-lockfile-end-to-end/alternatives-considered:
+  en: dfe5a3dd61ffd8ca
+  zh: e0867f388094e92b
+/agent-note-the-publish-chain-rehearses-the-shipped-frozen-lockfile-end-to-end/consequences:
+  en: 5cbfbcb93da59d33
+  zh: 684174d55ed57016
+/agent-note-the-publish-chain-rehearses-the-shipped-frozen-lockfile-end-to-end/testing:
+  en: 1af9ab51994b374f
+  zh: 25c571d21aa1c463
+/agent-note-the-publish-chain-rehearses-the-shipped-frozen-lockfile-end-to-end/related:
+  en: 4c545b5b44159262
+  zh: 84cd0bc009191f50
