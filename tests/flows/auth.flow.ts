@@ -1,5 +1,5 @@
 import type { UiFlowSession } from '../../tools/agent-test-kit/core/types.ts'
-import { dismissVisibleOverlays, NEW_SESSION_LABELS, waitUntil } from './_shared.ts'
+import { dismissVisibleOverlays, waitUntil } from './_shared.ts'
 
 /** Open the DSH shell at baseUrl, optionally exchanging a launch token before waiting for readiness. */
 export async function openDshShell(
@@ -24,13 +24,7 @@ export async function waitAppReady(ui: UiFlowSession, timeoutMs = 45000): Promis
     'DSH workspace shell ready',
     async () => {
       await dismissVisibleOverlays(ui)
-      const ready = await ui.evaluate((labels: readonly string[]) => {
-        return [...document.querySelectorAll('button[aria-label]')].some((btn) => {
-          const aria = btn.getAttribute('aria-label') ?? ''
-          return labels.includes(aria)
-        })
-      }, NEW_SESSION_LABELS)
-      return ready ? true : false
+      return (await ui.byTestId('new-session-button').count()) > 0
     },
     { timeoutMs, intervalMs: 250 },
   )

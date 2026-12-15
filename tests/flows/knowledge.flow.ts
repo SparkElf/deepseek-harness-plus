@@ -12,12 +12,17 @@ const KNOWLEDGE_PANEL_LABELS = ['知识库', 'Knowledge Base', 'Knowledge'] as c
 
 /** Navigate to the Knowledge Base panel via the global sidebar navigation. */
 export async function navKnowledge(ui: UiFlowSession): Promise<void> {
-  await navigateGlobalPanel(ui, KNOWLEDGE_PANEL_LABELS, 'knowledge')
+  const navRow = ui.byTestId('sidebar-panel-knowledge')
+  if ((await navRow.count()) > 0) {
+    await navRow.first().click()
+  } else {
+    await navigateGlobalPanel(ui, KNOWLEDGE_PANEL_LABELS, 'knowledge')
+  }
   await waitUntil('knowledge base panel settled', async () => {
+    if ((await ui.byTestId('knowledge-panel').count()) === 0) return false
     return ui.evaluate(() => {
       const text = (document.body.innerText ?? '').trim()
-      const hasKnowledgeDom = Boolean(document.querySelector('[data-kb-panel], [data-knowledge-base], main, h1, h2'))
-      return hasKnowledgeDom && (/知识库|Knowledge/u.test(text))
+      return (/知识库|Knowledge/u.test(text))
     })
   })
 }
@@ -26,7 +31,7 @@ export async function navKnowledge(ui: UiFlowSession): Promise<void> {
 export async function readKnowledgeState(ui: UiFlowSession): Promise<KnowledgePanelState> {
   return ui.evaluate(() => {
     const clean = (value: string | null | undefined): string => (value ?? '').replace(/\s+/gu, ' ').trim()
-    const root = document.querySelector('[data-kb-panel], [data-knowledge-base]') ?? document.querySelector('main') ?? document.body
+    const root = document.querySelector('[data-testid="knowledge-panel"], [data-kb-panel], [data-knowledge-base]') ?? document.querySelector('main') ?? document.body
     const heading = [...root.querySelectorAll('h1, h2, h3')].find((el) => /知识库|Knowledge/iu.test(el.textContent ?? ''))
     const items = root.querySelectorAll('[data-kb-item], [role="listitem"], li, tr').length
     return {

@@ -1264,7 +1264,7 @@ export function KnowledgePanel(props: KnowledgePanelProps) {
   const rendered: Selection = selection
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-testid="knowledge-panel">
       <div className={
         styles.body
         + (folded ? ' ' + styles.bodyCollapsed : '')

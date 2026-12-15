@@ -57,6 +57,11 @@ export async function navigateGlobalPanel(
   rowLabels: readonly string[],
   panelName: string,
 ): Promise<void> {
+  const direct = ui.locator(`[data-testid="sidebar-panel-${panelName}"]`)
+  if ((await direct.count()) > 0) {
+    await direct.first().click()
+    return
+  }
   const clicked = await waitUntil(`global panel row '${panelName}'`, async () => {
     const ok = await ui.evaluate(({ navLabels, targets }: { navLabels: readonly string[]; targets: readonly string[] }) => {
       const clean = (value: string | null | undefined): string => (value ?? '').replace(/\s+/gu, ' ').trim()
