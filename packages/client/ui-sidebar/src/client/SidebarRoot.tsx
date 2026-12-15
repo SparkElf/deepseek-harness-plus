@@ -77,6 +77,7 @@ function PanelRow({
           aria-label={label}
           aria-describedby={trailing}
           aria-current={active ? 'page' : undefined}
+          data-testid={`sidebar-panel-${id}`}
           onClick={() => {
             const entry = officialEntry(id)
             if (entry !== undefined) trackEntryClick({ menu_name: entry, position: 'sidebar' })
@@ -367,6 +368,7 @@ export function SidebarRoot({
                   className={css.newSession}
                   aria-label={t('session.new.label')}
                   aria-keyshortcuts={newShortcut?.aria}
+                  data-testid="new-session-button"
                   onClick={openNewSession}
                 >
                   <span className={css.newSessionLabelMask}><span className={css.newSessionContent}>

@@ -83,10 +83,15 @@ if (tier === 'unit') {
     return found
   }
   const escapeRe = (value) => value.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
-  const mentionsStem = (specFile, stem) => {
+  const importsStem = (specFile, stem) => {
     if (stem.length < 3) return false
     const text = readFileSync(resolve(repoRoot, specFile), 'utf8')
-    return new RegExp(`(^|[^A-Za-z0-9_])${escapeRe(stem)}([^A-Za-z0-9_]|$)`, 'u').test(text)
+    const importRe = /(?:from|import|require\()\s*['"]([^'"]+)['"]/gu
+    return [...text.matchAll(importRe)].some((match) => {
+      const spec = match[1] ?? ''
+      const base = spec.split('/').pop() ?? ''
+      return base.replace(/\.[^.]+$/u, '') === stem || spec.includes(`/${stem}`)
+    })
   }
   const kebabStem = (stem) => stem
     .replace(/([a-z0-9])([A-Z])/gu, '$1-$2')
@@ -111,7 +116,7 @@ if (tier === 'unit') {
         for (const spec of filenameMatches) selectedSpecs.add(spec)
       } else {
         for (const spec of packageSpecsList) {
-          if (mentionsStem(spec, rawStem)) selectedSpecs.add(spec)
+          if (importsStem(spec, rawStem)) selectedSpecs.add(spec)
         }
       }
       continue

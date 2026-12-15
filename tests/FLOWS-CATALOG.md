@@ -8,7 +8,7 @@ Read this catalog before writing or editing journeys. Reuse existing functions i
 | Function | Signature | Description | `data-testid` hints |
 |---|---|---|---|
 | `openDshShell` | `async (ui: UiFlowSession, baseUrl: string, token?: string)` | Open the DSH shell at baseUrl, optionally exchanging a launch token before waiting for readiness. | - |
-| `waitAppReady` | `async (ui: UiFlowSession, timeoutMs)` | Wait until the main DSH workspace shell renders its primary session creation affordance. | - |
+| `waitAppReady` | `async (ui: UiFlowSession, timeoutMs)` | Wait until the main DSH workspace shell renders its primary session creation affordance. | `new-session-button` |
 | `resetCarrierStorage` | `async (ui: UiFlowSession)` | Clear localStorage and sessionStorage on the active browser origin. | - |
 | `clearOverlays` | `async (ui: UiFlowSession)` | Dismiss onboarding, disclaimer, or stale modal backdrop overlays if present. | - |
 
@@ -25,8 +25,8 @@ Read this catalog before writing or editing journeys. Reuse existing functions i
 
 | Function | Signature | Description | `data-testid` hints |
 |---|---|---|---|
-| `navKnowledge` | `async (ui: UiFlowSession)` | Navigate to the Knowledge Base panel via the global sidebar navigation. | - |
-| `readKnowledgeState` | `async (ui: UiFlowSession)` | Read Knowledge Base heading visibility, rendered items count, and body text snippet. | - |
+| `navKnowledge` | `async (ui: UiFlowSession)` | Navigate to the Knowledge Base panel via the global sidebar navigation. | `knowledge-panel`, `sidebar-panel-knowledge` |
+| `readKnowledgeState` | `async (ui: UiFlowSession)` | Read Knowledge Base heading visibility, rendered items count, and body text snippet. | `knowledge-panel` |
 
 ## settings (`tests/flows/settings.flow.ts`)
 
