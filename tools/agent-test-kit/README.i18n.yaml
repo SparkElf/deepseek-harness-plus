@@ -3,80 +3,68 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write tools/agent-test-kit/README.md
 /agent-test-kit:
-  en: 8e821c914506b825
-  zh: 4d552a8a21f45e68
-/agent-test-kit/three-core-pillars:
-  en: c0881b10cd0e710b
-  zh: 306b36df8503a8ad
-/agent-test-kit/three-core-pillars/guarantees-built-on-the-pillars:
-  en: 084663f77ce4ba7b
-  zh: 76e4a132d5d738f3
-/agent-test-kit/architecture:
-  en: a01b13e966634d02
-  zh: 843538c47b9fae3a
-/agent-test-kit/the-closed-loop-journey-contract:
-  en: 5c5ac811e9c8081f
-  zh: c0f5a876153bc42d
-/agent-test-kit/real-run-real-proof:
-  en: 33cef2ce6103e905
-  zh: 4d958333fc828c69
-/agent-test-kit/how-it-works:
-  en: 5ae438610cf16e31
-  zh: 5de6ab0be30eaaf8
-/agent-test-kit/how-it-works/1-declare-your-impact-route:
-  en: fb775ba92260aa92
-  zh: b76e5c3d094cdd8b
-/agent-test-kit/how-it-works/2-write-semantic-flows-not-click-chains:
-  en: ed61f42329994378
-  zh: 013f98b26a92608b
-/agent-test-kit/how-it-works/3-author-a-closed-loop-journey:
-  en: 4244c93fea0695d2
-  zh: ac85459b20740c28
-/agent-test-kit/how-it-works/4-let-ci-run-the-right-lanes:
-  en: 30aacdb39c3b7dce
-  zh: 4dbfc1a44a86aeff
+  en: bf05cb1c2edccdf2
+  zh: 5f97acd9a7b92ccc
+/agent-test-kit/three-testing-pain-points-from-the-design-document:
+  en: 8c4d00efc5e02734
+  zh: 32fa73e7965e49ee
+/agent-test-kit/how-we-solve-them:
+  en: 26aaa9b822598f26
+  zh: be869feb538c3a0d
+/agent-test-kit/how-we-solve-them/pain-point-1-semantic-reuse-turn-business-actions-into-reusable-test-modules:
+  en: 7ef18f689107e862
+  zh: 17571d0552e6eb0b
+/agent-test-kit/how-we-solve-them/pain-point-2-pick-tests-from-the-actual-change-without-missing-dynamic-wiring:
+  en: 90f62abbc550eabe
+  zh: 96b796f16dc8f630
+/agent-test-kit/how-we-solve-them/pain-point-3-a-five-step-closed-loop-that-prevents-false-passes:
+  en: eae91c4abb27bd2c
+  zh: a0692511636f4680
+/agent-test-kit/the-five-step-closed-loop:
+  en: 1b98258484d86d3d
+  zh: e7e355449ff3bb99
+/agent-test-kit/where-things-live-in-the-repository:
+  en: 0a52c736ff7b2604
+  zh: a7c7eff4ccd7b24a
+/agent-test-kit/real-run-results:
+  en: 0c91ab3662fe4e3b
+  zh: e6042798224663c1
 /agent-test-kit/quickstart:
-  en: 696031840040e903
-  zh: db2e7c528375c1e8
-/agent-test-kit/quickstart/from-this-repository:
-  en: 4355bafe5cf7a80b
-  zh: 4a4fcad60206eb60
-/agent-test-kit/quickstart/planned-installed-usage-after-npm-publish:
-  en: 9291aab149837c36
-  zh: 4d5f7b17929496c0
-/agent-test-kit/quickstart/verify-the-package-itself:
-  en: 6dec9b9b10ec7c68
-  zh: f6ec9dc55264a45f
+  en: db0567293e1a2cfe
+  zh: 67e19933dada94de
+/agent-test-kit/quickstart/run-from-this-repository:
+  en: f9389837f2bceaf2
+  zh: 9cfd8dfc434cb518
+/agent-test-kit/quickstart/planned-usage-after-npm-publish:
+  en: ebe7de2aca369a5e
+  zh: 005536d18dcfdb5f
+/agent-test-kit/quickstart/check-the-package:
+  en: e5aa75dccfa2af51
+  zh: ecc0ea4352a14e4c
 /agent-test-kit/commands:
-  en: 6385bedb926efa43
-  zh: f22e0d0306657dc8
-/agent-test-kit/commands/affected-plan-output-example:
-  en: bcc2a1e304bd4f84
-  zh: 09e88d0c8b8742b0
-/agent-test-kit/opinionated-defaults:
-  en: bd4df940fc2f5623
-  zh: 5ab13063655755a9
-/agent-test-kit/alpha-maturity:
-  en: 222fb199b065d8dc
-  zh: 0876229d7c43943a
-/agent-test-kit/alpha-maturity/ready-now:
-  en: f833b42d984c1bc1
-  zh: 26619984e4e00670
-/agent-test-kit/alpha-maturity/still-in-progress:
-  en: f00d0637a0b55e4f
-  zh: 35f445531a84172d
-/agent-test-kit/alpha-maturity/who-it-is-for:
-  en: 332865855b2d099e
-  zh: 668133288a1e6f89
-/agent-test-kit/alpha-maturity/who-it-is-not-for-yet:
-  en: 49a497fdcea390cf
-  zh: 646b3bd02e4442ca
-/agent-test-kit/repository-maps:
-  en: 326ccd7e7fe6e646
-  zh: 5e73ee7c534099bd
-/agent-test-kit/contributing-feedback:
-  en: 22f8b1a18ee46a45
-  zh: 1a49cd44d4b84516
+  en: 21b33d7e20ca8df4
+  zh: a5889dc40db3f2fe
+/agent-test-kit/defaults:
+  en: 85f3d552d3e6a702
+  zh: 143138a04ab7ae8a
+/agent-test-kit/how-mature-is-it-right-now:
+  en: 17a690b0c442ab35
+  zh: 9295b5b687a5bcf9
+/agent-test-kit/how-mature-is-it-right-now/ready-now:
+  en: cf11bf59d891a4a5
+  zh: 251671b3ff0cafaa
+/agent-test-kit/how-mature-is-it-right-now/still-in-progress:
+  en: 71b4093a7f2cb1a4
+  zh: ea1d661a34414fcc
+/agent-test-kit/how-mature-is-it-right-now/who-it-is-for:
+  en: 28a9078fbc38f03a
+  zh: 870711e02524ce82
+/agent-test-kit/repository-map:
+  en: e4785429de259893
+  zh: e1d3d199c03deb92
+/agent-test-kit/contributing-and-feedback:
+  en: 002ad9e0c045637b
+  zh: 787d6beeb79fbb93
 /agent-test-kit/license:
   en: 281ab27fee3fbb8a
-  zh: 87a8f0b04c7cfb1d
+  zh: 09fe3070d49c22b4
