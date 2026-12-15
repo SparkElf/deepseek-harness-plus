@@ -1,7 +1,7 @@
 {
   "name": "@sparkelf/dsh-plus",
   "description": "DeepSeek Harness Plus official-base Web distribution profile and ranged compatibility patchset",
-  "version": "0.2.9-alpha.287",
+  "version": "0.2.9-alpha.288",
   "publishConfig": {
     "access": "public"
   },
@@ -120,7 +120,7 @@
         "dsh-mobile-bridge": "npm:@sparkelf/dsh-mobile-bridge@0.2.25",
         "@sparkelf/dsh-dolphinscheduler": "0.1.1",
         "@sparkelf/dsh-proactive-agent": "0.1.13",
-        "@sparkelf/dsh-proactive-toggle": "0.2.9-alpha.286",
+        "@sparkelf/dsh-proactive-toggle": "0.2.9-alpha.288",
         "@sparkelf/dsh-mcp-server": "0.2.9-alpha.286",
         "@sparkelf/dsh-cockpit-3d-generator": "0.1.4",
         "@sparkelf/dsh-wechat": "0.1.0"
