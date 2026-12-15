@@ -85,7 +85,7 @@ describe('gallery control CSS scope (source/DOM contract, not browser layout)', 
     expect(controls.classList.contains(css.carouselControls!)).toBe(true)
     expect(next.classList.contains(css.control!)).toBe(true)
     expect(next.classList.contains(css.carouselControl!)).toBe(true)
-    expect(declarations(controls)).toMatchObject({ position: 'absolute', inset: '0px', 'pointer-events': 'none' })
+    expect(declarations(controls)).toMatchObject({ position: 'absolute', inset: '0', 'pointer-events': 'none' })
     expect(declarations(next)).toMatchObject({ position: 'absolute', top: '50%', transform: 'translateY(-50%)', 'pointer-events': 'auto', right: '8px' })
     expect(declarations(controls, true).display).toBe('none')
     expect(declarations(track)['scroll-snap-type']).toBe('x mandatory')

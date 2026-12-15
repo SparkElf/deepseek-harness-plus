@@ -97,7 +97,7 @@
         "dsh-video-preview": "0.1.4",
         "@sparkelf/dsh-mobile-bridge": "0.2.25",
         "@sparkelf/dsh-task-bus": "0.2.2",
-        "@sparkelf/dsh-genui": "0.18.0-sparkelf.3",
+        "@sparkelf/dsh-genui": "0.18.2-sparkelf.1",
         "@anysearch/anysearch-dsh": "0.1.8",
         "@sparkelf/dsh-artifact-app": "0.1.18",
         "@sparkelf/dsh-dataops-managed": "0.4.12",
