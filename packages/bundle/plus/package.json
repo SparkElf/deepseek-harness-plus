@@ -122,7 +122,8 @@
         "@sparkelf/dsh-proactive-agent": "0.1.13",
         "@sparkelf/dsh-proactive-toggle": "0.2.9-alpha.286",
         "@sparkelf/dsh-mcp-server": "0.2.9-alpha.286",
-        "@sparkelf/dsh-cockpit-3d-generator": "0.1.4"
+        "@sparkelf/dsh-cockpit-3d-generator": "0.1.4",
+        "@sparkelf/dsh-wechat": "0.1.0"
       },
       "allowBuilds": {
         "@deepseek-ai/dsh-subprocess-local": true,
@@ -3077,7 +3078,8 @@
           "@sparkelf/dsh-system-patrol",
           "@deepseek-ai/dsh-experimental-auto-review",
           "@deepseek-ai/dsh-client-ui-exec-host",
-          "@sparkelf/dsh-dolphinscheduler"
+          "@sparkelf/dsh-dolphinscheduler",
+          "@sparkelf/dsh-wechat"
         ],
         "packages": [
           "@sparkelf/dsh-mineru",
@@ -3112,7 +3114,8 @@
           "@deepseek-ai/dsh-experimental-auto-review",
           "@deepseek-ai/dsh-client-ui-exec-host",
           "@sparkelf/dsh-dolphinscheduler",
-          "@sparkelf/dsh-proactive-agent"
+          "@sparkelf/dsh-proactive-agent",
+          "@sparkelf/dsh-wechat"
         ],
         "omit": [],
         "marketSidebarEntry": false,
