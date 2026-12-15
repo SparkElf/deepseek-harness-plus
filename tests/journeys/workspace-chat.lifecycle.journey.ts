@@ -14,6 +14,7 @@ interface WorkspaceChatState {
   readonly canSendLiveTurn: boolean
   readonly initialSessionsCount: number
   readonly initialPanelPinned: string | null
+  readonly workspaceDir: string
   createdSessionId: string
 }
 
@@ -22,6 +23,7 @@ export const workspaceChatLifecycleJourney = defineJourney<WorkspaceChatState, D
   domain: 'workspace',
   title: 'Workspace grouping, session creation, chrome layout, and persistence survive reload',
   tier: 'both',
+  mockLlm: true,
   tags: ['workspace', 'chat', 'session-panel'],
 
   async setup(ctx: SetupContext<DshTestEnv>): Promise<WorkspaceChatState> {
@@ -36,13 +38,14 @@ export const workspaceChatLifecycleJourney = defineJourney<WorkspaceChatState, D
       canSendLiveTurn: hasMockLlm,
       initialSessionsCount: sessions.items.length,
       initialPanelPinned,
+      workspaceDir: ctx.env.workspaceDir,
       createdSessionId: '',
     }
   },
 
   async act(ui: UiFlowSession, state: WorkspaceChatState): Promise<void> {
     await expandSidebarGroup(ui)
-    await selectOrCreateWorkspace(ui)
+    await selectOrCreateWorkspace(ui, undefined, state.workspaceDir)
     const sessionId = await createAndOpenSession(ui)
     state.createdSessionId = sessionId
     if (state.canSendLiveTurn) {

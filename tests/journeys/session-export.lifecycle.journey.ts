@@ -2,12 +2,17 @@ import { defineJourney } from '../../tools/agent-test-kit/core/journey.ts'
 import type { ReadVerifyContext, SetupContext, UiFlowSession } from '../../tools/agent-test-kit/core/types.ts'
 import type { DshTestEnv, SessionExportState, SessionsListState } from '../adapters/dsh.adapter.ts'
 import { clearOverlays, waitAppReady } from '../flows/auth.flow.ts'
-import { createAndOpenSession, exportSessionViaPicker, type SessionExportFlowResult } from '../flows/chat.flow.ts'
-import { expandSidebarGroup } from '../flows/workspace.flow.ts'
+import {
+  createAndOpenSession,
+  exportSessionViaPicker,
+  sendMessageAndWaitSettled,
+  type SessionExportFlowResult,
+} from '../flows/chat.flow.ts'
+import { expandSidebarGroup, selectOrCreateWorkspace } from '../flows/workspace.flow.ts'
 
 interface SessionExportJourneyState {
   sessionId: string
-  hasPersistedSession: boolean
+  promptMarker: string
   exportResult?: SessionExportFlowResult
 }
 
@@ -16,6 +21,7 @@ export const sessionExportLifecycleJourney = defineJourney<SessionExportJourneyS
   domain: 'chat',
   title: 'Session export picker defaults to full, exports brief payload, and cancels cleanly',
   tier: 'both',
+  mockLlm: true,
   tags: ['chat', 'export', 'session'],
 
   async setup(ctx: SetupContext<DshTestEnv>): Promise<SessionExportJourneyState> {
@@ -23,26 +29,16 @@ export const sessionExportLifecycleJourney = defineJourney<SessionExportJourneyS
     await clearOverlays(ctx.ui)
     await waitAppReady(ctx.ui)
     await expandSidebarGroup(ctx.ui)
-
-    const sessions = await ctx.readBackendState<SessionsListState>('sessions:list')
-    const activeExisting = sessions.items.find((item) => !item.archived) ?? sessions.items[0]
-    let sessionId = activeExisting?.sessionId ?? ''
-    if (sessionId) {
-      await ctx.ui.evaluate((targetId: string) => {
-        const row = document.querySelector(`[data-row-key="session:${CSS.escape(targetId)}"]`) as HTMLElement | null
-        row?.click()
-      }, sessionId)
-    } else {
-      sessionId = await createAndOpenSession(ctx.ui)
-    }
-
+    await selectOrCreateWorkspace(ctx.ui, undefined, ctx.env.workspaceDir)
+    const sessionId = await createAndOpenSession(ctx.ui)
     return {
       sessionId,
-      hasPersistedSession: Boolean(activeExisting),
+      promptMarker: `gov-export-probe-${String(Date.now())}`,
     }
   },
 
   async act(ui: UiFlowSession, state: SessionExportJourneyState): Promise<void> {
+    await sendMessageAndWaitSettled(ui, state.promptMarker)
     state.exportResult = await exportSessionViaPicker(ui, { mode: 'brief' })
   },
 
@@ -51,20 +47,13 @@ export const sessionExportLifecycleJourney = defineJourney<SessionExportJourneyS
     if (!res || !res.dialogSeen || !res.defaultModeFull || !res.briefModeAvailable) {
       throw new Error(`Export picker failed expected radio/dialog contract: ${JSON.stringify(res)}`)
     }
-    if (state.hasPersistedSession && state.sessionId) {
-      const fullExport = await ctx.readBackendState<SessionExportState>(`session:export:${state.sessionId}`)
-      const briefExport = await ctx.readBackendState<SessionExportState>(`session:export-brief:${state.sessionId}`)
-      if (!fullExport.ok || !briefExport.ok) {
-        throw new Error(`Backend /api/session.export check failed: full=${String(fullExport.status)}, brief=${String(briefExport.status)}`)
-      }
-      if (briefExport.text.length > fullExport.text.length) {
-        throw new Error('Expected brief export output size to be <= full export output size')
-      }
-    } else {
-      const list = await ctx.readBackendState<SessionsListState>('sessions:list')
-      if (!Array.isArray(list.items)) {
-        throw new Error('Expected valid backend sessions list during live export assertion')
-      }
+    const fullExport = await ctx.readBackendState<SessionExportState>(`session:export:${state.sessionId}`)
+    const briefExport = await ctx.readBackendState<SessionExportState>(`session:export-brief:${state.sessionId}`)
+    if (!fullExport.ok || !briefExport.ok) {
+      throw new Error(`Backend /api/session.export check failed: full=${String(fullExport.status)}, brief=${String(briefExport.status)}`)
+    }
+    if (briefExport.text.length > fullExport.text.length) {
+      throw new Error('Expected brief export output size to be <= full export output size')
     }
   },
 
@@ -84,7 +73,7 @@ export const sessionExportLifecycleJourney = defineJourney<SessionExportJourneyS
       if (!Array.isArray(list.items)) {
         throw new Error('Expected backend sessions list after reload in session export journey')
       }
-      if (state.hasPersistedSession && !list.items.some((item) => item.sessionId === state.sessionId)) {
+      if (!list.items.some((item) => item.sessionId === state.sessionId)) {
         throw new Error(`Expected session ${state.sessionId} to remain listed after reload`)
       }
     },

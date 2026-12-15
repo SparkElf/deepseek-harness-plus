@@ -172,6 +172,41 @@ describe('impact-router', () => {
     expect(() => parseImpactDomainsYaml('not_domains: true')).toThrowError(/'domains' mapping is required/)
   })
 
+  it('treats escalation globs as explicit module coverage', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'atk-impact-cover-'))
+    tempDirs.push(root)
+    mkdirSync(join(root, 'tests/journeys'), { recursive: true })
+    mkdirSync(join(root, 'tools/agent-test-kit'), { recursive: true })
+    writeFileSync(join(root, 'tools/agent-test-kit/package.json'), '{"name":"@test/kit"}\n', 'utf8')
+    writeFileSync(
+      join(root, 'tests/impact-domains.yaml'),
+      `escalation:
+  - tools/agent-test-kit/**
+
+domains:
+  auth:
+    paths:
+      - src/auth/**
+    tiers:
+      - unit
+`,
+      'utf8',
+    )
+    const config: TestKitConfig = {
+      projectRoot: root,
+      baseUrl: 'http://app.test',
+      evidenceDir: join(root, 'evidence'),
+      sourceRoots: ['tools/agent-test-kit'],
+      tiers: { unit: { command: process.execPath, args: ['-e', 'process.exit(0)'] } },
+      adapter: {
+        async readBackendState<T>() { return null as T },
+      },
+    }
+    const plan = await computeImpactPlan(config, { changedFiles: ['tools/agent-test-kit/core/x.ts'] })
+    expect(plan.escalated).toBe(true)
+    expect(plan.unmappedModules).toEqual([])
+  })
+
   it('runs ego carrier tier by default when enforceCarrier=ego unless skipCarrier=true, and resolves journeys/ci-ego/ego/real-carrier fallback', async () => {
     const { root, config: baseConfig } = setupFakeRepo()
     const egoConfig: TestKitConfig = {

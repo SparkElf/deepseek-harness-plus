@@ -211,7 +211,15 @@ const config = defineTestKitConfig<DshTestEnv>({
   journeysDir: 'tests/journeys',
   catalogPath: 'tests/FLOWS-CATALOG.md',
   impactDomainsPath: 'tests/impact-domains.yaml',
-  sourceRoots: ['packages/*/*', 'apps/*', 'downstream/packages/*/*'],
+  sourceRoots: [
+    'packages/*/*',
+    'apps/*',
+    'downstream/packages/*/*',
+    'tests/flows',
+    'tests/journeys',
+    'tests/adapters',
+    'tools/agent-test-kit',
+  ],
   staticLeafPatterns: [
     'packages/util/**',
     'packages/typert/**',

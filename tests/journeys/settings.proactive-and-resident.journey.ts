@@ -48,6 +48,7 @@ export const settingsProactiveAndResidentJourney = defineJourney<ProactiveSettin
   domain: 'settings',
   title: 'General proactive toggle persists across restart and keeps single grouped resident target',
   tier: 'both',
+  profile: 'plus',
   tags: ['settings', 'proactive', 'resident'],
 
   async setup(ctx: SetupContext<DshTestEnv>): Promise<ProactiveSettingsState> {

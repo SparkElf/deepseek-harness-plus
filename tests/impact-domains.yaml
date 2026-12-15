@@ -6,6 +6,17 @@ escalation:
   - tsconfig.base.json
   - vitest*.config.ts
   - vitest.shared.ts
+  - tests/test-kit.config.ts
+  - tests/impact-domains.yaml
+  - tests/adapters/**
+  - tests/fixtures/**
+  - tests/flows/_shared.ts
+  - tests/flows/index.ts
+  - tests/journeys/index.ts
+  - tests/journeys/run-ego-journey.mjs
+  - tests/journeys/run-tier.mjs
+  - tools/agent-test-kit/**
+  - scripts/deploy/verify-kit/**
   - packages/bundle/plus/cordis.patch.yml
   - packages/bundle/web-app/**
   - packages/bundle/plus/**
@@ -44,6 +55,8 @@ unmappedExempt:
 domains:
   auth:
     paths:
+      - tests/flows/auth.flow.ts
+      - tests/journeys/auth.persistent-token-restart.journey.ts
       - packages/host/authentication-token/**
       - packages/host/authentication-desktop/**
       - packages/host/device-hub/**
@@ -80,6 +93,8 @@ domains:
 
   workspace:
     paths:
+      - tests/flows/workspace.flow.ts
+      - tests/journeys/workspace-chat.lifecycle.journey.ts
       - packages/workspace/**
       - packages/client/ui-workspace/**
       - packages/client/ui-directory-picker-browse/**
@@ -115,6 +130,8 @@ domains:
 
   chat:
     paths:
+      - tests/flows/chat.flow.ts
+      - tests/journeys/session-export.lifecycle.journey.ts
       - packages/client/ui-chat/**
       - packages/client/ui-conversation/**
       - packages/client/ui-session/**
@@ -250,6 +267,8 @@ domains:
 
   sidebar:
     paths:
+      - tests/flows/sidebar.flow.ts
+      - tests/journeys/sidebar-right.docking-persistence.journey.ts
       - packages/client/ui-sidebar/**
       - packages/client/ui-sidebar-right/**
       - packages/client/ui-sidebar-browser/**
@@ -280,6 +299,8 @@ domains:
 
   settings:
     paths:
+      - tests/flows/settings.flow.ts
+      - tests/journeys/settings.proactive-and-resident.journey.ts
       - packages/settings/**
       - packages/api/settings-controller/**
       - packages/schedule/**
@@ -332,6 +353,8 @@ domains:
 
   skills-plugins:
     paths:
+      - tests/flows/skills-plugins.flow.ts
+      - tests/journeys/skills-plaza.browse-and-toggle.journey.ts
       - packages/client/ui-skill/**
       - packages/client/ui-plugin-manager/**
       - packages/client/ui-plugin-market/**
@@ -379,6 +402,8 @@ domains:
 
   knowledge:
     paths:
+      - tests/flows/knowledge.flow.ts
+      - tests/journeys/knowledge.nav-and-smoke.journey.ts
       - downstream/packages/plugins/knowledge-base/**
       - downstream/packages/plugins/kb-citation/**
       - downstream/packages/plugins/mineru/**

@@ -1,0 +1,19 @@
+# Plus capabilities for journeys that need the Plus-only plugins on the isolated source target.
+# The :3091 source harness boots the shipped web composition; this overlay inserts only the
+# Plus plugins those journeys exercise (skill center, proactive switch, knowledge base).
+- insert:
+    - id: plus-skill-center
+      name: '@sparkelf/dsh-client-ui-skill-center'
+    - id: proactive
+      name: '@sparkelf/dsh-proactive-toggle'
+    - id: knowledge-base
+      name: '@sparkelf/dsh-knowledge-base'
+      inject:
+        - credentials
+        - webServer
+        - tools
+        - systemPrompt
+        - agentLoop
+        - agents
+        - sessionTitle
+        - agentDefaultModel

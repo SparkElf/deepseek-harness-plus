@@ -18,6 +18,14 @@ export interface PlazaSortResult {
 const SKILLS_PANEL_LABELS = ['技能中心', '技能', 'Skill Center', 'Skills'] as const
 const PLUGINS_PANEL_LABELS = ['插件市场', '插件', 'Plugin Market', 'Plugins'] as const
 const AGENTS_PANEL_LABELS = ['智能体', 'Agents', '自动化任务', 'Automation', 'Automation tasks'] as const
+const PLUGINS_MORE_LABELS = ['更多', 'More'] as const
+
+export interface PluginBundleToggleState {
+  readonly present: boolean
+  readonly enabled: boolean | null
+  readonly disabled: boolean
+  readonly status: string | null
+}
 
 /** Navigate to the Skills Center panel and wait for its main tab controls. */
 export async function navSkills(ui: UiFlowSession): Promise<void> {
@@ -33,6 +41,89 @@ export async function navPlugins(ui: UiFlowSession): Promise<void> {
   await waitUntil('plugins panel rendered', async () => {
     return (await ui.locator('[data-plugin-panel], [data-plugin-bar]').count()) > 0
   })
+}
+
+/** Open the Plugins panel's "More" (experimental bundles) list when not already showing it. */
+export async function openPluginsMore(ui: UiFlowSession): Promise<void> {
+  await navPlugins(ui)
+  await waitUntil('plugins panel loaded', async () => {
+    return ui.evaluate(() => {
+      const panel = document.querySelector('[data-plugin-panel]')
+      if (!panel) return false
+      if (panel.getAttribute('aria-busy') === 'true') return false
+      return panel.querySelector('[data-plugin-package], [data-plugin-item], [data-plugin-group]') !== null
+    })
+  })
+  const alreadyOpen = await ui.evaluate(() => Boolean(document.querySelector('[data-plugin-group="more"]')))
+  if (!alreadyOpen) {
+    const clicked = await ui.evaluate((labels: readonly string[]) => {
+      const clean = (value: string | null | undefined): string => (value ?? '').replace(/\s+/gu, ' ').trim()
+      const panel = document.querySelector('[data-plugin-panel]') ?? document
+      const button = [...panel.querySelectorAll('button')].find((node) => {
+        const text = clean(node.textContent)
+        const aria = clean(node.getAttribute('aria-label'))
+        return labels.some((label) => text === label || aria === label)
+      }) as HTMLButtonElement | undefined
+      if (!button) return false
+      button.click()
+      return true
+    }, PLUGINS_MORE_LABELS)
+    if (!clicked) {
+      throw new Error('Plugins panel More button was not found')
+    }
+    await waitUntil('plugins more list rendered', async () => {
+      return ui.evaluate(() => Boolean(document.querySelector('[data-plugin-group="more"]')))
+    })
+  }
+}
+
+/** Read one bundle card's switch state and status from the Plugins panel. */
+export async function readPluginBundleToggle(ui: UiFlowSession, packageName: string): Promise<PluginBundleToggleState> {
+  return ui.evaluate((name: string) => {
+    const card = document.querySelector(`[data-plugin-package="${CSS.escape(name)}"]`)
+    const sw = card?.querySelector('[role="switch"]') as HTMLElement | null
+    return {
+      present: Boolean(card),
+      enabled: sw === null ? null : sw.getAttribute('aria-checked') === 'true',
+      disabled: sw === null ? true : sw.getAttribute('aria-disabled') === 'true' || (sw as HTMLButtonElement).disabled === true,
+      status: card?.getAttribute('data-plugin-status') ?? null,
+    }
+  }, packageName)
+}
+
+/** Toggle one bundle's enable switch in the Plugins panel and wait for the switch and status to settle. */
+export async function setPluginBundleEnabled(ui: UiFlowSession, packageName: string, enabled: boolean): Promise<PluginBundleToggleState> {
+  await openPluginsMore(ui)
+  await waitUntil(`plugin bundle ${packageName} card`, async () => {
+    const state = await readPluginBundleToggle(ui, packageName)
+    return state.present ? state : false
+  })
+  const before = await readPluginBundleToggle(ui, packageName)
+  if (before.enabled === enabled) return before
+  if (before.disabled) {
+    throw new Error(`Plugin bundle switch ${packageName} is disabled: ${JSON.stringify(before)}`)
+  }
+  const clicked = await ui.evaluate((name: string) => {
+    const card = document.querySelector(`[data-plugin-package="${CSS.escape(name)}"]`)
+    const sw = card?.querySelector('[role="switch"]') as HTMLElement | null
+    if (!sw) return false
+    sw.click()
+    return true
+  }, packageName)
+  if (!clicked) {
+    throw new Error(`Plugin bundle switch ${packageName} was not clickable`)
+  }
+  await waitUntil(`plugin bundle ${packageName} switch=${String(enabled)}`, async () => {
+    const state = await readPluginBundleToggle(ui, packageName)
+    return state.enabled === enabled ? state : false
+  }, { timeoutMs: 30000 })
+  await waitUntil(`plugin bundle ${packageName} status settled`, async () => {
+    const state = await readPluginBundleToggle(ui, packageName)
+    if (!state.present) return false
+    if (enabled && state.status === 'problem') throw new Error(`Plugin bundle ${packageName} entered problem status: ${JSON.stringify(state)}`)
+    return state.status !== null || state.enabled === enabled ? state : false
+  }, { timeoutMs: 30000 }).catch(() => undefined)
+  return readPluginBundleToggle(ui, packageName)
 }
 
 /** Navigate to the Agents / Automation panel and wait for task list rendering. */

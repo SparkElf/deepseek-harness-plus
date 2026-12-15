@@ -42,7 +42,7 @@ Read this catalog before writing or editing journeys. Reuse existing functions i
 
 | Function | Signature | Description | `data-testid` hints |
 |---|---|---|---|
-| `openRightSidebar` | `async (ui: UiFlowSession)` | Expand the right sidebar if collapsed and wait until its docked panel opens. | - |
+| `openRightSidebar` | `async (ui: UiFlowSession)` | Expand the right sidebar if collapsed and wait until its docked panel is stably open. | - |
 | `toggleRightSidebarDock` | `async (ui: UiFlowSession, targetMode?: 'push' \| 'fullscreen')` | Switch right sidebar docking mode between push (docked) and fullscreen and wait for DOM update. | - |
 | `readRightSidebarState` | `async (ui: UiFlowSession)` | Read current right sidebar panel attributes, tab count, and persisted localStorage layout snapshot. | - |
 
@@ -52,6 +52,9 @@ Read this catalog before writing or editing journeys. Reuse existing functions i
 |---|---|---|---|
 | `navSkills` | `async (ui: UiFlowSession)` | Navigate to the Skills Center panel and wait for its main tab controls. | - |
 | `navPlugins` | `async (ui: UiFlowSession)` | Navigate to the Plugins Market panel and wait for plugin cards or header bar. | - |
+| `openPluginsMore` | `async (ui: UiFlowSession)` | Open the Plugins panel's "More" (experimental bundles) list when not already showing it. | - |
+| `readPluginBundleToggle` | `async (ui: UiFlowSession, packageName: string)` | Read one bundle card's switch state and status from the Plugins panel. | - |
+| `setPluginBundleEnabled` | `async (ui: UiFlowSession, packageName: string, enabled: boolean)` | Toggle one bundle's enable switch in the Plugins panel and wait for the switch and status to settle. | - |
 | `navAgents` | `async (ui: UiFlowSession)` | Navigate to the Agents / Automation panel and wait for task list rendering. | - |
 | `openSkillsBundled` | `async (ui: UiFlowSession)` | Open the built-in skills tab and expand all bundled skill rows when collapsed. | - |
 | `readSkillIconState` | `async (ui: UiFlowSession)` | Inspect rendered skill row icons, package artwork flags, brand attributes, and broken images. | - |
@@ -61,6 +64,7 @@ Read this catalog before writing or editing journeys. Reuse existing functions i
 
 | Function | Signature | Description | `data-testid` hints |
 |---|---|---|---|
+| `pickWorkspaceDirectory` | `async (ui: UiFlowSession, directory: string)` | Complete the directory picker dialog by typing the workspace directory and opening it. | - |
 | `expandSidebarGroup` | `async (ui: UiFlowSession, labelPattern?: string)` | Expand collapsed workspace groups in the sidebar so their child sessions become visible. | - |
-| `selectOrCreateWorkspace` | `async (ui: UiFlowSession, preferredName?: string)` | Select and expand an existing workspace row, or open the add-workspace control when none exist. | - |
+| `selectOrCreateWorkspace` | `async (ui: UiFlowSession, preferredName?: string, directory?: string)` | Select and expand an existing workspace row, or open the add-workspace control when none exist. | - |
 | `readWorkspaceRows` | `async (ui: UiFlowSession)` | Read current workspace headers and child session rows from the sidebar DOM. | - |

@@ -20,6 +20,7 @@ export const knowledgeNavAndSmokeJourney = defineJourney<KnowledgeSmokeState, Ds
   domain: 'knowledge',
   title: 'Knowledge Base panel navigation renders healthy surface backed by knowledge-base API',
   tier: 'both',
+  profile: 'plus',
   tags: ['knowledge', 'navigation', 'smoke'],
   mutatesState: false,
   nonMutationReason: 'Read-only Knowledge Base navigation, heading/list assertion, and API status/config readback.',

@@ -212,11 +212,28 @@ export const authLoginPersistenceJourney = defineJourney<AuthPersistenceState>({
     },
   },
 
+  async negativeOrRecovery(ctx: ReadVerifyContext, state: AuthPersistenceState): Promise<void> {
+    await ctx.ui.reload()
+    await ctx.ui.byTestId('app-shell').waitFor?.({ state: 'visible', timeout: 10000 })
+    const recovered = await ctx.readBackendState<{ active?: boolean }>(\`session:\${state.username}\`)
+    if (!recovered) {
+      throw new Error('Recovery check failed: session record disappeared after reload')
+    }
+  },
+
   async cleanup(ctx: SetupContext, _state: AuthPersistenceState): Promise<void> {
     await ctx.adapter.cleanupState?.(ctx.env)
   },
 })
 `
+
+  const journeyIndexContent = `import { authLoginPersistenceJourney } from './auth.login-persistence.journey.ts'
+
+export const ALL_JOURNEYS = [authLoginPersistenceJourney] as const
+`
+
+  const journeyRunnerTemplatePath = resolve(import.meta.dirname, '..', 'templates', 'run-ego-journey.mjs')
+  const journeyRunnerContent = readFileSync(journeyRunnerTemplatePath, 'utf8').replaceAll('__PACKAGE_NAME__', packageName)
 
   const lefthookSnippet = `pre-commit:
   commands:
@@ -270,6 +287,22 @@ jobs:
   writeScaffoldFile(
     resolve(targetDir, 'tests/journeys/auth.login-persistence.journey.ts'),
     authJourneyContent,
+    force,
+    targetDir,
+    created,
+    skipped,
+  )
+  writeScaffoldFile(
+    resolve(targetDir, 'tests/journeys/index.ts'),
+    journeyIndexContent,
+    force,
+    targetDir,
+    created,
+    skipped,
+  )
+  writeScaffoldFile(
+    resolve(targetDir, 'tests/journeys/run-ego-journey.mjs'),
+    journeyRunnerContent,
     force,
     targetDir,
     created,
