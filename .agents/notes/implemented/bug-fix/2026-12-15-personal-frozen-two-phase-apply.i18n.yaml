@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-15-personal-frozen-two-phase-apply.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-15-personal-frozen-two-phase-apply.md
+/agent-note-personal-frozen-release-builds-apply-the-source-patches-before-the-profile-phase:
+  en: b782f260c999682e
+  zh: b3c429eb624070d4
+/agent-note-personal-frozen-release-builds-apply-the-source-patches-before-the-profile-phase/problem:
+  en: 37a63be403f30d8b
+  zh: e6ddbd15a2e69e83
+/agent-note-personal-frozen-release-builds-apply-the-source-patches-before-the-profile-phase/decision:
+  en: aa8b3addfd21cb61
+  zh: 25c9ba7041de3950
+/agent-note-personal-frozen-release-builds-apply-the-source-patches-before-the-profile-phase/alternatives-considered:
+  en: 4b618ef475a2ac83
+  zh: 91e319d4f7dabf48
+/agent-note-personal-frozen-release-builds-apply-the-source-patches-before-the-profile-phase/consequences:
+  en: e3f6278d28b0aac1
+  zh: cd8f78cb83f3db54
+/agent-note-personal-frozen-release-builds-apply-the-source-patches-before-the-profile-phase/testing:
+  en: 042daafa1d693133
+  zh: e6ab1c279d9d98fe

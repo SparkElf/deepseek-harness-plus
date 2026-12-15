@@ -273,3 +273,13 @@ describe('verifyFrozenApplyEvidence', () => {
     expect(() => verifyFrozenApplyEvidence(evidencePath, tarball)).toThrow(/no passing or explicitly skipped turn/u)
   })
 })
+
+describe('registry-frozen-apply gate: two-phase apply', () => {
+  it('runs --source-only before --skip-build so the profile pnpmfile enumerates the patched official roster', () => {
+    const source = readFileSync(new URL('./registry-frozen-apply.mjs', import.meta.url), 'utf8')
+    const sourceAt = source.indexOf("'--source-only'")
+    const skipAt = source.indexOf("'--skip-build'")
+    expect(sourceAt).toBeGreaterThan(-1)
+    expect(skipAt).toBeGreaterThan(sourceAt)
+  })
+})
