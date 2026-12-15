@@ -8,25 +8,23 @@ English | [中文](README.zh.md)
 
 ## Goal
 
-**Make changes written with AI coding assistants cheap, repeatable, and trustworthy to verify.**
+**A semantic, reusable, incremental test management framework for the AI age.**
 
-That means three things:
-
-- Test code stops being a one-off script and becomes reusable modules organized by business action.
-- Each change runs only the tests it can actually affect, including indirect effects through config files and plugin wiring.
-- A passing test has evidence: the page, the backend data, and the state after a refresh or restart were all checked — a clicked button with no error is not a pass.
+- **Semantic**: tests are expressed and preserved in business language; each test step maps to a clear business action instead of hard-coding clicks and page details inside every scenario.
+- **Reusable**: test steps, business scenarios, and application adapters follow one convention and produce a catalog, so they can be reused across scenarios, environments, and projects.
+- **Incremental**: every change selects and runs only the tests it can affect, including indirect effects through config files and plugin wiring, avoiding both missed coverage and needless full runs.
 
 ## Why it is needed
 
 The design document records three recurring testing problems:
 
-- **One-off scripts pile up, with no semantic reuse.** Every task adds another temporary verification script, and login, navigation, and closing dialogs are rewritten in each one. Business actions are never captured as named, parameterized, documented test modules that can be found and called.
-- **Change-based test selection is too coarse and misses dynamic wiring.** The app assembles pages through config files, plugin wiring, and runtime mounting. A static import graph cannot see those relationships, so test selection either misses affected checks or falls back to running everything.
-- **Tests click the page but never verify the backend or persistence.** Many scripts click controls without checking page errors, failed requests, server errors, what the backend stored, or what remains after a refresh or restart. The page looks green while the feature is broken.
+- **Tests are not captured as semantic assets, so reuse does not happen.** Every task adds another temporary verification script, and login, navigation, and closing dialogs are rewritten in each one. Business actions are never captured as named, parameterized, documented test modules that can be found and called.
+- **Incremental selection is too coarse and misses dynamic wiring.** The app assembles pages through config files, plugin wiring, and runtime mounting. A static import graph cannot see those relationships, so test selection either misses affected checks or falls back to running everything.
+- **Tests lack a closed loop, so they cannot prove a real pass.** Many scripts click controls without checking page errors, failed requests, server errors, what the backend stored, or what remains after a refresh or restart. The page looks green while the feature is broken.
 
 ## How it is implemented
 
-The order matters: reusable semantic test modules come first, because only then can a change be mapped to the tests it affects; once the right tests are selected, a five-step closed loop proves the result is trustworthy; finally, rules and automatic checks keep the practice from sliding back into one-off scripts.
+To reach that goal, the framework lands in this order: semantic, reusable, incremental, closed-loop, then anti-degradation. Turn business actions into reusable semantic test modules first, because only then can a change be mapped to the tests it affects; once the right tests are selected, a five-step closed loop proves the result is trustworthy; finally, rules and automatic checks keep the practice from sliding back into one-off scripts.
 
 ### Step 1: Semantic reuse — turn business actions into reusable test modules
 

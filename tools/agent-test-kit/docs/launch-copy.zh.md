@@ -7,9 +7,9 @@
 | 字段 | 建议文案 |
 |---|---|
 | 仓库名 | `agent-test-kit` |
-| 一句话简介（EN） | Turn one-off verification scripts into reusable business steps, pick only the tests a change can affect, and prove the page, backend, and restart state really work. |
-| 一句话简介（ZH） | 把一次次临时写的验证脚本，变成可复用、能按改动自动挑选、并且能证明页面、后台和重启后状态真的可用的验收测试。 |
-| 口号 | **不用每次重写脚本；改了什么就测什么；点了没报错不算通过。** / **Know what to test. Reuse what you write. A green click is not a pass.** |
+| 一句话简介（EN） | A semantic, reusable, incremental test management framework for the AI age: business-level tests, reusable modules, change-based selection, and closed-loop proof. |
+| 一句话简介（ZH） | 面向 AI 时代的语义化、可复用、增量化的测试管理框架：用业务语义写测试、沉淀可复用模块、按改动精准选测，并用闭环证明结果真实可用。 |
+| 口号 | **面向 AI 时代的语义化、可复用、增量化的测试管理框架。** / **A semantic, reusable, incremental test management framework for the AI age.** |
 | GitHub 话题标签 | `agentic-testing`, `test-governance`, `test-automation`, `impact-analysis`, `semantic-testing`, `reusable-tests`, `e2e-testing`, `ai-agents`, `developer-tools`, `typescript`, `cli` |
 | 许可证 | MIT |
 | 状态 | `0.1.0-alpha`，接口可能调整 |
@@ -26,19 +26,23 @@
 
 ## 核心卖点
 
-1. **语义化复用 —— 不再每次重写验证脚本。** 登录、打开工作区、发送消息、关闭弹窗写成有业务名字、有参数、有说明的语义测试模块，工具自动生成模块清单，新场景从统一模板生成。
-2. **改了什么，就只测什么。** 一份影响面映射覆盖代码路径、配置文件、插件动态装配和业务场景；执行前先告诉你这次会跑哪些测试，没被映射覆盖的代码或场景会直接报错。
-3. **点了没报错不算通过。** 每条业务场景必须走完五步：准备、操作、当场核对、重启后再核对、恢复与清理。既看页面，也查后台数据和重启后的状态，页面报错、失败请求和服务端错误都会判失败。
-4. **失败能查清原因。** 报告直接给出失败步骤、诊断信息、截图或日志，以及下一步该查哪里。
-5. **默认配置好用，也能换。** 默认使用 ego-lite 浏览器、Linux 系统资源限制、DSH 参考适配器和本地模拟 AI 服务，每一项都有明确的替换方式。
+1. **语义化：测试用业务语义表达。** 登录、打开工作区、发送消息、关闭弹窗写成有业务名字、有参数、有说明的语义测试模块，页面定位用固定元素标识，不把点击选择器写死在用例里。
+2. **可复用：模块、场景、适配器写一次到处用。** 工具自动生成模块清单 `FLOWS-CATALOG.md`，新测试先查清单再复用；统一模板生成新场景，适配器与配置可跨场景、跨环境复用。
+3. **增量化：改了什么，就只测什么。** 一份影响面映射覆盖代码路径、配置文件、插件动态装配和业务场景；执行前先告诉你这次会跑哪些测试，没被映射覆盖的代码或场景会直接报错。
+4. **闭环验证：通过必须经得起核对。** 每条业务场景走完准备、操作、当场核对、重启后再核对、恢复与清理五步；既看页面，也查后台数据和重启后的状态，页面报错、失败请求和服务端错误都判失败。
+5. **面向 AI 时代的工作流与默认配置。** 给 AI 助手统一工作规范并自动检查防退化；默认使用 ego-lite 浏览器、Linux 系统资源限制、DSH 参考适配器和本地模拟 AI 服务，每一项都能替换。
 
 ## GitHub Release：v0.1.0-alpha
 
-**标题：** `v0.1.0-alpha — 不用每次重写测试脚本，改了什么就测什么`
+**标题：** `v0.1.0-alpha — 面向 AI 时代的语义化、可复用、增量化测试管理框架`
 
 **正文：**
 
 > **0.1 预览版。** Agent Test Kit 已在我们的参考项目中验证可用，距离成熟的通用标准还有差距。
+>
+> ### 框架目标
+>
+> **面向 AI 时代的语义化、可复用、增量化的测试管理框架。**
 >
 > ### 它解决的三个测试痛点
 >

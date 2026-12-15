@@ -7,9 +7,9 @@ This document contains ready-to-paste GitHub copy in plain language: repository 
 | Field | Suggested copy |
 |---|---|
 | Repo name | `agent-test-kit` |
-| Short description (EN) | Turn one-off verification scripts into reusable business steps, pick only the tests a change can affect, and prove the page, backend, and restart state really work. |
-| Short description (ZH) | 把一次次临时写的验证脚本，变成可复用、能按改动自动挑选、并且能证明页面、后台和重启后状态真的可用的验收测试。 |
-| Tagline | **Know what to test. Reuse what you write. A green click is not a pass.** / **不用每次重写脚本；改了什么就测什么；点了没报错不算通过。** |
+| Short description (EN) | A semantic, reusable, incremental test management framework for the AI age: business-level tests, reusable modules, change-based selection, and closed-loop proof. |
+| Short description (ZH) | 面向 AI 时代的语义化、可复用、增量化的测试管理框架：用业务语义写测试、沉淀可复用模块、按改动精准选测，并用闭环证明结果真实可用。 |
+| Tagline | **A semantic, reusable, incremental test management framework for the AI age.** / **面向 AI 时代的语义化、可复用、增量化的测试管理框架。** |
 | GitHub topics | `agentic-testing`, `test-governance`, `test-automation`, `impact-analysis`, `semantic-testing`, `reusable-tests`, `e2e-testing`, `ai-agents`, `developer-tools`, `typescript`, `cli` |
 | License | MIT |
 | Status | `0.1.0-alpha` — API may change |
@@ -26,19 +26,23 @@ This document contains ready-to-paste GitHub copy in plain language: repository 
 
 ## Key messages
 
-1. **Semantic reuse — stop rewriting the same verification script.** Login, opening a workspace, sending a message, closing dialogs — write them once as named, documented semantic test modules, generate a catalog of those modules, and compose new scenarios from the same template.
-2. **Pick only the tests this change can affect.** One impact map covers code paths, config files, dynamic plugin wiring, and business scenarios; `test-kit affected` shows what will run before running it, and the rules check catches anything left uncovered.
-3. **A green click is not a pass.** Every scenario goes through five steps: prepare, act, check live, check after restart, recover and clean up. The test checks the page, the backend, and what remains after refresh or restart, and fails on page errors, failed requests, or server errors.
-4. **Every failure leaves a trail.** The report names the failed step, shows diagnostics, attaches screenshots or logs, and tells you the next place to look.
-5. **Good defaults, replaceable when needed.** ego-lite browser, Linux resource limits, a reference adapter, and a local simulated AI service are the defaults; each has an explicit way to replace it.
+1. **Semantic: tests expressed in business language.** Login, opening a workspace, sending a message, closing dialogs become named, documented semantic test modules with stable page identifiers instead of hard-coded click selectors.
+2. **Reusable: modules, scenarios, and adapters written once and used everywhere.** The tool generates `FLOWS-CATALOG.md`; check the catalog before writing a test, reuse what exists, generate new scenarios from one template, and share adapters and config across scenarios and environments.
+3. **Incremental: run only the tests a change can affect.** One impact map covers code paths, config files, dynamic plugin wiring, and business scenarios; `test-kit affected` shows what will run before running it, and the rules check catches anything left uncovered.
+4. **Closed-loop proof: a pass has to survive verification.** Every scenario goes through prepare, act, check live, check after restart, recover and clean up. It checks the page, the backend, and state after restart, and fails on page errors, failed requests, or server errors.
+5. **An AI-age workflow with sensible defaults.** AI assistants get a shared workflow plus automatic drift checks; ego-lite browser, Linux resource limits, a DSH reference adapter, and a local simulated AI service are the defaults, each replaceable.
 
 ## GitHub Release: v0.1.0-alpha
 
-**Title:** `v0.1.0-alpha — stop rewriting test scripts; test only what your change affects`
+**Title:** `v0.1.0-alpha — a semantic, reusable, incremental test management framework for the AI age`
 
 **Body:**
 
 > **0.1 preview.** Agent Test Kit is tested and usable in our reference project, but it is not yet a mature, general-purpose standard.
+>
+> ### Goal
+>
+> **A semantic, reusable, incremental test management framework for the AI age.**
 >
 > ### Three pain points it fixes
 >

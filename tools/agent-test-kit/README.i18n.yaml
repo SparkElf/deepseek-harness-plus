@@ -6,14 +6,14 @@
   en: 980013d1ceec2a19
   zh: 9143aea8fcf9ad43
 /agent-test-kit/goal:
-  en: cfb1bdc1a050d4ba
-  zh: b211cd3f535af1cc
+  en: 22d7968102228243
+  zh: 6ef24b715aee4bbb
 /agent-test-kit/why-it-is-needed:
-  en: 390e0a6e73dc619a
-  zh: 36ef33fa601fc8cd
+  en: 3850da42a67da398
+  zh: 45cc5fcbdee16c05
 /agent-test-kit/how-it-is-implemented:
-  en: d5e24854f29a0ed4
-  zh: d786d638a94b12b0
+  en: 821a2bfac5eb6a43
+  zh: a4e8de87bc4bd9f3
 /agent-test-kit/how-it-is-implemented/step-1-semantic-reuse-turn-business-actions-into-reusable-test-modules:
   en: da1b2c18e7ae5593
   zh: f7f06867cfb772c8
