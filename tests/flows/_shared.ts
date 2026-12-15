@@ -88,7 +88,7 @@ export async function dismissVisibleOverlays(ui: UiFlowSession): Promise<number>
       const dialogs = [...document.querySelectorAll('[role="dialog"], [role="alertdialog"], [aria-modal="true"]')]
       for (const dialog of dialogs) {
         const text = clean(dialog.textContent)
-        const isTransientOverlay = /免责|声明|欢迎|Welcome|Disclaimer|Terms|使用前/iu.test(text)
+        const isTransientOverlay = /免责|声明|欢迎|预览版|Preview|Welcome|Disclaimer|Terms|使用前/iu.test(text)
         if (!isTransientOverlay) continue
         const btn = [...dialog.querySelectorAll('button')].find((candidate) => {
           const t = clean(candidate.textContent)

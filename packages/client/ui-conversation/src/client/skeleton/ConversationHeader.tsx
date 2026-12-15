@@ -15,7 +15,7 @@ export function ConversationHeader({ sessionId, useSession, useConversation, ren
   const blank = session === undefined || conversation === undefined
     || (session.blank && conversationPhase(session, conversation) === 'blank')
   return (
-    <header className={clsx(css.header, blank && css.headerBlank)} data-window-drag>
+    <header className={clsx(css.header, blank && css.headerBlank)} data-window-drag data-testid="conversation-header">
       <div className={css.headerLeading} data-conversation-header-leading="">
         {renderSlot('conversation.header.leading', {})}
       </div>

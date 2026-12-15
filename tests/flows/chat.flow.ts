@@ -23,7 +23,6 @@ export interface SessionExportFlowResult {
 const COMPOSER_SELECTOR = '[data-composer-seat] [data-composer-input][contenteditable="true"], [role="textbox"][contenteditable="true"]'
 const SEND_LABELS = ['发送消息', 'Send message'] as const
 const SENDING_LABELS = ['正在发送消息', 'Sending message', '停止生成', 'Stop generating'] as const
-const MORE_ACTION_LABELS = ['更多操作', 'More actions'] as const
 const DOWNLOAD_MENU_LABELS = ['下载会话日志', 'Download session log'] as const
 const CONFIRM_EXPORT_LABELS = ['确认导出', 'Confirm export'] as const
 const CANCEL_LABELS = ['取消', 'Cancel'] as const
@@ -161,19 +160,11 @@ export async function exportSessionViaPicker(
   const targetMode = options.mode ?? 'full'
   const shouldCancel = options.cancel === true
 
-  const triggerClicked = await ui.evaluate((labels: readonly string[]) => {
-    const header = document.querySelector('[data-conversation-header-leading]')?.closest('header')
-    const scope: ParentNode = header ?? document
-    const candidates = [...scope.querySelectorAll('button[data-context-menu-trigger]')]
-    const preferred = candidates.find((btn) => labels.includes((btn.getAttribute('aria-label') ?? '').trim()))
-      ?? candidates[0]
-    if (!preferred) return false
-    ;(preferred as HTMLElement).click()
-    return true
-  }, MORE_ACTION_LABELS)
-  if (!triggerClicked) {
+  const trigger = ui.locator('[data-testid="conversation-header"] button[data-context-menu-trigger]')
+  if ((await trigger.count()) === 0) {
     throw new Error('Conversation header more-actions trigger [data-context-menu-trigger] not found')
   }
+  await trigger.first().click()
 
   await waitUntil('download session log menu item', async () => {
     return ui.evaluate((labels: readonly string[]) => {

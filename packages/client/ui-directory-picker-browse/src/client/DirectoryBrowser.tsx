@@ -932,6 +932,7 @@ export function DirectoryBrowser({ open, listDirectory, create, onOpen, onClose,
                     className={css.crumbEditZone}
                     aria-label={labels.editPath}
                     title={labels.editPath}
+                    data-testid="directory-picker-edit-path"
                     // Stays available with no listed level: when the home
                     // listing itself fails, typing an absolute path is the one
                     // remaining way forward.
@@ -966,6 +967,7 @@ export function DirectoryBrowser({ open, listDirectory, create, onOpen, onClose,
                   className={css.pathInput}
                   value={pathDraft}
                   aria-label={labels.editPath}
+                  data-testid="directory-picker-path-input"
                   autoFocus
                   ref={pathInputRef}
                   disabled={parentInert}
@@ -1079,6 +1081,7 @@ export function DirectoryBrowser({ open, listDirectory, create, onOpen, onClose,
           <Button
             variant="primary"
             className={clsx(css.footerAction)}
+            data-testid="directory-picker-open"
             disabled={targetPath === null || loading || parentInert || draftPending}
             onClick={openTarget}
           >

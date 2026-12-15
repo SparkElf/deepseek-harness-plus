@@ -19,7 +19,7 @@ Read this catalog before writing or editing journeys. Reuse existing functions i
 | `createAndOpenSession` | `async (ui: UiFlowSession, workspaceName?: string)` | Create a new session in the target or active workspace and wait for the editable composer. | - |
 | `sendMessageAndWaitSettled` | `async (ui: UiFlowSession, message: string, timeoutMs)` | Enter prompt text into the session composer, submit it, and wait until the turn settles. | - |
 | `revealSessionChrome` | `async (ui: UiFlowSession)` | Reveal the conversation session panel and inspect header chrome and localStorage layout keys. | - |
-| `exportSessionViaPicker` | `async (ui: UiFlowSession, options: { readonly mode?: 'full' \| 'brief'; readonly cancel?: boolean })` | Open the session header overflow menu and drive the export session log picker dialog. | - |
+| `exportSessionViaPicker` | `async (ui: UiFlowSession, options: { readonly mode?: 'full' \| 'brief'; readonly cancel?: boolean })` | Open the session header overflow menu and drive the export session log picker dialog. | `conversation-header` |
 
 ## knowledge (`tests/flows/knowledge.flow.ts`)
 
@@ -64,7 +64,7 @@ Read this catalog before writing or editing journeys. Reuse existing functions i
 
 | Function | Signature | Description | `data-testid` hints |
 |---|---|---|---|
-| `pickWorkspaceDirectory` | `async (ui: UiFlowSession, directory: string)` | Complete the directory picker dialog by typing the workspace directory and opening it. | - |
+| `pickWorkspaceDirectory` | `async (ui: UiFlowSession, directory: string)` | Complete the directory picker dialog by typing the workspace directory and opening it. | `directory-picker-edit-path`, `directory-picker-open`, `directory-picker-path-input` |
 | `expandSidebarGroup` | `async (ui: UiFlowSession, labelPattern?: string)` | Expand collapsed workspace groups in the sidebar so their child sessions become visible. | - |
 | `selectOrCreateWorkspace` | `async (ui: UiFlowSession, preferredName?: string, directory?: string)` | Select and expand an existing workspace row, or open the add-workspace control when none exist. | - |
 | `readWorkspaceRows` | `async (ui: UiFlowSession)` | Read current workspace headers and child session rows from the sidebar DOM. | - |
