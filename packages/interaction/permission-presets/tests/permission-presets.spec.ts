@@ -342,6 +342,46 @@ describe('retired preset identities in stored sessions', () => {
   })
 })
 
+describe('delegated full-access preset identity', () => {
+  const PLUS_PRESETS = {
+    'read-only': { sandbox: 'read-only', approval: 'ask' },
+    'workspace-write': { sandbox: 'workspace-write', approval: 'ask' },
+    'danger-full-access': { sandbox: 'danger-full-access', approval: 'allow' },
+  } as const
+
+  async function delegatedSession(ctx: Context, id: string, sandbox: SandboxMode, approval: ApprovalPolicy) {
+    const source = await freshSession(fixtureCtx, id)
+    source.append('permission/preset', { preset: 'danger-full-access' })
+    source.append('sandbox/mode', { mode: sandbox })
+    source.append('approval/policy', { policy: approval })
+    return (await ctx.agents.create({ sessionId: brandString<SessionId>(`${id}-resumed`), seed: source.snapshotEvents() })).agent.session
+  }
+
+  it('keeps danger-full-access for a delegated child pinned to never while full access uses allow', async () => {
+    const ctx = await mounted({ config: { presets: PLUS_PRESETS } })
+    expect(ctx.permissionPresets.resolve('danger-full-access')).toMatchObject({ sandbox: 'danger-full-access', approval: 'allow' })
+    const resumed = await delegatedSession(ctx, 'delegated-full-access', 'danger-full-access', 'never')
+    expect(ctx.permissionPresets.current(resumed)).toBe('danger-full-access')
+    expect(ctx.permissionPresets.current(resumed)).not.toBe(CUSTOM_PRESET)
+  })
+
+  it('still reports custom for a mismatched sandbox or approval value', async () => {
+    const ctx = await mounted({ config: { presets: PLUS_PRESETS } })
+    const wrongSandbox = await delegatedSession(ctx, 'delegated-wrong-sandbox', 'workspace-write', 'never')
+    expect(ctx.permissionPresets.current(wrongSandbox)).toBe(CUSTOM_PRESET)
+    const wrongApproval = await delegatedSession(ctx, 'delegated-wrong-approval', 'danger-full-access', 'ask')
+    expect(ctx.permissionPresets.current(wrongApproval)).toBe(CUSTOM_PRESET)
+  })
+
+  it('adds no menu entry for the delegated identity', async () => {
+    const ctx = await mounted({ config: { presets: PLUS_PRESETS } })
+    await mountAuto(ctx)
+    expect(ctx.permissionPresets.names).toEqual(['read-only', 'workspace-write', 'danger-full-access', AUTO_PRESET])
+    expect(ctx.permissionPresets.catalog().options.map(option => option.value))
+      .toEqual(['read-only', 'workspace-write', 'danger-full-access', AUTO_PRESET])
+  })
+})
+
 describe('new-session default', () => {
   it('rejects persisted Auto before publication when its integration is absent', async () => {
     const ctx = await mounted()

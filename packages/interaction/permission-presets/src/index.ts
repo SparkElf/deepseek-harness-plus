@@ -83,6 +83,9 @@ export const CUSTOM_PRESET = 'custom'
 /** Canonical identity of the experimental per-call review preset. */
 export const AUTO_PRESET = 'auto'
 
+/** The full-access preset key whose delegated children pin approval to `never`. */
+const FULL_ACCESS_PRESET = 'danger-full-access'
+
 /**
  * Fixed execution bundle for the live Auto integration. `ask` routes reviewer
  * denials to the user; a stored Auto identity also matches `never`, which a
@@ -446,6 +449,9 @@ export class PermissionPresetService extends TypertRemoteService {
       const spec = this.specOf(state.preset)
       if (spec !== undefined && matches(spec)) return state.preset
       if (state.preset === AUTO_PRESET && spec?.sandbox === sandbox && approval === 'never') return AUTO_PRESET
+      // A delegated child keeps the parent's full-access identity while its
+      // approval is pinned to official `never`; it is still the full-access preset.
+      if (state.preset === FULL_ACCESS_PRESET && spec?.sandbox === sandbox && approval === 'never') return state.preset
     }
     for (const [name, spec] of Object.entries(this.presets)) {
       if (matches(spec)) return name
