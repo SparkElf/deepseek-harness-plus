@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, globSync } from 'node:fs'
+import { existsSync, globSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -66,6 +66,28 @@ if (tier === 'unit') {
     return undefined
   }
   const selectedSpecs = new Set()
+  const specsByPackage = new Map()
+  const packageSpecs = (packageRoot) => {
+    if (specsByPackage.has(packageRoot)) return specsByPackage.get(packageRoot)
+    const absPackage = resolve(repoRoot, packageRoot)
+    const found = []
+    if (existsSync(absPackage)) {
+      for (const pattern of TEST_PATTERNS) {
+        for (const rel of globSync(pattern, { cwd: absPackage })) {
+          if (rel.split('/').some((segment) => segment === 'node_modules' || segment === 'lib' || segment === 'dist' || segment === '.cache')) continue
+          found.push(`${packageRoot}/${rel}`)
+        }
+      }
+    }
+    specsByPackage.set(packageRoot, found)
+    return found
+  }
+  const escapeRe = (value) => value.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
+  const mentionsStem = (specFile, stem) => {
+    if (stem.length < 3) return false
+    const text = readFileSync(resolve(repoRoot, specFile), 'utf8')
+    return new RegExp(`(^|[^A-Za-z0-9_])${escapeRe(stem)}([^A-Za-z0-9_]|$)`, 'u').test(text)
+  }
   for (const file of codeFiles) {
     if (TEST_FILE_RE.test(file)) {
       selectedSpecs.add(file)
@@ -73,13 +95,9 @@ if (tier === 'unit') {
     }
     const packageRoot = packageRootFor(file)
     if (packageRoot !== undefined) {
-      const absPackage = resolve(repoRoot, packageRoot)
-      if (!existsSync(absPackage)) continue
-      for (const pattern of TEST_PATTERNS) {
-        for (const rel of globSync(pattern, { cwd: absPackage })) {
-          if (rel.split('/').some((segment) => segment === 'node_modules' || segment === 'lib' || segment === 'dist' || segment === '.cache')) continue
-          selectedSpecs.add(`${packageRoot}/${rel}`)
-        }
+      const stem = file.split('/').pop().replace(/\.[^.]+$/u, '')
+      for (const spec of packageSpecs(packageRoot)) {
+        if (mentionsStem(spec, stem)) selectedSpecs.add(spec)
       }
       continue
     }
