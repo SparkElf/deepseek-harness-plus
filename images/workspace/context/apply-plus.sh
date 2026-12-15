@@ -360,9 +360,16 @@ cleanup_build_only() {
   # the deleted bytes do not remain in a lower layer as whiteouts.
   echo "  pruning build-only source maps/tests and Python caches"
   find /opt/dsh-source -type f -name '*.map' -delete 2>/dev/null || true
-  for name in tests docs benchmarks coverage; do
+  # `benchmarks/` is an official workspace package (`@deepseek-ai/dsh-benchmarks`): the profile
+  # phase lists this source tree's workspace roster to write its `.pnpmfile.cjs`, and the frozen
+  # profile install compares that pnpmfile's checksum with the lockfile shipped in the
+  # distribution. Deleting the workspace directory drops the package from the roster (485 vs 486
+  # names) and fails the install with ERR_PNPM_LOCKFILE_CONFIG_MISMATCH (pnpmfileChecksum).
+  # Prune nested benchmark directories only; keep the top-level workspace manifest.
+  for name in tests docs coverage; do
     find /opt/dsh-source -type d -name "$name" -prune -exec rm -rf {} + 2>/dev/null || true
   done
+  find /opt/dsh-source -mindepth 2 -type d -name benchmarks -prune -exec rm -rf {} + 2>/dev/null || true
   find /opt/dsh-source -type f -name '*.pyc' -delete 2>/dev/null || true
   find /usr/local/lib/python3.12/site-packages -type d -name tests -prune -exec rm -rf {} + 2>/dev/null || true
   find /usr/local/lib/python3.12/site-packages -type f -name '*.pyc' -delete 2>/dev/null || true
