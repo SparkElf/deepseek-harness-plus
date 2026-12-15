@@ -42,7 +42,7 @@ const DEFAULT_URL = `https://registry.npmmirror.com/@arcgis/core/-/core-${VERSIO
 const DEFAULT_SHA256 = '1d16bdccdce38d36f1e1ac248d6d4eae802d0812d9b484246f2d7d30f940e218'
 const DEFAULT_REGISTRY = 'https://registry.npmmirror.com'
 const FETCH_ATTEMPTS = 3
-const MAP_ADAPTER = join(PACKAGE_ROOT, 'skills/cockpit-3d-generator/components/map-arcgis.js')
+const MAP_ADAPTER = join(PACKAGE_ROOT, 'skills/cockpit-generator/components/map-arcgis.js')
 const CALCITE_CDN = 'node_modules/@esri/calcite-components/dist/cdn'
 
 /** Authored ESM shim for calcite's side-effect CSS import (not shipped upstream). */

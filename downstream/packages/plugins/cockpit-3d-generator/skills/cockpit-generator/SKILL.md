@@ -1,12 +1,12 @@
 ---
-name: cockpit-3d-generator
-summary: 生成 3D/2.5D 数字孪生驾驶舱大屏（离线自包含单文件，内网融合就绪）
-description: Design and generate single-file, interactive 100vh 3D and 2.5D digital twin cockpit dashboards (HTML/Three.js/Parallax/ECharts) with scenario-categorized visual styles (General + Policing), offline bundled GeoJSON assets, optional map surface textures, flexible information density, reusable cockpit UI components (2D/3D administrative maps, a four-engine zoomable map facade MapLibre/Leaflet/esri-leaflet/@arcgis/core for intranet ArcGIS tile services with POI overlay, and a particle-flow standby screen with Three.js+GLSL / Canvas 2D dual tiers), and an Agent intranet/offline fusion protocol. Use when the user asks to create a 3D or 2D dashboard, command center cockpit, digital twin big screen, spatial situation awareness screen, data visualization cockpit, a cockpit standby/idle particle animation, or an intranet ArcGIS tile basemap (驾驶舱, 数字孪生大屏, 3D态势大屏, 2D视差驾驶舱, 指挥中心大屏, 粒子待机, 待机动画, 驾驶舱组件, ArcGIS 瓦片底图, 内网地图服务). In team/intranet mode read references/intranet-local-profile.md first and follow the artifact-app-authoring publish contract; for non-spatial metric report pages use data-dashboard instead.
+name: cockpit-generator
+summary: 生成 2D/3D/2.5D 数字孪生驾驶舱大屏（离线单文件、可复用组件、内网融合就绪）
+description: Design and generate single-file, interactive, 100vh 2D, 2.5D and 3D digital twin cockpit dashboards (HTML/Canvas/SVG/Three.js/ECharts), with scenario-categorized visual styles (General G1–G5 + Policing P1–P4), offline bundled GeoJSON assets and reusable cockpit UI components (2D/3D administrative maps, a four-engine zoomable map facade MapLibre/Leaflet/esri-leaflet/@arcgis/core for intranet ArcGIS tile services with POI overlay, and a particle-flow standby screen with Three.js+GLSL / Canvas 2D dual tiers), optional map surface textures, flexible information density, and an Agent intranet/offline fusion protocol. Use when the user asks to create a 2D or 3D dashboard, command center cockpit, digital twin big screen, spatial situation awareness screen, data visualization cockpit, a cockpit standby/idle particle animation, or an intranet ArcGIS tile basemap (驾驶舱, 驾驶舱生成, 数字孪生大屏, 3D态势大屏, 2D视差驾驶舱, 2D数据看板, 指挥中心大屏, 粒子待机, 待机动画, 驾驶舱组件, ArcGIS 瓦片底图, 内网地图服务, 全球安全态势, 深空哨兵, 代理之城, 偏心布局, Agent City, 炭黑极简). In team/intranet mode read references/intranet-local-profile.md first and follow the artifact-app-authoring publish contract; for non-spatial metric report pages use data-dashboard instead.
 ---
 
-# Cockpit Generator (3D & 2.5D)
+# Cockpit Generator（驾驶舱生成 · 2D / 3D / 2.5D）
 
-Generate a self-contained, interactive 100vh digital twin cockpit HTML application using a modular reference & asset architecture. Keep core layout, spatial depth, and visual polish consistent across any industry or theme, while loading specific stage (3D or 2.5D), bundled offline GeoJSON (`assets/geojson/`), and scenario-matched visual style modules on demand.
+Generate a self-contained, interactive 100vh digital twin cockpit HTML application using a modular reference & asset architecture. Keep core layout, spatial depth, and visual polish consistent across any industry or theme, while loading specific stage (2D, 3D or 2.5D), bundled offline GeoJSON (`assets/geojson/`), and scenario-matched visual style modules on demand.
 
 ## When to Use
 
@@ -36,6 +36,8 @@ If the user has not explicitly specified the following dimensions in their promp
      - `G1` **Neo-Chinese Light Ink-Wash (新中式浅色水墨 / 宋瓷风)** -> `references/styles/general/neo-chinese-ink.md`
      - `G2` **Deep-Space Future Tech / Gemini Aurora (深空未来科技 / 曙光光场风)** -> `references/styles/general/gemini-aurora-dark.md`
      - `G3` **Celadon Ink Relief Dark (青灰高程浮雕暗调风 / 夜雾天青)** -> `references/styles/general/celadon-ink-relief-dark.md`
+    - `G4` **Sentinel Globe Dark (深空哨兵 · 全球安全态势：深海军蓝 + 青/品红霓虹 3D 地球)** -> `references/styles/general/sentinel-globe-dark.md`
+    - `G5` **Agent City Charcoal (炭黑代理之城 · 偏心极简：右上角 3D 等距城市 + 左侧/底部面板)** -> `references/styles/general/agent-city-charcoal.md`
    - **Policing & Emergency Presets (警务与应急专享风格 · `references/styles/policing/`)**:
      - `P1` **Daylight Tactical (警蓝浅色政务态 · 冰川蓝白)** -> `references/styles/policing/daylight-tactical.md`
      - `P2` **Palantir Silent Ops (单色极简实战态 · 塔台静音流)** -> `references/styles/policing/palantir-monochrome.md`
@@ -67,7 +69,8 @@ If the user has not explicitly specified the following dimensions in their promp
 Apply these baseline standards to every cockpit regardless of industry or visual preset:
 
 - **Full-Bleed Theme Background + Flat High-Detail Style-Matched Cards**: Anchor the entire 100vh viewport with a theme-matched full-screen background. Panels must be flat, translucent, and rich in style-native micro-details (top edge specular rim, subtle 3%–6% CSS micro-dot/grain texture—never SVG `feTurbulence`, gradient-fading hairline dividers, tabular hero typography, and monochrome bespoke SVG icons). **Strictly forbid lazy 4-corner L-brackets, plain unstyled boxes, and colorful system emojis.**
-- **High-Depth Center Stage, Zero Flat Placeholders**: Prefer real 3D geometry or **part-level segmented & rigged 2.5D architecture** in the frameless center stage. For 2D/2.5D stages, **strictly forbid dropping a single flat static cutout PNG as the hero**.
+- **High-Depth Center Stage, Zero Flat Placeholders**: Prefer real 3D geometry or **part-level segmented & rigged 2.5D architecture** in the frameless center stage (G5 Agent City Charcoal places this stage at the upper right instead of center). For 2D/2.5D stages, **strictly forbid dropping a single flat static cutout PNG as the hero**.
+- **Layout Varies by Style Preset**: G4 Sentinel Globe uses a left icon rail + three-column layout with the globe centered; G5 Agent City Charcoal is intentionally **off-center** — the 3D isometric city moves to the upper-right stage with a left card rail and bottom cards (no centered stage, no heavy title header). Follow the chosen style preset and `references/ui-layout-charts.md` Style-Specific Layout Presets.
 - **Top Header Support-Only Rule**: Use a strict three-zone header (left org/scope pills, center title, right status/clock + Pure Map toggle). Any title decoration must sit strictly beneath the title to support it; never wrap/box the title or spill across left/right controls.
 - **High-Craft Visual Assets**: Prefer image-generation tools for full-screen theme backgrounds and PBR/scene assets when needed, and use `assets/geojson/` for offline geographic truth.
 - **Single-Screen Integrity**: Lock the viewport to `100vw x 100vh; overflow: hidden` with zero clipping, zero text truncation on ranking axes, and a one-click "Pure Map / Expand Panels" toggle.
@@ -89,7 +92,7 @@ Load only the reference files and assets needed for the current user selection b
   - For the particle-flow standby / idle screen (auto-idle, manual trigger, wake, dual rendering tiers): Read `references/particle-standby.md` (inline `components/particle-standby.js`).
   - Self-contained previews: `examples/map_preview.html` (four-engine map; enter service URL), `examples/component_preview.html` (standby + 2D/3D maps), `examples/tile_map_preview.html` (Leaflet ArcGIS basemap).
 - **Complete standalone reference examples (`examples/`)**:
-  - Read `examples/README.md` to inspect all **11 prompt-annotated reference cockpits** spanning General presets (`G1`–`G3`), Policing presets (`P1`–`P4`), and the all-in-one flagship cockpit (`examples/nanning_police_all_styles_flagship.html` with live 4-style switcher, 4-mode texture switcher, Director Tour, 24h Temporal Replay, 3D Tactical Perimeter Rings, and HD Snapshot Export).
+  - Read `examples/README.md` to inspect all **13 prompt-annotated reference cockpits** spanning General presets (`G1`–`G5`), Policing presets (`P1`–`P4`), and the all-in-one flagship cockpit (`examples/nanning_police_all_styles_flagship.html` with live 4-style switcher, 4-mode texture switcher, Director Tour, 24h Temporal Replay, 3D Tactical Perimeter Rings, and HD Snapshot Export).
 - **Bundled offline assets (`assets/`)**:
   - Read `assets/README.md` for offline GeoJSON & optional texture conventions.
   - Load matching offline boundary files from `assets/geojson/` (`450100_nanning_full.geojson`, `450000_guangxi_full.geojson`, `100000_china_full.geojson`, `world_countries.geojson`, or any `{adcode}_{slug}_full.geojson`) and inline them directly into the standalone HTML (or bundle into the intranet build).
@@ -103,6 +106,8 @@ Load only the reference files and assets needed for the current user selection b
     - `references/styles/general/neo-chinese-ink.md`
     - `references/styles/general/gemini-aurora-dark.md`
     - `references/styles/general/celadon-ink-relief-dark.md`
+    - `references/styles/general/sentinel-globe-dark.md` (G4)
+    - `references/styles/general/agent-city-charcoal.md` (G5)
   - **Policing & Emergency (`references/styles/policing/`)**:
     - `references/styles/policing/daylight-tactical.md`
     - `references/styles/policing/palantir-monochrome.md`

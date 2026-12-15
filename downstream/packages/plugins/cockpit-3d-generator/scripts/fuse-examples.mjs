@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Fuse the cockpit-3d-generator reference examples into self-contained, offline,
+ * Fuse the cockpit-generator reference examples into self-contained, offline,
  * host-contract-compliant single-file HTML. Mechanical transforms only; the visual
  * craft (3D stage, lighting, HUD density, style presets) is preserved byte-for-byte.
  *
@@ -20,7 +20,7 @@
  *     file is publishable to the DataOps cockpit host without rework.
  *
  * Usage: node scripts/fuse-examples.mjs --src <extracted-examples-dir> [--hosted]
- *   default writes skills/cockpit-3d-generator/examples/ (standalone, all libs inline)
+ *   default writes skills/cockpit-generator/examples/ (standalone, all libs inline)
  *   --hosted writes examples-hosted/ (echarts stripped; DataOps host injects it)
  */
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs'
@@ -29,7 +29,7 @@ import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 
 const PACKAGE_ROOT = fileURLToPath(new URL('..', import.meta.url))
-const SKILL_ROOT = join(PACKAGE_ROOT, 'skills/cockpit-3d-generator')
+const SKILL_ROOT = join(PACKAGE_ROOT, 'skills/cockpit-generator')
 const VENDOR = join(SKILL_ROOT, 'vendor')
 
 /** CDN script URL substring -> vendor file. Matched against the example's <script src>. */

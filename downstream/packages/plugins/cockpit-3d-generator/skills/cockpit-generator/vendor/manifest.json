@@ -95,8 +95,8 @@
       "license": "MIT",
       "files": {
         "proj4leaflet.js": {
-          "bytes": 7738,
-          "sha256": "fdb7fe47dcd594e7c830d0ee3694ef88b4032537268dc2f3b58f49a1d7161c12"
+          "bytes": 7466,
+          "sha256": "bad275d7afde929591045eda7efd167a3877d5df6d4d753affc9a54eae249faf"
         }
       }
     },
@@ -117,8 +117,8 @@
       "license": "BSD-2-Clause",
       "files": {
         "leaflet.css": {
-          "bytes": 14806,
-          "sha256": "a7837102824184820dfa198d1ebcd109ff6d0ff9a2672a074b9a1b4d147d04c6"
+          "bytes": 14145,
+          "sha256": "337bfca5cabd03b39815b2700febe2b3b7edf55921c59cd49f88ecb328212303"
         },
         "leaflet.js": {
           "bytes": 147552,

@@ -2,13 +2,13 @@
 
 [English](README.md) | 中文
 
-DeepSeek Harness 的 3D/2.5D 数字孪生驾驶舱技能包。一个 Cordis 插件承载一个 bundled 技能，随包版本一起分发视觉风格 references、离线 GeoJSON、vendor 内联自包含示例、工程审计与内网融合配置；技能中心「系统内置」组可见、可开关，内置技能不可上架/删除。挂载于个人版、团队版、内网团队版三个 edition（警官版刻意不挂——字面范围只点个人+团队）。
+DeepSeek Harness 的 2D/3D/2.5D 数字孪生驾驶舱技能包（驾驶舱生成）。一个 Cordis 插件承载一个 bundled 技能，随包版本一起分发视觉风格 references、离线 GeoJSON、vendor 内联自包含示例、工程审计与内网融合配置；技能中心「系统内置」组可见、可开关，内置技能不可上架/删除。挂载于个人版、团队版、内网团队版三个 edition（警官版刻意不挂——字面范围只点个人+团队）。
 
 ### 技能
 
 | 技能 | 用途 | 随包资源 |
 |---|---|---|
-| `cockpit-3d-generator` | 设计并生成单文件、可交互、100vh 的 3D/2.5D 数字孪生驾驶舱大屏（Three.js/视差/ECharts），按场景分类风格（通用 G1–G3 + 警务 P1–P4）、离线 GeoJSON、自适应密度，并内置内网/离线融合协议 | SKILL.md + INSTALL.md + 15 篇 references（舞台引擎、UI/图表、材质、素材管线、7 套风格预设、融合指南、intranet-local-profile）+ 4 份离线 GeoJSON + 11 份 vendor 内联示例 + 审计脚本 + pinned vendor 字节 |
+| `cockpit-generator` | 设计并生成单文件、可交互、100vh 的 2D/3D/2.5D 数字孪生驾驶舱大屏（HTML/Canvas/SVG/Three.js/ECharts），按场景分类风格（通用 G1–G5 + 警务 P1–P4）、离线 GeoJSON、可复用驾驶舱组件（2D/3D 地图、四引擎 ArcGIS 瓦片地图门面、粒子待机）、自适应密度，并内置内网/离线融合协议 | SKILL.md + INSTALL.md + 17 篇 references（舞台引擎、UI/图表、材质、素材管线、9 套风格预设、融合指南、intranet-local-profile）+ 4 份离线 GeoJSON + 13 份 vendor 内联示例 + 3 个组件预览页 + 审计脚本 + pinned vendor 字节 |
 
 ### 两种运行模式
 

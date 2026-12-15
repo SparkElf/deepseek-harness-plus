@@ -2,7 +2,7 @@
 
 [English](README.md) | 中文
 
-**11 个自包含单文件 3D/2.5D 数字孪生驾驶舱示例**，由 `scripts/fuse-examples.mjs` 融合以满足离线 + 宿主契约合规。涵盖通用预设（`G1`–`G3`）、警务/应急预设（`P1`–`P4`）与全能旗舰。
+**13 个自包含单文件 2D/3D 数字孪生驾驶舱示例**，由 `scripts/fuse-examples.mjs` 融合以满足离线 + 宿主契约合规。涵盖通用预设（`G1`–`G5`）、警务/应急预设（`P1`–`P4`）与全能旗舰。
 
 每个文件均**vendor 内联**（three/echarts/echarts-gl/chart.js/deck.gl/lucide 来自 `../vendor/`，Tailwind Play 预编译或移除，Google Fonts 移除，内置 GeoJSON 内联，在线升级路径禁用）——**零公共 CDN、零外部资源标签、浏览器离线可开**。每个都带 DataOps 驾驶舱契约标记（`artifact-app`/`artifact-app-theme` meta、`data-slot="charts"`、受守卫的 `artifactApp.ready()`），无需返工即可发布到宿主。演示文案中性化为万相（D4）；地理区县标签为边界事实（450100/450000，已署名）。运行 `python3 ../scripts/audit_cockpit.py examples/*.html`——全部 PASS。
 
@@ -14,7 +14,7 @@
 | :--- | :--- | :--- |
 | `nanning_police_all_styles_flagship.html` | P1–P4 | 万相城市运行态势 3D 驾驶舱·全风格实战版：450100 南宁 12 区县真实 GeoJSON 内联；4 风格热切换 + 4 底图纹理切换；剧本巡航 Director Tour、24h 回放 Temporal Replay、1/3/5km 3D 战术封控圈、高清快照导出。 |
 
-## 通用 / 跨领域（G1–G3）
+## 通用 / 跨领域（G1–G5）
 
 | 文件 | 风格 | 亮点 |
 | :--- | :--- | :--- |
@@ -24,6 +24,8 @@
 | `nanning_police_gemini_aurora.html` | G2 gemini-aurora-dark | 万相·城市运行综合态势：深空黑曜石 #05070B + 钴蓝光场 + 磨砂极光雾/散景 + 4 层物理光场玻璃卡（G2 团队代表）。 |
 | `tianshu_spacestation_gemini_aurora.html` | G2 gemini-aurora-dark | 天枢·Ω 深空离心环空间站 3D 数字孪生：离心环实体孪生 + 流星光束排行 + 舱外无人机 AR 巡检（非真实地图，参考用）。 |
 | `nanning_wind_celadon_ink_relief.html` | G3 celadon-ink-relief-dark | 万相风电经营：深墨青 #0A1015 + 天青瓷 #78C8D0 + 程序化 FBM 青灰高程浮雕 + 南宁真实边界与风电场（G3 团队代表；Tailwind utility 预编译）。 |
+| `sentinel_globe_dark.html` | G4 sentinel-globe-dark | 全球安全态势中心：深海军蓝底色 + 青/品红霓虹 3D 地球（Three.js 写实纹理地球、发光弧线与流动光点），窄图标侧栏 + 搜索顶栏，三列卡片与地球四角悬浮数据胶囊；点击高危告警「处理」弹出高危威胁事件详情抽屉。 |
+| `agent_city_charcoal.html` | G5 agent-city-charcoal | 炭黑极简 Agent City 控制台，偏心布局：3D 等距代理之城放在右上角（Three.js 正交场景，含裙楼/屋顶设备/天线、发光环路与流动光点），左侧指标卡列 + 底部两卡，轻量文字标签导航。 |
 
 ## 警务 / 应急风格参考（P1–P4，可选）
 
@@ -38,7 +40,7 @@
 
 ## 通用组件预览（components/）
 
-除 11 个驾驶舱示例外，新增三个自包含组件预览页（依赖内联、离线可用）：
+除 13 个驾驶舱示例外，新增三个自包含组件预览页（依赖内联、离线可用）：
 
 | 文件 | 内容 |
 | :--- | :--- |
@@ -48,4 +50,4 @@
 
 ## 粒子待机集成（全部驾驶舱示例）
 
-11 个驾驶舱示例均内联 `components/particle-standby.js`：页头「粒子待机」按钮手动进入，5 分钟无操作自动进入；待机时宿主渲染循环暂停、唤醒恢复；有 WebGL2 走 Three.js+GLSL，无则 Canvas 2D 兜底。详见 `../references/particle-standby.md`。
+11 个驾驶舱平台示例均内联 `components/particle-standby.js`（G4/G5 两页为风格预览，不含粒子待机）：页头「粒子待机」按钮手动进入，5 分钟无操作自动进入；待机时宿主渲染循环暂停、唤醒恢复；有 WebGL2 走 Three.js+GLSL，无则 Canvas 2D 兜底。详见 `../references/particle-standby.md`。

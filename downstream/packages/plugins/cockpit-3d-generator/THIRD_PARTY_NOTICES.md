@@ -7,7 +7,7 @@ configs, README, Chinese i18n) and every packaging adaptation are Copyright 2026
 SparkElf contributors, licensed under the Apache License, Version 2.0 (full text in
 [LICENSE](LICENSE)).
 
-## 1. Pinned vendor libraries (`skills/cockpit-3d-generator/vendor/`)
+## 1. Pinned vendor libraries (`skills/cockpit-generator/vendor/`)
 
 Fetched from npmmirror at provisioning time by `scripts/provision-vendor.mjs`;
 bytes and sha256 are recorded in `vendor/manifest.json`. The fused examples inline
@@ -28,11 +28,11 @@ neutralization is on a deck.gl documentation string that contains an h3-js
 `<script src>` substring (pointed at an inert same-origin path so it cannot trip
 the cockpit host contract regex); the `vendor/` source bytes stay pristine.
 
-## 2. Upstream skill content (user-provided `cockpit-3d-generator` package)
+## 2. Upstream skill content (user-provided `cockpit-generator` package)
 
 The skill body (`SKILL.md`, `INSTALL.md`, `references/`, `assets/geojson/`, and the
 original reference `examples/`) is user-provided material imported from the uploaded
-`cockpit-3d-generator.zip`. No upstream license file accompanied the package; the
+`cockpit-generator.zip`. No upstream license file accompanied the package; the
 content is redistributed here as part of the user's own DSH Plus installation at the
 user's direction. The GeoJSON boundaries are AliCloud DataV-derived administrative
 data (GCJ-02); team-default use is restricted to city/province levels (450100/450000)
@@ -54,10 +54,10 @@ Packaging adaptations (not upstream), all Apache-2.0 SparkElf contributors:
   `i18n/zh.json`; `assets/README.md` coordinate/compliance corrections.
 - Carrier `src/index.ts`, `tests/`, build configs, bilingual README.
 
-## 3. Map engine vendor libraries (`skills/cockpit-3d-generator/vendor/`)
+## 3. Map engine vendor libraries (`skills/cockpit-generator/vendor/`)
 
 The five pinned map-engine libraries below were ported byte-for-byte from the
-standalone `cockpit-3d-generator` skill package's vendor set (unmodified upstream
+standalone `cockpit-generator` skill package's vendor set (unmodified upstream
 distributables); their bytes, sha256, and licenses are recorded in
 `vendor/manifest.json` alongside the section 1 libraries. The ported `components/`
 map adapters and the ported `component_preview.html` / `tile_map_preview.html` /

@@ -1,4 +1,4 @@
-# 如何导入与融合 `cockpit-3d-generator` 技能包 (`INSTALL.md`)
+# 如何导入与融合 `cockpit-generator` 技能包 (`INSTALL.md`)
 
 > **给执行安装的 Agent 的强制指令**：请先判断当前使用场景，**严禁在进入内网或真实业务仓库时无脑原样解压展开**。
 

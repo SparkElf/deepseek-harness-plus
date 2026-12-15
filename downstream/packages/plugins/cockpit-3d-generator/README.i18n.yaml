@@ -3,11 +3,11 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write downstream/packages/plugins/cockpit-3d-generator/README.md
 /sparkelf-dsh-cockpit-3d-generator:
-  en: 1ef550f19e144a91
-  zh: f449eede00c74f26
+  en: 2272a23875fa4d6f
+  zh: 0d73d7b75504c75e
 /sparkelf-dsh-cockpit-3d-generator/the-skill:
-  en: 9692bbd3c8d75637
-  zh: 1613288b6a8b896e
+  en: 73a4d127476bc72a
+  zh: 5e0ff2a9dbf15d8e
 /sparkelf-dsh-cockpit-3d-generator/two-operating-modes:
   en: 3f53f6e0d088a36a
   zh: 3f7fc869fdba9d1f

@@ -2,13 +2,13 @@
 
 English | [中文](README.zh.md)
 
-The 3D/2.5D digital-twin cockpit skill pack for DeepSeek Harness. One Cordis plugin carries one bundled skill so the visual-style references, offline GeoJSON, vendor-inlined self-contained examples, engineering audit, and intranet fusion profile are versioned together; the skill center lists it under "Built-in" with enable/disable, and built-in skills cannot be published or deleted. Mounted in the personal, team, and intranet-team editions (the police edition is deliberately not mounted — literal scope).
+The 2D/3D/2.5D digital-twin cockpit skill pack (驾驶舱生成) for DeepSeek Harness. One Cordis plugin carries one bundled skill so the visual-style references, offline GeoJSON, vendor-inlined self-contained examples, engineering audit, and intranet fusion profile are versioned together; the skill center lists it under "Built-in" with enable/disable, and built-in skills cannot be published or deleted. Mounted in the personal, team, and intranet-team editions (the police edition is deliberately not mounted — literal scope).
 
 ### The skill
 
 | Skill | Purpose | Bundled resources |
 |---|---|---|
-| `cockpit-3d-generator` | Design and generate single-file, interactive 100vh 3D/2.5D digital-twin cockpit dashboards (Three.js/Parallax/ECharts) with scenario-categorized styles (General G1–G3 + Policing P1–P4), offline GeoJSON, adaptive density, and an intranet/offline fusion protocol | SKILL.md + INSTALL.md + 15 references (stage engines, UI/charts, materials, asset pipelines, 7 style presets, fusion guide, intranet-local-profile) + 4 offline GeoJSON assets + 11 vendor-inlined examples + audit script + pinned vendor bytes |
+| `cockpit-generator` | Design and generate single-file, interactive 100vh 2D/3D/2.5D digital-twin cockpit dashboards (HTML/Canvas/SVG/Three.js/ECharts) with scenario-categorized styles (General G1–G5 + Policing P1–P4), offline GeoJSON, reusable UI components (2D/3D maps, four-engine ArcGIS tile map facade, particle standby), adaptive density, and an intranet/offline fusion protocol | SKILL.md + INSTALL.md + 17 references (stage engines, UI/charts, materials, asset pipelines, 9 style presets, fusion guide, intranet-local-profile) + 4 offline GeoJSON assets + 13 vendor-inlined examples + 3 component preview pages + audit script + pinned vendor bytes |
 
 ### Two operating modes
 

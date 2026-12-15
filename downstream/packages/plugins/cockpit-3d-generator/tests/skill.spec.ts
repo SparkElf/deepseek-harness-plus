@@ -16,7 +16,7 @@ import { describe, expect, it } from 'vitest'
 import { apply } from '../src/index.ts'
 
 const SKILLS_ROOT = fileURLToPath(new URL('../skills/', import.meta.url))
-const SKILL = 'cockpit-3d-generator'
+const SKILL = 'cockpit-generator'
 const SKILL_DIR = join(SKILLS_ROOT, SKILL)
 
 interface RegisteredProvider {
@@ -41,7 +41,7 @@ function catalogContext() {
   return { context, registered }
 }
 
-describe('cockpit-3d-generator skill registration', () => {
+describe('cockpit-generator skill registration', () => {
   it('registers exactly one bundled provider with the catalog metadata', async () => {
     const { context, registered } = catalogContext()
     apply(context as never)

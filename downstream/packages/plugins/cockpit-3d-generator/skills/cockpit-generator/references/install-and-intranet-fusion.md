@@ -1,6 +1,6 @@
 # Skill Import & Intranet / Offline Fusion Guide (`技能导入与内网离线融合规范`)
 
-This document defines how an Agent should import, install, and adapt `cockpit-3d-generator` across two deployment environments:
+This document defines how an Agent should import, install, and adapt `cockpit-generator` across two deployment environments:
 
 1. **External / Public Prototype Mode (`外网原型开发模式`)**: Ready out of the box.
 2. **Intranet / Offline & Real-Data Production Mode (`内网离线与真实数据生产模式`)**: **NEVER unpack verbatim (`严禁原样展开`)**. The installing Agent MUST inspect the target workspace/intranet environment and fuse this skill with local specs, SDKs, dependency mirrors, and linkage protocols before finalizing installation.
@@ -9,7 +9,7 @@ This document defines how an Agent should import, install, and adapt `cockpit-3d
 
 ## 1. Two-Mode Import Decision Gate
 
-When an Agent receives `cockpit-3d-generator.zip` to install into a user's workspace or Agent skill directory, determine the target mode first:
+When an Agent receives `cockpit-generator.zip` to install into a user's workspace or Agent skill directory, determine the target mode first:
 
 | Mode | Typical Scenario | Installation Behavior |
 | :--- | :--- | :--- |
@@ -61,7 +61,7 @@ Check whether the intranet already provides an internal engineering foundation:
 
 ### 2.5 Agent Fusion Execution Workflow (`Agent 导入融合标准流程`)
 
-When asked to import or install `cockpit-3d-generator.zip` into an intranet/production environment, the Agent MUST follow these 5 steps in order:
+When asked to import or install `cockpit-generator.zip` into an intranet/production environment, the Agent MUST follow these 5 steps in order:
 
 1. **Scan the Host Environment (`环境体检`)**:
    - Inspect root config files (`package.json`, `.npmrc`, `vite.config.*`, `webpack.config.*`, `tsconfig.json`, `.eslintrc*`), existing `docs/` / `README.md`, `src/api/` or `src/services/`, and any existing `.agent/skills/` or `skills/` conventions.
@@ -69,7 +69,7 @@ When asked to import or install `cockpit-3d-generator.zip` into an intranet/prod
    - Summarize what was found across the 5 dimensions (Real Data, App Linkage, Offline Dependencies, Cockpit SDK/Code Standards, Coordinate/GIS source).
    - List any missing specifications (e.g., private npm/CDN URL, auth header name, video/dispatch jump protocol) and ask the user concise targeted questions to fill them.
 3. **Propose & Confirm the Fusion Plan (`融合方案确认`)**:
-   - Present a brief mapping table showing what stays from `cockpit-3d-generator` (visual presets, 3D lighting/materials, HUD density rules, offline GeoJSON) vs. what adapts to the intranet (Vue/React wrapper, internal SDK, private dependency mirror, real data adapters, linkage hooks).
+   - Present a brief mapping table showing what stays from `cockpit-generator` (visual presets, 3D lighting/materials, HUD density rules, offline GeoJSON) vs. what adapts to the intranet (Vue/React wrapper, internal SDK, private dependency mirror, real data adapters, linkage hooks).
 4. **Generate Fused Local Skill Profile (`写入融合配置`)**:
    - Create `references/intranet-local-profile.md` inside the installed skill directory recording the verified intranet endpoints, dependency sources, SDK wrappers, coding standards, and linkage contracts.
    - Update `SKILL.md` to reference `references/intranet-local-profile.md` as a mandatory pre-flight load, and adjust `scripts/audit_cockpit.py` (or add a project lint check) to flag any leftover public CDN URLs (`https://cdn.`, `cdnjs.`, `jsdelivr`, `aliyun.com`).
