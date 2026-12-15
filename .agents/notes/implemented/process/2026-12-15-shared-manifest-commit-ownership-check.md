@@ -26,7 +26,7 @@ The 0.2.9-alpha.284 bump commit staged `packages/bundle/plus/package.json` for t
 
 ## Testing
 
-`verify-plus-governance` and the carrier lockfile generation (`generate-profile-lockfile`) resolve the cockpit pin against the registry; the revert restores `ERR_PNPM_NO_MATCHING_VERSION`-free generation. The lesson is procedural (commit ownership), pinned by the standing AGENTS rule rather than a code spec.
+`verify-plus-governance` and the carrier lockfile generation (`generate-profile-lockfile`) resolve the cockpit pin against the registry; the revert restores `ERR_PNPM_NO_MATCHING_VERSION`-free generation. The lesson is procedural (commit ownership); the standing AGENTS rule is now backed by a mechanical staged-attribution check (`scripts/deploy/check-staged-attribution.mjs`, spec `scripts/deploy/check-staged-attribution.spec.mjs`) that refuses a staged path hitting another batch's in-flight prefix before the lead integrates.
 
 ## Related
 

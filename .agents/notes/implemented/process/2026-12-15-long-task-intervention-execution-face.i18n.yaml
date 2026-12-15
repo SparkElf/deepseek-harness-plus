@@ -1,0 +1,28 @@
+# Bilingual-pair consistency record for 2026-12-15-long-task-intervention-execution-face.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-15-long-task-intervention-execution-face.md
+/agent-note-long-task-intervention-execution-face:
+  en: e1cc8ae57da9aefe
+  zh: 201110a181d18fe1
+/agent-note-long-task-intervention-execution-face/problem:
+  en: e54cb4c52aa14a71
+  zh: 707cffe182f63964
+/agent-note-long-task-intervention-execution-face/decision:
+  en: 3eb84d5801dc4201
+  zh: ddd6f5712aab8660
+/agent-note-long-task-intervention-execution-face/decision/output-template-skeleton:
+  en: b83f688fb847d727
+  zh: b83f688fb847d727
+/agent-note-long-task-intervention-execution-face/alternatives-considered:
+  en: 4f6c48654b3521fe
+  zh: dc7ac40641f8a49c
+/agent-note-long-task-intervention-execution-face/consequences:
+  en: b3ea84ac066c1e88
+  zh: 8bfd37ab6fa055a4
+/agent-note-long-task-intervention-execution-face/testing:
+  en: adc8afd9d7beb282
+  zh: d3eb029f650142de
+/agent-note-long-task-intervention-execution-face/related:
+  en: 6b8b295140ecce01
+  zh: e9bb5a0e9d2e3c36

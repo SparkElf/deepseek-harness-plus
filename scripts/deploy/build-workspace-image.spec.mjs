@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -46,5 +46,76 @@ describe('workspace image carrier delivery', () => {
     // put it in the frozen-offline install set and mismatch the carrier-free lockfile.
     expect(dockerfile).not.toMatch(/m\.dependencies\['@sparkelf\/dsh-plus'\]\s*=\s*'file:/)
     expect(dockerfile).toMatch(/tar -xzf \/opt\/sparkelf-dsh-plus\.tgz --strip-components=1 -C \/opt\/dsh-home\/profiles\/dataops-web\/node_modules\/@sparkelf\/dsh-plus/)
+  })
+})
+
+// Mechanical pin (治理 F②): every team-image build wrapper under images/workspace/scripts MUST enable
+// errexit. A wrapper missing `set -e` keeps going after a failed layer build and tags an invalid image
+// as final — the 漏 -e 产无效 v2 incident (corrected ops-side; this pins the monorepo source of record
+// against regression). Runtime entrypoints under context/ are deliberately out of this corpus:
+// dataops_workspace_entrypoint.sh runs with `set -u` only so a non-critical sidecar failure does not
+// kill the container. The negative controls below prove the same detector rejects a wrapper that
+// cannot stop on a failed layer.
+const wrappersDir = join(import.meta.dirname, '..', '..', 'images', 'workspace', 'scripts')
+const wrapperScripts = readdirSync(wrappersDir).filter(name => name.endsWith('.sh')).sort()
+
+/**
+ * A build wrapper enables errexit when a `set` builtin line turns on -e (short cluster) or -o errexit.
+ * Comment lines, `set +e` (disable), and option sets without -e (`set -u`, `set -o pipefail`) do not count.
+ * @param {string} text wrapper script content
+ * @returns {boolean} whether an enabling errexit line is present
+ */
+function wrapperEnablesErrexit(text) {
+  for (const raw of text.split('\n')) {
+    const line = raw.trim()
+    if (line.startsWith('#')) continue
+    const match = /^set\s+(.+)$/.exec(line)
+    if (!match) continue
+    const options = match[1].split(/\s+/)
+    for (let i = 0; i < options.length; i++) {
+      const option = options[i]
+      if (option === '-o' && options[i + 1] === 'errexit') return true
+      if (option.startsWith('-') && !option.startsWith('--') && option.includes('e')) return true
+    }
+  }
+  return false
+}
+
+describe('workspace build wrapper errexit', () => {
+  it('pins every build wrapper under images/workspace/scripts to enable errexit', () => {
+    expect(wrapperScripts.length).toBeGreaterThan(0)
+    for (const name of wrapperScripts) {
+      const text = readFileSync(join(wrappersDir, name), 'utf8')
+      expect(wrapperEnablesErrexit(text), `${name} must enable errexit (set -e / -euo pipefail / -o errexit)`).toBe(true)
+    }
+  })
+
+  it('pins build-workspace-final.sh, the wrapper the 漏 -e 无效 v2 incident came from', () => {
+    expect(wrapperScripts).toContain('build-workspace-final.sh')
+    expect(readFileSync(join(wrappersDir, 'build-workspace-final.sh'), 'utf8')).toMatch(/^set -euo pipefail$/m)
+  })
+
+  it.each([
+    ['set -e', true],
+    ['set -eu', true],
+    ['set -euo pipefail', true],
+    ['set -eux', true],
+    ['set -xe', true],
+    ['set -eo pipefail', true],
+    ['set -o errexit', true],
+    ['set -o errexit -o pipefail', true],
+  ])('accepts an enabling form: %s', (line, expected) => {
+    expect(wrapperEnablesErrexit(`#!/usr/bin/env bash\n${line}\necho build\n`)).toBe(expected)
+  })
+
+  it.each([
+    ['no set line at all', '#!/usr/bin/env bash\necho build\n'],
+    ['nounset only', '#!/usr/bin/env bash\nset -u\necho build\n'],
+    ['pipefail only', '#!/usr/bin/env bash\nset -o pipefail\necho build\n'],
+    ['errexit explicitly disabled', '#!/usr/bin/env bash\nset +e\necho build\n'],
+    ['errexit only in a comment', '#!/usr/bin/env bash\n# set -euo pipefail\necho build\n'],
+    ['nounset long option only', '#!/usr/bin/env bash\nset -o nounset\necho build\n'],
+  ])('rejects a wrapper that cannot stop on a failed layer (%s)', (_name, text) => {
+    expect(wrapperEnablesErrexit(text)).toBe(false)
   })
 })
