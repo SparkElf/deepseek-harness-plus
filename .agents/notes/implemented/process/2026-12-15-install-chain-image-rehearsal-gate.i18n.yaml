@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-15-install-chain-image-rehearsal-gate.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-15-install-chain-image-rehearsal-gate.md
+/agent-note-install-chain-changes-rehearse-the-team-image-before-merge:
+  en: 2c9634d114da3f46
+  zh: 55a0784fbeac0cad
+/agent-note-install-chain-changes-rehearse-the-team-image-before-merge/problem:
+  en: d98d23fa4f52ee15
+  zh: f5aaeaa8a8dc6dff
+/agent-note-install-chain-changes-rehearse-the-team-image-before-merge/decision:
+  en: 1ec1761465ca3fcf
+  zh: 3362b9e3819bdc60
+/agent-note-install-chain-changes-rehearse-the-team-image-before-merge/alternatives-considered:
+  en: d2ea5dc3cd06db5e
+  zh: d8f33bd6ebfabe9c
+/agent-note-install-chain-changes-rehearse-the-team-image-before-merge/consequences:
+  en: feda1b55ff62d08d
+  zh: 314884630db600a9
+/agent-note-install-chain-changes-rehearse-the-team-image-before-merge/testing:
+  en: 1fc76f796b5760b6
+  zh: 44224492f669483e
+/agent-note-install-chain-changes-rehearse-the-team-image-before-merge/related:
+  en: 4a1577e9d5c0edc6
+  zh: 0b71183ffadda8d3
