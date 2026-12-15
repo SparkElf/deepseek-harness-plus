@@ -1,9 +1,10 @@
-/** Release rehearsal conductor: the five known publication-order defects each surface as a finding. */
+/** Release rehearsal conductor: the known publication-order and frozen-consumption defects each surface as a finding. */
 
 // @ts-expect-error The conductor is runtime JavaScript without declaration artifacts.
 import { auditEditionManifest, auditPacksCompleteness, packFilename, rehearse } from './rehearse-release.mjs'
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -38,14 +39,28 @@ function distTarball(path: string, editions: string[], editionDeps: Record<strin
   execFileSync('tar', ['-czf', path, '-C', staging, 'package'])
 }
 
-/** A command runner that fakes each phase; `boot` decides the boot-smoke outcome. */
-function fakeRun(editions: string[], editionDeps: Record<string, string>, boot: 'pass' | '303' | 'workspace') {
-  return (_command: string, args: string[]): { status: number; stdout: string; stderr: string } => {
+/**
+ * A command runner that fakes each phase; `boot` decides the boot-smoke outcome and `frozen`
+ * decides the frozen-apply outcome. The runner records every call so a spec can prove a failed
+ * precondition skipped the heavy downstream steps.
+ */
+function fakeRun(editions: string[], editionDeps: Record<string, string>, boot: 'pass' | '303' | 'workspace', frozen: 'pass' | 'fail' | 'inventory-fail' = 'pass') {
+  const calls: string[][] = []
+  const runner = Object.assign((_command: string, args: string[]): { status: number; stdout: string; stderr: string } => {
+    calls.push(args)
     const script = basename(args[0] ?? '')
     const packOut = (): string => {
       const value = args[args.indexOf('--pack-out') + 1]
       if (value === undefined) throw new Error('fakeRun: --pack-out missing')
       return value
+    }
+    if (script === 'serial-heavy.sh') {
+      // The gated inventory-spec run: bash serial-heavy.sh --light pnpm exec vitest run <files>.
+      if (args.includes('vitest')) {
+        if (frozen === 'inventory-fail') return { status: 1, stdout: '', stderr: 'FAIL registry-flow spec anchor dropped' }
+        return { status: 0, stdout: '', stderr: '' }
+      }
+      throw new Error('fakeRun: unexpected gated command ' + args.join(' '))
     }
     if (script === 'publish-package.mjs') {
       mkdirSync(join(packOut(), '..'), { recursive: true })
@@ -65,9 +80,36 @@ function fakeRun(editions: string[], editionDeps: Record<string, string>, boot: 
       }
       return { status: 0, stdout: '', stderr: '' }
     }
+    if (script === 'registry-frozen-apply.mjs') {
+      if (frozen === 'fail') {
+        return { status: 1, stdout: '', stderr: 'REGISTRY-FROZEN-APPLY-FAIL: pnpmfileChecksum mismatch (F1 double template)' }
+      }
+      const tarball = args[args.indexOf('--tarball') + 1]!
+      const evidenceOut = args[args.indexOf('--evidence-out') + 1]!
+      const digest = createHash('sha256').update(readFileSync(tarball)).digest('hex')
+      mkdirSync(join(evidenceOut, '..'), { recursive: true })
+      writeFileSync(evidenceOut, JSON.stringify({
+        flow: 'registry-frozen-apply',
+        tarballSha256: digest,
+        edition: args[args.indexOf('--edition') + 1],
+        assertions: {
+          lockfileConsumed: true,
+          pnpmfileChecksumMatch: true,
+          patchedDependenciesMaterialized: true,
+          carrierRestored: true,
+          deployPinsOk: true,
+          bundleLockCarrierVersion: '0.0.0',
+        },
+        bootHealthOk: true,
+        recoveryOk: true,
+        turn: 'skipped',
+      }))
+      return { status: 0, stdout: '', stderr: '' }
+    }
     if (script === 'release-wave.mjs') return { status: 0, stdout: '', stderr: '' }
     throw new Error('fakeRun: unexpected script ' + script)
-  }
+  }, { calls })
+  return runner
 }
 
 describe('packFilename', () => {
@@ -153,6 +195,7 @@ describe('rehearse conductor', () => {
     const boot = result.phases.find((p: Phase) => p.id === 'boot-smoke')!
     expect(boot.status).toBe('failed')
     expect(result.findings.some((f: Finding) => f.phase === 'boot-smoke' && f.detail.includes('303'))).toBe(true)
+    expect(result.phases.find((p: Phase) => p.id === 'frozen-apply')!.status).toBe('passed')
     expect(result.status).toBe('failed')
   })
 
@@ -164,8 +207,45 @@ describe('rehearse conductor', () => {
     expect(dist.status).toBe('failed')
     expect(result.findings.some((f: Finding) => f.phase === 'pack-dist' && f.detail.includes('workspace'))).toBe(true)
     expect(result.phases.find((p: Phase) => p.id === 'lockfile-audit')!.status).toBe('blocked')
+    expect(result.phases.find((p: Phase) => p.id === 'frozen-apply')!.status).toBe('blocked')
     expect(result.phases.find((p: Phase) => p.id === 'boot-smoke')!.status).toBe('blocked')
+    expect(result.phases.find((p: Phase) => p.id === 'publish-plan')!.status).toBe('blocked')
     expect(result.status).toBe('failed')
+  })
+
+  it('a frozen-apply failure blocks boot-smoke and publish-plan downstream', async () => {
+    const out = scratch()
+    const editions = ['personal']
+    const result = await rehearse({ root, out, editions, run: fakeRun(editions, { semver: '^7.0.0' }, 'pass', 'fail'), log: () => {} })
+    const frozen = result.phases.find((p: Phase) => p.id === 'frozen-apply')!
+    expect(frozen.status).toBe('failed')
+    expect(result.findings.some((f: Finding) => f.phase === 'frozen-apply' && f.detail.includes('pnpmfileChecksum'))).toBe(true)
+    expect(result.phases.find((p: Phase) => p.id === 'boot-smoke')!.status).toBe('blocked')
+    expect(result.phases.find((p: Phase) => p.id === 'publish-plan')!.status).toBe('blocked')
+    expect(result.status).toBe('failed')
+  })
+
+  it('an inventory spec failure fails frozen-apply without the heavy per-edition rehearsal', async () => {
+    const out = scratch()
+    const editions = ['personal']
+    const run = fakeRun(editions, { semver: '^7.0.0' }, 'pass', 'inventory-fail')
+    const result = await rehearse({ root, out, editions, run, log: () => {} })
+    const frozen = result.phases.find((p: Phase) => p.id === 'frozen-apply')!
+    expect(frozen.status).toBe('failed')
+    expect(result.findings.some((f: Finding) => f.kind === 'inventory-spec-failed')).toBe(true)
+    expect(run.calls.some(args => basename(args[0] ?? '') === 'registry-frozen-apply.mjs')).toBe(false)
+    expect(result.phases.find((p: Phase) => p.id === 'boot-smoke')!.status).toBe('blocked')
+  })
+
+  it('--skip-frozen-apply records the phase skipped and the boot rehearsal proceeds', async () => {
+    const out = scratch()
+    const editions = ['personal']
+    const run = fakeRun(editions, { semver: '^7.0.0' }, 'pass')
+    const result = await rehearse({ root, out, editions, skipFrozenApply: true, run, log: () => {} })
+    expect(result.phases.find((p: Phase) => p.id === 'frozen-apply')!.status).toBe('skipped')
+    expect(run.calls.some(args => basename(args[0] ?? '') === 'registry-frozen-apply.mjs')).toBe(false)
+    expect(result.phases.find((p: Phase) => p.id === 'boot-smoke')!.status).toBe('passed')
+    expect(result.status).toBe('passed')
   })
 
   it('passes every phase when packs, lockfiles, and boots are clean', async () => {
@@ -175,5 +255,7 @@ describe('rehearse conductor', () => {
     expect(result.status).toBe('passed')
     expect(result.phases.every((p: Phase) => p.status === 'passed')).toBe(true)
     expect(existsSync(join(out, 'packs'))).toBe(true)
+    expect(existsSync(join(out, 'frozen-apply-personal.json'))).toBe(true)
+    expect(existsSync(join(out, 'frozen-apply-team.json'))).toBe(true)
   })
 })

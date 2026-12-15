@@ -169,3 +169,28 @@ describe('publish-plus clean-before-pack', () => {
     expect(tsc).toBeGreaterThan(clean)
   })
 })
+
+// The frozen consumption gate covers the shipped-lockfile blind spot of the online boot-smoke:
+// a real publish waits on both green runs bound to the same tarball. The evidence verifier's own
+// negative controls live in registry-frozen-apply.spec.mjs; these pin the publish wiring.
+describe('publish-plus frozen-apply evidence gate', () => {
+  const source = readFileSync(fileURLToPath(new URL('./publish-plus.mjs', import.meta.url)), 'utf8')
+  it('requires the frozen-apply evidence beside the boot-smoke evidence for a real publish', () => {
+    expect(source).toContain('a real publish requires --frozen-apply-evidence')
+    expect(source).toContain('verifyFrozenApplyEvidence(frozenApplyEvidence, tarballPath)')
+  })
+  it('parses --frozen-apply-evidence with the same non-empty path guard as --boot-smoke-evidence', () => {
+    expect(source).toContain("'--frozen-apply-evidence'")
+    expect(source).toContain('publish-plus: --frozen-apply-evidence requires a non-empty path')
+  })
+  it('keeps both evidence requirements inside the non-dry-run block', () => {
+    const blockStart = source.indexOf('// Pre-publish boot gate')
+    const blockEnd = source.indexOf('const publishArgs')
+    expect(blockStart).toBeGreaterThan(-1)
+    expect(blockEnd).toBeGreaterThan(blockStart)
+    const block = source.slice(blockStart, blockEnd)
+    expect(block).toContain('if (!dryRun) {')
+    expect(block).toContain('a real publish requires --boot-smoke-evidence')
+    expect(block).toContain('a real publish requires --frozen-apply-evidence')
+  })
+})

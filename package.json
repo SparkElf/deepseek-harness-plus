@@ -239,6 +239,7 @@
     "release:verify-published": "tsx scripts/release/verify-published.ts",
     "release:local": "tsx scripts/release/local-publish.ts",
     "release:boot-smoke": "node scripts/deploy/registry-boot-smoke.mjs",
+    "release:frozen-apply": "node scripts/deploy/registry-frozen-apply.mjs",
     "release:rehearse": "node scripts/release/rehearse-release.mjs",
     "release:ship": "tsx scripts/release/ship.ts",
     "release:promote-runtime": "tsx scripts/release/promote-runtime.ts",

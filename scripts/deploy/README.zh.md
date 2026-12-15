@@ -14,6 +14,8 @@
 | `dsh-lefthook-wrapper` | 宿主机 `lefthook` 包装（`/usr/local/bin/lefthook`）：强制注入 `DSH_TYPESCRIPT_COMPILER=tsrs`、限制 Rust 线程并把 DSH 的 `pre-push` 类型检查串行纳入 `serial-heavy.sh --heavy`。 |
 | `dsh-wt-setup [<worktree>] [--repo <worktree>]` | 为 git worktree 初始化隔离的 `--offline --ignore-scripts` `node_modules`，并按依赖清单哈希复用到位的 `native/system` 预编译产物。 |
 | `dsh-plus-mirror build --tag <tag> --into <mirror> [--reuse-from <prev>]` | 构建可部署的 Plus release 树（支持通过 `.dsh-mirror-base.json` 校验的 `--reuse-from` 同底座复用），应用源码补丁、创建并重链 `profiles/plus`、迁移补丁状态、携带后重跑 profile 重物化与 scope 检查。 |
+| `registry-frozen-apply.mjs --tarball <plus.tgz> [--edition <name>] [--evidence-out <json>]` | 在隔离 DSH_HOME mirror 中用完整 `dsh-plus apply` 链预演随包 per-edition profile lockfile 消费：official sourceBase 克隆、carrier 暂存、isolated fetch、frozen offline 安装、消费断言、deploy pins，并经 boot-smoke 共享 owner 完成 boot/turn/recovery。真发布前 `publish-plus.mjs` 要求它的绿证据（`--frozen-apply-evidence`）与 boot-smoke 证据并列；`rehearse-release.mjs` 以 `frozen-apply` phase 运行它。 |
+| `registry-flow-inventory.json`（＋ `registry-flow-inventory.spec.ts`） | 六族 registry-flow 缺陷汇总清单：修复提交、spec 锚点、负对照与源 marker。frozen-apply phase 统一跑清单所列全部 spec；守护 spec 在 marker、负对照或门接线丢失时红。 |
 | `dsh-verify-3091 <worktree> -- <cmd...>` | 持有 `/root/.dsh/locks/verify-3091.lock`，重置隔离运行态并在 `:3091` 干净重启单 worktree 靶机以完成 UI 截图验收，导出已鉴权的 `VERIFY_*` 环境变量并在退出时清理。 |
 | `dsh-upload-screenshot --repo <remote> --branch <name> --file <path>` | 通过临时 bare git 对象索引直接把验收截图推送到远程非主干分支（`LEFTHOOK=0`），避免全仓克隆并拒绝主干/保护分支。 |
 | `verify-kit/` | 共享 UI 验收 harness（`@sparkelf/dsh-verify-kit`，private 仓级工具包）：ego-browser 之上的 Playwright 式 fixtures，登录/boot/截图/断言/流的单一逻辑源；ops 侧 `/root/.dsh/verify-lib/` shim 转调此处。`verify-verify-kit-usage` 门禁拒绝新增自写验收代码。见 [verify-kit/README.zh.md](verify-kit/README.zh.md)。 |

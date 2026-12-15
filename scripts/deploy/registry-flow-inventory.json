@@ -1,0 +1,154 @@
+{
+  "formatVersion": 1,
+  "description": "Consolidated registry-flow frozen-consumption defect inventory (process-governance-audit proposal D). Six defect families exposed one production publish at a time during the 2026-12-14 personal-next-batch wave (281→285). Each family names its fix commit, the existing spec anchors and negative-control tests that pin it, and the source markers that must survive a re-fork or base upgrade. The frozen-apply rehearsal phase (rehearse-release.mjs) runs every listed spec file; registry-flow-inventory.spec.ts fails when a marker, a negative-control test, or the gate wiring disappears. Consolidation only: the specs themselves are owned by their fix PRs and are not rewritten here.",
+  "gate": {
+    "phase": "frozen-apply",
+    "conductor": "scripts/release/rehearse-release.mjs",
+    "script": "scripts/deploy/registry-frozen-apply.mjs",
+    "publishEvidenceFlag": "--frozen-apply-evidence"
+  },
+  "families": [
+    {
+      "id": "F1",
+      "defect": "pnpmfileChecksum generation/consumption double template: the shipped lockfile records a pnpmfile checksum the consumer's .pnpmfile.cjs does not match, so the frozen install refuses (ERR_PNPM_LOCKFILE_CONFIG_MISMATCH).",
+      "fixCommit": "e456e156bf",
+      "pr": 974,
+      "negativeControl": "A generator-owned second template or a drifted roster changes the checksum; a real pnpm frozen install refuses the mismatched lockfile and accepts the matching one.",
+      "specs": [
+        {
+          "file": "packages/bundle/plus/tests/install-merge.spec.ts",
+          "tests": [
+            "frozen install accepts a lockfile whose pnpmfileChecksum matches the written pnpmfile",
+            "negative control: a pnpmfile whose bytes differ from the lockfile checksum is refused"
+          ]
+        },
+        {
+          "file": "scripts/release/generate-profile-lockfile.spec.ts",
+          "tests": [
+            "the pnpmfile the generator ships is byte-identical to the one apply writes for the same roster",
+            "negative control: a second generator-owned template changes the checksum even with the same roster"
+          ]
+        }
+      ],
+      "markers": [
+        { "file": "packages/bundle/plus/src/profile-pnpmfile.ts", "marker": "export function writeProfilePnpmfile(" },
+        { "file": "scripts/release/generate-profile-lockfile.mjs", "marker": "'--official-roster-from'" }
+      ]
+    },
+    {
+      "id": "F2",
+      "defect": "tsbuildinfo residue skips emit: clean-before-pack removed lib/types but not lib/tsconfig.tsbuildinfo beside outDir, so the tsrs incremental state claimed the deleted outputs current, the rebuild skipped emit, and tsdown refused every entry (UNRESOLVED_ENTRY).",
+      "fixCommit": "b5dd4adc64",
+      "pr": 980,
+      "negativeControl": "The clean-before-pack source-order spec turns red when either clean (lib/types or lib/tsconfig.tsbuildinfo) stops running before the tsc rebuild.",
+      "specs": [
+        {
+          "file": "scripts/release/publish-plus.spec.ts",
+          "tests": [
+            "removes the stale declaration tree before the tsc rebuild",
+            "invalidates the incremental state beside outDir before the tsc rebuild"
+          ]
+        }
+      ],
+      "markers": [
+        { "file": "scripts/release/publish-plus.mjs", "marker": "rmSync(join(plusDir, 'lib', 'tsconfig.tsbuildinfo')" }
+      ]
+    },
+    {
+      "id": "F3",
+      "defect": "thirdPartyPatches not materialized at lockfile-generation time: the shipped lockfile recorded patchedDependencies whose payload the generation-time projection never wrote, so the frozen consumer could not resolve the patch configuration.",
+      "fixCommit": "584cb04de2",
+      "pr": 994,
+      "negativeControl": "A projection without materialization lacks patchedDependencies (the shipped-lockfile defect); the materializing projection writes the same patchedDependencies apply installs, idempotently.",
+      "specs": [
+        {
+          "file": "packages/bundle/plus/tests/npm-patch-materialization.spec.ts",
+          "tests": [
+            "writes the npm patchedDependencies apply installs, copying the patch payload",
+            "negative control: a projection without materialization lacks patchedDependencies (the shipped-lockfile defect)"
+          ]
+        }
+      ],
+      "markers": [
+        { "file": "packages/bundle/plus/src/cli.ts", "marker": "materializeProfileNpmPatches(options.out" },
+        { "file": "packages/bundle/plus/src/apply.ts", "marker": "export function materializeProfileNpmPatches(" }
+      ]
+    },
+    {
+      "id": "F4",
+      "defect": "fetch before patch materialization: pnpm fetch ran before the npm patch payloads were on disk, so the frozen consumer refused with PATCH_FILE_PATH_MISSING on the shipped lockfile's patchedDependencies.",
+      "fixCommit": "17838a9b40",
+      "pr": 1002,
+      "negativeControl": "A real pnpm fetch refuses a lockfile whose patchedDependencies payload is absent; the source-order spec pins materialize < fetch < frozen install inside apply and the builders' premature-fetch removal.",
+      "specs": [
+        {
+          "file": "packages/bundle/plus/tests/install-merge.spec.ts",
+          "tests": [
+            "apply fetches the store after materializing patches and before the frozen install",
+            "negative control: pnpm fetch refuses a lockfile whose patchedDependencies payload is absent"
+          ]
+        },
+        {
+          "file": "scripts/deploy/build-release-scripts.spec.ts",
+          "tests": [
+            "apply-plus.sh delegates source phase to --source-only and leaves the fetch to apply",
+            "build-personal-release.sh stages @sparkelf/dsh-plus in registry mode and leaves the fetch to apply"
+          ]
+        }
+      ],
+      "markers": [
+        { "file": "packages/bundle/plus/src/apply.ts", "marker": "'pnpm fetch Plus profile store'" }
+      ]
+    },
+    {
+      "id": "F5",
+      "defect": "hoisted fetch ENOENT plus carrier .ignored: a hoisted pnpm fetch applies patches while laying out node_modules and chdirs into a package directory that does not exist yet (ENOENT exit 254); the frozen install then moves the manually staged carrier (excluded from the shipped lockfile) into node_modules/.ignored.",
+      "fixCommit": "e0eee0a867",
+      "pr": 1004,
+      "negativeControl": "The source-order spec pins the isolated-linker fetch; the builder specs pin the idempotent carrier restore in both builders, so a builder that drops the restore turns red.",
+      "specs": [
+        {
+          "file": "packages/bundle/plus/tests/install-merge.spec.ts",
+          "tests": [
+            "apply fetches the store after materializing patches and before the frozen install"
+          ]
+        },
+        {
+          "file": "scripts/deploy/build-release-scripts.spec.ts",
+          "tests": [
+            "apply-plus.sh delegates source phase to --source-only and leaves the fetch to apply",
+            "build-personal-release.sh stages @sparkelf/dsh-plus in registry mode and leaves the fetch to apply"
+          ]
+        }
+      ],
+      "markers": [
+        { "file": "packages/bundle/plus/src/apply.ts", "marker": "'fetch', '--config.node-linker=isolated'" },
+        { "file": "scripts/deploy/build-personal-release.sh", "marker": "node_modules/.ignored/@sparkelf/dsh-plus" },
+        { "file": "images/workspace/context/apply-plus.sh", "marker": "node_modules/.ignored/@sparkelf/dsh-plus" }
+      ],
+      "remarks": "The builder restore markers stand as annotated belt-and-braces duplicates per the carrier staged-dep ownership decision (2026-12-15-carrier-staged-dep-ownership.md); the dedup batch that removes them retargets these markers to the apply-owned restore in the same change."
+    },
+    {
+      "id": "F6",
+      "defect": "projectBundleVersions carrier resolution throws: with the staged carrier moved to .ignored, the bundle lock's carrier row resolved from neither the profile dependencies (self-pin excluded) nor the official roster, and apply threw.",
+      "fixCommit": "944418deb8",
+      "pr": 1008,
+      "negativeControl": "A bundle absent from the profile dependencies and the roster is refused; the staged carrier resolves from its node_modules manifest; the restore is pinned after the install pass and before the bundle lock, idempotent.",
+      "specs": [
+        {
+          "file": "packages/bundle/plus/tests/apply.spec.ts",
+          "tests": [
+            "refuses a bundle absent from the profile dependencies and the roster",
+            "locks the staged distribution carrier from node_modules when the manifest excludes its self-pin",
+            "apply restores the staged carrier after the install pass and before the bundle lock"
+          ]
+        }
+      ],
+      "markers": [
+        { "file": "packages/bundle/plus/src/apply.ts", "marker": "function restoreStagedCarrier(profileDirectory: string): void" },
+        { "file": "packages/bundle/plus/src/apply.ts", "marker": "restoreStagedCarrier(profileDirectory)" },
+        { "file": "packages/bundle/plus/src/apply.ts", "marker": "const stagedManifest = resolve(profileDirectory, 'node_modules', name, 'package.json')" }
+      ]
+    }
+  ]
+}

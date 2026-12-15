@@ -10,7 +10,8 @@
  *
  * Usage:
  *   node scripts/release/publish-plus.mjs [--tag alpha] [--dry-run] [--skip-build] [--with-plugins]
- *     [--boot-smoke-evidence <evidence.json>] [--pack-out <tarball-path>]
+ *     [--boot-smoke-evidence <evidence.json>] [--frozen-apply-evidence <evidence.json>]
+ *     [--pack-out <tarball-path>]
  *
  * --pack-out copies the verified tarball to the given path before cleanup, so a rehearsal can
  * feed the exact packed artifact to registry-boot-smoke --packs without repacking.
@@ -25,6 +26,14 @@
  * gate first (`pnpm run release:boot-smoke -- --tarball <tgz> --evidence-out <json>`), then publish
  * with its evidence. --dry-run is exempt so packing can be rehearsed without a carrier.
  *
+ * A real publication also requires --frozen-apply-evidence naming the green run of
+ * scripts/deploy/registry-frozen-apply.mjs for the same tarball: the shipped per-edition profile
+ * lockfile must survive the full dsh-plus apply chain (patch materialization, isolated fetch,
+ * frozen offline install, pnpmfile checksum parity, carrier restore, bundle lock, deploy pins)
+ * and boot/recover. Run it with `pnpm run release:frozen-apply -- --tarball <tgz> --evidence-out
+ * <json>`. The online boot-smoke re-resolves with npm and cannot see a shipped-lockfile defect;
+ * both evidences bind the same tarball SHA-256. --dry-run is exempt.
+ *
  * After a successful non-dry-run publication, the plus-line population (downstream plugins and
  * packages/plus members) and the distribution bundle itself have their npm `latest` dist-tag
  * synced to each package's newest published version through scripts/release/sync-latest-tags.mjs.
@@ -37,6 +46,7 @@ import { fileURLToPath } from 'node:url'
 import { workspaceVersions } from './plugins/workspace-protocol.mjs'
 import { distributionSyncNames, syncLatestTags } from './sync-latest-tags.mjs'
 import { verifyBootSmokeEvidence } from '../deploy/registry-boot-smoke.mjs'
+import { verifyFrozenApplyEvidence } from '../deploy/registry-frozen-apply.mjs'
 import { generateAll } from './generate-profile-lockfile.mjs'
 
 const rootDir = resolve(fileURLToPath(new URL('../..', import.meta.url)))
@@ -62,6 +72,7 @@ function parseArgs(argv) {
   let skipBuild = false
   let withPlugins = false
   let bootSmokeEvidence
+  let frozenApplyEvidence
   let skipLockfile = false
   let packOut
   for (let i = 0; i < argv.length; i += 1) {
@@ -97,9 +108,18 @@ function parseArgs(argv) {
       i += 1
       continue
     }
+    if (arg === '--frozen-apply-evidence') {
+      const value = argv[i + 1]
+      if (value === undefined || value === '' || value.startsWith('--')) {
+        throw new Error('publish-plus: --frozen-apply-evidence requires a non-empty path')
+      }
+      frozenApplyEvidence = resolve(value)
+      i += 1
+      continue
+    }
     throw new Error('publish-plus: unknown option ' + arg)
   }
-  return { tag, dryRun, skipBuild, withPlugins, bootSmokeEvidence, skipLockfile, packOut }
+  return { tag, dryRun, skipBuild, withPlugins, bootSmokeEvidence, frozenApplyEvidence, skipLockfile, packOut }
 }
 
 /**
@@ -252,7 +272,7 @@ function publishPlugins({ tag, dryRun }) {
 }
 
 async function main() {
-  const { tag, dryRun, skipBuild, withPlugins, bootSmokeEvidence, skipLockfile, packOut } = parseArgs(process.argv.slice(2))
+  const { tag, dryRun, skipBuild, withPlugins, bootSmokeEvidence, frozenApplyEvidence, skipLockfile, packOut } = parseArgs(process.argv.slice(2))
   if (!skipBuild) buildPlusBundle()
 
   // Pre-publish governance: includes the edition projection gate that every bundle row
@@ -313,6 +333,14 @@ async function main() {
       }
       verifyBootSmokeEvidence(bootSmokeEvidence, tarballPath)
       console.log('publish-plus: registry boot-smoke evidence verified for ' + tarballPath)
+      // The frozen consumption gate covers the shipped-lockfile blind spot of the online boot:
+      // the same tarball must also survive the full apply chain in an isolated mirror.
+      if (frozenApplyEvidence === undefined) {
+        throw new Error('publish-plus: a real publish requires --frozen-apply-evidence; run '
+          + '`pnpm run release:frozen-apply -- --tarball <tgz> --evidence-out <json>` first')
+      }
+      verifyFrozenApplyEvidence(frozenApplyEvidence, tarballPath)
+      console.log('publish-plus: registry frozen-apply evidence verified for ' + tarballPath)
     }
 
     const publishArgs = ['publish', tarballPath, `--registry=${REGISTRY}`, '--tag', tag]
