@@ -154,13 +154,7 @@ RUN echo "${DATAOPS_VENDORED_DATAOPS_MANAGED_SHA256}  /opt/dataops-vendor/${DATA
 
 COPY sparkelf-dsh-plus-${DSH_PLUS_VERSION}.tgz /tmp/sparkelf-dsh-plus.tgz
 # Official packages (`@deepseek-ai/*`) come directly from `/opt/dsh-source` via `dsh-plus apply`;
-# normalize any legacy scoped sidebar row on old tarballs while keeping the tarball free of `@deepseek-ai/*` pins.
-RUN set -eux; \
-    mkdir -p /tmp/plus-pin; \
-    tar -xzf /tmp/sparkelf-dsh-plus.tgz -C /tmp/plus-pin; \
-    node -e "const fs=require('fs');const f='/tmp/plus-pin/package/package.json';const j=JSON.parse(fs.readFileSync(f,'utf8'));for(const edition of Object.values(j.dshPlus.editions||{})){for(const field of ['packages','bundles'])if(Array.isArray(edition[field]))edition[field]=edition[field].map(name=>name==='@sparkelf/dsh-better-sidebar'?'dsh-better-sidebar':name)}fs.writeFileSync(f,JSON.stringify(j,null,2)+'\n');"; \
-    tar -czf /tmp/sparkelf-dsh-plus.tgz -C /tmp/plus-pin package; \
-    rm -rf /tmp/plus-pin
+# the current tarballs keep the real scoped sidebar package name; no image-side alias rewrite is needed.
 # AnySearch is DataOps-only: its bundle patch selects the domestic search/fetch provider.
 # Add it to the intranet-team edition so the profile projection, `dsh-plus apply` bundle rows,
 # and the pinned dependency table all agree. The source distribution carries the same rows; this keeps an older reviewed tarball
@@ -186,12 +180,10 @@ RUN set -eux; \
     tar -czf /tmp/sparkelf-dsh-plus.tgz -C /tmp/plus-im package; \
     rm -rf /tmp/plus-im; \
     tar -xOf /tmp/sparkelf-dsh-plus.tgz package/package.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const e=JSON.parse(s).dshPlus.editions["intranet-team"];for(const field of ["packages","bundles"])if(!e[field].includes("@sparkelf/dsh-dataops-im"))throw new Error("dataops-im missing from "+field);console.log("dataops-im joined the intranet-team edition")})'
-# The edition validator walks every edition, not only the one being installed, and resolves a
-# package name either as a dependency key or through an `npm:` alias. A `file:` spec cannot
-# carry that alias, so the tarball's editions above name the key `dsh-better-sidebar` (which is
-# what intranet-team already used) and this gate keeps a future repack from reintroducing the
-# scoped spelling that would fail `dsh-plus install` before the install even starts.
-RUN ! tar -xOf /tmp/sparkelf-dsh-plus.tgz package/package.json | grep -q '"@sparkelf/dsh-better-sidebar"'
+# The edition validator walks every edition and requires each bundle/package row to resolve to
+# its install key. The shipped editions now spell the real scoped package name, matching the
+# profile dependency key and the client module scanner's package-name check.
+RUN tar -xOf /tmp/sparkelf-dsh-plus.tgz package/package.json | grep -q '"@sparkelf/dsh-better-sidebar"'
 # npm refuses the `workspace:` ranges a published tarball carries outside a pnpm workspace:
 # measured 2026-11-01 on 0.2.2-alpha.2.30 and .31, `npm install -g` exits with
 # EUNSUPPORTEDPROTOCOL "Unsupported URL Type \"workspace:\": workspace:>=0.2.2-alpha.2".
@@ -331,7 +323,6 @@ RUN set -eux; \
     printf '%s\n' "${DSH_PLUS_VERSION}" > /opt/dataops-dsh-profile-template/.dataops-source-ref; \
     for base in /opt/dsh-home/profiles/dataops-web /opt/dataops-dsh-profile-template; do \
         mkdir -p "$base/node_modules/@sparkelf"; \
-        ln -sfn ../dsh-better-sidebar "$base/node_modules/@sparkelf/dsh-better-sidebar"; \
         if [ -d "$base/node_modules/@sparkelf/dsh-right-bg-anim" ] && [ ! -e "$base/node_modules/dsh-right-bg-anim" ]; then \
             ln -sfn @sparkelf/dsh-right-bg-anim "$base/node_modules/dsh-right-bg-anim"; \
         fi; \

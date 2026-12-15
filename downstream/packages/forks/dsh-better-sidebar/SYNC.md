@@ -1,7 +1,7 @@
 # Syncing `@sparkelf/dsh-better-sidebar`
 
 - Upstream: `omdsh-dev/DSH-better-sidebar`, tag `v0.35.1` (commit `4306b053bee98a5e6c5ea6285a4d697adea4f28d`),
-  synced 2026-12-15 via three-way merge; published as `0.35.1-sparkelf.1`.
+  synced 2026-12-15 via three-way merge; published as `0.35.1-sparkelf.1`; 0.35.2-sparkelf.1 republishes the real scoped package row name for DSH 0.3.0-rc.2 client-module resolution.
 - The monorepo tree is the authoritative fork source. GitHub
   `SparkElf/DSH-better-sidebar` main stops at `0.30.1-sparkelf.21` and is NOT
   the sync source; `.23`–`.25` and `.33`–`.35` were published from this tree.
