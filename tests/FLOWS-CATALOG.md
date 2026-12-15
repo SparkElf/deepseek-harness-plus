@@ -32,11 +32,11 @@ Read this catalog before writing or editing journeys. Reuse existing functions i
 
 | Function | Signature | Description | `data-testid` hints |
 |---|---|---|---|
-| `openSettingsModal` | `async (ui: UiFlowSession)` | Open the DSH settings dialog from the account menu when not already visible. | - |
-| `openGeneralSettings` | `async (ui: UiFlowSession)` | Open the settings modal and select the General preferences section. | - |
+| `openSettingsModal` | `async (ui: UiFlowSession)` | Open the DSH settings dialog from the account menu when not already visible. | `settings-modal` |
+| `openGeneralSettings` | `async (ui: UiFlowSession)` | Open the settings modal and select the General preferences section. | `settings-section-general` |
 | `setThemePreference` | `async (ui: UiFlowSession, mode: ThemePreferenceMode)` | Select light, dark, or system appearance mode inside General settings. | - |
-| `setProactiveToggle` | `async (ui: UiFlowSession, enabled: boolean)` | Toggle the proactive agent resident switch in General settings to the target boolean state. | - |
-| `readGeneralSettingsState` | `async (ui: UiFlowSession)` | Read current General settings dialog state, document theme, and proactive switch status. | - |
+| `setProactiveToggle` | `async (ui: UiFlowSession, enabled: boolean)` | Toggle the proactive agent resident switch in General settings to the target boolean state. | `proactive-agent-switch` |
+| `readGeneralSettingsState` | `async (ui: UiFlowSession)` | Read current General settings dialog state, document theme, and proactive switch status. | `proactive-agent-switch` |
 
 ## sidebar (`tests/flows/sidebar.flow.ts`)
 
@@ -51,8 +51,8 @@ Read this catalog before writing or editing journeys. Reuse existing functions i
 | Function | Signature | Description | `data-testid` hints |
 |---|---|---|---|
 | `navSkills` | `async (ui: UiFlowSession)` | Navigate to the Skills Center panel and wait for its main tab controls. | - |
-| `navPlugins` | `async (ui: UiFlowSession)` | Navigate to the Plugins Market panel and wait for plugin cards or header bar. | - |
-| `openPluginsMore` | `async (ui: UiFlowSession)` | Open the Plugins panel's "More" (experimental bundles) list when not already showing it. | - |
+| `navPlugins` | `async (ui: UiFlowSession)` | Navigate to the Plugins Market panel and wait for plugin cards or header bar. | `plugins-panel` |
+| `openPluginsMore` | `async (ui: UiFlowSession)` | Open the Plugins panel's "More" (experimental bundles) list when not already showing it. | `plugins-more-button` |
 | `readPluginBundleToggle` | `async (ui: UiFlowSession, packageName: string)` | Read one bundle card's switch state and status from the Plugins panel. | - |
 | `setPluginBundleEnabled` | `async (ui: UiFlowSession, packageName: string, enabled: boolean)` | Toggle one bundle's enable switch in the Plugins panel and wait for the switch and status to settle. | - |
 | `navAgents` | `async (ui: UiFlowSession)` | Navigate to the Agents / Automation panel and wait for task list rendering. | - |

@@ -17,7 +17,7 @@ import css from './Switch.module.css'
  * @param props.describedBy - id of the element that describes the control.
  * @returns the switch element.
  */
-export function Switch({ checked, onChange, label, disabled = false, title, className, autoFocus, describedBy }: {
+export function Switch({ checked, onChange, label, disabled = false, title, className, autoFocus, describedBy, testId }: {
   checked: boolean
   onChange: (next: boolean) => void
   label: string
@@ -28,6 +28,7 @@ export function Switch({ checked, onChange, label, disabled = false, title, clas
   className?: string | undefined
   autoFocus?: boolean
   describedBy?: string | undefined
+  testId?: string | undefined
 }) {
   return (
     <button
@@ -40,6 +41,7 @@ export function Switch({ checked, onChange, label, disabled = false, title, clas
       disabled={disabled}
       autoFocus={autoFocus}
       className={clsx(css.switch, className)}
+      data-testid={testId}
       onClick={() => { onChange(!checked) }}
     >
       <span className={css.thumb} />
