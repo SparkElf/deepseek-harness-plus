@@ -438,6 +438,7 @@ function EnableSwitch({ pkg, title, t, busy, onSetEnabled }: {
       <Switch
         checked={pkg.enabled}
         label={t('enableToggle', { name: title })}
+        testId={'plugin-bundle-switch-' + pkg.name}
         disabled={busy || pkg.readOnlyReason !== undefined || (!pkg.enabled && pkg.error !== undefined
           && (pkg.error.code === 'unsupported-platform' || !(pkg.availability === 'missing' && pkg.installTarget !== undefined)))}
         {...pkg.readOnlyReason === undefined ? {} : { title: managementText({ code: pkg.readOnlyReason }, t) }}
@@ -1788,7 +1789,7 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
         <div className={css.groupHead}>
           <h3 className={css.groupTitle}>{heading}</h3>
           {offersMore ? (
-            <Button size="sm" className={css.groupMore} onClick={openMoreList}>
+            <Button size="sm" className={css.groupMore} data-testid="plugins-more-button" onClick={openMoreList}>
               {t('moreAction')}<IconChevronRightOutlineRegular size={14} aria-hidden="true" />
             </Button>
           ) : null}
@@ -1799,7 +1800,7 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
   }
 
   return (
-    <section className={css.page} data-plugin-panel aria-busy={state.status === 'loading' || refreshing}>
+    <section className={css.page} data-plugin-panel data-testid="plugins-panel" aria-busy={state.status === 'loading' || refreshing}>
       {showsMoreList ? (
         <header className={css.moreHead} data-window-drag>
           <Button size="sm" className={css.moreBack} aria-label={t('backToList')} onClick={backToList}>

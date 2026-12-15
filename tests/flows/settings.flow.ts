@@ -1,5 +1,5 @@
 import type { UiFlowSession } from '../../tools/agent-test-kit/core/types.ts'
-import { clickFirstMatchingControl, sleep, waitUntil } from './_shared.ts'
+import { clickFirstMatchingControl, dismissVisibleOverlays, sleep, waitUntil } from './_shared.ts'
 
 export type ThemePreferenceMode = 'light' | 'dark' | 'system'
 
@@ -24,10 +24,8 @@ const THEME_LABELS: Readonly<Record<ThemePreferenceMode, readonly string[]>> = {
 
 /** Open the DSH settings dialog from the account menu when not already visible. */
 export async function openSettingsModal(ui: UiFlowSession): Promise<void> {
-  const alreadyOpen = await ui.evaluate(() => {
-    return Boolean(document.querySelector('[data-shortcut-modal="settings"][role="dialog"]'))
-  })
-  if (alreadyOpen) return
+  if ((await ui.byTestId('settings-modal').count()) > 0) return
+  await dismissVisibleOverlays(ui)
 
   const menuOpened = await clickFirstMatchingControl(ui, ACCOUNT_MENU_LABELS, 'button[aria-label]')
   if (!menuOpened) {
@@ -49,23 +47,18 @@ export async function openSettingsModal(ui: UiFlowSession): Promise<void> {
   })
 
   await waitUntil('settings modal rendered', async () => {
-    return ui.evaluate(() => Boolean(document.querySelector('[data-shortcut-modal="settings"][role="dialog"]')))
+    return (await ui.byTestId('settings-modal').count()) > 0
   })
 }
 
 /** Open the settings modal and select the General preferences section. */
 export async function openGeneralSettings(ui: UiFlowSession): Promise<void> {
   await openSettingsModal(ui)
-  await ui.evaluate((labels: readonly string[]) => {
-    const clean = (value: string | null | undefined): string => (value ?? '').replace(/\s+/gu, ' ').trim()
-    const modal = document.querySelector('[data-shortcut-modal="settings"][role="dialog"]')
-    if (!modal) return false
-    const tabs = [...modal.querySelectorAll('button, [role="tab"], [role="listitem"], a')]
-    const match = tabs.find((node) => labels.includes(clean(node.textContent)) || labels.includes(clean(node.getAttribute('aria-label'))))
-    if (!match) return false
-    ;(match as HTMLElement).click()
-    return true
-  }, GENERAL_TAB_LABELS)
+  const generalTab = ui.byTestId('settings-section-general')
+  if ((await generalTab.count()) === 0) {
+    throw new Error('General settings section button not found')
+  }
+  await generalTab.first().click()
   await sleep(150)
 }
 
@@ -114,20 +107,11 @@ export async function setProactiveToggle(ui: UiFlowSession, enabled: boolean): P
     return current
   }
 
-  const toggled = await ui.evaluate((labels: readonly string[]) => {
-    const modal = document.querySelector('[data-shortcut-modal="settings"][role="dialog"]') ?? document
-    const sw = [...modal.querySelectorAll('[role="switch"]')].find((node) => {
-      const aria = node.getAttribute('aria-label') ?? ''
-      return labels.some((label) => aria.includes(label))
-    }) as HTMLElement | undefined
-    if (!sw) return false
-    sw.click()
-    return true
-  }, PROACTIVE_SWITCH_LABELS)
-
-  if (!toggled) {
+  const proactiveSwitch = ui.byTestId('proactive-agent-switch')
+  if ((await proactiveSwitch.count()) === 0) {
     throw new Error('Failed to click proactive agent switch')
   }
+  await proactiveSwitch.first().click()
 
   await waitUntil(`proactive switch checked=${String(enabled)}`, async () => {
     const state = await readGeneralSettingsState(ui)
@@ -139,13 +123,9 @@ export async function setProactiveToggle(ui: UiFlowSession, enabled: boolean): P
 
 /** Read current General settings dialog state, document theme, and proactive switch status. */
 export async function readGeneralSettingsState(ui: UiFlowSession): Promise<GeneralSettingsState> {
-  return ui.evaluate((labels: readonly string[]) => {
+  return ui.evaluate(() => {
     const modal = document.querySelector('[data-shortcut-modal="settings"][role="dialog"]')
-    const scope: ParentNode = modal ?? document
-    const sw = [...scope.querySelectorAll('[role="switch"]')].find((node) => {
-      const aria = node.getAttribute('aria-label') ?? ''
-      return labels.some((label) => aria.includes(label))
-    })
+    const sw = document.querySelector('[data-testid="proactive-agent-switch"]')
     const checkedAttr = sw?.getAttribute('aria-checked')
     return {
       modalOpen: Boolean(modal),
@@ -154,5 +134,5 @@ export async function readGeneralSettingsState(ui: UiFlowSession): Promise<Gener
       proactivePresent: Boolean(sw),
       proactiveChecked: checkedAttr === 'true' ? true : checkedAttr === 'false' ? false : null,
     }
-  }, PROACTIVE_SWITCH_LABELS)
+  })
 }

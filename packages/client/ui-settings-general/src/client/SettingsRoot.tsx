@@ -74,7 +74,7 @@ function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect
   return (
     <div className={css.overlay} role="presentation">
       <div className={css.mask} aria-hidden="true" onClick={onClose} />
-      <div ref={panel} tabIndex={-1} data-shortcut-modal="settings" className={css.panel} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <div ref={panel} tabIndex={-1} data-shortcut-modal="settings" data-testid="settings-modal" className={css.panel} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         {/* The four seats stay direct children of the panel and take their
             places from its grid: title and header share the first row, the
             navigation and the active section the second. */}
@@ -88,6 +88,7 @@ function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect
                 type="button"
                 className={clsx(css.navCell, row.id === active && css.active)}
                 aria-current={row.id === active ? 'true' : undefined}
+                data-testid={`settings-section-${row.id}`}
                 data-modal-autofocus={row.id === active ? '' : undefined}
                 onFocus={(event) => { event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }}
                 onClick={() => { onSelect(row.id) }}

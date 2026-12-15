@@ -39,7 +39,7 @@ export async function navSkills(ui: UiFlowSession): Promise<void> {
 export async function navPlugins(ui: UiFlowSession): Promise<void> {
   await navigateGlobalPanel(ui, PLUGINS_PANEL_LABELS, 'plugins')
   await waitUntil('plugins panel rendered', async () => {
-    return (await ui.locator('[data-plugin-panel], [data-plugin-bar]').count()) > 0
+    return (await ui.byTestId('plugins-panel').count()) > 0 || (await ui.locator('[data-plugin-bar]').count()) > 0
   })
 }
 
@@ -56,21 +56,11 @@ export async function openPluginsMore(ui: UiFlowSession): Promise<void> {
   })
   const alreadyOpen = await ui.evaluate(() => Boolean(document.querySelector('[data-plugin-group="more"]')))
   if (!alreadyOpen) {
-    const clicked = await ui.evaluate((labels: readonly string[]) => {
-      const clean = (value: string | null | undefined): string => (value ?? '').replace(/\s+/gu, ' ').trim()
-      const panel = document.querySelector('[data-plugin-panel]') ?? document
-      const button = [...panel.querySelectorAll('button')].find((node) => {
-        const text = clean(node.textContent)
-        const aria = clean(node.getAttribute('aria-label'))
-        return labels.some((label) => text === label || aria === label)
-      }) as HTMLButtonElement | undefined
-      if (!button) return false
-      button.click()
-      return true
-    }, PLUGINS_MORE_LABELS)
-    if (!clicked) {
+    const more = ui.byTestId('plugins-more-button')
+    if ((await more.count()) === 0) {
       throw new Error('Plugins panel More button was not found')
     }
+    await more.first().click()
     await waitUntil('plugins more list rendered', async () => {
       return ui.evaluate(() => Boolean(document.querySelector('[data-plugin-group="more"]')))
     })

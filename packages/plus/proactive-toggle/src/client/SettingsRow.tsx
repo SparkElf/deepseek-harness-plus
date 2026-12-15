@@ -50,7 +50,7 @@ export function SettingsRow({ useProactiveSettings, setEnabled, t }:
       </div>
       {failed && <div role="alert">{t('settings.error')}</div>}
     </div>
-    <Switch checked={settings.value?.enabled === true} label={t('settings.title')}
+    <Switch checked={settings.value?.enabled === true} label={t('settings.title')} testId="proactive-agent-switch"
       disabled={busy || settings.status !== 'ready' || !settings.writable}
       onChange={changeEnabled} />
   </div>

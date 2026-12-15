@@ -88,6 +88,11 @@ if (tier === 'unit') {
     const text = readFileSync(resolve(repoRoot, specFile), 'utf8')
     return new RegExp(`(^|[^A-Za-z0-9_])${escapeRe(stem)}([^A-Za-z0-9_]|$)`, 'u').test(text)
   }
+  const kebabStem = (stem) => stem
+    .replace(/([a-z0-9])([A-Z])/gu, '$1-$2')
+    .replace(/[^A-Za-z0-9]+/gu, '-')
+    .replace(/^-+|-+$/gu, '')
+    .toLowerCase()
   for (const file of codeFiles) {
     if (TEST_FILE_RE.test(file)) {
       selectedSpecs.add(file)
@@ -95,9 +100,19 @@ if (tier === 'unit') {
     }
     const packageRoot = packageRootFor(file)
     if (packageRoot !== undefined) {
-      const stem = file.split('/').pop().replace(/\.[^.]+$/u, '')
-      for (const spec of packageSpecs(packageRoot)) {
-        if (mentionsStem(spec, stem)) selectedSpecs.add(spec)
+      const rawStem = file.split('/').pop().replace(/\.[^.]+$/u, '')
+      const stem = kebabStem(rawStem)
+      const packageSpecsList = packageSpecs(packageRoot)
+      const filenameMatches = packageSpecsList.filter((spec) => {
+        const specStem = spec.split('/').pop().replace(TEST_FILE_RE, '')
+        return specStem.toLowerCase().includes(stem)
+      })
+      if (filenameMatches.length > 0) {
+        for (const spec of filenameMatches) selectedSpecs.add(spec)
+      } else {
+        for (const spec of packageSpecsList) {
+          if (mentionsStem(spec, rawStem)) selectedSpecs.add(spec)
+        }
       }
       continue
     }
