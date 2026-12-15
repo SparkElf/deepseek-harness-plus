@@ -3,44 +3,76 @@
 English | [中文](README.zh.md)
 
 <p align="center">
-  <img src="./assets/hero-en.png" alt="Agent Test Kit — know what to test, reuse what you write, prove it works" width="100%" />
+  <img src="./assets/hero-en.png" alt="Agent Test Kit — write a business action once, reuse it in every test" width="100%" />
 </p>
 
-**Turn business actions into reusable semantic test modules. Test only what your change affects. Make "passed" mean it really passed.**
+## Goal
 
-AI coding assistants can write code faster than a person can check it. Testing a product should not mean writing a new one-off script every time, copying login and navigation into every test, waiting for every test after a one-line change, or clicking a button and calling it "passed" while the data was never saved. The missing foundation is semantic reuse: business actions written once as reusable test modules.
+**Make changes written with AI coding assistants cheap, repeatable, and trustworthy to verify.**
 
----
+That means three things:
 
-## Three testing pain points from the design document
+- Test code stops being a one-off script and becomes reusable modules organized by business action.
+- Each change runs only the tests it can actually affect, including indirect effects through config files and plugin wiring.
+- A passing test has evidence: the page, the backend data, and the state after a refresh or restart were all checked — a clicked button with no error is not a pass.
 
-| Pain point | What it looks like | What it causes |
-|---|---|---|
-| **One-off scripts keep piling up, with no semantic reuse** | Every task adds another `tests/*-verify.mjs` or shell script; login, navigation, and closing dialogs are rewritten in each one. Business actions are never captured as named, documented, reusable semantic modules with a shared catalog | Duplicate code grows, a page change breaks many scripts, and AI assistants keep generating more of the same |
-| **Change-based testing is too coarse and misses dynamic wiring** | The app assembles plugins and pages through config files and runtime wiring, which a static import graph cannot see; a narrow test selector misses affected browser checks, or falls back to running everything | Changes slip through untested, or every small change becomes a slow full run |
-| **No closed-loop contract, so tests can "pass" without proving persistence** | A script clicks the page but never checks page errors, failed requests, server errors, what the backend stored, or what remains after refresh/restart; cleanup is missing or not repeatable | A test can be green while the feature is broken after refresh, restart, or another user action |
+## Why it is needed
 
----
+The design document records three recurring testing problems:
 
-## How we solve them
+- **One-off scripts pile up, with no semantic reuse.** Every task adds another temporary verification script, and login, navigation, and closing dialogs are rewritten in each one. Business actions are never captured as named, parameterized, documented test modules that can be found and called.
+- **Change-based test selection is too coarse and misses dynamic wiring.** The app assembles pages through config files, plugin wiring, and runtime mounting. A static import graph cannot see those relationships, so test selection either misses affected checks or falls back to running everything.
+- **Tests click the page but never verify the backend or persistence.** Many scripts click controls without checking page errors, failed requests, server errors, what the backend stored, or what remains after a refresh or restart. The page looks green while the feature is broken.
 
-These three fixes build on each other: first turn business actions into reusable semantic modules; only then can a change be mapped to the business scenarios it affects; once the right tests are selected, a five-step closed loop proves they are not merely green on paper; finally, rules keep the whole practice from degrading back into one-off scripts.
+## How it is implemented
 
-### Pain point 1 → Semantic reuse: turn business actions into reusable test modules
+The order matters: reusable semantic test modules come first, because only then can a change be mapped to the tests it affects; once the right tests are selected, a five-step closed loop proves the result is trustworthy; finally, rules and automatic checks keep the practice from sliding back into one-off scripts.
 
-Write login, opening a workspace, sending a message, and closing dialogs as named, parameterized, documented test modules in `tests/flows/*.flow.ts`. Each module owns one clear business action and locates page elements through stable test identifiers (`data-testid`), instead of scattering CSS selectors and click sequences across scenarios. The tool generates a module catalog (`FLOWS-CATALOG.md`): before writing a new scenario, check the catalog — reuse what exists and add only what is missing. A business scenario composes these semantic modules step by step, like calling functions. When a page changes, update the one module and every scenario using it gets the fix. The rules check blocks new one-off scripts, duplicated click chains, and stale catalogs.
+### Step 1: Semantic reuse — turn business actions into reusable test modules
 
-### Pain point 2 → Pick tests from the actual change, without missing dynamic wiring
+Write login, open workspace, send message, and close dialog as named, parameterized, documented semantic test modules under `tests/flows/*.flow.ts`.
 
-One impact map (`tests/impact-domains.yaml`) declares which code paths, config files, plugin wiring, and business scenarios each change can affect. The `test-kit affected` command reads the actual change, selects only the needed unit tests, browser replays, and full scenarios, and prints the decision before running anything. If a code area or scenario is not covered by the map, the rules check fails instead of silently skipping it.
+Each module owns one clear business action and locates page elements through stable test identifiers (`data-testid`), instead of scattering selectors and click order across every test.
 
-### Pain point 3 → A five-step closed loop that prevents false passes
+The tool generates a module catalog, `FLOWS-CATALOG.md`: before writing a new test, check the catalog — reuse what exists and add only what is missing. A business acceptance scenario just composes modules in business order. When a page changes, update the one module and every scenario using it is fixed at once. The rules check blocks new one-off scripts, duplicated click chains, and stale catalogs.
 
-A scenario is not "click and exit". It must go through five steps: prepare, act, check live, check after restart, recover and clean up. During the action step the test can drive the page but cannot touch backend write handles. The check step compares what the page shows with what the backend stored, and rejects page errors, failed requests, and unexpected server errors. After a refresh or restart it checks both sides again. Any failure records the failed step, diagnostics, screenshots or logs, and a next hint.
+### Step 2: Pick tests from the actual change, without missing dynamic wiring
 
----
+Use one impact map, `tests/impact-domains.yaml`, to declare which code paths, config files, plugin wiring, and business scenarios affect each other, and which unit tests, browser replays, and business scenarios each kind of change needs.
 
-## The five-step closed loop
+When you run `test-kit affected --plan`, the tool reads the actual change, prints what will run and why, and then runs only what is needed. If a code area or business scenario is not covered by the map, the rules check fails instead of silently skipping it.
+
+### Step 3: A five-step closed loop that prevents false passes
+
+Every business acceptance scenario must go through five steps:
+
+1. **Prepare**: test data, login state, and app conditions are ready.
+2. **Act**: drive the page only through shared semantic test modules; the action step cannot touch backend write handles.
+3. **Check live**: the page matches real backend data, and page errors, failed requests, and unexpected server errors fail the test.
+4. **Check after restart**: refresh the page or restart the app, wait until ready, and check page and backend again.
+5. **Recover and clean up**: the recovery path works and test data is cleaned up even when the test fails.
+
+Any failed step records the failed step, diagnostics, screenshots or logs, and the next place to look.
+
+### Step 4: Rules and automatic checks prevent degradation
+
+- Generate and check the semantic module catalog so it cannot drift from the code;
+- Check the impact map for uncovered code modules or business scenarios;
+- Generate new scenarios from one standard template instead of hand-written boilerplate;
+- Run rules checks, change-affected tests, and package build checks before commit and on every pull request;
+- Give AI assistants a clear workflow: check the impact first, check the module catalog before writing, add missing semantic modules first, and never write another one-off script.
+
+## How the steps fit together
+
+Semantic reuse is the foundation: without reusable business modules, test code cannot be organized by business capability, so change-based test selection has nothing reliable to select.
+
+With semantic modules and an impact map, a change runs only what it affects — without missing indirect effects from config and plugin wiring, and without running everything every time.
+
+After selecting tests, the five-step closed loop makes sure a pass is real: page, backend, and state after refresh or restart must all agree. Rules, templates, and automatic checks then lock the practice in so it does not slide back into temporary scripts.
+
+**What it ultimately solves: turn tests from one-off consumables into accumulating engineering assets, so every change costs only the necessary verification effort and still produces a trustworthy result.**
+
+## The five-step closed loop in practice
 
 <p align="center">
   <img src="./assets/closed-loop.png" alt="Five steps: prepare, act, check live, check after restart, recover and clean up" width="100%" />
@@ -54,32 +86,13 @@ A scenario is not "click and exit". It must go through five steps: prepare, act,
 | **04 Check After Restart** | Refresh or restart the app, wait for it to be ready, and check page and backend again | How data is saved or restored; never hide it with a fixed sleep |
 | **05 Recover and Clean Up** | The recovery path works and test data is cleaned up | Cleanup must run even when the test fails |
 
----
-
-## Where things live in the repository
-
-<p align="center">
-  <img src="./assets/architecture.png" alt="How a change is mapped to the tests and scenarios it needs" width="100%" />
-</p>
-
-| What you want to do | Where it lives |
-|---|---|
-| Declare which changes affect which tests and scenarios | `tests/impact-domains.yaml` |
-| Share reusable semantic test modules (one module = one business action) | `tests/flows/*.flow.ts` |
-| Check which reusable business actions already exist | `FLOWS-CATALOG.md` (generated automatically) |
-| Define a full business acceptance scenario | `tests/journeys/*.journey.ts` |
-| Connect your app's login, backend reads, and restart | `tests/adapters/dsh.adapter.ts` |
-| Generate a new scenario from the standard template | `test-kit new-journey` |
-
----
-
 ## Real run results
 
 <p align="center">
   <img src="./assets/terminal-demo.png" alt="Real run: seven scenarios pass with the local simulated AI service" width="86%" />
 </p>
 
-In our reference project, seven full business scenarios pass against an isolated test server. They include a real plugin switch that keeps its state after a restart, the workspace and conversation lifecycle, a settings switch that survives a restart, and conversation export using a local simulated AI service (4 replies served):
+In our reference project, seven full business acceptance scenarios pass against an isolated test server. They include a real plugin switch that keeps its state after a restart, the workspace and conversation lifecycle, a settings switch that survives a restart, and conversation export using a local simulated AI service (4 replies served):
 
 | Scenario | What it proves |
 |---|---|
@@ -91,9 +104,7 @@ In our reference project, seven full business scenarios pass against an isolated
 | Skill center and plugin switch | The skill center loads and a real plugin switch persists across restart |
 | Knowledge base navigation | The knowledge base page opens and its API responds correctly |
 
-> These results are real. The project itself is still a **0.1 preview** — see [how mature it is right now](#how-mature-is-it-right-now) for what is ready and what is still being worked on.
-
----
+> These results are real. The project is currently a **0.1 preview**; what is ready and what is still being worked on is below.
 
 ## Quickstart
 
@@ -131,22 +142,9 @@ node tools/agent-test-kit/dist/core/cli.js --help
 npm pack --dry-run --json   # run inside tools/agent-test-kit; confirms dist/bin/templates/skills ship
 ```
 
----
-
-## Commands
-
-| Command | What it does |
-|---|---|
-| `test-kit init` | Create the test setup, impact map, a starter step library, a starter scenario, the step catalog, and automation snippets |
-| `test-kit new-journey` | Create a new business scenario from the standard five-step template |
-| `test-kit gen-catalog` | Generate or check the catalog of reusable steps and their page identifiers |
-| `test-kit lint` | Check for rule violations, stale catalogs, uncovered code or scenarios, and banned browser drivers |
-| `test-kit affected --plan` | Show which tests and scenarios this change will run, without running them |
-| `test-kit affected` | Run the selected tests and scenarios |
-
----
-
 ## Defaults
+
+The defaults match our best practices, and every one can be replaced:
 
 | Default | Why we chose it | How to change it |
 |---|---|---|
@@ -156,16 +154,14 @@ npm pack --dry-run --json   # run inside tools/agent-test-kit; confirms dist/bin
 | **Local simulated AI service** | Chat turns are repeatable and do not need a real API key | Point the test setup at your own local fixture or service |
 | **Strict browser rule** | Prevents a second, conflicting test stack from creeping in | Change the configuration explicitly if your project needs another driver |
 
----
-
 ## How mature is it right now?
 
 **Status: 0.1 preview — tested and usable in our reference project, but not yet a mature, general-purpose standard.**
 
 ### Ready now
 
-- The core command-line tool: project setup, new scenario, step catalog, rules check, and change-based test selection.
-- Change-based selection covers config files, plugin wiring, global rules, browser replays, and full scenarios, and reports uncovered areas.
+- Core command-line tool: project setup, new scenario, module catalog, rules check, change-based test selection.
+- Change selection covers config files, plugin wiring, global rules, browser replays, and full business scenarios, and reports uncovered areas.
 - A scenario runner with multiple environment profiles, a local simulated AI service, and 7 passing reference business scenarios.
 - Failure evidence: failed step, diagnostics, screenshots or logs, and a next hint.
 - A standalone package build with JavaScript output, type declarations, command-line entry, templates, and AI-assistant instructions.
@@ -185,11 +181,9 @@ npm pack --dry-run --json   # run inside tools/agent-test-kit; confirms dist/bin
 - Teams that prefer a chosen set of defaults (the ego-lite browser, Linux resource limits, a reference adapter) over assembling a stack from scratch.
 - Platform engineers who can read a TypeScript config and write an adapter for their application.
 
----
-
 ## Repository map
 
-- [`core/`](./core) — the reusable core: semantic test modules, business scenarios, change-based test selection, catalog, rules check, project setup, and command line.
+- [`core/`](./core) — the reusable core: business scenarios, change-based test selection, module catalog, rules check, project setup, and command line.
 - [`templates/run-ego-journey.mjs`](./templates/run-ego-journey.mjs) — the browser scenario runner template generated by project setup.
 - [`skills/test-governance.generic.md`](./skills/test-governance.generic.md) — the workflow instructions for AI assistants.
 - [`tests/`](./tests) — framework unit tests (34 cases across 8 files).
