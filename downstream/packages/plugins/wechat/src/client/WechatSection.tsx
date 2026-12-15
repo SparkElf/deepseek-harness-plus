@@ -193,7 +193,7 @@ export function WechatSection(props: Props): ReactNode {
             </div>
             <div className={css.statusMeta}>
               {status.nickname !== '' && <span>{t('loggedInAs')}: {status.nickname}</span>}
-              {status.wechatVersion !== '' && <span>{t('versions')}: WeChat {status.wechatVersion} · WCF {status.wcfVersion}</span>}
+              {status.wechatVersion !== '' && <span>{t('versions')}: WeChat {status.wechatVersion}{status.wcfVersion !== '' && ` · WCF ${status.wcfVersion}`}</span>}
               <span>{t('mode')}: {status.mode}</span>
               <span>{t('groupsCount')}: {status.groupCount}</span>
             </div>

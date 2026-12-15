@@ -32,7 +32,7 @@ export interface WechatAccountState {
   wxid: string
   wechatVersion: string
   wcfVersion: string
-  mode: 'wcf' | 'wxauto'
+  mode: 'wcf' | 'hook4' | 'wxauto'
   groupCount: number
   /** Untranslated diagnostic detail of the current failure. */
   reason: string

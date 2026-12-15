@@ -10,8 +10,8 @@
 export interface ServiceStatus {
   /** Service implementation name, e.g. `wechat-bridge`. */
   service: string
-  /** Transport mode the service runs: WeChatFerry hook or wxauto UI automation. */
-  mode: 'wcf' | 'wxauto'
+  /** Transport mode the service runs: WeChatFerry hook, the WeChat 4.2 hook adapter, or wxauto UI automation. */
+  mode: 'wcf' | 'hook4' | 'wxauto'
   /** The WeChat PC client version the service detected. */
   wechatVersion: string
   /** The WeChatFerry SDK version the service loaded. */

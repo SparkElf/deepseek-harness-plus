@@ -3,7 +3,7 @@
 export const zh = {
   sectionTitle: '微信桥接',
   riskTitle: '风险告知（启用即代表知悉并接受）',
-  riskBody: '本连接器通过 DLL 注入 hook 微信 PC 客户端（仅支持 pin 版本 3.9.12.51），属于微信条款禁止的自动化行为，可能导致账号限制或封禁。请仅使用可牺牲的专用账号，勿用主号。上游 WeChatFerry 已归档停更，微信升级后可能失效。群消息会进入本机 DSH 会话并发送给你配置的模型服务商。',
+  riskBody: '本连接器通过 DLL 注入 hook 微信 PC 客户端（WeChatFerry 模式仅支持 pin 版本 3.9.12.51；hook4 模式适配微信 4.2.1.53），属于微信条款禁止的自动化行为，可能导致账号限制或封禁。请仅使用可牺牲的专用账号，勿用主号。上游 WeChatFerry 已归档停更，微信升级后可能失效。群消息会进入本机 DSH 会话并发送给你配置的模型服务商。',
   endpoint: 'Windows 服务地址',
   endpointHint: 'Windows 侧桥接服务的 HTTP 基址。WSL NAT 模式填 http://<Windows主机IP>:8765（默认网关 IP，重启可能变化）；mirrored 模式填 http://127.0.0.1:8765',
   token: '服务令牌',
@@ -62,7 +62,7 @@ export type WechatKey = keyof typeof zh
 export const en: Record<WechatKey, string> = {
   sectionTitle: 'WeChat bridge',
   riskTitle: 'Risk disclosure (enabling means you accept)',
-  riskBody: 'This connector hooks the WeChat PC client through DLL injection (pinned version 3.9.12.51 only). Automation violates WeChat terms and can restrict or ban the account. Use a dedicated sacrificial account, never your main one. Upstream WeChatFerry is archived and no longer maintained; a WeChat upgrade can break it. Group messages enter DSH sessions on this machine and are sent to your configured model provider.',
+  riskBody: 'This connector hooks the WeChat PC client through DLL injection (WeChatFerry mode is pinned to 3.9.12.51; hook4 mode targets WeChat 4.2.1.53). Automation violates WeChat terms and can restrict or ban the account. Use a dedicated sacrificial account, never your main one. Upstream WeChatFerry is archived and no longer maintained; a WeChat upgrade can break it. Group messages enter DSH sessions on this machine and are sent to your configured model provider.',
   endpoint: 'Windows service endpoint',
   endpointHint: 'HTTP base of the Windows bridge service. WSL NAT: http://<Windows host IP>:8765 (the default-gateway IP; may change on reboot). Mirrored: http://127.0.0.1:8765',
   token: 'Service token',

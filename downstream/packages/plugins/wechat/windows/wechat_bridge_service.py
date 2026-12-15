@@ -283,6 +283,348 @@ class Bridge:
         }
 
 
+# ---- hook4 mode: WeChat 4.2 client (SQLCipher database receive) ----
+
+import hashlib as _hashlib
+
+HOOK4_ZSTD_MAGIC = b"\x28\xb5\x2f\xfd"
+
+
+def _hook4_derived_key(path, passphrase_hex):
+    """Per-file SQLCipher key: PBKDF2-HMAC-SHA512(passphrase, file salt) + salt."""
+    with open(path, "rb") as handle:
+        salt = handle.read(16)
+    if len(salt) != 16:
+        raise ValueError("database has no SQLCipher salt")
+    derived = _hashlib.pbkdf2_hmac("sha512", bytes.fromhex(passphrase_hex), salt, 256000, 32).hex()
+    return derived + salt.hex()
+
+
+def _hook4_open(path, passphrase_hex):
+    """Open one SQLCipher database; raises when the key is rejected."""
+    from sqlcipher3 import dbapi2
+    conn = dbapi2.connect(path)
+    conn.execute('PRAGMA key = "x\'%s\'";' % _hook4_derived_key(path, passphrase_hex))
+    conn.execute("SELECT count(*) FROM sqlite_master").fetchone()
+    return conn
+
+
+def _hook4_decode_content(raw):
+    """message_content -> text; BLOB frames are zstd-compressed."""
+    if isinstance(raw, str):
+        return raw
+    if not raw:
+        return ""
+    data = bytes(raw)
+    if data[:4] == HOOK4_ZSTD_MAGIC:
+        try:
+            import zstandard
+            return zstandard.ZstdDecompressor().decompress(data).decode("utf-8", "ignore")
+        except Exception:  # noqa: BLE001 - an undecodable frame yields empty text
+            return ""
+    return data.decode("utf-8", "ignore")
+
+
+def _file_version(path):
+    """Read a PE file's FileVersion as dotted text."""
+    try:
+        size = ctypes.windll.version.GetFileVersionInfoSizeW(path, None)
+        if not size:
+            return ""
+        buffer = ctypes.create_string_buffer(size)
+        if not ctypes.windll.version.GetFileVersionInfoW(path, 0, size, buffer):
+            return ""
+        value = ctypes.c_void_p()
+        length = ctypes.c_uint()
+        if not ctypes.windll.version.VerQueryValueW(buffer, "\\", ctypes.byref(value), ctypes.byref(length)):
+            return ""
+
+        class VS_FIXEDFILEINFO(ctypes.Structure):
+            _fields_ = [
+                ("dwSignature", ctypes.c_uint32), ("dwStrucVersion", ctypes.c_uint32),
+                ("dwFileVersionMS", ctypes.c_uint32), ("dwFileVersionLS", ctypes.c_uint32),
+                ("dwProductVersionMS", ctypes.c_uint32), ("dwProductVersionLS", ctypes.c_uint32),
+                ("dwFileFlagsMask", ctypes.c_uint32), ("dwFileFlags", ctypes.c_uint32),
+                ("dwFileOS", ctypes.c_uint32), ("dwFileType", ctypes.c_uint32),
+                ("dwFileSubtype", ctypes.c_uint32), ("dwFileDateMS", ctypes.c_uint32),
+                ("dwFileDateLS", ctypes.c_uint32),
+            ]
+
+        info = ctypes.cast(value, ctypes.POINTER(VS_FIXEDFILEINFO)).contents
+        ms, ls = info.dwFileVersionMS, info.dwFileVersionLS
+        return f"{ms >> 16}.{ms & 0xFFFF}.{ls >> 16}.{ls & 0xFFFF}"
+    except OSError:
+        return ""
+
+
+def hook4_client_exe():
+    """Best-effort path of the Weixin.exe (WeChat 4.x) client."""
+    explicit = os.environ.get("WECHAT_HOOK4_EXE", "")
+    if explicit and os.path.exists(explicit):
+        return explicit
+    candidates = []
+    try:
+        import winreg
+        for sub in (r"Software\Tencent\Weixin",):
+            for hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+                try:
+                    with winreg.OpenKey(hive, sub) as key:
+                        install, _ = winreg.QueryValueEx(key, "InstallPath")
+                        candidates.append(os.path.join(install, "Weixin.exe"))
+                except OSError:
+                    pass
+    except OSError:
+        pass
+    candidates += [
+        os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "Tencent", "Weixin", "Weixin.exe"),
+        r"D:\software\wx\Weixin\Weixin.exe",
+    ]
+    for path in candidates:
+        if os.path.exists(path):
+            return path
+    return ""
+
+
+class Hook4Bridge:
+    """WeChat 4.2 (hook4) bridge: receive from the SQLCipher message databases.
+
+    Receive reads the per-conversation Msg_* tables of the local WeChat 4.2
+    database and emits inbox events through the same HTTP contract as wcf.
+    Sending needs the native hook DLL (not wired yet) and answers with a
+    clear error until that transport exists.
+    """
+
+    def __init__(self, key_file, ring_capacity=2000):
+        self.token = load_or_create_token()
+        self.key_file = key_file
+        self.kill_switch = False
+        self.self_wxid = ""
+        self.nickname = ""
+        self.lock = threading.Lock()
+        self.seq = 0
+        self.events = collections.deque(maxlen=ring_capacity)
+        self.new_event = threading.Condition(self.lock)
+        self.contacts = {}
+        self._name_to_wxid = {}
+        self.group_rows = []
+        self.running = True
+        self.ready = False
+        self.error = ""
+        self._passphrase = ""
+        self._db_root = ""
+        self._shards = []
+        self._group_tables = {}
+        self._cursors = {}
+        self._load()
+
+    def _find_db_root(self):
+        explicit = os.environ.get("WECHAT_HOOK4_DB_ROOT", "")
+        if explicit and os.path.isdir(explicit):
+            return explicit
+        base = os.path.join(os.path.expanduser("~"), "xwechat_files")
+        try:
+            names = sorted(os.listdir(base))
+        except OSError:
+            names = []
+        for name in names:
+            candidate = os.path.join(base, name, "db_storage")
+            if os.path.isdir(candidate):
+                return candidate
+        raise RuntimeError("xwechat_files db_storage not found")
+
+    def _load(self):
+        try:
+            with open(self.key_file, "r", encoding="utf-8") as handle:
+                self._passphrase = handle.read().strip()
+            if len(self._passphrase) != 64:
+                raise ValueError("key file is not a 64-hex database key")
+            self._db_root = self._find_db_root()
+            owner = os.path.basename(os.path.dirname(self._db_root))
+            parts = owner.split("_")
+            if len(parts) >= 2 and parts[0] == "wxid":
+                self.self_wxid = parts[0] + "_" + parts[1]
+            self._load_contacts()
+            self._load_message_shards()
+            self.ready = True
+        except Exception as error:  # noqa: BLE001 - surfaced through /status
+            self.error = str(error)
+
+    def _load_contacts(self):
+        contact_db = os.path.join(self._db_root, "contact", "contact.db")
+        conn = _hook4_open(contact_db, self._passphrase)
+        try:
+            rows = conn.execute(
+                "SELECT username, COALESCE(NULLIF(remark,''), NULLIF(nick_name,''), NULLIF(alias,''), username) FROM contact"
+            ).fetchall()
+            self.contacts = {username: name for username, name in rows if username}
+            names = {}
+            for username, name in self.contacts.items():
+                if name and name not in names:
+                    names[name] = username
+            self._name_to_wxid = names
+            if self.self_wxid:
+                row = conn.execute("SELECT nick_name FROM contact WHERE username = ?", (self.self_wxid,)).fetchone()
+                self.nickname = (row[0] if row and row[0] else self.contacts.get(self.self_wxid, ""))
+            counts = {}
+            try:
+                for username, count in conn.execute(
+                    "SELECT c.username, COUNT(*) FROM chatroom_member m JOIN contact c ON c.id = m.room_id GROUP BY m.room_id"
+                ):
+                    counts[username] = count
+            except Exception:  # noqa: BLE001 - member counts are cosmetic
+                counts = {}
+            self.group_rows = [
+                {"roomId": username, "name": name, "memberCount": int(counts.get(username, 0))}
+                for username, name in self.contacts.items()
+                if username.endswith("@chatroom")
+            ]
+        finally:
+            conn.close()
+
+    def _load_message_shards(self):
+        msg_dir = os.path.join(self._db_root, "message")
+        try:
+            names = sorted(name for name in os.listdir(msg_dir) if name.startswith("message_") and name.endswith(".db"))
+        except OSError:
+            names = []
+        table_to_room = {
+            "Msg_" + _hashlib.md5(room.encode("utf-8")).hexdigest(): room
+            for room in self.contacts if room.endswith("@chatroom")
+        }
+        for name in names:
+            path = os.path.join(msg_dir, name)
+            try:
+                conn = _hook4_open(path, self._passphrase)
+            except Exception:  # noqa: BLE001 - other shards stay usable
+                continue
+            try:
+                tables = {
+                    row[0] for row in conn.execute(
+                        "SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'Msg\\_%' ESCAPE '\\'"
+                    )
+                }
+                name2id = {}
+                try:
+                    for rowid, user_name in conn.execute("SELECT rowid, user_name FROM Name2Id"):
+                        name2id[rowid] = user_name
+                except Exception:  # noqa: BLE001 - sender names degrade to empty
+                    name2id = {}
+                index = len(self._shards)
+                self._shards.append((conn, name2id))
+                for table in tables & table_to_room.keys():
+                    self._group_tables[(index, table)] = table_to_room[table]
+                    try:
+                        max_id = conn.execute('SELECT COALESCE(MAX(local_id), 0) FROM "%s"' % table).fetchone()[0]
+                    except Exception:  # noqa: BLE001 - treat unreadable table as empty
+                        max_id = 0
+                    self._cursors[(index, table)] = int(max_id)
+            except Exception:  # noqa: BLE001 - keep the other shards
+                pass
+
+    def _mentions(self, text):
+        names = re.findall(r"@([^\u2005]{1,80})\u2005", text)
+        at = []
+        for name in names:
+            wxid = self._name_to_wxid.get(name)
+            if wxid and wxid not in at:
+                at.append(wxid)
+        return names, at
+
+    def _poll_once(self):
+        for (index, table), room in list(self._group_tables.items()):
+            if index >= len(self._shards):
+                continue
+            conn, name2id = self._shards[index]
+            cursor = self._cursors.get((index, table), 0)
+            try:
+                rows = conn.execute(
+                    'SELECT local_id, server_id, local_type, real_sender_id, create_time, message_content '
+                    'FROM "%s" WHERE local_id > ? ORDER BY local_id' % table,
+                    (cursor,),
+                ).fetchall()
+            except Exception:  # noqa: BLE001 - try again next tick
+                continue
+            for local_id, server_id, local_type, real_sender_id, created, raw in rows:
+                self._cursors[(index, table)] = int(local_id)
+                if int(local_type) != 1:
+                    continue
+                text = _hook4_decode_content(raw)
+                sender = name2id.get(real_sender_id, "")
+                prefix = sender + ":\n" if sender else ""
+                if prefix and text.startswith(prefix):
+                    text = text[len(prefix):]
+                elif ":\\n" in text[:80]:
+                    candidate = text.split(":\n", 1)[0]
+                    if candidate and candidate in name2id.values():
+                        sender = candidate
+                        text = text.split(":\n", 1)[1]
+                names, at = self._mentions(text)
+                event = {
+                    "seq": None,
+                    "id": str(server_id or local_id),
+                    "ts": int(created),
+                    "roomId": room,
+                    "senderWxid": sender,
+                    "senderName": self.contacts.get(sender, sender),
+                    "type": "text",
+                    "text": text,
+                    "atList": at,
+                    "isAtSelf": (self.nickname != "" and self.nickname in names) or (self.self_wxid in at),
+                }
+                with self.new_event:
+                    self.seq += 1
+                    event["seq"] = self.seq
+                    self.events.append(event)
+                    self.new_event.notify_all()
+
+    def watcher(self):
+        while self.running:
+            if self.ready:
+                try:
+                    self._poll_once()
+                except Exception as error:  # noqa: BLE001 - keep polling
+                    print(f"[wechat-bridge] hook4 poll error: {error}", file=sys.stderr)
+            time.sleep(1.5)
+
+    def status(self):
+        exe = hook4_client_exe()
+        return {
+            "service": "wechat-bridge",
+            "mode": "hook4",
+            "wechatVersion": _file_version(exe) if exe else "",
+            "wcfVersion": "",
+            "loggedIn": bool(self.ready),
+            "wxid": self.self_wxid,
+            "nickname": self.nickname,
+            "killSwitch": self.kill_switch,
+            **({"error": self.error} if self.error else {}),
+        }
+
+    def groups(self):
+        return [] if not self.ready else self.group_rows
+
+    def qr_base64(self):
+        raise RuntimeError("hook4 mode has no QR login; sign in with the WeChat client")
+
+    def poll(self, cursor, timeout):
+        deadline = time.monotonic() + max(0.0, timeout)
+        with self.new_event:
+            while True:
+                pending = [event for event in self.events if event["seq"] > cursor]
+                if pending or time.monotonic() >= deadline:
+                    return {"events": pending, "nextCursor": str(self.seq)}
+                self.new_event.wait(timeout=min(1.0, max(0.05, deadline - time.monotonic())))
+
+    def send(self, room_id, text, at_wxids):
+        if self.kill_switch:
+            return {"ok": False, "error": "service kill switch engaged"}
+        return {"ok": False, "error": "hook4 native send is not wired yet"}
+
+    def set_kill(self, enabled):
+        self.kill_switch = bool(enabled)
+        return {"ok": True}
+
+
 def make_handler(bridge):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, fmt, *args):  # quieter default logging
@@ -365,14 +707,20 @@ def main():
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--sdk-port", type=int, default=10086)
     parser.add_argument("--ring-capacity", type=int, default=2000)
-    parser.add_argument("--mode", default="wcf", choices=["wcf", "wxauto"])
+    parser.add_argument("--mode", default="wcf", choices=["wcf", "wxauto", "hook4"])
+    parser.add_argument("--key-file", default="", help="hook4: path to the 64-hex database key")
     args = parser.parse_args()
     if args.mode == "wxauto":
         print("wxauto adapter ships in a later release; for now follow the manual fallback runbook (windows/README.md).")
         sys.exit(2)
-    bridge = Bridge(args.sdk_port, args.ring_capacity)
-    bridge.start_wcf()
-    threading.Thread(target=bridge.watcher, daemon=True).start()
+    if args.mode == "hook4":
+        key_file = args.key_file or os.path.join(os.path.dirname(os.path.abspath(__file__)), "wechat-key.txt")
+        bridge = Hook4Bridge(key_file, args.ring_capacity)
+        threading.Thread(target=bridge.watcher, daemon=True).start()
+    else:
+        bridge = Bridge(args.sdk_port, args.ring_capacity)
+        bridge.start_wcf()
+        threading.Thread(target=bridge.watcher, daemon=True).start()
     server = ThreadingHTTPServer((args.host, args.port), make_handler(bridge))
     print(f"[wechat-bridge] listening on {args.host}:{args.port} (WeChat pin {PINNED_WECHAT}, WCF pin {PINNED_WCF})")
     try:
