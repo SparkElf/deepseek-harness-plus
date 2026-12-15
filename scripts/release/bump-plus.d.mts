@@ -17,10 +17,10 @@ export declare function manifestRuntime(): string
 export declare function plusMemberManifests(): string[]
 
 /**
- * Move the reviewed deployment pins on plus-family members to the family version.
+ * Move the reviewed deployment pins of the members bumped this release to the new version.
  * @param profileDependencies - the reviewed `dshPlus.profile.dependencies` table, mutated in place.
- * @param memberNames - plus-family member package names.
- * @param version - the version the whole family takes.
+ * @param memberNames - package names of the members bumped this release.
+ * @param version - the version the bumped members take.
  * @returns how many pins moved.
  */
 export declare function syncProfileMemberPins(
@@ -30,10 +30,25 @@ export declare function syncProfileMemberPins(
 ): number
 
 /**
- * Bump every plus-family member version, the distribution's member ranges, and the reviewed
- * profile member pins to one version.
- * @param version - the version the whole family takes.
+ * Member directories under packages/plus changed since the previous release commit.
+ * @param root - repository root.
+ * @param opts - current distribution version and optional base git ref.
+ * @returns changed directory basenames, or null when no base commit can be found.
+ */
+export declare function changedPlusMemberDirs(
+  root: string,
+  opts?: { currentVersion?: string; baseRef?: string },
+): Set<string> | null
+
+/**
+ * Bump the distribution and only the named changed members; leave other members untouched.
+ * @param version - the version the distribution and bumped members take.
  * @param dryRun - report changes without writing.
+ * @param opts - repository root and changed member directory basenames.
  * @returns the manifests and tables that changed.
  */
-export declare function bumpPlus(version: string, dryRun?: boolean): BumpChange[]
+export declare function bumpPlus(
+  version: string,
+  dryRun?: boolean,
+  opts?: { root?: string; changedMembers: string[] },
+): BumpChange[]

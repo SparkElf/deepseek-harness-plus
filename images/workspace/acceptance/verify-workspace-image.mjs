@@ -158,15 +158,12 @@ let image = 'dataops-ai-workspace:local'
 let keep = false
 /** Checked-in provider catalog the build baked into the template (`--profile-defaults`). */
 let profileDefaults = 'cordis.patch.yml'
-/** `<name>@<version>` pins the build raised past the standalone, asserted on the profile. */
+/** `<name>@<version>` expected plugin versions read from the tarball's profile dependencies. */
 const versionPins = []
-/** Single source of expected plugin versions: the checked-in plugin-pins.json (`--pins-file`). */
-let pinsFile = ''
 for (let index = 0; index < argv.length; index += 1) {
   if (argv[index] === '--image') { image = argv[index + 1]; index += 1; continue }
   if (argv[index] === '--keep') { keep = true; continue }
   if (argv[index] === '--profile-defaults') { profileDefaults = argv[index + 1]; index += 1; continue }
-  if (argv[index] === '--pins-file') { pinsFile = argv[index + 1]; index += 1; continue }
   if (argv[index] === '--version-pins') {
     for (const spec of String(argv[index + 1]).split(',')) if (spec.trim() !== '') versionPins.push(spec.trim())
     index += 1
@@ -174,16 +171,14 @@ for (let index = 0; index < argv.length; index += 1) {
   }
   throw new Error('unknown option: ' + argv[index])
 }
-// The pins file is the single authority for expected versions; version-ok/faces-ok read it rather
-// than carrying hardcoded versions that drift when the pins move. A name absent from the pins
-// (a vendored tarball such as sql-workbench) is asserted at its installed version, faces only.
+// Expected versions come from the built image's own dshPlus.profile.dependencies, passed by the
+// build script as --version-pins. version-ok/faces-ok read the same table rather than carrying
+// hardcoded versions. A vendored package absent from the table (such as sql-workbench) is
+// asserted at its installed version, faces only.
 const pinsMap = {}
-if (pinsFile !== '') {
-  const pinsDoc = JSON.parse(readFileSync(pinsFile, 'utf8'))
-  for (const [name, spec] of Object.entries(pinsDoc.pins ?? {})) {
-    const version = typeof spec === 'string' ? spec.replace(/^npm:@[^@]+@/, '') : String(spec)
-    pinsMap[name] = version
-  }
+for (const pin of versionPins) {
+  const separator = pin.lastIndexOf('@')
+  if (separator > 0) pinsMap[pin.slice(0, separator)] = pin.slice(separator + 1)
 }
 
 const container = 'dataops-workspace-verify-' + String(process.pid)
@@ -755,9 +750,7 @@ try {
   // rather than the installation. The profile resolves its own tree, so a pin that never reached
   // it reinstalls the pinned-away version and the fix stays out of every workspace the image
   // serves -- while the registry and the installation both look correct.
-  const pinEntries = pinsFile !== ''
-    ? Object.entries(pinsMap)
-    : versionPins.map(pin => { const separator = pin.lastIndexOf('@'); return [pin.slice(0, separator), pin.slice(separator + 1)] })
+  const pinEntries = Object.entries(pinsMap)
   for (const [name, version] of pinEntries) {
     expectInContainer(name + ' at ' + version + ' reaches the profile',
       "node -e 'const p=\"/opt/dataops-dsh-profile-template/node_modules/" + name + "/package.json\"; "
