@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-15-retire-internal-release-workflows.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-15-retire-internal-release-workflows.md
+/agent-note-retire-the-internal-release-workflows-and-their-helper-script:
+  en: 6aaae65440f89fea
+  zh: 34abd21bf1ed92f5
+/agent-note-retire-the-internal-release-workflows-and-their-helper-script/problem:
+  en: cec270bdce836942
+  zh: 4a4f95821495f5f8
+/agent-note-retire-the-internal-release-workflows-and-their-helper-script/decision:
+  en: 7f7011e20e593942
+  zh: e0d81e1ac25356ad
+/agent-note-retire-the-internal-release-workflows-and-their-helper-script/alternatives-considered:
+  en: 5b8f732b3e20b34f
+  zh: 055dac21159811ed
+/agent-note-retire-the-internal-release-workflows-and-their-helper-script/consequences:
+  en: 93a41541ed722fd0
+  zh: e05abc698f1c72b9
