@@ -1,4 +1,4 @@
-# Agent Note：长任务介入执行面
+# Agent Note：任务超过 30 分钟未结束时的介入办法
 
 Status: implemented
 
@@ -6,50 +6,50 @@ Status: implemented
 
 ## Problem
 
-用户明令（2026-12-15）要求任一任务 active 超 1h 时 lead 派治理子代理介入审查流程根因并出提案报用户批。令文已在 `~/.dsh/AGENTS.md`，但无执行面：无触发测量约定、无输出模板、无判据、无归档台账。personal-next-batch registry-align 任务烧约 9h（2026-12-14 17:06 → 12-15 02:09 CST），六缺陷经五次生产发布（281→285）逐层撞出，根因是发布→消费循环从未端到端预演；其中约 3–4h 为可避免等待。只读 process-governance-audit 产出首个介入实例与提案 A–F；用户批 E+F，后补 G。
+用户明令（2026-12-15）要求：一般任务应在 30 分钟内完成；任一任务处于进行中（active）超过 30 分钟时，由 lead 派治理子代理检查流程上的根本原因，并把改进提议报用户批准。该规定已写在 `~/.dsh/AGENTS.md`，但没有具体执行办法：没有测量触发时长的约定、没有输出模板、没有判定标准，也没有归档记录表。personal-next-batch registry-align 任务花了约 9 小时（2026-12-14 17:06 → 12-15 02:09 CST），六类缺陷在五次生产发布（281→285）中逐个暴露，根本原因是发布后由下一次发布安装使用的流程从未从头到尾完整试装一遍；其中约 3–4 小时本来是可以省掉的等待。只读的 process-governance-audit 给出了首个介入记录和提案 A–F；用户批准了 E+F，之后又补充了 G。
 
 ## Decision
 
-执行面以本 Note＋治理台账落地，不改 lead 运行时。
+执行办法由本 Note 和治理记录表落地，不改 lead 运行时。
 
-- **触发测量。** lead 每检查点算各任务 active 时长（timeline active 起始→现在）。超 1h 且本任务未派过治理子代理→必派。构建超时长预算（[构建时长预算](2026-12-15-build-duration-budget-base-reuse.zh.md)）即触发同一派遣，不等 1h 阈值。
-- **输出模板。** 治理子代理终报带下方骨架五段；lead 转用户批。
-- **判据。** 串行缺陷暴露≥2 层→必提端到端预演门。单链串行试错烧时间→拆任务或换路径。并行度不足非瓶颈时不加并行（实证：瓶颈是发布→消费循环，非 CPU）。
-- **台账。** 介入实例归档 `/root/.dsh/evidence/governance-ledger/instances/<date>-<task>/`，附 `instances.tsv` 索引行；timeline 任务挂治理子代理 task ID＋介入时刻＋结论。9h 时间账（`process-governance-audit/audit-report.md` §3）为首个归档实例。
-- **边界。** 治理子代理只读：不改代码/生产/在途 worker 面。提案走 lead→用户批；实现走正规批（source→PR→master→build→publish→pin+libs→守卫 PASS→switch）。
+- **触发测量。** lead 在每个检查点计算各任务处于进行中的时长（从 timeline 标记 active 起到现在）。超过 30 分钟且本任务还没派过治理子代理，就必须派。构建耗时超过时长预算（[构建时长预算](2026-12-15-build-duration-budget-base-reuse.zh.md)）时立即按同一规则派人，不等 30 分钟门槛。
+- **输出模板。** 治理子代理的最终报告包含下方骨架的五段；lead 转交用户批准。
+- **判定标准。** 如果缺陷要一层一层串行暴露（至少两层）→ 必须提议在发布前完整试装一遍的检查。如果一条路靠反复试错耗时间 → 拆开任务或换做法。并行度不够不是瓶颈时，不要加并行（实测：瓶颈是发布后到下一次发布的反复循环，不是 CPU）。
+- **记录表。** 介入记录归档在 `/root/.dsh/evidence/governance-ledger/instances/<date>-<task>/`，并在 `instances.tsv` 里加一行索引；timeline 任务上记录治理子代理的 task ID、介入时间和结论。9 小时任务的时间分解（`process-governance-audit/audit-report.md` §3）是首个归档记录。
+- **边界。** 治理子代理只读：不改代码、生产环境，也不动在途 worker 的改动。提案经 lead 转用户批准；实现走正常流程（source→PR→master→build→publish→pin+libs→守卫 PASS→switch）。
 
 ### Output template skeleton
 
 ```markdown
-# 治理介入终报：<task>
-## ① 流程根因实证
-<文件/行/提交锚点；每条根因附可复核命令>
-## ② 治理提案
-<预演门/设计 Note/inventory；每项唯一推荐＋理由>
-## ③ 时间账分解
-<active 起止；分段时长；标出可并行/可预演避免段>
-## ④ 拆任务/换路径建议
-<单链串行试错→拆/换；并行度不足非瓶颈时不加并行>
-## ⑤ 编排失误盘点＋制度覆盖缺口
-<失误 | 证据 | 已覆盖制度 | 缺口>
+# 治理介入最终报告：<task>
+## ① 流程根本原因与证据
+<文件/行/提交位置；每条原因附可复核命令>
+## ② 改进提议
+<发布前完整试装检查/设计 Note/汇总清单；每项唯一推荐＋理由>
+## ③ 耗时分解
+<active 起止；各段时长；标出可并行或可提前试装省掉的时段>
+## ④ 拆任务/换做法建议
+<一条路反复试错→拆开/换路；并行度不够不是瓶颈时不加并行>
+## ⑤ 任务安排失误与规则缺口
+<失误 | 证据 | 已有规则 | 缺口>
 ```
 
 ## Alternatives considered
 
-**lead 运行时加新工具或自动派遣定时器。** 拒：令是 lead 检查点纪律；定时器徒增用户未要求的运行时面，检查点计算无需新工具。
+**在 lead 运行时里加新工具或自动派遣定时器。** 拒：这条要求是 lead 在检查点要执行的纪律；定时器会增加用户没有要求的运行时功能，而在检查点计算时长不需要新工具。
 
-**仅按任务证据目录（`<task>-governance/`）归档。** 拒，改用集中 `governance-ledger/`，使跨任务 ROI（每次介入的可避免小时数）在一处可核；按任务审查目录仍为源证据。
+**只把证据存在各任务的目录（`<task>-governance/`）。** 拒，改用集中的 `governance-ledger/`，这样每次介入能省下多少小时可以在一处查看；按任务的审查目录仍是原始证据。
 
-**把每个 >1h 任务都当缺陷。** 拒：判据区分串行缺陷暴露与正当长任务；介入审根因，不预设有错。
+**把每个超过 30 分钟的任务都当作有问题。** 拒：判定标准区分「缺陷一个接一个暴露」和本来就该花长时间的任务；介入只检查根本原因，不预设谁做错了。
 
 ## Consequences
 
-lead 承担每检查点测量职责；超预算构建即停即报，不烧到 1h 标记。首实例量化规则 ROI：9h 中约 3–4h 为可预演避免等待。不改 lead 运行时；支撑判据的机械面见[治理机械补救三面](2026-12-15-governance-mechanical-remedies.zh.md)与[构建时长预算](2026-12-15-build-duration-budget-base-reuse.zh.md) Note。
+lead 承担在每个检查点测量时长的职责；构建超出预算就立即停下并上报，不等任务耗到 30 分钟再标记。首个记录量化了这条规则的价值：9 小时里约 3–4 小时是发布前完整试装一遍就能省掉的等待。不改 lead 运行时；支撑判定标准的自动检查见[治理自动检查的三项措施](2026-12-15-governance-mechanical-remedies.zh.md)与[构建时长预算](2026-12-15-build-duration-budget-base-reuse.zh.md) Note。
 
 ## Testing
 
-首实例归档 `/root/.dsh/evidence/governance-ledger/instances/2026-12-15-personal-next-batch-registry-align/`（audit-report 副本、实例元数据、`instances.tsv` 行）。支撑机械面的已执行 spec：`scripts/deploy/check-staged-attribution.spec.mjs`、`scripts/deploy/check-build-duration.spec.mjs`、`scripts/deploy/dsh-plus-mirror-reuse.spec.mjs`、`scripts/deploy/build-workspace-image.spec.mjs` 的 wrapper errexit 块。
+首个记录归档在 `/root/.dsh/evidence/governance-ledger/instances/2026-12-15-personal-next-batch-registry-align/`（audit-report 副本、记录元数据、`instances.tsv` 行）。支撑自动检查、已经实际运行过的测试：`scripts/deploy/check-staged-attribution.spec.mjs`、`scripts/deploy/check-build-duration.spec.mjs`、`scripts/deploy/dsh-plus-mirror-reuse.spec.mjs`、`scripts/deploy/build-workspace-image.spec.mjs` 的 wrapper errexit 部分。
 
 ## Related
 
-源证据：`/root/.dsh/evidence/process-governance-audit/`（audit-report.md＋governance-proposals.md）。[共享 manifest 归属 Note](2026-12-15-shared-manifest-commit-ownership-check.zh.md)拥有 staged 归属核对所机械化的提交归属纪律。
+源证据：`/root/.dsh/evidence/process-governance-audit/`（audit-report.md＋governance-proposals.md）。[共享 manifest 提交归属 Note](2026-12-15-shared-manifest-commit-ownership-check.zh.md) 规定了提交前确认每行改动归属的规则，`scripts/deploy/check-staged-attribution.mjs` 按该规则自动检查。

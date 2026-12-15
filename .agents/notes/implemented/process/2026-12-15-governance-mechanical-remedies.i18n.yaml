@@ -2,24 +2,24 @@
 # section, a hash of its English and Chinese blocks outside code blocks and generated regions.
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-15-governance-mechanical-remedies.md
-/agent-note-governance-mechanical-remedies-staged-attribution-wrapper-errexit-drift-debt-write-off:
-  en: 158b113ebabe9fe1
-  zh: 8ba63255260893f7
-/agent-note-governance-mechanical-remedies-staged-attribution-wrapper-errexit-drift-debt-write-off/problem:
-  en: 01a216eeb296778f
-  zh: 19b8b03f4239714c
-/agent-note-governance-mechanical-remedies-staged-attribution-wrapper-errexit-drift-debt-write-off/decision:
-  en: 38f6bcd305d0eac7
-  zh: fd0a7c4f1a463e6a
-/agent-note-governance-mechanical-remedies-staged-attribution-wrapper-errexit-drift-debt-write-off/alternatives-considered:
-  en: ef166e7149118112
-  zh: 5baf94a9442a85a2
-/agent-note-governance-mechanical-remedies-staged-attribution-wrapper-errexit-drift-debt-write-off/consequences:
-  en: f23082dffe00b5a8
-  zh: 498ab88b541a64b7
-/agent-note-governance-mechanical-remedies-staged-attribution-wrapper-errexit-drift-debt-write-off/testing:
-  en: 7d567c6cbfde6aff
-  zh: deb25005db9067c1
-/agent-note-governance-mechanical-remedies-staged-attribution-wrapper-errexit-drift-debt-write-off/related:
-  en: 55276591ac40f587
-  zh: a321c8f370d4ed53
+/agent-note-three-automated-governance-checks-staged-change-ownership-wrapper-error-handling-confirming-fixes-for-hand-edited-files:
+  en: 260d75e90a876a54
+  zh: 962a81be33b6eb52
+/agent-note-three-automated-governance-checks-staged-change-ownership-wrapper-error-handling-confirming-fixes-for-hand-edited-files/problem:
+  en: b6d0df273386d617
+  zh: cecb61e72dac6b16
+/agent-note-three-automated-governance-checks-staged-change-ownership-wrapper-error-handling-confirming-fixes-for-hand-edited-files/decision:
+  en: 113ebffee322bbad
+  zh: b7cd9daa079b2e98
+/agent-note-three-automated-governance-checks-staged-change-ownership-wrapper-error-handling-confirming-fixes-for-hand-edited-files/alternatives-considered:
+  en: 0dd50cb0303a3330
+  zh: ada791cc24a09224
+/agent-note-three-automated-governance-checks-staged-change-ownership-wrapper-error-handling-confirming-fixes-for-hand-edited-files/consequences:
+  en: d550b3b7ce9efd7d
+  zh: 336de652c4cc30bf
+/agent-note-three-automated-governance-checks-staged-change-ownership-wrapper-error-handling-confirming-fixes-for-hand-edited-files/testing:
+  en: b26b1f2ed98ed398
+  zh: ef722c6193b957a3
+/agent-note-three-automated-governance-checks-staged-change-ownership-wrapper-error-handling-confirming-fixes-for-hand-edited-files/related:
+  en: db49a6dae49f67a2
+  zh: cbf61db05f05f862

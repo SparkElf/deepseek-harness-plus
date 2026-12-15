@@ -2,24 +2,24 @@
 # section, a hash of its English and Chinese blocks outside code blocks and generated regions.
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-15-registry-frozen-apply-gate.md
-/agent-note-the-publish-chain-rehearses-the-shipped-frozen-lockfile-end-to-end:
-  en: ed2a8251655f41f3
-  zh: ea41c0da2817b985
-/agent-note-the-publish-chain-rehearses-the-shipped-frozen-lockfile-end-to-end/problem:
-  en: d19e4bf368ec8dcb
-  zh: 86fb0ac931432198
-/agent-note-the-publish-chain-rehearses-the-shipped-frozen-lockfile-end-to-end/decision:
-  en: b0c99812b056a6ba
-  zh: dfbbb96c31f1d655
-/agent-note-the-publish-chain-rehearses-the-shipped-frozen-lockfile-end-to-end/alternatives-considered:
-  en: dfe5a3dd61ffd8ca
-  zh: e0867f388094e92b
-/agent-note-the-publish-chain-rehearses-the-shipped-frozen-lockfile-end-to-end/consequences:
-  en: 5cbfbcb93da59d33
-  zh: 684174d55ed57016
-/agent-note-the-publish-chain-rehearses-the-shipped-frozen-lockfile-end-to-end/testing:
-  en: 1af9ab51994b374f
-  zh: 25c571d21aa1c463
-/agent-note-the-publish-chain-rehearses-the-shipped-frozen-lockfile-end-to-end/related:
-  en: 4c545b5b44159262
-  zh: 84cd0bc009191f50
+/agent-note-a-full-trial-install-with-the-shipped-lockfile-before-publishing:
+  en: 11324baa183db84e
+  zh: 64f21bab9a720dc9
+/agent-note-a-full-trial-install-with-the-shipped-lockfile-before-publishing/problem:
+  en: 634bd4d094ee7635
+  zh: 1ad55ba632465654
+/agent-note-a-full-trial-install-with-the-shipped-lockfile-before-publishing/decision:
+  en: bf8137995f538b4d
+  zh: b12d70c415a36d16
+/agent-note-a-full-trial-install-with-the-shipped-lockfile-before-publishing/alternatives-considered:
+  en: 66757164d23c180f
+  zh: 43f6d85bec2a5db6
+/agent-note-a-full-trial-install-with-the-shipped-lockfile-before-publishing/consequences:
+  en: 00247da86845e6da
+  zh: 104043117dd738d7
+/agent-note-a-full-trial-install-with-the-shipped-lockfile-before-publishing/testing:
+  en: b3e94a8548b3f91c
+  zh: 72376a75c313eb43
+/agent-note-a-full-trial-install-with-the-shipped-lockfile-before-publishing/related:
+  en: e2b1f2f610a0aeb3
+  zh: b12385e3cea289f5

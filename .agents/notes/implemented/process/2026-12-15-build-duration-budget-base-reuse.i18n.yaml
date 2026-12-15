@@ -2,27 +2,27 @@
 # section, a hash of its English and Chinese blocks outside code blocks and generated regions.
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-15-build-duration-budget-base-reuse.md
-/agent-note-build-duration-budget-and-base-unchanged-mandatory-reuse:
-  en: 7789b39fb49defe4
-  zh: 2d30e54f9f24e2bf
-/agent-note-build-duration-budget-and-base-unchanged-mandatory-reuse/problem:
-  en: da6e0001db1a9d5d
-  zh: 562bad6d6d6c1b5d
-/agent-note-build-duration-budget-and-base-unchanged-mandatory-reuse/decision:
-  en: a03813d6b07f429a
-  zh: 80ff02bf17259f4e
-/agent-note-build-duration-budget-and-base-unchanged-mandatory-reuse/alternatives-considered:
-  en: 893f90bb4e71d955
-  zh: 0e608591b0ddfd03
-/agent-note-build-duration-budget-and-base-unchanged-mandatory-reuse/consequences:
-  en: 95c90c3998a02b5b
-  zh: da68dbfea86a6c0a
-/agent-note-build-duration-budget-and-base-unchanged-mandatory-reuse/deferred:
-  en: ab30a734f8b54d74
-  zh: fab2dcfc3b270733
-/agent-note-build-duration-budget-and-base-unchanged-mandatory-reuse/testing:
-  en: 74fcbcefd610fe6f
-  zh: ad84d598a9977937
-/agent-note-build-duration-budget-and-base-unchanged-mandatory-reuse/related:
-  en: 3c212e94e324d610
-  zh: 3351a0f9e9521efc
+/agent-note-build-duration-budget-and-required-reuse-when-the-base-has-not-changed:
+  en: 8c03541dbf52d891
+  zh: 16b6465201644203
+/agent-note-build-duration-budget-and-required-reuse-when-the-base-has-not-changed/problem:
+  en: d8fa487ab4cf9974
+  zh: c64d313499777d65
+/agent-note-build-duration-budget-and-required-reuse-when-the-base-has-not-changed/decision:
+  en: e70a5e035e01f4da
+  zh: 4bed99e7eae309ed
+/agent-note-build-duration-budget-and-required-reuse-when-the-base-has-not-changed/alternatives-considered:
+  en: 2330d9cb27f0348a
+  zh: 7ae02a1910f9594a
+/agent-note-build-duration-budget-and-required-reuse-when-the-base-has-not-changed/consequences:
+  en: 5e6aaec3101902e1
+  zh: e91afea604dbfaab
+/agent-note-build-duration-budget-and-required-reuse-when-the-base-has-not-changed/deferred:
+  en: 015fe6047f5bf813
+  zh: ef35e315126f76b2
+/agent-note-build-duration-budget-and-required-reuse-when-the-base-has-not-changed/testing:
+  en: 767996f49e69bec4
+  zh: c53ade9a897eaf07
+/agent-note-build-duration-budget-and-required-reuse-when-the-base-has-not-changed/related:
+  en: ec9b6696cc047a81
+  zh: 4de45815b1de9c30

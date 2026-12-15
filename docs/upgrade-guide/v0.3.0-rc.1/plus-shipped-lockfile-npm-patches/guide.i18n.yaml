@@ -3,14 +3,14 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.3.0-rc.1/plus-shipped-lockfile-npm-patches/guide.md
 /:
-  en: 86114b02eaa2296c
-  zh: 03965ab6cbecfcfc
-/plus-shipped-profile-lockfile-npm-patches-materialized:
-  en: b504d6e842d23705
-  zh: 6a1cfc305ec4d7e7
-/plus-shipped-profile-lockfile-npm-patches-materialized/change:
-  en: 1da79e8103b50610
-  zh: 239db9a35bab179f
-/plus-shipped-profile-lockfile-npm-patches-materialized/migration:
-  en: 329f5f40fb38e1a8
-  zh: 8b7eff92602db2f3
+  en: 7070d0e5c1d3e8a3
+  zh: f1d3a33e3bcfec79
+/plus-shipped-profile-lockfile-npm-patches-written-to-disk:
+  en: 3a5da7d06df05df9
+  zh: ff19b5cd21483dce
+/plus-shipped-profile-lockfile-npm-patches-written-to-disk/change:
+  en: f18281dabf9de203
+  zh: c80a589101857600
+/plus-shipped-profile-lockfile-npm-patches-written-to-disk/migration:
+  en: 6af711b505f76be6
+  zh: 1a6d44b5c842da81
