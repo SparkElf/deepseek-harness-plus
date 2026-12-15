@@ -185,4 +185,14 @@ describe('workspace image profile-lockfile reconciliation', () => {
     expect(buildPersonal).toContain('node_modules/.ignored/@sparkelf/dsh-plus')
     expect(buildPersonal).toMatch(/mv "\$P\/node_modules\/\.ignored\/@sparkelf\/dsh-plus"/u)
   })
+
+  it('build-personal-release.sh applies in two phases so the profile pnpmfile enumerates the patched official roster', () => {
+    const sourcePhase = buildPersonal.indexOf('apply --dsh-root "$M" --edition "$EDITION" --source-only')
+    const profilePhase = buildPersonal.indexOf('apply --dsh-root "$M" --edition "$EDITION" --skip-build')
+    expect(sourcePhase).toBeGreaterThan(-1)
+    expect(profilePhase).toBeGreaterThan(sourcePhase)
+    // No unflagged single-phase apply remains: it would write the bare-archive roster pnpmfile
+    // before the source patches, and the frozen install would refuse the shipped checksum.
+    expect(buildPersonal).not.toContain('apply --dsh-root "$M" --edition "$EDITION" )')
+  })
 })

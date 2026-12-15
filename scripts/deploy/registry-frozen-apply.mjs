@@ -278,14 +278,18 @@ async function main() {
     copyFileSync(join(shippedDir, 'pnpm-lock.yaml'), join(profileDirectory, 'pnpm-lock.yaml'))
     copyFileSync(join(shippedDir, 'package.json'), join(profileDirectory, 'package.json'))
 
-    // Phase 5 — the full apply chain under the heavy resource gate: source patches, official
-    // build, npm-patch materialization, isolated fetch, frozen offline install, carrier restore,
-    // official links, and the bundle lock.
-    console.log('== phase 5: dsh-plus apply (heavy)')
+    // Phase 5 — the apply chain in two phases, mirroring the team image flow: the source phase
+    // applies the reviewed dsh-source patches and builds, so the profile phase enumerates the
+    // patched official roster (the shipped lockfile's pnpmfileChecksum) before its frozen install.
     const serialHeavy = resolve(rootDir, 'scripts/deploy/serial-heavy.sh')
-    const apply = spawnSync('bash', [serialHeavy, '--heavy', process.execPath, cliBin, 'apply', '--dsh-root', home, '--edition', edition], { cwd: profileDirectory, env: registryEnv, stdio: 'inherit' })
-    if (apply.error !== undefined) throw apply.error
-    if (apply.status !== 0) throw new Error('registry-frozen-apply: dsh-plus apply failed exit ' + String(apply.status))
+    console.log('== phase 5: dsh-plus apply --source-only (heavy: source patches, official build)')
+    const sourceApply = spawnSync('bash', [serialHeavy, '--heavy', process.execPath, cliBin, 'apply', '--dsh-root', home, '--edition', edition, '--source-only'], { cwd: profileDirectory, env: registryEnv, stdio: 'inherit' })
+    if (sourceApply.error !== undefined) throw sourceApply.error
+    if (sourceApply.status !== 0) throw new Error('registry-frozen-apply: dsh-plus apply --source-only failed exit ' + String(sourceApply.status))
+    console.log('== phase 5b: dsh-plus apply --skip-build (heavy: pnpmfile roster, frozen install, links)')
+    const profileApply = spawnSync('bash', [serialHeavy, '--heavy', process.execPath, cliBin, 'apply', '--dsh-root', home, '--edition', edition, '--skip-build'], { cwd: profileDirectory, env: registryEnv, stdio: 'inherit' })
+    if (profileApply.error !== undefined) throw profileApply.error
+    if (profileApply.status !== 0) throw new Error('registry-frozen-apply: dsh-plus apply --skip-build failed exit ' + String(profileApply.status))
 
     // Phase 6 — the frozen consumption assertions (the six defect families).
     console.log('== phase 6: frozen consumption assertions')

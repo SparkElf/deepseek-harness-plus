@@ -183,8 +183,11 @@ if [ -f "$LOCKDIR/pnpm-lock.yaml" ] && [ -f "$LOCKDIR/package.json" ]; then
   cp "$LOCKDIR/pnpm-lock.yaml" "$LOCKDIR/package.json" "$P/"
 fi
 
-echo "== dsh-plus apply (source patches, source build, profile install, official symlinks) =="
-( cd "$P" && "$DSH_HOME/serial-heavy.sh" --heavy "$NODE" "$CLI_BIN" apply --dsh-root "$M" --edition "$EDITION" )
+echo "== dsh-plus apply --source-only (source patches, source build, marker) =="
+( cd "$P" && "$DSH_HOME/serial-heavy.sh" --heavy "$NODE" "$CLI_BIN" apply --dsh-root "$M" --edition "$EDITION" --source-only )
+
+echo "== dsh-plus apply --skip-build (profile: patched-roster pnpmfile, frozen install, official symlinks) =="
+( cd "$P" && "$DSH_HOME/serial-heavy.sh" --heavy "$NODE" "$CLI_BIN" apply --dsh-root "$M" --edition "$EDITION" --skip-build )
 
 # The frozen install moves the manually staged carrier (excluded from the shipped lockfile) into
 # node_modules/.ignored; restore it so the profile keeps its launcher distribution. Idempotent.
