@@ -1,20 +1,11 @@
 /**
- * tsdown build for dsh-better-sidebar: the host-half lib (lib/index.js, ESM node) plus the two browser client
- * bundles (lib/client.js and lib/client-registry.js, CJS closure factory) —
- * one per install channel:
+ * tsdown build for dsh-better-sidebar: the host-half lib (lib/index.js, ESM node) plus the browser client
+ * bundle (lib/client.js, CJS closure factory), registering with the package-name
+ * id `dsh-better-sidebar` (the client-modules compose keys on the package name;
+ * keep it in sync with package.json `name`).
  *
- * - `lib/client.js` serves the official profile channel, registering with
- *   the package-name id `dsh-better-sidebar` (the client-modules compose
- *   keys on the package name; keep it in sync with package.json `name`),
- * - `lib/client-registry.js` serves the plugin-registry channel
- *   (dsh.plugin.json), registering with the manifest id
- *   `dsh-external/dsh-better-sidebar` (the registry browser-side `arrive()`
- *   check requires bundle id === plugin id).
- *
- * Both bundles replicate the official DSH client-bundle preset
- * (packages/client/tsdown.client.ts) and are compiled from the same
- * src/client/index.tsx source — only the registered id and the output file
- * name differ, so they cannot drift:
+ * The bundle replicates the official DSH client-bundle preset
+ * (packages/client/tsdown.client.ts) from src/client/index.tsx:
  * - externals resolve through the loader module table at runtime (the
  *   PLATFORM_MODULES seed list from apps/web's platform.ts, plus the
  *   runtime/client exemption),
@@ -54,17 +45,13 @@ const MANIFEST: { name: string; dsh?: { installName?: string } } = JSON.parse(
 /**
  * The id the OFFICIAL client bundle registers under.
  *
- * Not `package.json#name`: the compose contract keys on the name the profile
- * INSTALLED the package as, and those differ whenever a consumer installs this
- * package under an alias -- the deployment writes
+ * Not necessarily `package.json#name`: the compose contract keys on the name the
+ * profile INSTALLED the package as, and those differ whenever a consumer installs
+ * this package under an alias -- the deployment writes
  * `"dsh-better-sidebar": "npm:@sparkelf/dsh-better-sidebar@…"`, so the directory,
  * the bundle-stack entry and the id the loader expects are all the unscoped name
- * while the published package carries the scope. Registering the scoped name made
- * the loader report "loaded without registering" and every consumer that waits on
- * the betterSidebar service stayed pending.
- *
- * `dsh.installName` carries that distinction; a plain package (no alias) falls
- * back to its own name, which is the same value the alias resolves to.
+ * while the published package carries the scope. `dsh.installName` carries that
+ * distinction; a plain package (no alias) falls back to its own name.
  */
 const INSTALL_NAME: string = MANIFEST.dsh?.installName ?? MANIFEST.name
 
@@ -76,18 +63,19 @@ const NODE_BUILTINS = new Set([
   ...builtinModules.map(id => `node:${id}`),
 ])
 
-/** Module specifiers the web shell shares into the frozen module table (the official PLATFORM_MODULES list; `dsh-client-runtime` was removed upstream in DSH 0.1.2-alpha and no chunk requires it). */
+/** Module specifiers the web shell shares into the frozen module table. DSH
+ *  0.2.3-alpha.3 split every Client package into a host root entry and a
+ *  browser `/client` entry: the frozen table (and every official plugin
+ *  bundle) uses the `/client` ids, while the root id now resolves to the
+ *  host-side empty `apply`. */
 const CLIENT_EXTERNALS = [
   'react',
   'react/jsx-runtime',
   'react-dom',
   'react-dom/client',
+  'cordis',
   '@deepseek-ai/cordis',
-  '@deepseek-ai/dsh-client-ui-slots',
-  '@deepseek-ai/dsh-client-ui-primitives',
-  // The `/client` face names the same module-table row: the loader resolves
-  // `<row>/client` to the row entry, and repository code imports these
-  // packages through `/client`.
+  '@deepseek-ai/dsh-client-ui-slots/client',
   '@deepseek-ai/dsh-client-ui-primitives/client',
 ]
 
@@ -281,6 +269,43 @@ function mermaidChunkAliases(): BuildPlugin {
   }
 }
 
+/**
+ * Keep exactly ONE ClueError class in the process.
+ *
+ * The public `./clues` artifact is a separate tsdown build (and therefore a
+ * separate module instance at runtime). The host bundle imports the same
+ * source modules, so without a rewrite it would inline a second copy of
+ * `ClueError` — and every `instanceof` check (the service's error
+ * normalization and wire.ts's writeError) would fail for a ClueError thrown by
+ * an external source plugin, silently degrading auth-required/conflict/… to
+ * "failed" or 500 internal.
+ *
+ * Only the ERROR module is externalized onto `./clues.js` (a relative import
+ * resolved inside lib/, i.e. the same module instance as
+ * `dsh-better-sidebar/clues`). It is reached through two spellings: the
+ * root-level `./clues/error.ts` (wire.ts) and the sibling `./error.ts`
+ * re-exported by `src/clues/types.ts`; both must be rewritten. The rest of the
+ * clue code is inlined into the host bundle on purpose: it shares the host's
+ * `fs-tree` / `fs-read` / `fs-search` module state, so a host-side write
+ * invalidates the same directory cache the clue listing reads, and a clue save
+ * invalidates the same cache the explorer reads. Externalizing the whole clue
+ * entry would give the two artifacts separate cache copies (and only the
+ * error identity needs to be shared).
+ */
+function cluesSharedError(): BuildPlugin {
+  const clueErrorPath = resolvePath(REPOSITORY_ROOT, 'src/clues/error.ts')
+  return {
+    name: 'dsh-clues-shared-error',
+    resolveId(source: string, importer: string | undefined) {
+      if (importer === undefined || !source.startsWith('.')) return null
+      if (resolvePath(dirname(importer), source) === clueErrorPath) {
+        return { id: './clues.js', external: true }
+      }
+      return null
+    },
+  }
+}
+
 /** The shared client-bundle purity gate (see the clientBundle doc). */
 function purityGatePlugin(): BuildPlugin {
   return {
@@ -313,7 +338,10 @@ function makeCssPlugin(pluginId: string): BuildPlugin {
       // specifiers (e.g. '@xterm/xterm/css/xterm.css') resolve from the package.
       let abs: string
       if (source.startsWith('.') || source.startsWith('/') || /^[A-Za-z]:[\\/]/.test(source)) {
-        abs = importer === undefined ? source : resolvePath(dirname(importer), source)
+        const physicalImporter = importer?.startsWith(CSS_VIRTUAL_PREFIX)
+          ? importer.slice(CSS_VIRTUAL_PREFIX.length, -CSS_VIRTUAL_SUFFIX.length)
+          : importer
+        abs = physicalImporter === undefined ? source : resolvePath(dirname(physicalImporter), source)
       } else {
         abs = require.resolve(source)
       }
@@ -333,11 +361,25 @@ function makeCssPlugin(pluginId: string): BuildPlugin {
           cssModules: { pattern: `[hash]_[local]` },
           minify: true,
         })
-        const classMap: Record<string, string> = {}
-        for (const [local, exp] of Object.entries(cssExports ?? {})) classMap[local] = exp.name
+        // Composition lives in the exports, not the generated CSS. Importing
+        // dependency maps also injects their styles before this module's rules.
+        const dependencies = new Map<string, string>()
+        const entries = Object.entries(cssExports ?? {}).map(([local, exp]) => {
+          const names = [JSON.stringify(exp.name), ...exp.composes.map(reference => {
+            if (reference.type !== 'dependency') return JSON.stringify(reference.name)
+            let dependency = dependencies.get(reference.specifier)
+            if (dependency === undefined) {
+              dependency = `composed${dependencies.size}`
+              dependencies.set(reference.specifier, dependency)
+            }
+            return `${dependency}[${JSON.stringify(reference.name)}]`
+          })]
+          return `${JSON.stringify(local)}: [${names.join(', ')}].join(' ')`
+        })
         return [
+          ...[...dependencies].map(([specifier, name]) => `import ${name} from ${JSON.stringify(specifier)};`),
           injectTag(pluginId, fileId, code.toString()),
-          `export default ${JSON.stringify(classMap)};`,
+          `export default {${entries.join(', ')}};`,
         ].join('\n')
       }
       return [
@@ -360,24 +402,31 @@ export default [
     target: 'es2024',
     fixedExtension: false,
     dts: false,
-    // Host platform external: the base ships @deepseek-ai/dsh-session-store
-    // (0.2.3-alpha.4+) and the host bundle reads its foldSurface at runtime.
-    // It postdates the published ^0.2.2-rc.1 peer baseline, so it is externalized
-    // here instead of declared as a peer the workspace resolver cannot match.
-    external: ['@deepseek-ai/dsh-session-store'],
     // clean stays off: the build script removes lib/ wholesale before tsc, so
     // a tsdown clean here would wipe the lib/types declarations tsc just
     // emitted (and `watch` must never touch them).
     clean: false,
+    // Share the clue ERROR class with the published `./clues` artifact
+    // instead of inlining a second copy; the rest of the clue code stays
+    // inlined so it shares the host's fs module state (see cluesSharedError).
+    plugins: [cluesSharedError()],
+  },
+  // Public clue entry (package subpath `./clues`): the node-only host vocabulary
+  // + service + built-in local source other plugins register against. It is a
+  // separate artifact so a consumer never has to load the whole sidebar host.
+  {
+    entry: { clues: 'src/clues/index.ts' },
+    outDir: 'lib',
+    format: ['esm'],
+    platform: 'node',
+    target: 'es2024',
+    fixedExtension: false,
+    dts: false,
+    clean: false,
   },
   // Official profile channel: bundle id = package name (package.json `name`).
   clientBundle(INSTALL_NAME, 'client.js'),
-  // Third-party registry channel: bundle id = the market manifest's id
-  // (dsh.plugin.json). DSH never reads that file — the official profile
-  // channel is the package-name bundle above, declared through
-  // package.json's `dsh.bundle.patch`.
-  clientBundle('dsh-external/dsh-better-sidebar', 'client-registry.js'),
-  // Lazy chunks: shared by both channels, fetched on first use through the
-  // plugin's /sidebar/bundle route (see src/client/chunk-loader.ts).
+  // Lazy chunks: fetched on first use through the plugin's /sidebar/bundle
+  // route (see src/client/chunk-loader.ts).
   ...CHUNKS.map(chunkBundle),
 ] satisfies UserConfig[]
