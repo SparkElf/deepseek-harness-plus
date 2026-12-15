@@ -47,7 +47,8 @@ const map = CockpitUI.map(document.getElementById('map'), {
 ## 自动适配 ArcGIS
 
 - 启动读 `{url}?f=json`（`fetch` 优先，跨域回退 **JSONP**，内网无需配 CORS 即可读元数据）。
-- 按 `spatialReference.wkid` 选 CRS：102100/3857/900913 → Web Mercator；4326/4490 → 经纬度。地方独立坐标系经 `opts.crs`（proj4leaflet `L.Proj.CRS`）传入。
+- 按 `spatialReference.wkid` 选 CRS：102100/3857/900913 → Web Mercator；4326/4490 → 经纬度。地方独立坐标系经 `opts.crs`（proj4leaflet `L.Proj.CRS`）传入，该参数仅 `leaflet`/`esri` 档生效（`auto` 传了 `opts.crs` 会自动选 `leaflet`）。
+- `engine: 'auto'` 时先按 WebGL2 选 MapLibre，若 MapLibre 初始化抛错（上下文创建失败等）自动回退 Leaflet，不黑屏。
 - 瓦片地址默认 `{url}/tile/{z}/{y}/{x}`，`opts.tileUrl` 可覆盖；`token` 自动附加。
 
 ## 重要限制

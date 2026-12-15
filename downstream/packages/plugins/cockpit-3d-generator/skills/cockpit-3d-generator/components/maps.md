@@ -11,7 +11,7 @@
 ```js
 const fs = require('node:fs');
 const read = path => fs.readFileSync(path, 'utf8');
-const scripts = ['vendor/three.min.js', 'components/map-common.js',
+const scripts = ['vendor/three@0.128.0/three.min.js', 'components/map-common.js',
   'components/map-2d.js', 'components/map-3d.js'];
 const libraries = scripts.map(path =>
   '<script>' + read(path).replace(/<\/script/gi, '<\\/script') + '\n</script>'
