@@ -495,7 +495,7 @@ export async function computeImpactPlan<TEnv = unknown>(
   // Unmapped module drift detection across sourceRoots / governedRoots
   const roots = config.sourceRoots ?? config.governedRoots ?? []
   const mappedPatterns = collectAllMappedPathPatterns(manifest)
-  const allCoverPatterns = [...mappedPatterns, ...staticLeafPatterns, ...unmappedExempt]
+  const allCoverPatterns = [...escalationGlobs, ...mappedPatterns, ...staticLeafPatterns, ...unmappedExempt]
   const discoveredModules = discoverModulesUnderRoots(projectRoot, roots)
   const unmappedModules = discoveredModules
     .filter((mod) => !isModuleCovered(mod.path, mod.isDir, allCoverPatterns))

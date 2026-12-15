@@ -7,6 +7,16 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const tier = process.argv[2]
 
 function runSerial(weightFlag, commandArgs) {
+  // Hosted CI runners have no local serial-heavy lock namespace or cgroup scope; run the
+  // command directly, as every other CI test step does.
+  if (process.env.CI === 'true') {
+    const res = spawnSync(commandArgs[0], commandArgs.slice(1), {
+      cwd: repoRoot,
+      stdio: 'inherit',
+      env: process.env,
+    })
+    process.exit(res.status ?? 1)
+  }
   const res = spawnSync('./scripts/deploy/serial-heavy.sh', [weightFlag, ...commandArgs], {
     cwd: repoRoot,
     stdio: 'inherit',

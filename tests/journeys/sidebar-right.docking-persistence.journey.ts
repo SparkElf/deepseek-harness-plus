@@ -4,7 +4,7 @@ import type { DshTestEnv, SessionsListState, SettingsDescribeState } from '../ad
 import { clearOverlays, waitAppReady } from '../flows/auth.flow.ts'
 import { createAndOpenSession } from '../flows/chat.flow.ts'
 import { openRightSidebar, readRightSidebarState, toggleRightSidebarDock } from '../flows/sidebar.flow.ts'
-import { expandSidebarGroup } from '../flows/workspace.flow.ts'
+import { expandSidebarGroup, selectOrCreateWorkspace } from '../flows/workspace.flow.ts'
 
 interface SidebarRightStateSnapshot {
   readonly initialOpen: boolean
@@ -24,6 +24,7 @@ export const sidebarRightDockingPersistenceJourney = defineJourney<SidebarRightS
     await clearOverlays(ctx.ui)
     await waitAppReady(ctx.ui)
     await expandSidebarGroup(ctx.ui)
+    await selectOrCreateWorkspace(ctx.ui, undefined, ctx.env.workspaceDir)
     const sessionId = await createAndOpenSession(ctx.ui)
     const initial = await readRightSidebarState(ctx.ui)
     return {

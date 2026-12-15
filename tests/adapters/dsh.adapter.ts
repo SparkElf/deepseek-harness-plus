@@ -3,11 +3,13 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import type { AppAdapter, CarrierKind, UiFlowSession } from '../../tools/agent-test-kit/core/types.ts'
+import { readablePath } from '../../scripts/deploy/verify-kit/paths.mjs'
 
 export interface DshTestEnv {
   readonly baseUrl: string
   readonly token?: string | undefined
   readonly runtimeHome: string
+  readonly workspaceDir: string
   readonly evidenceDir: string
   readonly profile: string
   readonly repoRoot: string
@@ -275,7 +277,7 @@ function readJsonIfExists<T>(filePath: string): T | undefined {
 }
 
 function findSessionDirsOnDisk(runtimeHome: string, sessionId?: string): string[] {
-  const root = join(runtimeHome, 'sessions')
+  const root = readablePath(join(runtimeHome, 'sessions'))
   if (!existsSync(root)) return []
   const matches: string[] = []
   for (const bucket of readdirSync(root)) {
@@ -387,7 +389,7 @@ async function readSessionsListState(env: DshTestEnv): Promise<SessionsListState
 }
 
 function readWorkspaceStateFromDisk(env: DshTestEnv): WorkspaceReadState | undefined {
-  const wsPath = join(env.runtimeHome, 'storages', 'workspace.json')
+  const wsPath = readablePath(join(env.runtimeHome, 'storages', 'workspace.json'))
   const raw = readJsonIfExists<{
     readonly global?: {
       readonly initialized?: boolean
@@ -471,7 +473,7 @@ async function readSchedulesState(env: DshTestEnv): Promise<SchedulesReadState> 
         readonly target?: { readonly sessionId?: string }
       }>>
     }
-  }>(join(env.runtimeHome, 'storages', 'schedule.json'))
+  }>(readablePath(join(env.runtimeHome, 'storages', 'schedule.json')))
   const diskTasks = diskStore?.tables?.tasks ? Object.values(diskStore.tables.tasks) : []
   const tasks = diskTasks.length > 0 ? diskTasks : catalog
 
@@ -530,6 +532,11 @@ function resolveDshEnv(options?: { carrier?: CarrierKind; journeyId?: string; ta
     process.env.DSH_RUNTIME_HOME?.trim()
     || process.env.VERIFY_HOME?.trim()
     || join(dshDir, 'verify-3091', 'runtime-home')
+  const normalizedRuntimeHome = runtimeHome.replaceAll('\\', '/').replace(/\/+$/u, '')
+  const parentSlash = normalizedRuntimeHome.lastIndexOf('/')
+  const workspaceDir =
+    process.env.DSH_WORKSPACE_DIR?.trim()
+    || (parentSlash > 0 ? `${normalizedRuntimeHome.slice(0, parentSlash)}/workspace` : join(resolve(runtimeHome, '..'), 'workspace'))
   const evidenceDir =
     process.env.DSH_EVIDENCE_DIR?.trim()
     || join(dshDir, 'evidence', 'journeys')
@@ -545,6 +552,7 @@ function resolveDshEnv(options?: { carrier?: CarrierKind; journeyId?: string; ta
     baseUrl,
     ...(token !== undefined ? { token } : {}),
     runtimeHome,
+    workspaceDir,
     evidenceDir,
     profile,
     repoRoot,
@@ -748,4 +756,13 @@ export async function updateDshSettingsNamespace(
   patch: Record<string, unknown>,
 ): Promise<unknown> {
   return callGatewayRpc(env, 'settings/update', { ns, patch })
+}
+
+/** Enable or disable one profile bundle via Typert Gateway RPC for setup/cleanup restoration. */
+export async function setDshBundleEnabled(
+  env: DshTestEnv,
+  name: string,
+  enabled: boolean,
+): Promise<unknown> {
+  return callGatewayRpc(env, 'pluginManager/setBundleEnabled', { name, enabled })
 }

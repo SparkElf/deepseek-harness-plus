@@ -162,9 +162,11 @@ export async function exportSessionViaPicker(
   const shouldCancel = options.cancel === true
 
   const triggerClicked = await ui.evaluate((labels: readonly string[]) => {
-    const candidates = [...document.querySelectorAll('button[data-context-menu-trigger]')]
+    const header = document.querySelector('[data-conversation-header-leading]')?.closest('header')
+    const scope: ParentNode = header ?? document
+    const candidates = [...scope.querySelectorAll('button[data-context-menu-trigger]')]
     const preferred = candidates.find((btn) => labels.includes((btn.getAttribute('aria-label') ?? '').trim()))
-      ?? candidates.at(-1)
+      ?? candidates[0]
     if (!preferred) return false
     ;(preferred as HTMLElement).click()
     return true

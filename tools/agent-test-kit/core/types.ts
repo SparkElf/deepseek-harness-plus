@@ -140,6 +140,10 @@ export interface JourneyDefinition<TState = void, TEnv = unknown> {
   readonly domain: string
   readonly title: string
   readonly tier: JourneyTier
+  /** Target application profile for this journey; defaults to 'web'. */
+  readonly profile?: 'web' | 'plus' | undefined
+  /** Whether this journey needs the keyless mock LLM endpoint injected by the runner. */
+  readonly mockLlm?: boolean | undefined
   readonly tags?: readonly string[] | undefined
   readonly mutatesState?: boolean | undefined
   readonly nonMutationReason?: string | undefined

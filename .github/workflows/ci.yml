@@ -99,6 +99,21 @@ jobs:
           pnpm run verify-verify-kit-usage
           pnpm run test:lint
 
+      - name: Test-kit framework unit tests
+        run: pnpm --dir tools/agent-test-kit test
+
+      - name: Test governance affected plan
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: pnpm run test:affected --skip-carrier --plan --base "$BASE_SHA"
+
+      - name: Test governance affected unit tests
+        if: ${{ needs.pr-scope.outputs.docs-only != 'true' }}
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          CI: 'true'
+        run: pnpm run test:affected --skip-carrier --tier unit --base "$BASE_SHA"
+
       - name: Verify dependency policy
         # A docs-only change set touches no manifest, so the policy is unchanged.
         # Fail open: an empty classifier output (failed/skipped pr-scope) runs it.
