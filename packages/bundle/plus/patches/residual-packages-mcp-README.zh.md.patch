@@ -1,12 +1,13 @@
 diff --git a/packages/mcp/README.zh.md b/packages/mcp/README.zh.md
+index 241bdc4..13a7e8c 100644
 --- a/packages/mcp/README.zh.md
 +++ b/packages/mcp/README.zh.md
 @@ -9,7 +9,7 @@ kind: "package-group"
  
  ## 概述
  
--`mcp/` 组让模型调用外部 Model Context Protocol（MCP）工具并读取服务器资源。可以直接配置 `mcp-client` 条目，也可以让 `mcp-manager` 运行一支由管理界面在运行时编辑的、设置驱动的编队；随附 profile 已统一挂载 `mcp-resources` 一次。只有作用域中存在已配置服务器的调用方才会看到 MCP 工具与提示词文本。连接还会提供服务器指令。配置与限制由各包的 README 说明。
-+`mcp/` 组让模型调用外部 Model Context Protocol（MCP）工具并读取服务器资源，并经 `mcp-server` 把工作区自身的工具暴露给外部 MCP 客户端。可以直接配置 `mcp-client` 条目，也可以让 `mcp-manager` 运行一支由管理界面在运行时编辑的、设置驱动的编队；随附 profile 已统一挂载 `mcp-resources` 一次。只有作用域中存在已配置服务器的调用方才会看到 MCP 工具与提示词文本。连接还会提供服务器指令。配置与限制由各包的 README 说明。
+-`mcp/` 组让模型调用外部 Model Context Protocol（MCP）工具并读取服务器资源。可以直接配置 `mcp-client` 条目，也可以让 `mcp-manager` 运行一支由管理界面在运行时编辑的、设置驱动的编队；运行模型回合的随附 profile 已统一挂载 `mcp-resources` 一次。只有作用域中存在已配置服务器的调用方才会看到 MCP 工具与提示词文本。连接还会提供服务器指令。配置与限制由各包的 README 说明。
++`mcp/` 组让模型调用外部 Model Context Protocol（MCP）工具并读取服务器资源，并经 `mcp-server` 把工作区自身的工具暴露给外部 MCP 客户端。可以直接配置 `mcp-client` 条目，也可以让 `mcp-manager` 运行一支由管理界面在运行时编辑的、设置驱动的编队；运行模型回合的随附 profile 已统一挂载 `mcp-resources` 一次。只有作用域中存在已配置服务器的调用方才会看到 MCP 工具与提示词文本。连接还会提供服务器指令。配置与限制由各包的 README 说明。
  
  ## 目录
  
@@ -18,7 +19,7 @@ diff --git a/packages/mcp/README.zh.md b/packages/mcp/README.zh.md
  
  -----
  
-@@ -44,6 +45,7 @@ kind: "package-group"
+@@ -41,6 +42,7 @@ kind: "package-group"
  - [资源与指令 参考](mcp-resources/README.zh.md)——按需资源访问与作用域服务器指引。
  - [第三方记忆 MCP 指南](../../docs/user/guide/mcp-memory.zh.md)——可运行的 overlay 配置行与设置说明。
  - [工具子系统参考](../../docs/subsystems/tools.zh.md)——接收已注册工具的 `ToolRuntime`。

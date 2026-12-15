@@ -2,7 +2,7 @@
 
 [English](agent-team.md) | 中文
 
-Team 领域、模型工具与宿主适配器共享的类型。[Agent Teams Agent Note](../../.agents/notes/implemented/architecture/2026-10-15-agent-teams-as-subagents.zh.md)负责 subagent 身份决策；本页记录 [`packages/team/agent-team/src/types.ts`](../../packages/team/agent-team/src/types.ts) 中的字面持久形式。
+Team 领域、模型工具与宿主适配器共享的类型。[Agent Teams Agent Note](../../.agents/notes/archived/architecture/2026-10-15-agent-teams-as-subagents.md)负责 subagent 身份决策；本页记录 [`packages/team/agent-team/src/types.ts`](../../packages/team/agent-team/src/types.ts) 中的字面持久形式。
 
 ## 身份与 roster
 

@@ -4,7 +4,7 @@ Status: implemented
 
 [English](2026-10-13-team-identity-runtime-context.md) | 中文
 
-[目录名称](2026-11-02-subagent-catalog-names.zh.md)取代下文以 Session id 表述身份的文本：agent 看到自身、直接父级和根的名称。runtime context 保留决策仍然有效。
+[目录名称](../../archived/architecture/2026-11-02-subagent-catalog-names.md)取代下文以 Session id 表述身份的文本：agent 看到自身、直接父级和根的名称。runtime context 保留决策仍然有效。
 
 ## Problem
 
@@ -16,7 +16,7 @@ Status: implemented
 
 Loop 负责日志记录、保留快照比较和压缩后的重新接纳。角色变化会在继承历史之后追加当前完整 runtime-context 快照；保留的 context 未变化时不追加消息。不引入 Team 专属的保留状态、事件类型或日志迁移。已有身份提醒仍作为历史消息保留。
 
-这仅取代 [Agent Teams](../feature/2026-08-05-agent-teams.zh.md#decision) 中将身份放入初始任务的决策。[任务板等待协调](2026-10-19-team-task-board-inbox.zh.md)使普通收件箱等待独立于 Team 专用模型指导。
+这仅取代 [Agent Teams](../feature/2026-08-05-agent-teams.zh.md#decision) 中将身份放入初始任务的决策。[任务板等待协调](../../archived/architecture/2026-10-19-team-task-board-inbox.md)使普通收件箱等待独立于 Team 专用模型指导。
 
 ## Alternatives considered
 

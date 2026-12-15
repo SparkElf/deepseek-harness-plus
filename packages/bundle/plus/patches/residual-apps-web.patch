@@ -180,16 +180,17 @@ new file mode 100644
 +  globalThis.ResizeObserver = ResizeObserver
 +}
 diff --git a/apps/web/tests/README.i18n.yaml b/apps/web/tests/README.i18n.yaml
+index 4d30cc8..5f83bc1 100644
 --- a/apps/web/tests/README.i18n.yaml
 +++ b/apps/web/tests/README.i18n.yaml
 @@ -3,8 +3,8 @@
  # After editing either side, bring the other along and re-record with:
  #   pnpm run verify-translation-pairing --write apps/web/tests/README.md
  /apps-web-browser-e2e:
--  en: fd3ede3a63fb99ed
--  zh: 8844aa66217eed95
-+  en: c021c0f813f12819
-+  zh: 1ccb43d5c3f83a12
+-  en: 74fecede0502990d
+-  zh: c7dc0d2590979c15
++  en: 038dbdda36d94cea
++  zh: 601c6c3c2d177aec
  /apps-web-browser-e2e/completion-observations:
    en: 8c139966983959cc
    zh: 54f09f9b7ac84cda

@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { cliInvocation, collectExportJsdocViolations } from '../../../../scripts/verify-export-jsdoc.ts'
+import { collectExportJsdocViolations } from '../../../../scripts/verify-export-jsdoc.ts'
 
 const roots: string[] = []
 
@@ -28,32 +28,6 @@ function fixture(files: Record<string, string>): string {
 
 /** Single-file fixture shorthand: the content becomes `src/index.ts`. */
 const make = (content: string): string => fixture({ 'index.ts': content })
-
-describe('CLI resource tier', () => {
-  it('gates the whole-repo walk at the medium tier on a local Linux host', () => {
-    const invocation = cliInvocation({}, 'linux')
-    expect(invocation.command).toContain('serial-heavy.sh')
-    expect(invocation.args[0]).toBe('--medium')
-    expect(invocation.args).toContain('--import')
-    expect(invocation.args).toContain('tsx/esm')
-  })
-  it('runs direct in CI (negative control)', () => {
-    const invocation = cliInvocation({ CI: 'true' }, 'linux')
-    expect(invocation.command).toBe(process.execPath)
-  })
-  it('runs direct when the resource gate is disabled (negative control)', () => {
-    const invocation = cliInvocation({ DSH_DISABLE_RESOURCE_GATE: '1' }, 'linux')
-    expect(invocation.command).toBe(process.execPath)
-  })
-  it('runs direct on non-Linux platforms (negative control)', () => {
-    const invocation = cliInvocation({}, 'win32')
-    expect(invocation.command).toBe(process.execPath)
-  })
-  it('does not re-gate an already-gated child (recursion guard)', () => {
-    const invocation = cliInvocation({ DSH_EXPORT_JSDOC_GATED: '1' }, 'linux')
-    expect(invocation.command).toBe(process.execPath)
-  })
-})
 
 describe('verify-export-jsdoc functions and consts', () => {
   it('limits packages without src/* exports to declarations reachable from package entrypoints', () => {

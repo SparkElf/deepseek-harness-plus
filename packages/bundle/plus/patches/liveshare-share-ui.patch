@@ -1,4 +1,5 @@
 diff --git a/packages/experimental/liveshare/README.i18n.yaml b/packages/experimental/liveshare/README.i18n.yaml
+index 426701c..7bebc8c 100644
 --- a/packages/experimental/liveshare/README.i18n.yaml
 +++ b/packages/experimental/liveshare/README.i18n.yaml
 @@ -24,11 +24,11 @@
@@ -15,8 +16,8 @@ diff --git a/packages/experimental/liveshare/README.i18n.yaml b/packages/experim
 +  en: 00318eb12d2561d9
 +  zh: f4ed0722a70aef83
  /deepseek-ai-dsh-experimental-liveshare/use-this-package/session-tiers:
-   en: bdfbb67470182a4a
-   zh: b0a953fff8d760f3
+   en: d6f4d5bd39ae6604
+   zh: 7915d53ab1f096bc
 diff --git a/packages/experimental/liveshare/README.md b/packages/experimental/liveshare/README.md
 --- a/packages/experimental/liveshare/README.md
 +++ b/packages/experimental/liveshare/README.md

@@ -25,14 +25,20 @@
         {
           "file": "scripts/release/generate-profile-lockfile.spec.ts",
           "tests": [
-            "the pnpmfile the generator ships is byte-identical to the one apply writes for the same roster",
+            "positive control: the shipped pnpmfile checksum equals the consumer checksum after source patches",
             "negative control: a second generator-owned template changes the checksum even with the same roster"
           ]
         }
       ],
       "markers": [
-        { "file": "packages/bundle/plus/src/profile-pnpmfile.ts", "marker": "export function writeProfilePnpmfile(" },
-        { "file": "scripts/release/generate-profile-lockfile.mjs", "marker": "'--official-roster-from'" }
+        {
+          "file": "packages/bundle/plus/src/profile-pnpmfile.ts",
+          "marker": "export function writeProfilePnpmfile("
+        },
+        {
+          "file": "scripts/release/generate-profile-lockfile.mjs",
+          "marker": "'--official-roster-from'"
+        }
       ]
     },
     {
@@ -51,7 +57,10 @@
         }
       ],
       "markers": [
-        { "file": "scripts/release/publish-plus.mjs", "marker": "rmSync(join(plusDir, 'lib', 'tsconfig.tsbuildinfo')" }
+        {
+          "file": "scripts/release/publish-plus.mjs",
+          "marker": "rmSync(join(plusDir, 'lib', 'tsconfig.tsbuildinfo')"
+        }
       ]
     },
     {
@@ -70,8 +79,14 @@
         }
       ],
       "markers": [
-        { "file": "packages/bundle/plus/src/cli.ts", "marker": "materializeProfileNpmPatches(options.out" },
-        { "file": "packages/bundle/plus/src/apply.ts", "marker": "export function materializeProfileNpmPatches(" }
+        {
+          "file": "packages/bundle/plus/src/cli.ts",
+          "marker": "materializeProfileNpmPatches(options.out"
+        },
+        {
+          "file": "packages/bundle/plus/src/apply.ts",
+          "marker": "export function materializeProfileNpmPatches("
+        }
       ]
     },
     {
@@ -97,7 +112,10 @@
         }
       ],
       "markers": [
-        { "file": "packages/bundle/plus/src/apply.ts", "marker": "'pnpm fetch Plus profile store'" }
+        {
+          "file": "packages/bundle/plus/src/apply.ts",
+          "marker": "'pnpm fetch Plus profile store'"
+        }
       ]
     },
     {
@@ -122,9 +140,18 @@
         }
       ],
       "markers": [
-        { "file": "packages/bundle/plus/src/apply.ts", "marker": "'fetch', '--config.node-linker=isolated'" },
-        { "file": "scripts/deploy/build-personal-release.sh", "marker": "node_modules/.ignored/@sparkelf/dsh-plus" },
-        { "file": "images/workspace/context/apply-plus.sh", "marker": "node_modules/.ignored/@sparkelf/dsh-plus" }
+        {
+          "file": "packages/bundle/plus/src/apply.ts",
+          "marker": "'fetch', '--config.node-linker=isolated'"
+        },
+        {
+          "file": "scripts/deploy/build-personal-release.sh",
+          "marker": "node_modules/.ignored/@sparkelf/dsh-plus"
+        },
+        {
+          "file": "images/workspace/context/apply-plus.sh",
+          "marker": "node_modules/.ignored/@sparkelf/dsh-plus"
+        }
       ],
       "remarks": "The builder restore markers stand as annotated belt-and-braces duplicates per the carrier staged-dep ownership decision (2026-12-15-carrier-staged-dep-ownership.md); the dedup batch that removes them retargets these markers to the apply-owned restore in the same change."
     },
@@ -145,9 +172,18 @@
         }
       ],
       "markers": [
-        { "file": "packages/bundle/plus/src/apply.ts", "marker": "function restoreStagedCarrier(profileDirectory: string): void" },
-        { "file": "packages/bundle/plus/src/apply.ts", "marker": "restoreStagedCarrier(profileDirectory)" },
-        { "file": "packages/bundle/plus/src/apply.ts", "marker": "const stagedManifest = resolve(profileDirectory, 'node_modules', name, 'package.json')" }
+        {
+          "file": "packages/bundle/plus/src/apply.ts",
+          "marker": "function restoreStagedCarrier(profileDirectory: string): void"
+        },
+        {
+          "file": "packages/bundle/plus/src/apply.ts",
+          "marker": "restoreStagedCarrier(profileDirectory)"
+        },
+        {
+          "file": "packages/bundle/plus/src/apply.ts",
+          "marker": "const stagedManifest = resolve(profileDirectory, 'node_modules', name, 'package.json')"
+        }
       ]
     }
   ]

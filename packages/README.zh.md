@@ -42,7 +42,7 @@ harness 由 `packages/` 下的 npm 包组装而成，按能力系列分组：会
 | [`shell/`](shell/README.zh.md) | Bash 能力系列：执行器 seam、本地实现、面向模型的工具 |
 | [`terminal/`](terminal/README.zh.md) | 持久 PTY 服务：限定所有者范围的会话与本地 shell 后端 |
 | [`ptc-runtime/`](ptc-runtime/README.zh.md) | PTC 执行能力族：Service Definition + 沙箱 Node 提供方 + PTC mode Consumer |
-| [`computer-use/`](computer-use/README.zh.md) | 按名称独占注册桌面提供方 |
+| [`computer-use/`](computer-use/README.zh.md) | macOS 和 Windows 原生电脑操作、窗口预览及独立 MCP 服务 |
 | [`browser-use/`](browser-use/README.zh.md) | 按名称独占注册浏览器提供方 |
 | [`sandbox/`](sandbox/README.zh.md) | 进程限制 seam；bwrap、Landlock、Seatbelt 后端 |
 | [`deliverables/`](deliverables/README.zh.md) | 轮次交付物：显式文件交付与记录的工作区改动 |
@@ -58,6 +58,10 @@ harness 由 `packages/` 下的 npm 包组装而成，按能力系列分组：会
 | [`experimental/`](experimental/README.zh.md) | 仍在评估中的能力；[状态与支持策略](experimental/README.zh.md#status) |
 | [`workflow/`](workflow/README.zh.md) | 工作流 seam、PTC 进程引擎、面向模型的 `workflow` 工具 |
 | [`web/`](web/README.zh.md) | Web 能力系列：seam、搜索／获取提供方、面向模型的 Web 工具 |
+| [`code-runtime/`](code-runtime/README.zh.md) | 代码执行能力系：运行时 seam 与隔离 worker-thread 提供方 |
+| [`e2b/`](e2b/README.zh.md) | E2B 远程沙箱系列：沙箱运行时以及文件系统与子进程适配器 |
+| [`runtime-diagnostics/`](runtime-diagnostics/README.zh.md) | 面向运行中组合的包级运行时不变式检查 |
+| [`plus/`](plus/README.zh.md) | SparkElf Plus 能力插件与发行版专用包 |
 | [`document/`](document/README.zh.md) | 共享宿主 Office 渲染、转换与重算、Office 工具与 Kit 引擎解析 |
 | [`attachment/`](attachment/README.zh.md) | 持久附件标识、校验、本地内容寻址存储 |
 | [`spill/`](spill/README.zh.md) | spill 能力系列：存储 seam、本地实现、工具结果 spill 策略 |
@@ -79,7 +83,7 @@ harness 由 `packages/` 下的 npm 包组装而成，按能力系列分组：会
 | [`acp/`](acp/README.zh.md) | 仅面向自动化的 ACP（Agent Client Protocol）服务器 |
 | [`interaction/`](interaction/README.zh.md) | 人机协作平面：批准／交互 seam、权限预设、命令、询问用户的工具 |
 | [`boot/`](boot/README.zh.md) | 共享的 app bin 启动粘合层 |
-| [`shared-texture/`](shared-texture/README.zh.md) | 抽象的 Host 共享纹理服务、Client 桥接插件及渲染器桥接类型 |
+| [`shared-texture/`](shared-texture/README.zh.md) | GPU 纹理共享及向 Desktop 转发原生画面 |
 | [`host/`](host/README.zh.md) | Web GUI 宿主服务、目录选择、应用启动、插件清单和产品遥测 |
 | [`client/`](client/README.zh.md) | web GUI 浏览器半侧：shell、协议层、对象服务、slot、`ui-*` 插件 |
 | [`test-support/`](test-support/README.zh.md) | 测试基础设施（testkit、回放、Loader 冒烟测试） |
@@ -97,9 +101,9 @@ harness 由 `packages/` 下的 npm 包组装而成，按能力系列分组：会
 <a id="dependencies"></a>
 ## 依赖
 
-依赖图由工具生成：[docs/module-graph.md](../docs/module-graph.zh.md)（`pnpm run gen-module-graph`，CI 中有新鲜度门禁）。
+可按需运行 `pnpm run gen-module-graph` 生成 peer 依赖关系图（传入 `--out <path>` 可写入文件）。
 
-**扩展插件依赖 Service Definition，绝不依赖具体提供方。** `dsh-agent-loop` 可替换；UI、钩子和工具插件使用 `dsh-agent`。组合包可以依赖主干插件。能力在需要独立演进时分离 Service Definition／Service Provider／Consumer 角色；详见[能力 seam](../.agents/notes/implemented/architecture/2026-06-13-capability-seams.zh.md)。
+**扩展插件依赖 Service Definition，绝不依赖具体提供方。** `dsh-agent-loop` 可替换；UI、钩子和工具插件使用 `dsh-agent`。组合包可以依赖主干插件。能力在需要独立演进时分离 Service Definition／Service Provider／Consumer 角色；详见[能力 seam](../docs/glossary.zh.md#capability-seam)。
 
 -----
 

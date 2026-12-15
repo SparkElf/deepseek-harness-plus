@@ -10,12 +10,13 @@ diff --git a/packages/util/official-bundles/src/bundles.ts b/packages/util/offic
    // ([upgrade guide](../../../../docs/upgrade-guide/v0.2.2-rc.5/personalized-recommendations-bundle-retired/guide.md)).
    '@deepseek-ai/dsh-personalized-recommendations',
 diff --git a/packages/util/official-bundles/src/plugin-manager.ts b/packages/util/official-bundles/src/plugin-manager.ts
+index 76af5ff..827e296 100644
 --- a/packages/util/official-bundles/src/plugin-manager.ts
 +++ b/packages/util/official-bundles/src/plugin-manager.ts
-@@ -34,7 +33,6 @@ export const HIDDEN_BUNDLES: ReadonlySet<string> = new Set([
+@@ -33,7 +33,6 @@ export const HIDDEN_BUNDLES: ReadonlySet<string> = new Set([
    '@deepseek-ai/dsh-sdk-minimal',
-   '@deepseek-ai/dsh-experimental-tool-worktree',
    '@deepseek-ai/dsh-cua-mcp',
+   '@deepseek-ai/dsh-experimental-tool-worktree',
 -  '@deepseek-ai/dsh-client-ui-exec-host',
  ])
  

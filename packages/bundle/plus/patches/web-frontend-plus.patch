@@ -658,16 +658,3 @@ new file mode 100644
 +    expect(tripwire.pageErrors).toEqual([])
 +  }, 60_000)
 +})
-diff --git a/apps/web/tsconfig.json b/apps/web/tsconfig.json
---- a/apps/web/tsconfig.json
-+++ b/apps/web/tsconfig.json
-@@ -316,6 +316,9 @@
-     "tests/tencent-docs-oauth-fixture.ts",
-     "tests/feishu-connection.e2e.ts",
-     "tests/client-isolation.e2e.ts",
-+    "tests/remote-welcome.e2e.ts",
-+    "tests/produced-files.e2e.ts",
-+    "tests/model-input-layout.ts",
-     "tests/exec-host-directory-browser.e2e.ts"
-   ],
-   "references": [

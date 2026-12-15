@@ -1,14 +1,15 @@
 diff --git a/packages/mcp/README.i18n.yaml b/packages/mcp/README.i18n.yaml
+index f7593c5..04819fb 100644
 --- a/packages/mcp/README.i18n.yaml
 +++ b/packages/mcp/README.i18n.yaml
 @@ -9,17 +9,17 @@
    en: be340e963004963c
    zh: adc5f7ca52d59bb8
  /mcp-model-context-protocol/summary:
--  en: 3511f6406979c66b
--  zh: a82c10f1fd8564c1
-+  en: 4b5e114c751b61e7
-+  zh: 8c178509691f22ae
+-  en: d31781466df2e6af
+-  zh: 1d064c3f74343b31
++  en: b41059bf17c5ab59
++  zh: 2917ab6a61e9f2a8
  /mcp-model-context-protocol/table-of-contents:
    en: 1eb35b015a6c423f
    zh: a8a3dceee2c9e943
@@ -18,10 +19,10 @@ diff --git a/packages/mcp/README.i18n.yaml b/packages/mcp/README.i18n.yaml
 +  en: 7675a7cce5f690bc
 +  zh: 28c266ab82574d42
  /mcp-model-context-protocol/related-documentation:
--  en: 2df5f124af93e2b4
--  zh: c30e689449401b7d
-+  en: 19f1cdd14d9a63e6
-+  zh: c12147a519775bba
+-  en: 89d3d0f488d0a26c
+-  zh: c69c4190408c0a23
++  en: 27ca885ba2903e69
++  zh: d00e0274d3e2f188
  /mcp-model-context-protocol/dev-note:
    en: 5de1d6304e00c58f
    zh: 8d8225361cfa29e5

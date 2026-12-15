@@ -4,7 +4,7 @@ Status: implemented
 
 English | [中文](2026-10-13-team-identity-runtime-context.zh.md)
 
-[Catalog names](2026-11-02-subagent-catalog-names.md) supersede the Session-id identity text below: agents see their own, direct parent, and root names. The runtime-context retention decision remains active.
+[Catalog names](../../archived/architecture/2026-11-02-subagent-catalog-names.md) supersede the Session-id identity text below: agents see their own, direct parent, and root names. The runtime-context retention decision remains active.
 
 ## Problem
 
@@ -16,7 +16,7 @@ A teammate identity embedded in its initial task depends on ordinary history ret
 
 The loop owns logging, retained-snapshot comparison, and re-admission after compaction. A changed role appends the current full runtime-context snapshot after inherited history; unchanged retained context adds no message. No Team-specific retention state, event type, or log migration is introduced. Existing recorded reminders remain historical messages.
 
-This supersedes only the initial-task identity decision in [Agent Teams](../feature/2026-08-05-agent-teams.md#decision). [Task-board wait coordination](2026-10-19-team-task-board-inbox.md) keeps ordinary inbox waiting independent of Team-only model guidance.
+This supersedes only the initial-task identity decision in [Agent Teams](../feature/2026-08-05-agent-teams.md#decision). [Task-board wait coordination](../../archived/architecture/2026-10-19-team-task-board-inbox.md) keeps ordinary inbox waiting independent of Team-only model guidance.
 
 ## Alternatives considered
 

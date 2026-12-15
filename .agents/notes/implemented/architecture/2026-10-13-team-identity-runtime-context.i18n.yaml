@@ -3,14 +3,14 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-10-13-team-identity-runtime-context.md
 /agent-note-subagent-identity-in-required-runtime-context:
-  en: 3da6e33c5dc2c917
-  zh: 9c8d4542cda63fc4
+  en: a38fd6a1d109dbd5
+  zh: e22fe4db5defa1d7
 /agent-note-subagent-identity-in-required-runtime-context/problem:
   en: f944254565541454
   zh: 27fa9f67c671dec7
 /agent-note-subagent-identity-in-required-runtime-context/decision:
-  en: 9ea0ae05e76dc84e
-  zh: f3708cb31dec4fe5
+  en: 84d0a1163839f48c
+  zh: 9c85f7e6d72126e0
 /agent-note-subagent-identity-in-required-runtime-context/alternatives-considered:
   en: 774566ffbf9e9db8
   zh: ea761d876af462f2

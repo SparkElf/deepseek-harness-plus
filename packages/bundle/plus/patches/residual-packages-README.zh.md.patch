@@ -1,7 +1,19 @@
 diff --git a/packages/README.zh.md b/packages/README.zh.md
+index a28f056..2ebe82b 100644
 --- a/packages/README.zh.md
 +++ b/packages/README.zh.md
-@@ -106,7 +106,7 @@ harness 由 `packages/` 下的 npm 包组装而成，按能力系列分组：会
+@@ -58,6 +58,10 @@ harness 由 `packages/` 下的 npm 包组装而成，按能力系列分组：会
+ | [`experimental/`](experimental/README.zh.md) | 仍在评估中的能力；[状态与支持策略](experimental/README.zh.md#status) |
+ | [`workflow/`](workflow/README.zh.md) | 工作流 seam、PTC 进程引擎、面向模型的 `workflow` 工具 |
+ | [`web/`](web/README.zh.md) | Web 能力系列：seam、搜索／获取提供方、面向模型的 Web 工具 |
++| [`code-runtime/`](code-runtime/README.zh.md) | 代码执行能力系：运行时 seam 与隔离 worker-thread 提供方 |
++| [`e2b/`](e2b/README.zh.md) | E2B 远程沙箱系列：沙箱运行时以及文件系统与子进程适配器 |
++| [`runtime-diagnostics/`](runtime-diagnostics/README.zh.md) | 面向运行中组合的包级运行时不变式检查 |
++| [`plus/`](plus/README.zh.md) | SparkElf Plus 能力插件与发行版专用包 |
+ | [`document/`](document/README.zh.md) | 共享宿主 Office 渲染、转换与重算、Office 工具与 Kit 引擎解析 |
+ | [`attachment/`](attachment/README.zh.md) | 持久附件标识、校验、本地内容寻址存储 |
+ | [`spill/`](spill/README.zh.md) | spill 能力系列：存储 seam、本地实现、工具结果 spill 策略 |
+@@ -106,7 +110,7 @@ harness 由 `packages/` 下的 npm 包组装而成，按能力系列分组：会
  <a id="package-readme-contracts"></a>
  ## 包 README 约定
  

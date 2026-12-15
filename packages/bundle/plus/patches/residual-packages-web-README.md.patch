@@ -1,0 +1,22 @@
+diff --git a/packages/web/README.md b/packages/web/README.md
+index c2c9d8d..40f6d96 100644
+--- a/packages/web/README.md
++++ b/packages/web/README.md
+@@ -22,7 +22,7 @@ The `web/` packages let models search the public web and fetch HTTP(S) pages thr
+ <a id="packages"></a>
+ ## Packages
+ 
+-Five packages play the web roles; the subsystem reference owns the exhaustive vocabulary and contracts.
++Seven packages play the web roles; the subsystem reference owns the exhaustive vocabulary and contracts.
+ 
+ | Package | Role | ctx key |
+ |---|---|---|
+@@ -31,6 +31,8 @@ Five packages play the web roles; the subsystem reference owns the exhaustive vo
+ | [`web-deepseek-api/`](web-deepseek-api/README.md) | Searches and fetches pages through the DeepSeek Search and Fetch APIs | registers on `ctx.web` |
+ | [`web-fetch-http/`](web-fetch-http/README.md) | Fetches HTTP(S) pages anonymously | registers on `ctx.web` |
+ | [`tool-web/`](tool-web/README.md) | Exposes `web_search` and `web_fetch` to the model | registers on `ctx.tools` |
++| [`web-search-exa/`](web-search-exa/README.md) | Searches through the Exa API with portable snippets and publication dates | registers on `ctx.web` |
++| [`web-search-perplexity/`](web-search-perplexity/README.md) | Searches through the Perplexity API with generated answers and citations | registers on `ctx.web` |
+ 
+ -----
+ 

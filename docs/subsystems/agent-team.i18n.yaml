@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/subsystems/agent-team.md
 /agent-teams:
-  en: 070682bbedca3bad
-  zh: f19bab0f11c9c37c
+  en: 2eecc2c98a528b26
+  zh: d36833c04e5b8a9c
 /agent-teams/identity-and-roster:
   en: 1cea591faa36596f
   zh: 0ae94a6cdb9e6b12

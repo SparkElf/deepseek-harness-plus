@@ -1,0 +1,15 @@
+diff --git a/packages/web/README.i18n.yaml b/packages/web/README.i18n.yaml
+index 4eccc68..a0fd948 100644
+--- a/packages/web/README.i18n.yaml
++++ b/packages/web/README.i18n.yaml
+@@ -15,8 +15,8 @@
+   en: 1eb35b015a6c423f
+   zh: a8a3dceee2c9e943
+ /web-web-access-capability-family/packages:
+-  en: 7006eab9b1b78e82
+-  zh: 5961f81ec1f370a3
++  en: 25bc9985cc266153
++  zh: 96af78cb9179d1dc
+ /web-web-access-capability-family/related-documentation:
+   en: 90d662d8cad731a4
+   zh: 5fe1c83737e9b558

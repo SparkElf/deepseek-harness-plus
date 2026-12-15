@@ -1,4 +1,5 @@
 diff --git a/packages/team/agent-team/README.i18n.yaml b/packages/team/agent-team/README.i18n.yaml
+index 16810b5..1cbfdb9 100644
 --- a/packages/team/agent-team/README.i18n.yaml
 +++ b/packages/team/agent-team/README.i18n.yaml
 @@ -15,8 +15,8 @@
@@ -21,8 +22,8 @@ diff --git a/packages/team/agent-team/README.i18n.yaml b/packages/team/agent-tea
 +  en: 2ce8557f8f4336e6
 +  zh: 1d4bc3fc65cf0a58
  /deepseek-ai-dsh-agent-team/further-exploration:
-   en: 60d969ec526f5556
-   zh: ed4f813006f86215
+   en: 313ca4b520d4c2d1
+   zh: 4c0dc305fd488229
 diff --git a/packages/team/agent-team/README.md b/packages/team/agent-team/README.md
 --- a/packages/team/agent-team/README.md
 +++ b/packages/team/agent-team/README.md

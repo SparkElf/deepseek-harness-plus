@@ -2,7 +2,7 @@
 
 English | [中文](agent-team.zh.md)
 
-Types shared by the Team domain, model tools, and host adapters. The [Agent Teams Agent Note](../../.agents/notes/implemented/architecture/2026-10-15-agent-teams-as-subagents.md) owns the subagent identity decision; this page records the literal durable forms from [`packages/team/agent-team/src/types.ts`](../../packages/team/agent-team/src/types.ts).
+Types shared by the Team domain, model tools, and host adapters. The [Agent Teams Agent Note](../../.agents/notes/archived/architecture/2026-10-15-agent-teams-as-subagents.md) owns the subagent identity decision; this page records the literal durable forms from [`packages/team/agent-team/src/types.ts`](../../packages/team/agent-team/src/types.ts).
 
 ## Identity and roster
 

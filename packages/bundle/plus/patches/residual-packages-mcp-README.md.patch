@@ -1,12 +1,13 @@
 diff --git a/packages/mcp/README.md b/packages/mcp/README.md
+index 5fdbd50..e5d5280 100644
 --- a/packages/mcp/README.md
 +++ b/packages/mcp/README.md
 @@ -9,7 +9,7 @@ English | [中文](README.zh.md)
  
  ## Summary
  
--The `mcp/` group lets the model call external Model Context Protocol (MCP) tools and read server resources. Configure `mcp-client` entries directly, or let `mcp-manager` run a settings-driven fleet of them that a management surface edits at runtime; shipped profiles already mount `mcp-resources` once. MCP tools and prompt text appear only for callers with a configured server in scope. Connections also supply server instructions. Package READMEs own configuration and limitations.
-+The `mcp/` group lets the model call external Model Context Protocol (MCP) tools and read server resources, and exposes the workspace's own tools to external MCP clients through `mcp-server`. Configure `mcp-client` entries directly, or let `mcp-manager` run a settings-driven fleet of them that a management surface edits at runtime; shipped profiles already mount `mcp-resources` once. MCP tools and prompt text appear only for callers with a configured server in scope. Connections also supply server instructions. Package READMEs own configuration and limitations.
+-The `mcp/` group lets the model call external Model Context Protocol (MCP) tools and read server resources. Configure `mcp-client` entries directly, or let `mcp-manager` run a settings-driven fleet of them that a management surface edits at runtime; shipped profiles that run model turns already mount `mcp-resources` once. MCP tools and prompt text appear only for callers with a configured server in scope. Connections also supply server instructions. Package READMEs own configuration and limitations.
++The `mcp/` group lets the model call external Model Context Protocol (MCP) tools and read server resources, and exposes the workspace's own tools to external MCP clients through `mcp-server`. Configure `mcp-client` entries directly, or let `mcp-manager` run a settings-driven fleet of them that a management surface edits at runtime; shipped profiles that run model turns already mount `mcp-resources` once. MCP tools and prompt text appear only for callers with a configured server in scope. Connections also supply server instructions. Package READMEs own configuration and limitations.
  
  ## Table of Contents
  
@@ -18,7 +19,7 @@ diff --git a/packages/mcp/README.md b/packages/mcp/README.md
  
  -----
  
-@@ -44,6 +45,7 @@ Try the worked example configurations to see the plugin in action, then read the
+@@ -41,6 +42,7 @@ Start with the worked example configuration to see MCP in action, or read the sh
  - [Resources and instructions reference](mcp-resources/README.md) — on-demand resource access and scoped server guidance.
  - [Third-party memory MCP guide](../../docs/user/guide/mcp-memory.md) — runnable overlay rows and setup instructions.
  - [Tools subsystem reference](../../docs/subsystems/tools.md) — the `ToolRuntime` that receives the registered tools.

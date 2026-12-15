@@ -186,10 +186,11 @@ function main() {
   }
   if (version === undefined) throw new Error('usage: bump-plus.mjs <version> [--dry-run] [--members <dir,dir>] [--since <git-ref>]')
   const currentVersion = JSON.parse(readFileSync(resolve(rootDir, MANIFEST_DISTRIBUTION, 'package.json'), 'utf8')).version
-  const members = explicitMembers ?? changedPlusMemberDirs(rootDir, { currentVersion, baseRef })
-  if (members === null) {
+  const detectedMembers = explicitMembers ?? changedPlusMemberDirs(rootDir, { currentVersion, baseRef })
+  if (detectedMembers === null) {
     throw new Error('bump-plus: cannot find the previous release commit to tell which members changed; pass --since <ref> or --members <dir,dir>')
   }
+  const members = Array.isArray(detectedMembers) ? detectedMembers : [...detectedMembers]
   const manifests = plusMemberManifests()
   const changed = bumpPlus(version, dryRun, { changedMembers: members })
   console.log('bump-plus: ' + (dryRun ? 'would set ' : 'set ') + changed.length + ' change(s); changed member(s): ' + (members.length === 0 ? '(none)' : members.join(', ')) + '; manifests: ' + String(manifests.length))

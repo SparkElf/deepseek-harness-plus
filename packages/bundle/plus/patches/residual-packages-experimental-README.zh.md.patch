@@ -1,7 +1,16 @@
 diff --git a/packages/experimental/README.zh.md b/packages/experimental/README.zh.md
+index 112256f..33c39df 100644
 --- a/packages/experimental/README.zh.md
 +++ b/packages/experimental/README.zh.md
-@@ -131,7 +131,6 @@ kind: "package-group"
+@@ -37,6 +37,7 @@ kind: "package-group"
+ | 包 | 职责 | ctx 键 |
+ |---|---|---|
+ | [`office-frame-forwarding-bundle`](office-frame-forwarding-bundle/README.zh.md) | 可选 Desktop 原生 Office 只读预览 | — |
++| [`code-runtime-python`](code-runtime-python/README.zh.md) | 代码执行 seam 的 CPython 子进程代码运行时 | — |
+ | [`client-ui-office-frame-forwarding`](client-ui-office-frame-forwarding/README.zh.md) | 授权的原生 Office 只读查看 | `ctx.officePreview` |
+ | [`tool-session-query`](tool-session-query/README.zh.md) | 按工作区授权的模型会话搜索、追踪与事件读取 | — |
+ | [`session-search`](session-search/README.zh.md) | 可选实验性全局会话搜索工具 | — |
+@@ -128,7 +129,6 @@ kind: "package-group"
  - [Forges](../../docs/subsystems/forge.zh.md)——变更请求提供方、状态轮询、Session 绑定与面板。
  - [计算机操作](../../docs/subsystems/computer-use.zh.md)——桌面提供方选择。
  - [浏览器操作](../../docs/subsystems/browser-use.zh.md)——浏览器提供方选择与 Session 所有权。

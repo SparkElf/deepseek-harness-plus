@@ -10,7 +10,7 @@ Status: implemented
 
 ## 决定
 
-`ui-tool` 拥有一个纯失败文案模型（`src/client/tool/models/tool-failure-copy.ts`），从线上工具名与记录的 `tool/result` `error.code` 选择 `conversation` 命名空间的 locale key。`SearchRow`（grep/glob 的 keyed 行）与 `DetailsRow`（五个会话查询工具注册的 keyed 行）把选中的 key 渲染为折叠失败摘要；展开后的输出保留记录的模型面消息。这与 `web-row.tsx` 对 web_fetch 传输故障已采用的摘要/输出拆分一致，遵循[locale 拥有文案](../architecture/2026-08-23-locale-owned-client-ui-copy.zh.md)与[客户端派生展示](../architecture/2026-08-23-client-derived-tool-presentation.zh.md)两项决定。接线位于生产分派实际到达的行：对一次真实超时的 `session_search` 做浏览器 fiber 检查，确认渲染该族的是 keyed `DetailsRow`，而不是 generic fallback。
+`ui-tool` 拥有一个纯失败文案模型（`src/client/tool/models/tool-failure-copy.ts`），从线上工具名与记录的 `tool/result` `error.code` 选择 `conversation` 命名空间的 locale key。`SearchRow`（grep/glob 的 keyed 行）与 `DetailsRow`（五个会话查询工具注册的 keyed 行）把选中的 key 渲染为折叠失败摘要；展开后的输出保留记录的模型面消息。这与 `web-row.tsx` 对 web_fetch 传输故障已采用的摘要/输出拆分一致，遵循[locale 拥有文案](../../archived/architecture/2026-08-23-locale-owned-client-ui-copy.md)与[客户端派生展示](../architecture/2026-08-23-client-derived-tool-presentation.zh.md)两项决定。接线位于生产分派实际到达的行：对一次真实超时的 `session_search` 做浏览器 fiber 检查，确认渲染该族的是 keyed `DetailsRow`，而不是 generic fallback。
 
 文案表限定在已审计的工具：
 

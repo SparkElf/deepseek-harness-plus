@@ -1,7 +1,16 @@
 diff --git a/packages/experimental/README.md b/packages/experimental/README.md
+index 38d3d94..b6ce7f0 100644
 --- a/packages/experimental/README.md
 +++ b/packages/experimental/README.md
-@@ -131,7 +131,6 @@ Promotion requires a named product role, documented public behavior and limitati
+@@ -37,6 +37,7 @@ Promotion requires a named product role, documented public behavior and limitati
+ | Package | Role | ctx key |
+ |---|---|---|
+ | [`office-frame-forwarding-bundle`](office-frame-forwarding-bundle/README.md) | Optional Desktop native read-only Office preview | — |
++| [`code-runtime-python`](code-runtime-python/README.md) | CPython-subprocess code runtime for the code-execution seam | — |
+ | [`client-ui-office-frame-forwarding`](client-ui-office-frame-forwarding/README.md) | Authorized native read-only Office viewing | `ctx.officePreview` |
+ | [`tool-session-query`](tool-session-query/README.md) | Workspace-authorized model session search, trace, and event reads | — |
+ | [`session-search`](session-search/README.md) | Optional experimental global session search tools | — |
+@@ -128,7 +129,6 @@ Promotion requires a named product role, documented public behavior and limitati
  - [Forges](../../docs/subsystems/forge.md) — change request providers, status polling, Session bindings, and the panel.
  - [Computer use](../../docs/subsystems/computer-use.md) — desktop provider choices.
  - [Browser use](../../docs/subsystems/browser-use.md) — browser provider choices and Session ownership.
