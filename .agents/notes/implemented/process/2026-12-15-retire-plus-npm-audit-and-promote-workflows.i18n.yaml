@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-15-retire-plus-npm-audit-and-promote-workflows.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-15-retire-plus-npm-audit-and-promote-workflows.md
+/agent-note-retire-the-plus-npm-audit-and-dist-tag-workflows:
+  en: 109b7137882b0d82
+  zh: e57ead4e03385d74
+/agent-note-retire-the-plus-npm-audit-and-dist-tag-workflows/problem:
+  en: 661b288c0d74bacd
+  zh: 903a7dec4250bd10
+/agent-note-retire-the-plus-npm-audit-and-dist-tag-workflows/decision:
+  en: 2093bf94be394208
+  zh: 0a1e3569bc11c037
+/agent-note-retire-the-plus-npm-audit-and-dist-tag-workflows/alternatives-considered:
+  en: 632f661459d644cf
+  zh: 7da20576cd3d2447
+/agent-note-retire-the-plus-npm-audit-and-dist-tag-workflows/consequences:
+  en: 4654fb5751413b12
+  zh: f5ae6caa925856de
