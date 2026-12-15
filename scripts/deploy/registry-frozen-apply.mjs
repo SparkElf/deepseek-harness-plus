@@ -49,7 +49,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parse as parseYaml } from 'yaml'
-import { allocatePort, bootTurnRecovery, verifyCandidateBundle } from './registry-boot-smoke.mjs'
+import { allocatePort, bootTurnRecovery, verifyCandidateBundle, verifyGateEvidence } from './registry-boot-smoke.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const rootDir = resolve(here, '..', '..')
@@ -179,11 +179,7 @@ export function assertFrozenConsumption({ profileDirectory, shippedLockfileDirec
  * @returns the parsed evidence.
  */
 export function verifyFrozenApplyEvidence(evidencePath, tarballPath) {
-  const evidence = JSON.parse(readFileSync(evidencePath, 'utf8'))
-  const digest = createHash('sha256').update(readFileSync(tarballPath)).digest('hex')
-  if (evidence.tarballSha256 !== digest) {
-    throw new Error('registry-frozen-apply: evidence names a different tarball than the one being published')
-  }
+  const evidence = verifyGateEvidence(evidencePath, tarballPath, 'registry-frozen-apply')
   if (evidence.flow !== 'registry-frozen-apply') {
     throw new Error('registry-frozen-apply: evidence is not a frozen-apply run')
   }
@@ -195,15 +191,6 @@ export function verifyFrozenApplyEvidence(evidencePath, tarballPath) {
   }
   if (typeof assertions.bundleLockCarrierVersion !== 'string' || assertions.bundleLockCarrierVersion === '') {
     throw new Error('registry-frozen-apply: evidence records no resolved carrier bundle version')
-  }
-  if (evidence.bootHealthOk !== true) {
-    throw new Error('registry-frozen-apply: evidence records a boot that was not clean')
-  }
-  if (evidence.recoveryOk !== true) {
-    throw new Error('registry-frozen-apply: evidence records a session recovery that lost a session')
-  }
-  if (evidence.turn !== 'pass' && evidence.turn !== 'skipped') {
-    throw new Error('registry-frozen-apply: evidence records no passing or explicitly skipped turn')
   }
   return evidence
 }

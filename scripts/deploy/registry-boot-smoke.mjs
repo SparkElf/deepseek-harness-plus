@@ -150,6 +150,35 @@ export function sessionRecoveryVerdict(before, after) {
 }
 
 /**
+ * Verify the evidence fields every release pre-gate shares: the file names the exact packed
+ * tarball, records a clean boot, a recovery that kept every session, and a passing or explicitly
+ * skipped turn. Both registry gates check these same fields; gate-specific fields stay with their
+ * own verifier.
+ *
+ * @param evidencePath - the JSON file the gate wrote on green.
+ * @param tarballPath - the packed tarball about to be published.
+ * @param label - gate name used as the error prefix.
+ * @returns the parsed evidence.
+ */
+export function verifyGateEvidence(evidencePath, tarballPath, label) {
+  const evidence = JSON.parse(readFileSync(evidencePath, 'utf8'))
+  const digest = createHash('sha256').update(readFileSync(tarballPath)).digest('hex')
+  if (evidence.tarballSha256 !== digest) {
+    throw new Error(label + ': evidence names a different tarball than the one being published')
+  }
+  if (evidence.bootHealthOk !== true) {
+    throw new Error(label + ': evidence records a boot that was not clean')
+  }
+  if (evidence.recoveryOk !== true) {
+    throw new Error(label + ': evidence records a session recovery that lost a session')
+  }
+  if (evidence.turn !== 'pass' && evidence.turn !== 'skipped') {
+    throw new Error(label + ': evidence records no passing or explicitly skipped turn')
+  }
+  return evidence
+}
+
+/**
  * Verify a green-run evidence file authorizes publishing this exact tarball.
  *
  * publish-plus calls this before a real publication: the evidence must name the packed tarball's
@@ -162,21 +191,7 @@ export function sessionRecoveryVerdict(before, after) {
  * @returns the parsed evidence.
  */
 export function verifyBootSmokeEvidence(evidencePath, tarballPath) {
-  const evidence = JSON.parse(readFileSync(evidencePath, 'utf8'))
-  const digest = createHash('sha256').update(readFileSync(tarballPath)).digest('hex')
-  if (evidence.tarballSha256 !== digest) {
-    throw new Error('registry-boot-smoke: evidence names a different tarball than the one being published')
-  }
-  if (evidence.bootHealthOk !== true) {
-    throw new Error('registry-boot-smoke: evidence records a boot that was not clean')
-  }
-  if (evidence.recoveryOk !== true) {
-    throw new Error('registry-boot-smoke: evidence records a session recovery that lost a session')
-  }
-  if (evidence.turn !== 'pass' && evidence.turn !== 'skipped') {
-    throw new Error('registry-boot-smoke: evidence records no passing or explicitly skipped turn')
-  }
-  return evidence
+  return verifyGateEvidence(evidencePath, tarballPath, 'registry-boot-smoke')
 }
 
 /**

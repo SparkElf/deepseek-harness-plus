@@ -16,6 +16,6 @@ description: "Plus 随 tarball 的 profile 锁文件变为可用于冻结安装�
 ## 迁移
 
 1. 从随包锁文件做冻结安装的使用方必须使用 `@sparkelf/dsh-plus@0.2.9-alpha.281` 或更新；不要对 280 及更早的锁文件做冻结安装。任何发布的在线安装（`--no-frozen-lockfile`）不受影响。
-2. 经 `build-personal-release.sh --dist-source registry` 的宿主发布构建无需手工步骤：骨架 install 会传 `--dsh-root`，apply 前的 fetch 与 apply 的冻结安装看到的都是生成时写出的 pnpmfile 字节。
+2. 经 `build-personal-release.sh` 的宿主发布构建无需手工步骤：骨架 install 会传 `--dsh-root`，apply 前的 fetch 与 apply 的冻结安装看到的都是生成时写出的 pnpmfile 字节。
 3. 曾调用 `writeProfilePnpmfile(dir, xlsxPath, roster)` 的自定义流程改调 `writeProfilePnpmfile(dir, roster)`；在安装环境设 `DSH_PLUS_VENDORED_XLSX` 以覆盖 vendor tarball 路径。
 4. 锁文件生成要求主仓有官方 `sourceBase` revision（先 `git fetch` 官方 tag）；未声明 `dshPlus.sourceBase.revision` 的发行版会被拒绝。

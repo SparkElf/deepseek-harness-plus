@@ -16,5 +16,5 @@ The next release (0.2.9-alpha.282) regenerates the lockfile with the npm patch f
 ## Migration
 
 1. Users doing frozen installs from the shipped lockfile must use `@sparkelf/dsh-plus@0.2.9-alpha.282` or later; do not do a frozen install with the lockfile of 281 or earlier. Online installs (`--no-frozen-lockfile`) of any release are unaffected.
-2. Host release builds through `build-personal-release.sh --dist-source registry` need no manual step: the shipped lockfile now matches the profile configuration at apply time, so the pre-apply fetch and the apply frozen install succeed.
+2. Host release builds through `build-personal-release.sh` need no manual step: the shipped lockfile now matches the profile configuration at apply time, so the pre-apply fetch and the apply frozen install succeed.
 3. A custom flow that generates a profile with `dsh-plus manifest` now also receives the npm patch contents and `patchedDependencies`; a result with no npm patch is unchanged.

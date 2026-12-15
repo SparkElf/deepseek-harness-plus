@@ -11,7 +11,6 @@
 #   --edition <name>       Edition id: personal | team | intranet-team (default: personal)
 #   --tag <git-tag>        Official tag to build upon (default: upstream lock tag or dsh-v<runtime.version> if it matches --base)
 #   --base <sha>           Expected commit SHA for --tag (default: dshPlus.sourceBase.revision)
-#   --dist-source <src>    "registry" (default) or path to local packages/bundle/plus dir
 #   --layer-source <dir>   Source profile carrying cordis.patch.yml (default: $DSH_HOME/profiles/plus)
 #   --allow-unmerged       Skip verifying --repo HEAD is clean and aligned with origin/master
 #   --rebuild-cli          Force rebuild of $REPO/packages/bundle/plus before building
@@ -47,7 +46,6 @@ TAG=""
 BASE=""
 M=""
 LAYER_SOURCE="$DSH_HOME/profiles/plus"
-DIST_SOURCE="registry"
 ALLOW_UNMERGED=0
 REBUILD_CLI=0
 DRY_RUN=0
@@ -61,7 +59,6 @@ while [ $# -gt 0 ]; do
     --edition) EDITION="$2"; shift 2 ;;
     --tag) TAG="$2"; shift 2 ;;
     --base) BASE="$2"; shift 2 ;;
-    --dist-source) DIST_SOURCE="$2"; shift 2 ;;
     --layer-source) LAYER_SOURCE="$2"; shift 2 ;;
     --allow-unmerged) ALLOW_UNMERGED=1; shift ;;
     --rebuild-cli) REBUILD_CLI=1; shift ;;
@@ -128,7 +125,6 @@ if [ "$DRY_RUN" = "1" ]; then
   echo "  repo:        $REPO"
   echo "  edition:     $EDITION"
   echo "  tag/base:    ${TAG:-<commit>} ($BASE)"
-  echo "  distSource:  $DIST_SOURCE"
   echo "  layerSource: $LAYER_SOURCE"
   echo "  registry:    $DSH_PLUS_REGISTRY"
   exit 0
@@ -149,7 +145,7 @@ NAME="$(basename "$M")"
 LOG="$DSH_HOME/logs/plus-build-${NAME}.log"
 mkdir -p "$DSH_HOME/logs"
 exec >>"$LOG" 2>&1
-echo "== $(date -Is) start target=$M edition=$EDITION tag=${TAG:-<commit>} base=$BASE dist=$DIST_SOURCE =="
+echo "== $(date -Is) start target=$M edition=$EDITION tag=${TAG:-<commit>} base=$BASE =="
 
 rm -rf "$M"
 if [ -n "$TAG" ] && { git -C "$REPO" show-ref --verify --quiet "refs/tags/$TAG" || git -C "$REPO" show-ref --verify --quiet "refs/heads/$TAG"; }; then
@@ -173,65 +169,18 @@ DSH_HOME="$M" "$NODE" "$CLI_BIN" install --edition "$EDITION" --dry-run --dsh-ro
 
 P="$M/profiles/plus"
 DIST_MANIFEST_DIR="$P/node_modules/@sparkelf/dsh-plus"
-if [ "$DIST_SOURCE" != "registry" ]; then
-  echo "== stage local @sparkelf/dsh-plus tarball from $DIST_SOURCE =="
-  [ -f "$DIST_SOURCE/lib/bin.js" ] || { echo "missing built distribution at $DIST_SOURCE" >&2; exit 6; }
-  [ -f "$REPO/scripts/release/publish-plus.mjs" ] || { echo "missing workspace rewrite helper at $REPO/scripts/release/publish-plus.mjs" >&2; exit 6; }
-  STAGE_DIR="$M/.dist-plus-stage"
-  rm -rf "$STAGE_DIR" "$M/.dist-plus.tgz"
-  mkdir -p "$STAGE_DIR"
-  cp -a "$DIST_SOURCE/package.json" "$DIST_SOURCE/cordis.patch.yml" "$DIST_SOURCE/lib" "$STAGE_DIR/"
-  for extra in README.md README.zh.md README.i18n.yaml patches; do
-    [ -e "$DIST_SOURCE/$extra" ] && cp -a "$DIST_SOURCE/$extra" "$STAGE_DIR/"
-  done
-  REWRITE_SCRIPT="$M/.dist-plus-rewrite.mjs"
-  cat >"$REWRITE_SCRIPT" <<'NODE'
-import fs from 'node:fs'
-import path from 'node:path'
-import { pathToFileURL } from 'node:url'
-
-const [repoDir, pkgPath] = process.argv.slice(2)
-const { rewrite } = await import(pathToFileURL(path.join(repoDir, 'scripts/release/publish-plus.mjs')).href)
-const manifest = JSON.parse(fs.readFileSync(pkgPath, 'utf8'))
-rewrite(manifest.dependencies)
-rewrite(manifest.optionalDependencies)
-rewrite(manifest.peerDependencies)
-delete manifest.devDependencies
-fs.writeFileSync(pkgPath, JSON.stringify(manifest, null, 2) + '\n')
-NODE
-  "$NODE" "$REWRITE_SCRIPT" "$REPO" "$STAGE_DIR/package.json"
-  rm -f "$REWRITE_SCRIPT"
-  PACK_OUT="$(cd "$STAGE_DIR" && "$NPM_BIN" pack --json --pack-destination "$M")"
-  PACK_FILE="$("$NODE" -e "const d=JSON.parse(process.argv[1]); process.stdout.write(d[0].filename)" "$PACK_OUT")"
-  mv "$M/$PACK_FILE" "$M/.dist-plus.tgz"
-  rm -rf "$STAGE_DIR"
-  mkdir -p "$DIST_MANIFEST_DIR"
-  rm -rf "$DIST_MANIFEST_DIR"/*
-  tar -xzf "$M/.dist-plus.tgz" --strip-components=1 -C "$DIST_MANIFEST_DIR"
-  "$NODE" - "$P" <<'NODE'
-const fs = require('node:fs')
-const path = require('node:path')
-const profile = process.argv[2]
-const mpath = path.join(profile, 'package.json')
-const manifest = JSON.parse(fs.readFileSync(mpath, 'utf8'))
-manifest.dependencies['@sparkelf/dsh-plus'] = 'file:../../.dist-plus.tgz'
-fs.writeFileSync(mpath, JSON.stringify(manifest, null, 2) + '\n')
-console.log('staged local @sparkelf/dsh-plus as file:../../.dist-plus.tgz')
-NODE
-else
-  echo "== stage published @sparkelf/dsh-plus from $DSH_PLUS_REGISTRY (single profile install in apply) =="
-  DIST_VERSION="$("$NODE" -p "require('$P/package.json').dependencies['@sparkelf/dsh-plus']")"
-  TMP_PACK="$(mktemp -d)"
-  PACK_OUT="$(cd "$M" && "$NPM_BIN" pack "@sparkelf/dsh-plus@${DIST_VERSION}" --registry "$DSH_PLUS_REGISTRY" --json --pack-destination "$TMP_PACK")"
-  PACK_FILE="$("$NODE" -e "const d=JSON.parse(process.argv[1]); process.stdout.write(d[0].filename)" "$PACK_OUT")"
-  mkdir -p "$DIST_MANIFEST_DIR"
-  rm -rf "$DIST_MANIFEST_DIR"/*
-  tar -xzf "$TMP_PACK/$PACK_FILE" --strip-components=1 -C "$DIST_MANIFEST_DIR"
-  rm -rf "$TMP_PACK"
-  LOCKDIR="$DIST_MANIFEST_DIR/profile-lockfile/$EDITION"
-  if [ -f "$LOCKDIR/pnpm-lock.yaml" ] && [ -f "$LOCKDIR/package.json" ]; then
-    cp "$LOCKDIR/pnpm-lock.yaml" "$LOCKDIR/package.json" "$P/"
-  fi
+echo "== stage published @sparkelf/dsh-plus from $DSH_PLUS_REGISTRY (single profile install in apply) =="
+DIST_VERSION="$("$NODE" -p "require('$P/package.json').dependencies['@sparkelf/dsh-plus']")"
+TMP_PACK="$(mktemp -d)"
+PACK_OUT="$(cd "$M" && "$NPM_BIN" pack "@sparkelf/dsh-plus@${DIST_VERSION}" --registry "$DSH_PLUS_REGISTRY" --json --pack-destination "$TMP_PACK")"
+PACK_FILE="$("$NODE" -e "const d=JSON.parse(process.argv[1]); process.stdout.write(d[0].filename)" "$PACK_OUT")"
+mkdir -p "$DIST_MANIFEST_DIR"
+rm -rf "$DIST_MANIFEST_DIR"/*
+tar -xzf "$TMP_PACK/$PACK_FILE" --strip-components=1 -C "$DIST_MANIFEST_DIR"
+rm -rf "$TMP_PACK"
+LOCKDIR="$DIST_MANIFEST_DIR/profile-lockfile/$EDITION"
+if [ -f "$LOCKDIR/pnpm-lock.yaml" ] && [ -f "$LOCKDIR/package.json" ]; then
+  cp "$LOCKDIR/pnpm-lock.yaml" "$LOCKDIR/package.json" "$P/"
 fi
 
 echo "== dsh-plus apply (source patches, source build, profile install, official symlinks) =="
