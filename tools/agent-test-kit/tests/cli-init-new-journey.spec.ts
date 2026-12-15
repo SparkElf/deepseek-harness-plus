@@ -36,6 +36,8 @@ describe('CLI: init, new-journey, gen-catalog, affected, lint', () => {
     expect(existsSync(join(tempProject, 'tests/impact-domains.yaml'))).toBe(true)
     expect(existsSync(join(tempProject, 'tests/flows/auth.flow.ts'))).toBe(true)
     expect(existsSync(join(tempProject, 'tests/journeys/auth.login-persistence.journey.ts'))).toBe(true)
+    expect(existsSync(join(tempProject, 'tests/journeys/index.ts'))).toBe(true)
+    expect(existsSync(join(tempProject, 'tests/journeys/run-ego-journey.mjs'))).toBe(true)
     expect(existsSync(join(tempProject, 'tests/FLOWS-CATALOG.md'))).toBe(true)
     expect(existsSync(join(tempProject, '.agents/skills/test-governance/SKILL.md'))).toBe(true)
     expect(existsSync(join(tempProject, 'tests/ci/lefthook-snippet.yml'))).toBe(true)
@@ -49,6 +51,10 @@ describe('CLI: init, new-journey, gen-catalog, affected, lint', () => {
       'utf8',
     )
     expect(initJourneySource).toContain("tier: 'both'")
+    expect(initJourneySource).toContain('negativeOrRecovery')
+    const generatedRunner = readFileSync(join(tempProject, 'tests/journeys/run-ego-journey.mjs'), 'utf8')
+    expect(generatedRunner).toContain('runJourney')
+    expect(generatedRunner).toContain('ALL_JOURNEYS')
 
     const catalogCheckOut: string[] = []
     const checkCode = await runCli(['gen-catalog', '--check'], {
