@@ -19,23 +19,32 @@
  *   per descriptor it tries `detect` first (when `head` bytes are given),
  *   then `exts`; `exts: []` is a catch-all that matches any path.
  */
-import type { ReactNode } from 'react'
-import type { Context } from '../context-types.ts'
+import type { ComponentType, ReactNode } from 'react'
+import type { Context } from '../shared/context-types.ts'
 import {
   activateTab as activateTabReducer, allLeaves, closeTab as closeTabReducer,
   leafWithTab, openTabInBottomPane, patchTab, revealPaths, tabOpenIn,
   type SidebarSnapshot, type SidebarState, type SidebarStore, type SidebarTab, type TabType,
-} from './state.ts'
-import { baseName, extOf } from './paths.ts'
-import { hostRouteUrl as resolveHostRoute } from './host-route-url.ts'
-import { builtinFileIcon, builtinFolderIcon } from './file-icons.tsx'
-import type { SessionScope } from './api.ts'
-import type { SidebarPrefs } from '../prefs-shared.ts'
-import type { EditLimitReason } from '../editor-limits.ts'
-import { bindSidechatSurfaces, type SidechatSurfaceAdapter } from './sidechat-surface.ts'
-import { armLineEnd } from './line-target.ts'
-export type { SidechatSurface, SidechatSurfaceAdapter } from './sidechat-surface.ts'
-import { revealBus } from './reveal-bus.ts'
+} from './shell/state.ts'
+import { baseName, extOf } from './explorer/paths.ts'
+import { hostRouteUrl as resolveHostRoute } from './shell/host-route-url.ts'
+import { builtinFileIcon, builtinFolderIcon } from './explorer/file-icons.tsx'
+import { createCluesClientRegistry, type BetterSidebarCluesClientFace } from './clues/registry.ts'
+import { createWindowHost } from './windows/host.ts'
+import type { BetterSidebarWindowsClientFace, WindowHostController } from './windows/types.ts'
+import type { SessionScope } from './shell/api.ts'
+import type { SidebarPrefs } from '../shared/prefs-shared.ts'
+import type { EditLimitReason } from '../shared/editor-limits.ts'
+import { armLineEnd } from './explorer/line-target.ts'
+import { revealBus } from './shell/reveal-bus.ts'
+
+export type { BetterSidebarCluesClientFace } from './clues/registry.ts'
+export type { CluesClientApi } from './clues/api.ts'
+export type {
+  BetterSidebarWindowsClientFace, WindowBodyLayout, WindowBox, WindowContent,
+  WindowDocumentContent, WindowHandle, WindowHostController, WindowHostSnapshot, WindowNavigation,
+  WindowOpenOptions, WindowPage, WindowPageView, WindowSidebarAdapter, WindowSize, WindowSizePreset, WindowUpdate, WindowView,
+} from './windows/types.ts'
 
 /**
  * Public state vocabulary re-exported for consumers (type-only; the values
@@ -50,9 +59,9 @@ export type {
   SidebarSnapshot,
   SidebarDiffRef,
   TabType,
-} from './state.ts'
-export type { SessionScope } from './api.ts'
-export type { SidebarPrefs } from '../prefs-shared.ts'
+} from './shell/state.ts'
+export type { SessionScope } from './shell/api.ts'
+export type { SidebarPrefs } from '../shared/prefs-shared.ts'
 
 /** The row control a declarative setting renders as in the settings popup. */
 export type SidebarSettingToggleType = 'switch' | 'text' | 'number' | 'select' | 'patterns'
@@ -121,6 +130,12 @@ export interface SidebarSettingToggle {
    * default, and the settings seam drops keys that are not PrefsSchema fields.
    */
   defaultValue?: unknown
+  /**
+   * Shown only while this predicate holds (re-evaluated when the settings
+   * popup renders). A feature whose second implementation depends on another
+   * plugin uses it so the choice never appears where it cannot work.
+   */
+  when?: () => boolean
 }
 
 /** Props of a descriptor's custom settings panel (`settings.render`). */
@@ -177,6 +192,9 @@ export interface TabComponentProps {
   revealed?: string[]
   onToggleDir?: (path: string) => void
   onReferenceFile?: (path: string, isDir: boolean) => void
+  /** Append the row's absolute path to the composer draft (the explorer's
+   *  "add to conversation" row; absent → that row is not rendered). */
+  onAddToConversation?: (path: string, isDir: boolean) => void
   onOpenFile?: (path: string) => void
   onOpenDiff?: (tab: SidebarTab) => void
   onSubagentJump?: (childSessionId: string) => void
@@ -186,6 +204,17 @@ export interface TabComponentProps {
 export interface TabDescriptor {
   /** Unique id; also the `SidebarTab.type` value (`'explorer'`, `'my-plugin:db'`). */
   id: string
+  /**
+   * The HOST tab kind this descriptor registers under, when it differs from
+   * {@link TabDescriptor.id}.
+   *
+   * The host binds tab kinds globally: a kind may carry one `builtin` and one
+   * `extension` implementation, and a second implementation in the same band
+   * throws. The Side Chat page declares this so a third-party side-chat
+   * plugin can hold the host's `sidechat` kind without colliding — the
+   * plugin's identity (`id`) and the host's routing key stay separate.
+   */
+  nativeKind?: string
   title: string | (() => string)
   /**
    * One-line description of what this tab shows, rendered under the title in
@@ -415,8 +444,6 @@ export interface EditorToolbarState {
 export interface EditorToolbarControls {
   setMode(mode: 'preview' | 'edit'): void
   save(): void
-  /** HTML previews only: reopen the sandbox prompt from the header icon. */
-  requestSandboxPrompt?(): void
   /**
    * Open the viewer's find panel (the header's magnifier). OPTIONAL: a viewer
    * with no find surface omits it, and the host renders no find button. The
@@ -424,9 +451,10 @@ export interface EditorToolbarControls {
    * because the panel lives in the CodeMirror surface (issue #1214).
    */
   search?(): void
+  /** HTML previews only: reopen the sandbox prompt from the header icon. */
+  requestSandboxPrompt?(): void
 }
 
-/** Describes one file previewer (builtins register themselves too). */
 /**
  * A system that wants to be told when a file is saved through the sidebar's editor.
  *
@@ -494,6 +522,7 @@ export interface SaveListener {
   onSaved: (event: FileSavedEvent) => void
 }
 
+/** Describes one file previewer (builtins register themselves too). */
 export interface FileViewerDescriptor {
   /** Unique id (`'image'`, `'pdf'`, `'my-plugin:csv'`). */
   id: string
@@ -689,6 +718,115 @@ export interface FileActionDescriptor {
 }
 
 /**
+ * What a file-tree toolbar action is handed while it renders and runs.
+ *
+ * The tree owns no state for external actions: `pressed` / `disabled` /
+ * `label` are asked again on every render, and the same context is passed to
+ * `onAction` so the owner can key its own store by `(sessionId, root)`.
+ */
+export interface TreeToolbarActionContext {
+  /** The session whose file tree this row belongs to. */
+  sessionId: string
+  /** The tree's root — the session's cwd; undefined before a session has one. */
+  root: string | undefined
+  /** Whether the owning tab is on screen (a parked tab still renders). */
+  visible: boolean
+  /**
+   * A fresh clock (ms). Descriptors that own time-based state — a run's
+   * elapsed time, a throttle — read it here instead of keeping a timer; the
+   * panel calls it on each render that asks for one.
+   */
+  now: () => number
+}
+
+/**
+ * Describes one external toolbar action (feature `treeToolbarActions`): a
+ * button at the right end of the file tree's search / refresh / sort / upload
+ * row.
+ *
+ * The callback runs CLIENT-SIDE only — the plugin that registers it owns the
+ * work (its own routes, its own state). The tree contributes the entry point
+ * and a one-line error strip; it never starts, stops or uploads anything.
+ */
+export interface TreeToolbarActionDescriptor {
+  /** Unique id (`'my-plugin:run'`). Re-registering the same id throws. */
+  id: string
+  /** Button label: the accessible name and the default tooltip (i18n-friendly:
+   * string or a thunk). The row is icon-only, so this is never painted. */
+  label: string | ((context: TreeToolbarActionContext) => string)
+  /** Tooltip / accessible name; defaults to the label. */
+  title?: string | ((context: TreeToolbarActionContext) => string)
+  /**
+   * Leading glyph. A function is called with the context and may return a
+   * node or a component, which the tree renders at 14px (the host glyph
+   * convention); a component returned directly is rendered the same way.
+   */
+  icon?: ReactNode | ((context: TreeToolbarActionContext) => ReactNode | ComponentType<{ size: number }>)
+  /** Order among external actions; ascending, default 0. */
+  order?: number
+  /**
+   * Whether the action applies right now. Called once per render, so it must
+   * be cheap and side-effect free; omitted = always.
+   */
+  when?: (context: TreeToolbarActionContext) => boolean
+  /**
+   * Toggle state for a run/stop affordance. When defined the button becomes
+   * `aria-pressed` and, while pressed, keeps the active tint — so one cell can
+   * flip between "start" and "running" in place.
+   */
+  pressed?: boolean | ((context: TreeToolbarActionContext) => boolean)
+  /**
+   * Whether the action is unavailable. One action runs at a time, so every
+   * button is disabled while any other action is in flight (the tree ORs
+   * this in).
+   */
+  disabled?: boolean | ((context: TreeToolbarActionContext) => boolean)
+  /**
+   * Do the work. A rejected promise is reported as `error.message` in the
+   * tree's error strip; a resolved one says nothing (the owner reports its
+   * own outcome). Presses are guarded per id: a second press while the first
+   * is in flight is ignored.
+   */
+  onAction: (context: TreeToolbarActionContext) => void | Promise<void>
+}
+
+/** What a tree dock is handed when it renders. */
+export interface TreeDockContext {
+  /** The session whose file tree this dock sits under. */
+  sessionId: string
+  /** The tree's root — the session's cwd; undefined before a session has one. */
+  root: string | undefined
+  /** Whether the owning tab is on screen (a parked tab still renders). */
+  visible: boolean
+}
+
+/** Props a tree dock component is mounted with (its own context). */
+export type TreeDockProps = TreeDockContext
+
+/**
+ * Describes one external dock (feature `treeDocks`): a component mounted
+ * under the file list, below the tree and above the upload overlay.
+ *
+ * Unlike a toolbar action the dock IS the surface — it renders whatever the
+ * plugin wants (a console, a status line, a small form) and receives the
+ * same `(sessionId, root, visible)` the tree sees. It must not assume it is
+ * alone: descriptors stack in `order` and each owns its own height.
+ */
+export interface TreeDockDescriptor {
+  /** Unique id (`'my-plugin:console'`). Re-registering the same id throws. */
+  id: string
+  /** Order among docks; ascending, default 0. */
+  order?: number
+  /**
+   * Whether the dock applies right now. Called once per render, so it must
+   * be cheap and side-effect free; omitted = always.
+   */
+  when?: (context: TreeDockContext) => boolean
+  /** The dock's component; keyed by id and mounted while the panel is. */
+  component: (props: TreeDockProps) => ReactNode
+}
+
+/**
  * Reserved `exts` values that claim DIRECTORY rows instead of file
  * extensions: `'folder'` matches a closed directory, `'folder-open'` an
  * expanded one (`folderIcon(path, open)` resolves them). They are filtered out of
@@ -853,8 +991,6 @@ export interface SidebarSurface {
  * The registry service published as `ctx.betterSidebar`.
  */
 export interface BetterSidebarService {
-  /** Proposed opt-in bridge for settled assistant Markdown in sidechat only. */
-  registerSidechatSurfaceAdapter(adapter: SidechatSurfaceAdapter): () => void
   registerTab(descriptor: TabDescriptor): () => void
   registerFileViewer(descriptor: FileViewerDescriptor): () => void
   registerFileIcon(descriptor: FileIconDescriptor): () => void
@@ -872,6 +1008,19 @@ export interface BetterSidebarService {
    * registration) order. The registration is disposed with the plugin fiber.
    */
   registerTabAction(descriptor: TabActionDescriptor): () => void
+  /**
+   * Contribute a button to the file tree's search / refresh / sort / upload
+   * row (feature `treeToolbarActions`). Buttons appear after the built-in
+   * upload controls, in `order` (then registration) order. The registration
+   * is disposed with the plugin fiber.
+   */
+  registerTreeToolbarAction(descriptor: TreeToolbarActionDescriptor): () => void
+  /**
+   * Contribute a component docked under the file list (feature `treeDocks`):
+   * below the tree, above the upload overlay, in `order` (then registration)
+   * order. The registration is disposed with the plugin fiber.
+   */
+  registerTreeDock(descriptor: TreeDockDescriptor): () => void
   getTabs(): readonly TabDescriptor[]
   getFileViewers(): readonly FileViewerDescriptor[]
   getFileIcons(): readonly FileIconDescriptor[]
@@ -879,6 +1028,10 @@ export interface BetterSidebarService {
   getFileActions(): readonly FileActionDescriptor[]
   /** Every registered tab action, in the order the header renders them. */
   getTabActions(): readonly TabActionDescriptor[]
+  /** Every registered tree toolbar action, in the order the tree renders them. */
+  getTreeToolbarActions(): readonly TreeToolbarActionDescriptor[]
+  /** Every registered tree dock, in the order the tree stacks them. */
+  getTreeDocks(): readonly TreeDockDescriptor[]
   /**
    * Find a SPECIFIC registered file icon for a path (priority desc, then
    * registration order): a `names` match first, then an `exts` match.
@@ -981,6 +1134,24 @@ export interface BetterSidebarService {
   hasTab?(tabId: string, sessionId: string): boolean
   /** Subscribe to registry changes (register/dispose). */
   subscribe(listener: () => void): () => void
+  /**
+   * Clue collection extension face (S1): client renderers for clue sources,
+   * the source enable / @ preference semantics, and the typed `clues.*`
+   * wire methods. The host-side counterpart is the Cordis service
+   * `betterSidebarClues`; this face never imports node modules.
+   */
+  readonly clues: BetterSidebarCluesClientFace
+  /**
+   * Unified floating-window face (S6): `open()` returns a handle with
+   * update/focus/close, a stable window identity and the S1 format-renderer
+   * seat. This is the plugin's OWN persistent window host — NOT the removed
+   * `floatWindows` free-window system (v0.19.0 deleted that), and it does not
+   * claim compatibility with the old interface. External callers gate on the
+   * `'windowHost'` feature. The public face is open-only: the controller's
+   * internal members (finishClose/dispose) are deliberately NOT exposed to
+   * consumers, which must go through the returned handle.
+   */
+  readonly windows: BetterSidebarWindowsClientFace
   /** The plugin version this service instance was built from ('0.12.0'). */
   readonly version: string
   /**
@@ -1105,6 +1276,17 @@ export interface BetterSidebarService {
   nativePathTabs(): NativePathTab[]
 }
 
+/**
+ * The activation-internal view of the service: the client half (index.tsx)
+ * mounts and disposes the single React window host through the controller,
+ * while `ctx.betterSidebar` consumers only ever see the open-only face.
+ * @internal
+ */
+export interface BetterSidebarServiceHost extends BetterSidebarService {
+  /** The same controller as `windows`, with the activation-internal members. */
+  readonly windowHost: WindowHostController
+}
+
 /** The file name of a path (both separators). */
 function baseNameOf(path: string): string {
   const at = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'))
@@ -1142,7 +1324,7 @@ export function matchUrlTarget(tabs: readonly TabDescriptor[], url: URL): TabDes
  * The plugin version this service instance reports. Keep in lockstep with
  * `package.json`'s version — `tests/service.spec.ts` asserts the pair.
  */
-export const SIDEBAR_SERVICE_VERSION = '0.33.0-sparkelf.2'
+export const SIDEBAR_SERVICE_VERSION = '0.35.1-sparkelf.1'
 
 /**
  * Monotonic capability list consumers use to gate new API usage (features
@@ -1173,6 +1355,21 @@ export const SIDEBAR_SERVICE_VERSION = '0.33.0-sparkelf.2'
  *   in the editor header (right of save/reload/tree). Same contract as
  *   `fileActions`: the header supplies the entry point, the owner does the
  *   work.
+ * - 'clues' (S1): the `clues` extension face (source display registry +
+ *   enablement semantics + typed `clues.*` wire methods).
+ * - 'windowHost' (S6): `BetterSidebarService.windows` — the unified persistent
+ *   window host (`open/update/focus/close`, size presets, maximize, navigation,
+ *   draft guard, S1 format-renderer content). This is NOT the removed
+ *   `floatWindows` feature.
+ *
+ * - 'treeToolbarActions' (v0.33.0): registerTreeToolbarAction/
+ *   getTreeToolbarActions — external buttons in the file tree's search row
+ *   (right of refresh/sort/upload). A descriptor can flip one cell between
+ *   start and stop through `pressed` / `disabled`, and the same context
+ *   (sessionId/root/visible/now) reaches rendering and `onAction`.
+ * - 'treeDocks' (v0.33.0): registerTreeDock/getTreeDocks — external
+ *   components docked under the file list (below the tree, above the upload
+ *   overlay), mounted with `(sessionId, root, visible)`.
  *
  * v0.19.0 REMOVED 'floatWindows': the free-window feature is gone (DSH 0.1.5
  * owns the right column, so the plugin keeps only its bottom workbench).
@@ -1195,6 +1392,10 @@ export const SIDEBAR_FEATURES = [
   'hostRouteUrl',
   'fileActions',
   'tabActions',
+  'clues',
+  'windowHost',
+  'treeToolbarActions',
+  'treeDocks',
 ] as const
 
 /** Run one plugin callback; a throw is logged and never breaks the caller. */
@@ -1221,12 +1422,14 @@ export function isMultipleTab(descriptor: Pick<TabDescriptor, 'multiple'>): bool
   return typeof multiple === 'function' ? multiple() : multiple === true
 }
 
-export function createBetterSidebarService(store: SidebarStore): BetterSidebarService {
+export function createBetterSidebarService(store: SidebarStore): BetterSidebarServiceHost {
   const tabs = new Map<string, TabDescriptor>()
   const viewers = new Map<string, FileViewerDescriptor>()
   const fileIcons = new Map<string, FileIconDescriptor>()
   const fileActions = new Map<string, FileActionDescriptor>()
   const tabActions = new Map<string, TabActionDescriptor>()
+  const treeToolbarActions = new Map<string, TreeToolbarActionDescriptor>()
+  const treeDocks = new Map<string, TreeDockDescriptor>()
   const listeners = new Set<() => void>()
   /** The native right-Sidebar write face, installed by the client half. */
   let surface: SidebarSurface | undefined
@@ -1285,6 +1488,12 @@ export function createBetterSidebarService(store: SidebarStore): BetterSidebarSe
     saveListeners.set(listener.id, listener)
     return () => { saveListeners.delete(listener.id) }
   }
+  // The clue extension face is constructed with the registry so its switches
+  // read the same live prefs as the tab/viewer switches do.
+  const clues = createCluesClientRegistry(() => store.getPrefs())
+  // One window host per service (per client plugin activation): its records
+  // live for the activation, and the plugin mounts its React host once.
+  const windows = createWindowHost({ sessionId: () => store.getSnapshot().sessionId })
 
   const notify = (): void => {
     for (const fn of [...listeners]) fn()
@@ -1395,6 +1604,42 @@ export function createBetterSidebarService(store: SidebarStore): BetterSidebarSe
   /** External tab actions in render order — same ranking as the file rows. */
   const getTabActions = (): readonly TabActionDescriptor[] =>
     Array.from(tabActions.values()).sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+
+  const registerTreeToolbarAction = (descriptor: TreeToolbarActionDescriptor): (() => void) => {
+    if (treeToolbarActions.has(descriptor.id)) {
+      throw new Error(`[dsh-better-sidebar] tree toolbar action "${descriptor.id}" already registered`)
+    }
+    treeToolbarActions.set(descriptor.id, descriptor)
+    notify()
+    return () => {
+      if (treeToolbarActions.get(descriptor.id) === descriptor) {
+        treeToolbarActions.delete(descriptor.id)
+        notify()
+      }
+    }
+  }
+
+  /** External tree toolbar actions in render order — same ranking as the tab header. */
+  const getTreeToolbarActions = (): readonly TreeToolbarActionDescriptor[] =>
+    Array.from(treeToolbarActions.values()).sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+
+  const registerTreeDock = (descriptor: TreeDockDescriptor): (() => void) => {
+    if (treeDocks.has(descriptor.id)) {
+      throw new Error(`[dsh-better-sidebar] tree dock "${descriptor.id}" already registered`)
+    }
+    treeDocks.set(descriptor.id, descriptor)
+    notify()
+    return () => {
+      if (treeDocks.get(descriptor.id) === descriptor) {
+        treeDocks.delete(descriptor.id)
+        notify()
+      }
+    }
+  }
+
+  /** External docks in stacking order — top to bottom, same ranking. */
+  const getTreeDocks = (): readonly TreeDockDescriptor[] =>
+    Array.from(treeDocks.values()).sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
 
   // Registrations in ranking order: priority desc, stable for equal
   // priorities (insertion order) — the same ranking `matchFileViewer` uses.
@@ -1567,8 +1812,12 @@ export function createBetterSidebarService(store: SidebarStore): BetterSidebarSe
       if (key !== undefined) {
         const match = (tab: SidebarTab): boolean => tab.type === seed.type && descriptor.dedupeKey?.(tab) === key
         if (reuseBottom(match)) return
-        if (surface?.findTab?.(targetSessionId, seed.type, match) !== undefined) {
-          surface.openTab({ sessionId: targetSessionId, kind: seed.type, params: { meta: seed.meta }, revealIfOpened: true, reveal: seed.reveal !== false, matchTab: match, reuseTab: () => reuseBottom(match) })
+        // The HOST knows the kind only: a page that declares its own host kind
+        // (`nativeKind`) must be looked up and opened by that, not by the
+        // descriptor id the plugin keeps for itself.
+        const hostKind = descriptor.nativeKind ?? seed.type
+        if (surface?.findTab?.(targetSessionId, hostKind, match) !== undefined) {
+          surface.openTab({ sessionId: targetSessionId, kind: hostKind, params: { meta: seed.meta }, revealIfOpened: true, reveal: seed.reveal !== false, matchTab: match, reuseTab: () => reuseBottom(match) })
           return
         }
       }
@@ -1655,7 +1904,7 @@ export function createBetterSidebarService(store: SidebarStore): BetterSidebarSe
         const key = isMultipleTab(descriptor) ? dedupeKey?.(synthetic) : undefined
         surface.openTab({
           sessionId: targetSessionId,
-          kind: seed.type,
+          kind: descriptor.nativeKind ?? seed.type,
           ...(key === undefined ? {} : { matchTab: (tab: SidebarTab) => dedupeKey?.(tab) === key, reuseTab: () => reuseBottom(tab => tab.type === seed.type && dedupeKey?.(tab) === key), reveal: seed.reveal !== false }),
           params: {
             title,
@@ -1944,21 +2193,24 @@ export function createBetterSidebarService(store: SidebarStore): BetterSidebarSe
     }, 350)
   }
 
-  const service: BetterSidebarService = {
-    registerSidechatSurfaceAdapter: adapter => registerSidechatSurfaceAdapter(adapter),
+  const service: BetterSidebarServiceHost = {
     registerTab,
     registerFileViewer,
-    registerFileIcon,
     registerSaveActor,
     registerSaveListener,
     emitFileSaved,
+    registerFileIcon,
     registerFileAction,
     registerTabAction,
+    registerTreeToolbarAction,
+    registerTreeDock,
     getTabs,
     getFileViewers,
     getFileIcons,
     getFileActions,
     getTabActions,
+    getTreeToolbarActions,
+    getTreeDocks,
     matchFileIcon,
     matchFolderIcon,
     fileIcon,
@@ -1983,12 +2235,14 @@ export function createBetterSidebarService(store: SidebarStore): BetterSidebarSe
     activateTab,
     openFile,
     revealInExplorer,
+    clues,
+    windows,
+    windowHost: windows,
     hostRouteUrl: (path: string): string => resolveHostRoute(path).href,
     setSurface: (next: SidebarSurface | undefined) => { surface = next },
     nativePathTabs: () => surface?.pathTabs?.() ?? [],
     clearUnread: clearUnreadFor,
   }
-  const registerSidechatSurfaceAdapter = bindSidechatSurfaces(service)
   return service
 }
 

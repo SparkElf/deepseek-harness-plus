@@ -26,6 +26,8 @@ export default tseslint.config(
       '.worktrees/',
       '.delta/',
       '.agents/worktrees/',
+      // Local validation output can contain frozen source/test baselines.
+      '.local/',
     ],
   },
 
@@ -81,7 +83,14 @@ export default tseslint.config(
   // host 侧插件入口、构建/运维脚本与 skill 自带脚本都跑在 Node。eslint.config.js 自身不 ignore：
   // 它就是一个普通 ESM 脚本，走 js recommended + node globals 正常通过。
   {
-    files: ['src/*.{js,mjs,cjs,ts}', 'scripts/**/*.{js,mjs,cjs,ts}', '.agents/skills/**/*.{js,mjs,cjs,ts}', '*.config.ts', 'eslint.config.js'],
+    files: [
+      'src/*.{js,mjs,cjs,ts}',
+      'src/host/**/*.{js,mjs,cjs,ts}',
+      'scripts/**/*.{js,mjs,cjs,ts}',
+      '.agents/skills/**/*.{js,mjs,cjs,ts}',
+      '*.config.ts',
+      'eslint.config.js',
+    ],
     languageOptions: { globals: globals.node },
   },
 

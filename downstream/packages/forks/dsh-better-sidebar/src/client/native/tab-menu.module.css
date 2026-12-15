@@ -1,0 +1,26 @@
+/** Native right-Sidebar tab-menu rows owned by better-sidebar (see tab-menu.tsx). */
+.nativeTabMenuItem {
+  padding: 5px 8px;
+  color: var(--dsw-alias-label-primary);
+  font-size: var(--dsh-content-font-size-secondary, 13px);
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.nativeTabMenuItem:hover:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.nativeTabMenuItem:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.nativeTabMenuSeparator {
+  height: 0;
+  margin: 3px 2px;
+  border-top: 0.5px solid var(--dsw-alias-border-l2);
+}
