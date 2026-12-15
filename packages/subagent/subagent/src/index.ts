@@ -38,7 +38,7 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import { scopeTarget } from '@deepseek-ai/dsh-scope'
 import type { Scoped } from '@deepseek-ai/dsh-scope'
 import { assertObjectJsonSchema } from '@deepseek-ai/dsh-tools'
-import type { ContentBlock, MessageId, ReasoningEffortId } from '@deepseek-ai/dsh-llm'
+import type { ContentBlock, MessageId, MessageSource, ReasoningEffortId } from '@deepseek-ai/dsh-llm'
 import type { Agent, ModelSelection } from '@deepseek-ai/dsh-agent'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import { canonicalClientTimeZone } from '@deepseek-ai/dsh-util-time'
@@ -404,6 +404,25 @@ export class SubagentRuntime extends TypertRemoteService {
     options: SubagentSendMessageOptions,
   ): Promise<MessageId> {
     return this.requireManager().sendMessage(sender, targetId, content, options)
+  }
+
+  /**
+   * Deliver one Host-owned message to a continuable child Session, restoring a
+   * cold child under its live subagent tree root. The message carries no Agent
+   * attribution and the child's settlement notice keeps its closing message.
+   * Callers must authorize the target Session and resolve the tree root Agent
+   * before calling.
+   * @param childId - durable continuable child Session id.
+   * @param content - model-visible prompt blocks.
+   * @param options - inbox delivery, durable source attribution, and cancellation before acceptance.
+   * @returns the accepted durable message id.
+   */
+  deliverPrompt(
+    childId: SessionId,
+    content: ContentBlock[],
+    options: { readonly delivery: 'queue' | 'steer'; readonly source: MessageSource; readonly signal: AbortSignal },
+  ): Promise<MessageId> {
+    return this.requireManager().deliverPrompt(childId, content, options)
   }
 
   /**

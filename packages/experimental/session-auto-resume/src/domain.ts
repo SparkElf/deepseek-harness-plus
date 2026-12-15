@@ -12,7 +12,7 @@ import { z } from 'zod'
 import type { SessionAutoResumeReportItem, SessionAutoResumeRunId } from './types.ts'
 
 /** Model-visible continuation request delivered to every resumed Session. */
-export const CONTINUATION_TEXT = 'The Harness was restarted while you were working in this session. The user wants you to continue the previous work. Review the conversation, check the outcome of any interrupted tool calls before repeating them, and continue from where you stopped. Subagents that were running were interrupted too and will not reply on their own; continue them or delegate again if you still need their results.'
+export const CONTINUATION_TEXT = 'The Harness was restarted while you were working in this session. The user wants you to continue the previous work. Review the conversation, check the outcome of any interrupted tool calls before repeating them, and continue from where you stopped. Subagents that were running are resumed automatically when possible and will return their results; check their status before sending a message or delegating the same work again.'
 
 /**
  * Code a resumed item carries when Session persistence did not acknowledge its continuation message. The
@@ -28,6 +28,8 @@ export const UNFLUSHED_CODE = 'SESSION_AUTO_RESUME_UNFLUSHED'
 export interface RunningMarker {
   readonly title?: string
   readonly awaitingDecision?: true
+  /** Whether the marked Session is a subagent Session, which resumes through subagent routing. */
+  readonly subagent?: true
 }
 
 /** One Host run's settled outcomes, kept until the user closes the report. */
@@ -37,7 +39,11 @@ export interface RunReport {
 }
 
 const running: DomainTableSpec<SessionId, RunningMarker> = {
-  valueSchema: z.object({ title: z.string().exactOptional(), awaitingDecision: z.literal(true).exactOptional() }).strict(),
+  valueSchema: z.object({
+    title: z.string().exactOptional(),
+    awaitingDecision: z.literal(true).exactOptional(),
+    subagent: z.literal(true).exactOptional(),
+  }).strict(),
 }
 
 const runs: DomainTableSpec<SessionAutoResumeRunId, RunReport> = {

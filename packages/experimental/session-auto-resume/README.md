@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Continue the conversations a Host restart or crash interrupted. After you enable this optional bundle, the Host marks every ordinary Session whose Turn is running. At the next start it restores each interrupted Session and sends it a logged continuation message; when the previous Host process stopped soon after it started, as a crash loop does, it lists the Sessions in a Web recovery card and waits for your decision.
+Continue the conversations a Host restart or crash interrupted. After you enable this optional bundle, the Host marks every Session whose Turn is running, including subagent Sessions. At the next start it restores each interrupted Session and sends it a logged continuation message; when the previous Host process stopped soon after it started, as a crash loop does, it lists the Sessions in a Web recovery card and waits for your decision.
 
 ## Table of Contents
 
@@ -50,7 +50,7 @@ A profile patch replaces the row's whole `config`; omitted fields take their def
 
 ### Which Sessions resume
 
-At startup the service applies the policy to every marked Session without reading its log, and lists it under the title its marker recorded. Subagent Sessions are never marked, because their parent decides whether to delegate again. When a Session is restored, the service continues it only if its latest Turn never ended, ended `interrupted`, or was cancelled by Agent disposal; a Session whose latest Turn completed, failed, was blocked, or was cancelled by the user is forgotten without a message and leaves the card. A Session that is still running in this process, as after a reload of this plugin, keeps its marker and is skipped. A Session listed under `ask` and left undecided is asked again at the next start, even after a settled run, unless the selected policy is `off`. A Session in which someone else starts a Turn first leaves the card and receives no message.
+At startup the service applies the policy to every marked Session without reading its log, and lists it under the title its marker recorded. Subagent Sessions are marked like ordinary Sessions and resume through subagent routing after their ordinary root Session is resolved; the subagent's settlement notice keeps its closing message and goes to its live direct parent. When a Session is restored, the service continues it only if its latest Turn never ended, ended `interrupted`, or was cancelled by Agent disposal; a Session whose latest Turn completed, failed, was blocked, or was cancelled by the user is forgotten without a message and leaves the card. A Session that is still running in this process, as after a reload of this plugin, keeps its marker and is skipped. A Session listed under `ask` and left undecided is asked again at the next start, even after a settled run, unless the selected policy is `off`. A Session in which someone else starts a Turn first leaves the card and receives no message.
 
 ### Recovery card
 
@@ -76,11 +76,13 @@ The card sits at the top right of the window, below the header. It asks which un
 
 ### Markers and the settle flag
 
-The `session_auto_resume` storage domain holds a `running` table with one marker per ordinary Session whose latest Turn opened; a `turn/end` for any reason other than Agent disposal deletes it. A marker carries the Session's `title` when the Turn opened and follows later `session/title` events, and `awaitingDecision: true` keeps an undecided `ask` Session. Its global `settled` flag is written `false` at startup and whenever a restoration starts, which is after the Session is loaded and confirmed interrupted and before the continuation message is sent; a restoration whose `false` write fails is reported as failed and keeps its marker. The flag is written `true` once `settleMs` passes without another restoration. All writes happen while the Host runs and stop when the service stops, because Host teardown disposes plugins concurrently and storage can close first. For the same reason a graceful stop often leaves the log without its `turn/end`, so the log cannot tell a graceful stop from a crash; the settle flag does that job. The `runs` table keeps each Host run's settled items until the user closes that run's report.
+The `session_auto_resume` storage domain holds a `running` table with one marker per Session whose latest Turn opened; a `turn/end` for any reason other than Agent disposal deletes it. A subagent Session's marker also records `subagent: true`, which selects subagent routing at restoration. A marker carries the Session's `title` when the Turn opened and follows later `session/title` events, and `awaitingDecision: true` keeps an undecided `ask` Session. Its global `settled` flag is written `false` at startup and whenever a restoration starts, which is after the Session is loaded and confirmed interrupted and before the continuation message is sent; a restoration whose `false` write fails is reported as failed and keeps its marker. The flag is written `true` once `settleMs` passes without another restoration. All writes happen while the Host runs and stop when the service stops, because Host teardown disposes plugins concurrently and storage can close first. For the same reason a graceful stop often leaves the log without its `turn/end`, so the log cannot tell a graceful stop from a crash; the settle flag does that job. The `runs` table keeps each Host run's settled items until the user closes that run's report.
 
 ### Restoration
 
 Restoration runs outside any initiator through `sessionController.resolveAgent()`, so the Session keeps its preset and agent-loop resume closes the interrupted Turn and gives each unfinished tool call an error result. The service then reads the loaded Session's `sessionAutoResumeTurn` projection, a host-only state of fixed size that holds the kind of the latest Turn boundary and the latest title; when the latest Turn was not interrupted, it forgets the marker and sends nothing. Otherwise it calls `followup()` with the continuation message and waits for `sessions.flush()`. When persistence does not acknowledge the flush or the flush throws, the message is already queued and its Turn runs, so the item still counts as continued, carries `errorCode: SESSION_AUTO_RESUME_UNFLUSHED`, and keeps its marker for the Turn's own events to settle. A stopping service, a Turn someone else started, or a running Agent skips the message. A Session that no longer exists (`session/not-found`) is forgotten without a report item. Any other failure is logged, shown with its code, and forgets the marker, except `session/writer-held`, whose marker stays for the process that holds the writer. At most `concurrency` restorations run at once. A startup write failure fails the plugin start, and the service's teardown closes the domain.
+
+A marker with `subagent: true` uses subagent routing instead: restoration reads the Session log through `sessionQuery` to confirm its latest Turn was interrupted, walks `parentSession` to the ordinary root Session and resolves that root through `sessionController.resolveAgent()` without sending it a message, then delivers the continuation through `ctx.subagents.deliverPrompt()`. The subagent's settlement notice keeps its closing message and reaches its live direct parent.
 
 ### Remote namespace
 
@@ -102,12 +104,12 @@ Each Session the service resumes receives one `user/message` with source `{ kind
 ##### Continuation message
 
 ```markdown
-The Harness was restarted while you were working in this session. The user wants you to continue the previous work. Review the conversation, check the outcome of any interrupted tool calls before repeating them, and continue from where you stopped. Subagents that were running were interrupted too and will not reply on their own; continue them or delegate again if you still need their results.
+The Harness was restarted while you were working in this session. The user wants you to continue the previous work. Review the conversation, check the outcome of any interrupted tool calls before repeating them, and continue from where you stopped. Subagents that were running are resumed automatically when possible and will return their results; check their status before sending a message or delegating the same work again.
 ```
 
 #### Token effect
 
-The message adds about 80 input tokens to the resumed Session and starts one new Turn, whose requests send the whole retained history like any other Turn.
+The message adds about 90 input tokens to the resumed Session and starts one new Turn, whose requests send the whole retained history like any other Turn.
 
 #### KV Cache effect
 
@@ -123,6 +125,7 @@ The message is appended after the existing history, so the prefix stays reusable
 - **One Host per home** — processes sharing a DSH home share the markers and the settle flag. Restoring a Session another process is running fails with `session/writer-held`, and the marker stays.
 - **Stale markers reach the card** — a marker that was not deleted when its Turn completed, for example because the Host stopped first, is listed under `ask` like an interrupted Session; it is forgotten when the user continues or dismisses it, and under `resume` at restoration, in both cases without sending anything. A marker of a Session that no longer exists is forgotten at restoration.
 - **Unmarked last moments** — a Turn that starts moments before a crash may have no durable marker yet and is not resumed. A failed restoration is not retried.
+- **Offline nested subagent parent** — a resumed nested subagent's settlement notice reaches only a live direct parent; when that direct parent is an idle subagent Session that was not resumed, the notice is dropped, matching the existing subagent result-delivery rule.
 - **English diagnostics** — a failure without one of the localized codes shows the Host's English message after "Could not continue:".
 
 <a id="dev-note"></a>
@@ -131,6 +134,6 @@ The message is appended after the existing history, so the prefix stays reusable
 <details>
 <summary>Working context for maintainers — click to expand</summary>
 
-`tests/service.host.spec.ts` covers markers, the settle flag, classification, decisions, reports, restoration failures, and startup failure against real Session, Session projection, Agent, and storage services with scripted restoration; `tests/composition.host.spec.ts` composes the shipped `cordis.patch.yml` through the profile patch path and the Loader over real storage, Session persistence and projections, the production Session controller, and the production agent loop across two Host runs, including a stored log that a crash left without its `turn/end`; `tests/*.client.spec.*` cover the card and the browser mount. The keyless Web snapshot `snapshots/web/session-auto-resume/` (driver `apps/web/tests/session-auto-resume.e2e.ts`) seeds a Turn that Agent disposal ended and its titled marker, switches the bundle on live, and replays the continuation Turn; its model reply is authored (`recording: authored`), because the scenario checks the continuation request rather than the reply. The continuation text is model-visible: change it only together with the Model Experience section and the composition test.
+`tests/service.host.spec.ts` covers markers (including subagent markers), the settle flag, classification, decisions, reports, restoration failures, subagent restoration routing, and startup failure against real Session, Session projection, Agent, and storage services with scripted restoration; `tests/composition.host.spec.ts` composes the shipped `cordis.patch.yml` through the profile patch path and the Loader over real storage, Session persistence and projections, the production Session controller, and the production agent loop across two Host runs, including a stored log that a crash left without its `turn/end`; `tests/*.client.spec.*` cover the card and the browser mount. The keyless Web snapshot `snapshots/web/session-auto-resume/` (driver `apps/web/tests/session-auto-resume.e2e.ts`) seeds a Turn that Agent disposal ended and its titled marker, switches the bundle on live, and replays the continuation Turn; its model reply is authored (`recording: authored`), because the scenario checks the continuation request rather than the reply. The continuation text is model-visible: change it only together with the Model Experience section and the composition test.
 
 </details>

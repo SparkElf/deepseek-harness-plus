@@ -922,7 +922,7 @@ describe('continuable model selection', () => {
     }
   })
 
-  it.each(['pending', 'used'] as const)('restores a %s child choice independently of its parent', async (state) => {
+  it.each(['pending', 'used'] as const)('restores a %s child choice and follows the latest parent switch', async (state) => {
     const release = Promise.withResolvers<undefined>()
     const adapter = new GatedAdapter([
       { chunks: textResponse('initial answer'), gate: release.promise },
@@ -943,15 +943,23 @@ describe('continuable model selection', () => {
       if (state === 'used') await queuePrompt(ctx, started.childId, message('use selected model'))
       release.resolve(undefined)
       await waitNoActivation(ctx, started.childId)
-      parent.model.select({ provider: 'mock', model: 'unrelated-parent-choice' })
+      const parentChoice = { provider: 'mock', model: 'unrelated-parent-choice' }
+      parent.model.select(parentChoice)
+      await vi.waitFor(async () => {
+        const loaded = await loadStoredSession(ctx.sessionPersistence, started.childId)
+        expect(loaded.events.flatMap(event => event.type === 'model/selection' ? [event.data] : []))
+          .toEqual([{ provider: 'mock', model: 'initial' }, selected, parentChoice])
+      })
       await queuePrompt(ctx, started.childId, message('restore selected model'))
       await waitNoActivation(ctx, started.childId)
       expect(adapter.requests.map(request => request.model)).toEqual(
-        state === 'used' ? ['initial', 'selected', 'selected'] : ['initial', 'selected'],
+        state === 'used'
+          ? ['initial', 'selected', 'unrelated-parent-choice']
+          : ['initial', 'unrelated-parent-choice'],
       )
       const loaded = await loadStoredSession(ctx.sessionPersistence, started.childId)
       expect(loaded.events.flatMap(event => event.type === 'model/selection' ? [event.data] : []))
-        .toEqual([{ provider: 'mock', model: 'initial' }, selected])
+        .toEqual([{ provider: 'mock', model: 'initial' }, selected, parentChoice])
       expect(loaded.events.find(event => event.type === 'subagent/descriptor')?.data).toEqual({
         version: SUBAGENT_DESCRIPTOR_VERSION, mode: 'continuable', provider: 'spawn', label: 'child task',
       })

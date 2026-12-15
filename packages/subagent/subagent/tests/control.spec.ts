@@ -266,6 +266,16 @@ describe('subagent prompt Remote', () => {
     expect(delivery.mock.calls[0]?.[0]).toBe(CHILD)
   })
 
+  it('forwards a Host continuation through the manager unchanged', async () => {
+    const { ctx, subagents } = await bench({})
+    const delivery = promptDelivery(ctx).mockResolvedValue('m-host' as MessageId)
+    const content = [{ type: 'text' as const, text: 'continue from the stop' }]
+    const source = { kind: 'user' as const }
+    await expect(subagents.deliverPrompt(CHILD, content, { delivery: 'steer', source, signal }))
+      .resolves.toBe('m-host')
+    expect(delivery).toHaveBeenCalledWith(CHILD, content, { delivery: 'steer', source, signal })
+  })
+
   it('maps each admission failure onto its stable code and hides the rest', async () => {
     const { ctx, subagents } = await bench({ [PARENT]: { status: 'idle' } })
     const delivery = promptDelivery(ctx)

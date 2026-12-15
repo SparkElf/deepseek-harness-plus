@@ -134,6 +134,9 @@ if (tier === 'unit') {
     console.log(`[unit] no package-local unit specs matched ${String(codeFiles.length)} changed source file(s); skipping cleanly.`)
     process.exit(0)
   }
+  // Persistence-backed unit specs need the host system addon even in fresh CI checkouts;
+  // root `test` and `test:coverage` build it before vitest for the same reason.
+  execFileSync('pnpm', ['run', 'build:native-system'], { cwd: repoRoot, stdio: 'inherit' })
   runSerial('--light', ['pnpm', 'exec', 'vitest', 'run', ...specs])
 } else if (tier === 'replay') {
   const specs = (process.env.TEST_KIT_SELECTED_REPLAY_SPECS ?? '')
