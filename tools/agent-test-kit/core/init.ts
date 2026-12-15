@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, relative, resolve } from 'node:path'
 import { generateFlowsCatalog } from './gen-catalog.ts'
 import { normalizePosix } from './journey-scanner.ts'
-import { readKitPackageName } from './package-meta.ts'
+import { kitRoot, readKitPackageName } from './package-meta.ts'
 
 export interface InitProjectOptions {
   readonly targetDir?: string | undefined
@@ -37,7 +37,7 @@ function writeScaffoldFile(
 }
 
 function loadGenericSkillMarkdown(): string {
-  const skillPath = resolve(import.meta.dirname, '..', 'skills', 'test-governance.generic.md')
+  const skillPath = resolve(kitRoot(), 'skills', 'test-governance.generic.md')
   if (existsSync(skillPath)) {
     return readFileSync(skillPath, 'utf8')
   }
@@ -232,7 +232,7 @@ export const authLoginPersistenceJourney = defineJourney<AuthPersistenceState>({
 export const ALL_JOURNEYS = [authLoginPersistenceJourney] as const
 `
 
-  const journeyRunnerTemplatePath = resolve(import.meta.dirname, '..', 'templates', 'run-ego-journey.mjs')
+  const journeyRunnerTemplatePath = resolve(kitRoot(), 'templates', 'run-ego-journey.mjs')
   const journeyRunnerContent = readFileSync(journeyRunnerTemplatePath, 'utf8').replaceAll('__PACKAGE_NAME__', packageName)
 
   const lefthookSnippet = `pre-commit:
