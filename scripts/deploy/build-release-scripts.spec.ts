@@ -174,6 +174,8 @@ describe('workspace image profile-lockfile reconciliation', () => {
   })
 
   it('build-personal-release.sh stages @sparkelf/dsh-plus in registry mode and leaves the fetch to apply', () => {
+    expect(buildPersonal).not.toContain('--dist-source')
+    expect(buildPersonal).not.toContain('.dist-plus-stage')
     expect(buildPersonal).not.toMatch(/pnpm install --no-frozen-lockfile --ignore-scripts/)
     expect(buildPersonal).toContain('"$NPM_BIN" pack "@sparkelf/dsh-plus@${DIST_VERSION}"')
     expect(buildPersonal).not.toMatch(/pnpm fetch/)

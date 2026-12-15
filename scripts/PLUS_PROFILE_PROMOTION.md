@@ -35,17 +35,15 @@ The verifier fingerprints runtime JavaScript, CSS, JSON, YAML, WebAssembly, and 
 
 A packed-tarball payload gate proves the bytes are well-formed; it cannot prove the installed bundle boots. A deferred plugin, a split typert registry, or a session that does not survive a restart leaves no trace in the tarball, so publication waits on an installed carrier.
 
-Before `node scripts/release/publish-plus.mjs` publishes a real (non-`--dry-run`) release, run the registry boot smoke against the exact tarball and keep its evidence:
+Before `node scripts/release/publish-plus.mjs` publishes a real (non-`--dry-run`) release, run the frozen-apply gate against the exact tarball and keep its evidence:
 
 ```sh
-pnpm run release:boot-smoke -- --tarball <plus.tgz> --edition personal \
-  --registry https://registry.npmjs.org --evidence-out <evidence.json>
-node scripts/release/publish-plus.mjs --tag alpha --boot-smoke-evidence <evidence.json>
+pnpm run release:frozen-apply -- --tarball <plus.tgz> --edition personal \
+  --registry https://registry.npmjs.org --evidence-out <frozen.json>
+node scripts/release/publish-plus.mjs --tag alpha --frozen-apply-evidence <frozen.json>
 ```
 
-The gate installs the candidate from the registry into an isolated `DSH_HOME`, boots the carrier, runs one real model turn through the shared verify kit, restarts, and asserts the session survived with zero typert ownership errors and zero skipped plugins. It writes a green-run evidence file naming the tarball SHA-256; `publish-plus` refuses a real publish without evidence for that exact tarball. `--skip-turn` runs the keyless boot/recovery subset when no model key is available; a real turn is required for a release that mounts model-facing tools. `--dry-run` packing is exempt so it can be rehearsed without a carrier.
-
-The pre-publish republish set (the patched official packages) is not yet on the registry when a candidate is built; pass `--packs <dir>` to repoint the profile overrides at the local `file:` tarballs for that rehearsal. A published candidate resolves from the registry directly and needs no repoint.
+The frozen-apply gate rehearses the shipped per-edition profile lockfile through the full `dsh-plus apply` chain and deploy-pin check, then boots the installed carrier, runs one real model turn through the shared verify kit, restarts, and asserts the session survived with zero typert ownership errors and zero skipped plugins. It writes a green-run evidence file naming the tarball SHA-256; `publish-plus` refuses a real publish unless that evidence matches the exact tarball. `--skip-turn` runs the keyless boot/recovery subset when no model key is available; a real turn is required for a release that mounts model-facing tools. `--dry-run` packing is exempt. `registry-boot-smoke.mjs` stays available as a standalone diagnostic tool, but it is no longer a separate publish requirement. Pass `--packs <dir>` to a standalone boot-smoke run when the patched official packages are not yet on the registry.
 
 ## User-facing GitHub Release
 

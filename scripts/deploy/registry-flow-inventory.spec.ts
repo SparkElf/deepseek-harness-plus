@@ -85,14 +85,14 @@ describe('registry-flow fix markers survive in source', () => {
 })
 
 describe('frozen-apply gate wiring survives', () => {
-  it('the rehearsal conductor runs the frozen-apply phase and blocks downstream on failure', () => {
+  it('the rehearsal conductor runs the frozen-apply phase and blocks publish-plan on failure', () => {
     const conductor = readFileSync(resolve(repositoryRoot, 'scripts/release/rehearse-release.mjs'), 'utf8')
     expect(conductor).toContain("record('frozen-apply'")
     expect(conductor).toContain('registry-frozen-apply.mjs')
-    expect(conductor).toContain('!distOk || !frozenOk')
+    expect(conductor).toContain("record('publish-plan', 'blocked')")
   })
 
-  it('a real publish requires the frozen-apply evidence beside the boot-smoke evidence', () => {
+  it('a real publish requires the frozen-apply evidence', () => {
     const publisher = readFileSync(resolve(repositoryRoot, 'scripts/release/publish-plus.mjs'), 'utf8')
     expect(publisher).toContain("'--frozen-apply-evidence'")
     expect(publisher).toContain('verifyFrozenApplyEvidence(frozenApplyEvidence, tarballPath)')

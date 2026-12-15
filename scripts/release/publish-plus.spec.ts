@@ -170,27 +170,29 @@ describe('publish-plus clean-before-pack', () => {
   })
 })
 
-// The frozen consumption gate covers the shipped-lockfile blind spot of the online boot-smoke:
-// a real publish waits on both green runs bound to the same tarball. The evidence verifier's own
-// negative controls live in registry-frozen-apply.spec.mjs; these pin the publish wiring.
+// The frozen-apply gate consumes the shipped lockfile through the full apply chain and boots the
+// carrier, runs a turn, and checks session recovery. A real publish waits on that one evidence run
+// bound to the tarball digest. The verifier's negative controls live in
+// registry-frozen-apply.spec.mjs; these pin the publish wiring.
 describe('publish-plus frozen-apply evidence gate', () => {
   const source = readFileSync(fileURLToPath(new URL('./publish-plus.mjs', import.meta.url)), 'utf8')
-  it('requires the frozen-apply evidence beside the boot-smoke evidence for a real publish', () => {
+  it('requires the frozen-apply evidence for a real publish', () => {
     expect(source).toContain('a real publish requires --frozen-apply-evidence')
     expect(source).toContain('verifyFrozenApplyEvidence(frozenApplyEvidence, tarballPath)')
   })
-  it('parses --frozen-apply-evidence with the same non-empty path guard as --boot-smoke-evidence', () => {
+  it('parses --frozen-apply-evidence with a non-empty path guard', () => {
     expect(source).toContain("'--frozen-apply-evidence'")
     expect(source).toContain('publish-plus: --frozen-apply-evidence requires a non-empty path')
   })
-  it('keeps both evidence requirements inside the non-dry-run block', () => {
-    const blockStart = source.indexOf('// Pre-publish boot gate')
+  it('keeps the evidence requirement inside the non-dry-run block and drops the retired boot-smoke flag', () => {
+    const blockStart = source.indexOf('// Pre-publish gate')
     const blockEnd = source.indexOf('const publishArgs')
     expect(blockStart).toBeGreaterThan(-1)
     expect(blockEnd).toBeGreaterThan(blockStart)
     const block = source.slice(blockStart, blockEnd)
     expect(block).toContain('if (!dryRun) {')
-    expect(block).toContain('a real publish requires --boot-smoke-evidence')
     expect(block).toContain('a real publish requires --frozen-apply-evidence')
+    expect(source).not.toContain('--boot-smoke-evidence')
+    expect(source).not.toContain('verifyBootSmokeEvidence')
   })
 })

@@ -24,7 +24,7 @@
  * fails, or a registry that rejects a write all stop it with the measurement printed. Those
  * need reading, not retrying.
  *
- * Usage: tsx scripts/release/ship.ts --prerelease rc.23 [--family plus] [--dry-run]
+ * Usage: tsx scripts/release/ship.ts --prerelease rc.23 [--family dsh|vendor] [--dry-run]
  */
 
 import { spawnSync } from 'node:child_process'
@@ -178,11 +178,11 @@ async function main(): Promise<number> {
     console.log('ship: dry run, nothing was changed')
     console.log('  1. bump ' + family.id + ' from ' + current + ' to ' + next)
     console.log('  2. run the governance gate')
-    console.log('  4. exempt any dependency the release-age policy rejects, then install')
-    console.log('  5. publish and verify the registry serves every member')
-    console.log('  6. push branch ' + branch + ', open a pull request, wait for its checks')
-    console.log('  7. merge with --admin (an author cannot approve their own pull request)')
-    console.log('  8. sync master, tag ' + (family.tagPrefix + next) + ', delete the branch, read the remote back')
+    console.log('  3. exempt any dependency the release-age policy rejects, then install')
+    console.log('  4. publish and verify the registry serves every member')
+    console.log('  5. push branch ' + branch + ', open a pull request, wait for its checks')
+    console.log('  6. merge with --admin (an author cannot approve their own pull request)')
+    console.log('  7. sync master, tag ' + (family.tagPrefix + next) + ', delete the branch, read the remote back')
     return 0
   }
 
@@ -216,7 +216,7 @@ async function main(): Promise<number> {
     for (const name of exempted) console.log('    ' + name)
     run('pnpm', ['install', '--lockfile-only'])
     run('pnpm', ['install', '--frozen-lockfile'])
-    run('git', ['add', '-A'])
+    run('git', ['add', 'pnpm-workspace.yaml', 'pnpm-lock.yaml'])
     run('git', ['commit', '-q', '-m', 'fix(release): exempt the ' + version + ' closure from the release-age policy'])
     console.log('  frozen install now succeeds')
   }

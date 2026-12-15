@@ -1,22 +1,22 @@
 /**
- * The independent publish sequences this repository releases from and the three
- * this module owns: `dsh` (the official `@deepseek-ai` packages and apps),
- * `plus` (the `@sparkelf` distribution, plugins, and patch packages), and
- * `vendor`. Each family carries its own version baseline, tag
- * naming, and publish set, so releasing one never republishes another
+ * The independent publish sequences this repository releases from and the two
+ * this module owns: `dsh` (the official `@deepseek-ai` packages and apps) and
+ * `vendor`. The `@sparkelf` Plus distribution publishes through the dedicated
+ * chain (`bump-plus.mjs`, `release:rehearse`, `release-wave.mjs`, `publish-plus.mjs`).
+ * Each family carries its own version baseline, tag naming, and publish set, so
+ * releasing one never republishes another
  * ([rationale](../../.agents/notes/implemented/process/2026-08-10-npm-release-sequences.md)).
  *
  * The family dimension lives here only. A new sequence adds a subclass and a
  * `releaseFamilies()` entry; nothing else in the release scripts branches on it.
  */
 
-import { existsSync, globSync, readFileSync, statSync } from 'node:fs'
+import { globSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
   officialClientBuildEnvironment,
   readClientBuildRecord,
 } from '../client-build-environment.ts'
-import { validateTarballPayload } from '../publication-payload.ts'
 import { ON_DEMAND_BUNDLES } from '../../packages/util/official-bundles/src/bundles.ts'
 
 /**
@@ -37,28 +37,6 @@ const PEER_SECTIONS = ['peerDependencies'] as const
 
 /** The workspace root manifest, which is never a release member. */
 const WORKSPACE_ROOT_PACKAGE = '@deepseek-ai/dsh-root'
-
-/**
- * Newest modification time of a directory's regular files.
- *
- * The build writes at least one file whenever it runs, so a member whose newest
- * artifact is older than its newest source was packed without a build. Comparing the
- * two newest files answers that without depending on any single output being
- * rewritten, which an incremental build legitimately skips.
- *
- * @param directory - absolute directory to walk.
- * @returns the newest mtime in milliseconds, or `undefined` when the directory is absent or empty.
- */
-function newestMtime(directory: string): number | undefined {
-  if (!existsSync(directory)) return undefined
-  let newest: number | undefined
-  for (const relative of globSync(['**/*'], { cwd: directory })) {
-    const stats = statSync(resolve(directory, relative))
-    if (!stats.isFile()) continue
-    if (newest === undefined || stats.mtimeMs > newest) newest = stats.mtimeMs
-  }
-  return newest
-}
 
 /**
  * The dist-tag a prerelease channel publishes under: alpha and canary keep their
@@ -143,6 +121,9 @@ export abstract class ReleaseFamily {
   /** Repository-relative glob patterns selecting this family's manifests. */
   abstract readonly patterns: readonly string[]
 
+  /** Repository-relative glob patterns excluded from discovery (other publish lines' members). */
+  readonly excludePatterns: readonly string[] = []
+
   /**
    * The npm scope this family publishes. Patterns select candidate manifests;
    * the scope decides ownership where one workspace tree carries several
@@ -166,7 +147,10 @@ export abstract class ReleaseFamily {
    * @returns Publishable members sorted by directory, with names validated and deduplicated.
    */
   members(root: string): ReleaseMember[] {
-    const manifestPaths = globSync([...this.patterns], { cwd: root }).sort()
+    const manifestPaths = globSync([...this.patterns], {
+      cwd: root,
+      ...(this.excludePatterns.length > 0 ? { exclude: [...this.excludePatterns] } : {}),
+    }).sort()
     if (manifestPaths.length === 0) throw new Error(`release family ${this.id} matched no manifests`)
 
     const members: ReleaseMember[] = []
@@ -408,6 +392,11 @@ class DshFamily extends ReleaseFamily {
     'packages/*/*/package.json',
     'apps/*/package.json',
   ] as const
+  override readonly excludePatterns = [
+    'packages/bundle/plus/package.json',
+    'packages/plus/*/package.json',
+    'patches/npm/*/package.json',
+  ] as const
   protected readonly packageScope = '@deepseek-ai/'
   readonly tagPrefix = 'dsh-v'
 
@@ -486,103 +475,6 @@ class DshFamily extends ReleaseFamily {
   override readonly requiresStagedDshDocs: boolean = true
 }
 
-/**
- * Plus-owned npm artifacts: the `@sparkelf/dsh-plus` distribution, its plugins,
- * and the data-only patch packages. `publish-plus.mjs` publishes the distribution
- * with its `workspace:` ranges expanded; this family owns the same member set for
- * verification, bumping, packing, and mirror sync.
- */
-class PlusFamily extends ReleaseFamily {
-  readonly id = 'plus'
-  readonly patterns = [
-    'packages/plus/*/package.json',
-    'packages/bundle/plus/package.json',
-    'patches/npm/*/package.json',
-  ] as const
-  protected readonly packageScope = '@sparkelf/'
-  readonly tagPrefix = 'plus-npm-v'
-
-  /**
-   * Accept the two version lines this family publishes instead of one shared version.
-   *
-   * A patch package's version names the runtime whose sources its patch applies to, not
-   * this family's own release, so it advances when that runtime moves and stays put when
-   * only the distribution changes. Requiring one version across both forces every patch
-   * package to be republished for a change it does not carry. A patch installed against a
-   * runtime its version does not name is caught where it matters — `dshPatch.variants[].dsh`
-   * and `target.baseRevision` decide whether the patch applies.
-   * @param members - this family's members.
-   */
-  verifyVersions(members: readonly ReleaseMember[]): void {
-    for (const member of members) {
-      if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u.test(member.version)) {
-        throw new Error(`${member.directory} has an unpublishable version: ${member.version}`)
-      }
-    }
-  }
-
-  /**
-   * One prefix for the family; each member's tag names its own version line.
-   * @returns `plus-npm-v`.
-   */
-  tagPrefixFor(): string {
-    return this.tagPrefix
-  }
-
-  override distTagForVersion(version: string): string | undefined {
-    return channelDistTag(version)
-  }
-
-  /**
-   * Require every Plus build artifact to be newer than the sources it was built from.
-   *
-   * These tarballs carry committed build output — `lib/` is ignored by git and every
-   * member publishes it — so a pack that runs without a build ships whatever the last
-   * build left behind. A stale artifact is indistinguishable from a current one until
-   * a consumer runs it, so the comparison belongs here, at the release boundary.
-   * @param root - repository root containing the built members.
-   */
-  override verifyBuildArtifacts(root: string): void {
-    const stale: string[] = []
-    for (const member of this.members(root)) {
-      const directory = resolve(root, member.directory)
-      // A member with no source half is data only (a patch package) and carries no build.
-      const newestSource = newestMtime(resolve(directory, 'src'))
-      if (newestSource === undefined) continue
-      const newestArtifact = newestMtime(resolve(directory, 'lib'))
-      if (newestArtifact === undefined) {
-        stale.push(member.name + ': has src/ but no built lib/')
-        continue
-      }
-      if (newestArtifact < newestSource) stale.push(member.name + ': lib/ predates src/')
-    }
-    if (stale.length > 0) {
-      throw new Error(
-        'Plus release members carry stale build artifacts; run a complete pnpm run build before packing:'
-        + stale.map(entry => '\n  ' + entry).join(''),
-      )
-    }
-  }
-
-  /**
-   * The fork payload policy: Plus packages publish built artifacts only, never
-   * source or map intermediates.
-   * @param member - the packed member.
-   * @param files - every path inside its tarball.
-   */
-  validatePayload(member: ReleaseMember, files: readonly string[]): void {
-    validateTarballPayload(files, member.name)
-  }
-
-  /**
-   * The distribution is this family's executable: a consumer installs `@sparkelf/dsh-plus`
-   * and runs its `dsh-plus` command. Probing it proves the published dependency ranges resolve —
-   * the package carries every plugin the profile mounts, so a range naming a version the
-   * registry does not serve fails here rather than on a user's machine.
-   */
-  readonly installedEntry = { packageName: '@sparkelf/dsh-plus', binPath: 'lib/bin.js' }
-}
-
 /** `vendor/*` and `vendor/im/*`: every package keeps its own version line, so every package has its own tag. */
 class VendorFamily extends ReleaseFamily {
   readonly id = 'vendor'
@@ -631,7 +523,7 @@ class VendorFamily extends ReleaseFamily {
 
 /** Every release family this module owns, in workflow order. */
 function releaseFamilies(): readonly ReleaseFamily[] {
-  return [new DshFamily(), new PlusFamily(), new VendorFamily()]
+  return [new DshFamily(), new VendorFamily()]
 }
 
 /**

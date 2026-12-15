@@ -4,7 +4,9 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 // @ts-expect-error The conductor is runtime JavaScript without declaration artifacts.
-import { KB_COCKPIT, computeWaves, orchestrate, pluginDirectories, plusMemberDirectories, pool, readbackSweep, syncMirror } from './release-wave.mjs'
+import { KB_COCKPIT, computeWaves, orchestrate, plusMemberDirectories, pool, readbackSweep, syncMirror } from './release-wave.mjs'
+// @ts-expect-error The publisher is runtime JavaScript without declaration artifacts.
+import { pluginDirectories } from './publish-plus.mjs'
 
 /** The live repository root, for the plus-members coverage assertion against packages/plus. */
 const repoRoot = resolve(fileURLToPath(new URL('../..', import.meta.url)))
@@ -106,6 +108,16 @@ describe('computeWaves', () => {
     const plus = plan.find((w: Wave) => w.id === 'plus')!
     expect(plus.commands[0]!.args.join(' ')).not.toContain('--with-plugins')
     expect(plus.members).toEqual([{ name: '@sparkelf/dsh-plus', version: '0.2.9-alpha.279' }])
+  })
+  it('forwards the frozen-apply evidence path to publish-plus for the plus wave', () => {
+    const root = track(fixtureRoot())
+    const plan: Wave[] = computeWaves({
+      waves: ['plus'], stateDir: root, root,
+      frozenApplyEvidence: '/evidence/frozen.json',
+    })
+    const joined = plan.find((w: Wave) => w.id === 'plus')!.commands[0]!.args.join(' ')
+    expect(joined).toContain('--frozen-apply-evidence /evidence/frozen.json')
+    expect(joined).not.toContain('--boot-smoke-evidence')
   })
   it('rejects the retired republish wave so a stale invocation cannot revive it (negative control)', () => {
     const root = track(fixtureRoot())

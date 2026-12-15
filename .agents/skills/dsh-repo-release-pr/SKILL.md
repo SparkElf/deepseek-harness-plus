@@ -12,7 +12,7 @@ description: 在 SparkElf/deepseek-harness-plus（自有仓库）里发布 npm�
 1. **禁止直推 master。** 服务端规则强制 PR + 批准 + 状态检查，客户端绕不过。
 2. **PR 作者不能批准自己的 PR。** 加权批准明确排除作者。
 3. **批准需要 2 分**，且本机通常只有一个 GitHub 身份 —— 所以「机器人提交 + 人审查」需要**两个身份**，或缺一不可。
-4. **Plus 发布用 Plus 专属发布脚本（不要传 `--family plus` 给 `release:ship`/`bump.ts`）** —— `PlusFamily` 已从 `scripts/release/families.ts` 移除，按第 4 节的 Plus 脚本顺序执行。
+4. **Plus 发布只有一条路** —— `bump-plus.mjs` → `release:rehearse` → `release-wave.mjs`（或直接 `publish-plus.mjs`），真发布要一份 `--frozen-apply-evidence` 证据（这份检查本身已包含启动、问答和重启恢复）。`scripts/release/families.ts` 不再有 `PlusFamily`，`--family plus` 已删，原来的 `release-publish-plus.yml` 工作流也删了。
 5. **基座版本升级不走本技能**：先按 `dsh-base-upgrade` 完成裸基座、插件修复、退役判断与 edition 组装，再回到本技能发版。
 
 ---
@@ -98,7 +98,7 @@ gh pr view <n> --json reviewDecision,mergeStateStatus,statusCheckRollup
 
 ## 4. Plus 发布流程（当前 0.2.9+ 模型）
 
-> **注意**：`scripts/release/families.ts` 当前只保留 `dsh` 和 `vendor` 两个 family，`PlusFamily` 已移除。因此 **`--family plus` 不能再传给 `release:ship`、`release:local` 或 `scripts/release/bump.ts`**。发布 `@sparkelf/dsh-plus` 与重打包官方包使用 Plus 专用脚本，按以下顺序执行：
+> **注意**：`scripts/release/families.ts` 只保留 `dsh` 和 `vendor` 两个 family；`--family plus` 已删除，Plus 只能走下面的专用脚本。按以下顺序执行：
 
 ```bash
 # 1. 确认个人/团队版清单（dshPlus.editions.personal / .team / .intranet-team）与 patchSet 一致
@@ -109,22 +109,26 @@ pnpm run verify:plus-governance
 node scripts/release/bump-plus.mjs <version> --dry-run
 node scripts/release/bump-plus.mjs <version>
 
-# 3. 验证并发布 @sparkelf/dsh-plus（自动构建 lib/、打包并校验证书/patch 文件/语法后再 publish）
-node scripts/release/publish-plus.mjs --tag alpha --dry-run
-node scripts/release/publish-plus.mjs --tag alpha
+# 3. 发布前预演整条链（打包各成员与发行版、检查锁文件、按版本跑 frozen-apply）
+pnpm run release:rehearse -- --out /root/.dsh/evidence/<wave>/rehearse
 
-# 4. 如本版修改了 dshPlus.patchSet 中的官方包源码：先构建官方 release mirror，再重发布 @sparkelf/dsh-*
-node scripts/release/republish-patched-official.mjs --source <built-mirror> --dry-run
-node scripts/release/republish-patched-official.mjs --source <built-mirror>
+# 4. 正式发布（真发布要求 --frozen-apply-evidence 绑定同一 tarball；这一道检查已含安装全链、启动、问答、恢复）
+#    可以逐步走 release-wave 并按波次传证据，或直接调 publish-plus：
+node scripts/release/publish-plus.mjs --tag alpha --frozen-apply-evidence <frozen.json>
+#    走 release-wave 时把同样的证据路径传进去，它会转给 publish-plus：
+node scripts/release/release-wave.mjs --tag alpha --frozen-apply-evidence <frozen.json>
 
-# 5. 推分支 → 开 PR → 等 CI checks → gh pr merge --admin → 打 tag → 拉回 master
+# 5. 若本版改了 dshPlus.patchSet 中的官方包源码：apply 在构建时直接从源码套补丁并链接官方包，
+#    没有单独的“重发布 @sparkelf/dsh-*”步骤（republish 路径已在 #931 退役）。
+
+# 6. 推分支 → 开 PR → 等 CI checks → gh pr merge --admin → 打 tag → 拉回 master
 ```
 
 **没有 standalone manifest 这一步**。0.2.9 之后不再发布 `packages/standalone/*`，profile manifest 由 `dsh-plus manifest` / `dsh-plus install --edition` 直接生成；旧步骤 `verify:standalone-manifest` 已退役，不要再执行。
 
 **为什么仍可能见到 `E409 Cannot publish over previously staged version`**：这是 npm registry 的暂存窗口，不是代码缺陷，确认目标包已完整构建后重试发布或等待片刻即可。
 
-**`dsh` / `vendor` family 才走 `release:ship`**：如果发布的不是 Plus 分布，而是 `@deepseek-ai/dsh-*`（`--family dsh`）或 vendor（`--family vendor`），仍使用 `scripts/release/ship.ts` / `local-publish.ts`。
+**`dsh` / `vendor` family 走 `release:ship`**：如果发布的不是 Plus 分布，而是 `@deepseek-ai/dsh-*`（`--family dsh`）或 vendor（`--family vendor`），仍使用 `scripts/release/ship.ts` / `local-publish.ts`。Plus 不走这两个 family。
 
 ## 5. 发布后的收尾
 
@@ -271,7 +275,7 @@ gh run view <run-id>
 - ❌ 直推 master —— 服务端规则必拒。
 - ❌ 用自己的账号提交后又想自己 approve —— **作者不计分**，权重为 0；用 `gh pr merge --admin`（`ship.ts` 就是这么做的）。
 - ❌ 把 `ship.ts` 的 `CHECKS_TIMEOUT_MILLISECONDS = 45 * 60_000` 当成 CI 预期耗时 —— 那是超时上限，实测多数 job 3–4 分钟就完成。
-- ❌ 对 Plus 使用 `--family plus`（`release:ship --family plus` / `bump.ts --family plus` / `release:local --family plus`）—— `PlusFamily` 已从 `scripts/release/families.ts` 移除；Plus 使用 `bump-plus.mjs`、`publish-plus.mjs` 与 `republish-patched-official.mjs`。
+- ❌ 对 Plus 用 `release:ship`/`release:local`/`release:publish` 的 `--family plus` —— `PlusFamily` 已从 `scripts/release/families.ts` 和 CI 工作流删除；Plus 只用 `bump-plus.mjs`、`release:rehearse`、`release-wave.mjs`／`publish-plus.mjs`（真发布带 `--frozen-apply-evidence`）。
 - ❌ 只改 `/root/.dsh/` 却不同步仓库 `scripts/deploy/`（或只改仓库不部署到 `/root/.dsh/`）—— 两者漂移会悄悄丢失 worker/pin 检查或重新引入旧 Node 路径。
 - ❌ 用 `command -v dsh-plus-build` 判断部署工具是否存在 —— 它们在 `/root/.dsh/`，不在 PATH 上，会误判为"工具不存在"。
 - ❌ 以为 npm 发布后部署会自动更新 —— 升级部署是独立、更重的一步，要过闭包门禁与浏览器验收。
@@ -279,6 +283,7 @@ gh run view <run-id>
 - ❌ 用 `git cherry` 判断分支是否已合并 —— squash 合并下必然误报。
 - ❌ 用 `git merge-tree` 判断分支独有改动 —— 冲突标记会被当成真差异。
 - ❌ 发布前不更新 `dshPlus.editions.*` 清单 —— 用户装到的 edition 会停在旧包版本。
+- ❌ 发布后不同步 npmmirror —— 走 `release-wave.mjs` 会自动做 readback、latest tag 同步和镜像同步，不要手工跳过。
 - ❌ 继续找 `packages/standalone` 或 `verify:standalone-manifest` —— 0.2.9 之后已不存在。
 - ❌ 把 `E409` 当成发布失败 —— 那是暂存窗口，重跑即完成。
 - ❌ 删分支不先建备份 tag —— 本仓库分支常常只存在于本地，删了就没了。

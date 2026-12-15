@@ -16,5 +16,5 @@ description: "Plus 随 tarball 的 profile 锁文件为 npm thirdPartyPatches �
 ## 迁移
 
 1. 从随包锁文件做冻结安装的使用方必须使用 `@sparkelf/dsh-plus@0.2.9-alpha.282` 或更新；不要对 281 及更早的锁文件做冻结安装。任何发布的在线安装（`--no-frozen-lockfile`）不受影响。
-2. 经 `build-personal-release.sh --dist-source registry` 的宿主发布构建无需手工步骤：随包锁文件现在与 apply 时的 profile 配置一致，apply 前的 fetch 与 apply 的冻结安装都能成功。
+2. 经 `build-personal-release.sh` 的宿主发布构建无需手工步骤：随包锁文件现在与 apply 时的 profile 配置一致，apply 前的 fetch 与 apply 的冻结安装都能成功。
 3. 用 `dsh-plus manifest` 生成 profile 的自定义流程现在会同时收到 npm 补丁内容和 `patchedDependencies`；没有 npm 补丁的生成结果不变。

@@ -12,7 +12,7 @@
  * release cut from CI and a version cut locally. CI keeps driving `release:pack` and
  * `release:publish` directly for a tagged release; both paths share that implementation.
  *
- * Usage: tsx scripts/release/local-publish.ts --family plus [--out <dir>] [--dry-run]
+ * Usage: tsx scripts/release/local-publish.ts --family <dsh|vendor> [--out <dir>] [--dry-run]
  */
 
 import { mkdtempSync, rmSync } from 'node:fs'

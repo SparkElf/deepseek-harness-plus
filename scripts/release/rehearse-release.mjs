@@ -12,7 +12,7 @@
  *   plugins/publish-package.mjs --dry-run --pack-out   each plus-line member's verified tarball
  *   publish-plus.mjs --dry-run --pack-out              the distribution (build, governance, per-edition
  *                                                      lockfile generation, pack, payload verification)
- *   registry-boot-smoke.mjs --packs --skip-turn        isolated install/boot/recovery per edition
+ *   registry-frozen-apply.mjs                         full apply chain, deploy pins, boot/turn/recovery
  *   release-wave.mjs --dry-run                         the publication plan
  *
  * Phases:
@@ -21,31 +21,26 @@
  *   3 lockfile-audit read each edition's shipped lockfile manifest out of the dist tarball and reject
  *                    a carrier self-pin, a relative or dangling `file:` spec (the police symlink), or
  *                    an unexpanded `workspace:` range.
- *   4 packs-complete every plus-line member version an edition pins must have a tarball in packs, so
- *                    the apply-path repoint (DSH_PLUS_PACKS_DIR) resolves before the isolated install.
- *   5 frozen-apply   the registry-flow inventory specs once, then registry-frozen-apply.mjs per
- *                    edition: the full dsh-plus apply chain consuming the shipped frozen lockfile
- *                    (the blind spot the online boot-smoke and the pack rehearsal share). A failure
- *                    blocks boot-smoke and publish-plan downstream.
- *   6 boot-smoke     isolated install/boot/recovery per edition (-L cookie-jar 303 semantics live in
- *                    registry-boot-smoke); a non-200 carrier root fails the phase.
- *   7 publish-plan   release-wave dry-run plan plus the boot-evidence and frozen-apply-evidence
- *                    tarball digest joins publish-plus enforces before a real publish.
+ *   4 frozen-apply   the registry-flow inventory specs once, then registry-frozen-apply.mjs per
+ *                    edition: the full dsh-plus apply chain consuming the shipped frozen lockfile,
+ *                    deploy pins, and boot/turn/recovery. A failure blocks publish-plan downstream.
+ *   5 publish-plan   release-wave dry-run plan plus the frozen-apply-evidence tarball digest join
+ *                    publish-plus enforces before a real publish.
  *
  * A phase that produces an artifact downstream phases need marks them blocked on failure; independent
  * failures within a phase are all collected. Exit is non-zero when any phase fails or is blocked.
  *
  * Usage:
  *   node scripts/release/rehearse-release.mjs [--out <dir>] [--editions a,b] [--registry <url>]
- *     [--skip-boot] [--skip-frozen-apply] [--with-turn] [--skip-build] [--dry-run]
+ *     [--skip-frozen-apply] [--with-turn] [--skip-build] [--dry-run]
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { attempt, pluginDirectories, plusMemberDirectories } from './release-wave.mjs'
-import { verifyBootSmokeEvidence } from '../deploy/registry-boot-smoke.mjs'
+import { attempt, plusMemberDirectories } from './release-wave.mjs'
+import { pluginDirectories } from './publish-plus.mjs'
 import { verifyFrozenApplyEvidence } from '../deploy/registry-frozen-apply.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -96,32 +91,6 @@ export function auditEditionManifest({ manifest, carrierName, distributionDir })
   return findings
 }
 
-/**
- * Audit packs completeness: every plus-line member version an edition pins needs a tarball in packs
- * so the apply-path repoint resolves it locally instead of failing on an unpublished registry version.
- * @param opts - edition manifests (name→manifest), packs dir, the plus-line member name set.
- * @returns {Array<{kind:string, name:string, detail:string}>} findings; empty when complete.
- */
-export function auditPacksCompleteness({ editionManifests, packsDir, memberNames }) {
-  const findings = []
-  const present = new Set(existsSync(packsDir) ? readdirSync(packsDir) : [])
-  const seen = new Set()
-  for (const manifest of Object.values(editionManifests)) {
-    for (const [name, spec] of Object.entries(manifest.dependencies ?? {})) {
-      if (!memberNames.has(name) || typeof spec !== 'string') continue
-      if (!/^\d/u.test(spec)) continue // file:/npm:/range specs are not registry-version pins
-      const key = name + '@' + spec
-      if (seen.has(key)) continue
-      seen.add(key)
-      const filename = packFilename(name, spec)
-      if (!present.has(filename)) {
-        findings.push({ kind: 'missing-pack', name, detail: 'edition pins ' + key + ' but packs has no ' + filename + '; apply-path repoint would fail on the unpublished version' })
-      }
-    }
-  }
-  return findings
-}
-
 /** Read the distribution manifest and its declared editions from the source checkout. */
 function readDistribution(root) {
   const distribution = resolve(root, 'packages/bundle/plus')
@@ -160,7 +129,7 @@ function readShippedEditions(tarballPath, editions) {
 export async function rehearse(opts) {
   const {
     root = rootDir, out, editions: wanted, registry = REGISTRY,
-    skipBoot = false, skipFrozenApply = false, withTurn = false, skipBuild = false, dryRun = false,
+    skipFrozenApply = false, withTurn = false, skipBuild = false, dryRun = false,
     run = attempt, log = console.log,
   } = opts
   const { distribution, manifest, editions: declared } = readDistribution(root)
@@ -170,7 +139,6 @@ export async function rehearse(opts) {
   const packsDir = join(outDir, 'packs')
   const carrierName = manifest.name
   const members = [...pluginDirectories(root), ...plusMemberDirectories(root)]
-  const memberNames = new Set(members.map(m => m.name))
   const phases = []
   const findings = []
 
@@ -226,11 +194,10 @@ export async function rehearse(opts) {
     record('pack-dist', 'failed', [{ kind: 'dist-pack-failed', name: carrierName, detail: String(error.message) }])
   }
 
-  // Phases 3 and 4 need the shipped lockfiles; block them when the dist tarball is absent.
-  let shipped = {}
+  // Phase 3 needs the shipped lockfiles; block it when the dist tarball is absent.
   if (distOk) {
     try {
-      shipped = readShippedEditions(distTarball, editions)
+      const shipped = readShippedEditions(distTarball, editions)
       const auditFindings = []
       for (const edition of editions) {
         auditFindings.push(...auditEditionManifest({ manifest: shipped[edition], carrierName, distributionDir: distribution }).map(f => ({ ...f, detail: '[' + edition + '] ' + f.detail })))
@@ -239,17 +206,13 @@ export async function rehearse(opts) {
     } catch (error) {
       record('lockfile-audit', 'failed', [{ kind: 'lockfile-read-failed', detail: String(error.message) }])
     }
-    const completeness = auditPacksCompleteness({ editionManifests: shipped, packsDir, memberNames })
-    record('packs-complete', completeness.length > 0 ? 'failed' : 'passed', completeness)
   } else {
     record('lockfile-audit', 'blocked')
-    record('packs-complete', 'blocked')
   }
 
-  // Phase 5 — registry-flow frozen consumption: the consolidated defect-family inventory specs
-  // once, then the full apply chain per edition against the packed dist tarball. The online
-  // boot-smoke below re-resolves with npm; this phase consumes the shipped frozen lockfile the
-  // way a consumer build does, so the six 2026-12-14 defect families surface here in one pass.
+  // Phase 4 — registry-flow frozen consumption: the consolidated defect-family inventory specs
+  // once, then the full apply chain plus boot/turn/recovery per edition against the packed dist
+  // tarball. This is the single install-and-boot rehearsal; publish-plus verifies its evidence.
   let frozenOk = false
   if (skipFrozenApply) {
     record('frozen-apply', 'skipped')
@@ -284,39 +247,12 @@ export async function rehearse(opts) {
     frozenOk = frozenFailures.length === 0
   }
 
-  // Phase 6 — isolated boot per edition; the 303 launch-token exchange semantics live in the gate.
-  if (skipBoot) {
-    record('boot-smoke', 'skipped')
-  } else if (!distOk || !frozenOk) {
-    record('boot-smoke', 'blocked')
-  } else {
-    const bootFailures = []
-    for (const edition of editions) {
-      const evidenceOut = join(outDir, 'boot-' + edition + '.json')
-      const args = [resolve(here, '../deploy/registry-boot-smoke.mjs'), '--tarball', distTarball, '--packs', packsDir,
-        '--edition', edition, '--registry', registry, '--evidence-out', evidenceOut]
-      if (!withTurn) args.push('--skip-turn')
-      try {
-        runCommand(args)
-      } catch (error) {
-        bootFailures.push({ kind: 'boot-failed', name: edition, detail: String(error.message) })
-      }
-    }
-    record('boot-smoke', bootFailures.length > 0 ? 'failed' : 'passed', bootFailures)
-  }
-
-  // Phase 7 — publication plan plus the evidence/digest joins a real publish enforces.
+  // Phase 5 — publication plan plus the evidence/digest join a real publish enforces.
   if (!frozenOk) {
     record('publish-plan', 'blocked')
   } else {
     try {
       runCommand([resolve(here, 'release-wave.mjs'), '--dry-run'])
-      if (distOk && !skipBoot) {
-        for (const edition of editions) {
-          const evidenceOut = join(outDir, 'boot-' + edition + '.json')
-          if (existsSync(evidenceOut)) verifyBootSmokeEvidence(evidenceOut, distTarball)
-        }
-      }
       if (distOk && !skipFrozenApply) {
         for (const edition of editions) {
           const evidenceOut = join(outDir, 'frozen-apply-' + edition + '.json')
@@ -342,7 +278,6 @@ function parseArgs(argv) {
     if (arg === '--out') { opts.out = resolve(value); i += 1; continue }
     if (arg === '--editions') { opts.editions = value.split(',').map(s => s.trim()).filter(Boolean); i += 1; continue }
     if (arg === '--registry') { opts.registry = value; i += 1; continue }
-    if (arg === '--skip-boot') { opts.skipBoot = true; continue }
     if (arg === '--skip-frozen-apply') { opts.skipFrozenApply = true; continue }
     if (arg === '--with-turn') { opts.withTurn = true; continue }
     if (arg === '--skip-build') { opts.skipBuild = true; continue }

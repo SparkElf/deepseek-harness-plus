@@ -32,9 +32,14 @@
  * The readback sweep still proves serving and `latest`; when any member was E409-skipped the
  * conductor also runs the latest-tag sync an interrupted publish-plus tail never reached.
  *
+ * A real plus publish requires the frozen-apply evidence publish-plus verifies for the exact
+ * packed tarball: pass --frozen-apply-evidence (the rehearsal writes it per edition under <out>).
+ * Without it publish-plus refuses the plus wave with the missing flag named.
+ *
  * Usage:
  *   node scripts/release/release-wave.mjs [--tag alpha] [--dry-run]
  *     [--waves plus-line,kb-cockpit,plus-members,plus] [--concurrency 4] [--state <path>] [--skip-sync]
+ *     [--frozen-apply-evidence <json>]
  */
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -42,6 +47,7 @@ import { availableParallelism } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { distributionSyncNames, syncLatestTags } from './sync-latest-tags.mjs'
+import { pluginDirectories } from './publish-plus.mjs'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
 const rootDir = resolve(here, '../..')
@@ -67,29 +73,6 @@ export function attempt(command, args, opts = {}) {
 
 function readJson(path) {
   return JSON.parse(readFileSync(path, 'utf8'))
-}
-
-/**
- * Downstream plugin directories: @sparkelf scope, not private, with a build script (publish-plus.mjs's rule).
- * @param {string} [root] - repository root holding downstream/packages/plugins.
- * @returns {Array<{dir:string,name:string,version:string,base:string}>} publishable plugins sorted by directory.
- */
-export function pluginDirectories(root = rootDir) {
-  const pluginsRoot = resolve(root, 'downstream/packages/plugins')
-  if (!existsSync(pluginsRoot)) return []
-  const dirs = []
-  for (const entry of readdirSync(pluginsRoot, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue
-    const dir = join(pluginsRoot, entry.name)
-    const manifestPath = join(dir, 'package.json')
-    if (!existsSync(manifestPath)) continue
-    const manifest = readJson(manifestPath)
-    if (manifest.private === true) continue
-    if (typeof manifest.name !== 'string' || !manifest.name.startsWith('@sparkelf/')) continue
-    if (manifest.scripts?.build === undefined) continue
-    dirs.push({ dir, name: manifest.name, version: manifest.version, base: entry.name })
-  }
-  return dirs.sort((left, right) => left.dir.localeCompare(right.dir))
 }
 
 /**
@@ -123,11 +106,11 @@ export function plusMemberDirectories(root = rootDir) {
 
 /**
  * Compute the wave plan: each wave's command(s) and the members it publishes.
- * @param {object} opts - tag, selected waves, state dir, repository root.
+ * @param {object} opts - tag, selected waves, repository root, and the evidence files publish-plus requires.
  * @returns {Array<{id:string, members:Array<{name:string,version:string}>, commands:Array<{args:string[],env?:object}>}>}
  */
 export function computeWaves(opts) {
-  const { tag = 'alpha', waves, root = rootDir } = opts
+  const { tag = 'alpha', waves, root = rootDir, frozenApplyEvidence } = opts
   const plugins = pluginDirectories(root)
   const plusManifest = readJson(resolve(root, 'packages/bundle/plus/package.json'))
   const plan = []
@@ -148,11 +131,13 @@ export function computeWaves(opts) {
   if (wanted.has('kb-cockpit')) plan.push(pluginWave('kb-cockpit', plugins.filter(p => KB_COCKPIT.includes(p.base))))
   if (wanted.has('plus-members')) plan.push(pluginWave('plus-members', plusMemberDirectories(root)))
   if (wanted.has('plus')) {
+    const publishArgs = [process.execPath, resolve(here, 'publish-plus.mjs'), '--tag', tag]
+    if (frozenApplyEvidence !== undefined) publishArgs.push('--frozen-apply-evidence', frozenApplyEvidence)
     plan.push({
       id: 'plus',
       members: [{ name: plusManifest.name, version: plusManifest.version }],
       // No --with-plugins: plus-line, kb-cockpit, and plus-members already publish every plugin and member.
-      commands: [{ args: [process.execPath, resolve(here, 'publish-plus.mjs'), '--tag', tag] }],
+      commands: [{ args: publishArgs }],
     })
   }
   return plan
@@ -274,10 +259,11 @@ export async function orchestrate(opts) {
   const {
     tag = 'alpha', waves = ['plus-line', 'kb-cockpit', 'plus-members', 'plus'],
     concurrency, state: statePath, dryRun = false, skipSync = false, root = rootDir,
+    frozenApplyEvidence,
     run = attempt, registry = REGISTRY, readbackOpts = {}, syncOpts = {}, syncTags = syncLatestTags, log = console.log,
   } = opts
   const stateDir = resolve(statePath, '..')
-  const plan = computeWaves({ tag, waves, stateDir, root })
+  const plan = computeWaves({ tag, waves, stateDir, root, frozenApplyEvidence })
   const state = loadState(statePath)
   state.status = 'running'
   state.waves ??= {}
@@ -378,6 +364,14 @@ function parseArgs(argv) {
     const arg = argv[i]
     const value = argv[i + 1]
     if (arg === '--tag') { opts.tag = value; i += 1; continue }
+    if (arg === '--frozen-apply-evidence') {
+      if (value === undefined || value === '' || value.startsWith('--')) {
+        throw new Error('release-wave: --frozen-apply-evidence requires a non-empty path')
+      }
+      opts.frozenApplyEvidence = resolve(value)
+      i += 1
+      continue
+    }
     if (arg === '--waves') { opts.waves = value.split(',').map(s => s.trim()).filter(Boolean); i += 1; continue }
     if (arg === '--concurrency') { opts.concurrency = Number.parseInt(value, 10); i += 1; continue }
     if (arg === '--state') { opts.state = value; i += 1; continue }

@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-15-build-flow-simplify.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-15-build-flow-simplify.md
+/agent-note-build-and-release-flow-simplification:
+  en: 9300eaba121e207e
+  zh: 3780ecd33318d890
+/agent-note-build-and-release-flow-simplification/problem:
+  en: 2b79e1a4d34dafd1
+  zh: c2a6b77551576291
+/agent-note-build-and-release-flow-simplification/decision:
+  en: 9603a2d5d653f399
+  zh: edf324e725d7b19e
+/agent-note-build-and-release-flow-simplification/alternatives-considered:
+  en: b2bff9b240a49ddd
+  zh: adb91c5c351847fb
+/agent-note-build-and-release-flow-simplification/consequences:
+  en: e74532cfeeb42347
+  zh: c6184a6b71056c0b
+/agent-note-build-and-release-flow-simplification/testing:
+  en: 8db2ca9a3a07bfb0
+  zh: 0b14ef3c498a27ab
+/agent-note-build-and-release-flow-simplification/related:
+  en: 9d0f975b802880e3
+  zh: d0b5624081d93ddd

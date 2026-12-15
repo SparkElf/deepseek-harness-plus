@@ -16,6 +16,6 @@ The next release (0.2.9-alpha.281) regenerates the lockfiles with a single pnpmf
 ## Migration
 
 1. Users doing frozen installs from the shipped lockfile must use `@sparkelf/dsh-plus@0.2.9-alpha.281` or later; do not do a frozen install with the lockfile of 280 or earlier. Online installs (`--no-frozen-lockfile`) of any release are unaffected.
-2. Host release builds through `build-personal-release.sh --dist-source registry` need no manual step: the skeleton install passes `--dsh-root`, and the pre-apply fetch and the apply frozen install see the pnpmfile bytes written at generation time.
+2. Host release builds through `build-personal-release.sh` need no manual step: the skeleton install passes `--dsh-root`, and the pre-apply fetch and the apply frozen install see the pnpmfile bytes written at generation time.
 3. A custom flow that called `writeProfilePnpmfile(dir, xlsxPath, roster)` calls `writeProfilePnpmfile(dir, roster)`; set `DSH_PLUS_VENDORED_XLSX` in the installing environment to override the vendored tarball path.
 4. Lockfile generation requires the main repository to have the official `sourceBase` revision (`git fetch` the official tag first); a distribution without `dshPlus.sourceBase.revision` is refused.

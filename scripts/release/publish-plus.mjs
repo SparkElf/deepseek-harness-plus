@@ -10,29 +10,22 @@
  *
  * Usage:
  *   node scripts/release/publish-plus.mjs [--tag alpha] [--dry-run] [--skip-build] [--with-plugins]
- *     [--boot-smoke-evidence <evidence.json>] [--frozen-apply-evidence <evidence.json>]
- *     [--pack-out <tarball-path>]
+ *     [--frozen-apply-evidence <evidence.json>] [--pack-out <tarball-path>]
  *
  * --pack-out copies the verified tarball to the given path before cleanup, so a rehearsal can
- * feed the exact packed artifact to registry-boot-smoke --packs without repacking.
+ * feed the exact packed artifact to later gates without repacking.
  *
  * --with-plugins first publishes every publishable downstream/packages/plugins/* package
  * through the ported tarball gate (scripts/release/plugins/publish-package.mjs), then the
  * distribution. Plugin versions must already be bumped; npm refuses a duplicate version.
  *
- * A real publication (not --dry-run) requires --boot-smoke-evidence naming the green run of
- * scripts/deploy/registry-boot-smoke.mjs for this exact tarball: the isolated registry install,
- * boot, real turn, and session recovery must pass before the bundle reaches consumers. Run the
- * gate first (`pnpm run release:boot-smoke -- --tarball <tgz> --evidence-out <json>`), then publish
- * with its evidence. --dry-run is exempt so packing can be rehearsed without a carrier.
- *
- * A real publication also requires --frozen-apply-evidence naming the green run of
- * scripts/deploy/registry-frozen-apply.mjs for the same tarball: the shipped per-edition profile
+ * A real publication (not --dry-run) requires --frozen-apply-evidence naming the green run of
+ * scripts/deploy/registry-frozen-apply.mjs for this exact tarball: the shipped per-edition profile
  * lockfile must survive the full dsh-plus apply chain (patch materialization, isolated fetch,
- * frozen offline install, pnpmfile checksum parity, carrier restore, bundle lock, deploy pins)
- * and boot/recover. Run it with `pnpm run release:frozen-apply -- --tarball <tgz> --evidence-out
- * <json>`. The online boot-smoke re-resolves with npm and cannot see a shipped-lockfile defect;
- * both evidences bind the same tarball SHA-256. --dry-run is exempt.
+ * frozen offline install, pnpmfile checksum parity, carrier restore, bundle lock, deploy pins),
+ * and the gate also boots the installed carrier, runs a turn, and checks session recovery. Run it
+ * with `pnpm run release:frozen-apply -- --tarball <tgz> --evidence-out <json>`. The evidence
+ * binds the tarball SHA-256. --dry-run is exempt.
  *
  * After a successful non-dry-run publication, the plus-line population (downstream plugins and
  * packages/plus members) and the distribution bundle itself have their npm `latest` dist-tag
@@ -45,7 +38,6 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { workspaceVersions } from './plugins/workspace-protocol.mjs'
 import { distributionSyncNames, syncLatestTags } from './sync-latest-tags.mjs'
-import { verifyBootSmokeEvidence } from '../deploy/registry-boot-smoke.mjs'
 import { verifyFrozenApplyEvidence } from '../deploy/registry-frozen-apply.mjs'
 import { generateAll } from './generate-profile-lockfile.mjs'
 
@@ -71,7 +63,6 @@ function parseArgs(argv) {
   let dryRun = false
   let skipBuild = false
   let withPlugins = false
-  let bootSmokeEvidence
   let frozenApplyEvidence
   let skipLockfile = false
   let packOut
@@ -99,15 +90,6 @@ function parseArgs(argv) {
       i += 1
       continue
     }
-    if (arg === '--boot-smoke-evidence') {
-      const value = argv[i + 1]
-      if (value === undefined || value === '' || value.startsWith('--')) {
-        throw new Error('publish-plus: --boot-smoke-evidence requires a non-empty path')
-      }
-      bootSmokeEvidence = resolve(value)
-      i += 1
-      continue
-    }
     if (arg === '--frozen-apply-evidence') {
       const value = argv[i + 1]
       if (value === undefined || value === '' || value.startsWith('--')) {
@@ -119,7 +101,7 @@ function parseArgs(argv) {
     }
     throw new Error('publish-plus: unknown option ' + arg)
   }
-  return { tag, dryRun, skipBuild, withPlugins, bootSmokeEvidence, frozenApplyEvidence, skipLockfile, packOut }
+  return { tag, dryRun, skipBuild, withPlugins, frozenApplyEvidence, skipLockfile, packOut }
 }
 
 /**
@@ -240,9 +222,14 @@ export function verifyPackedTarball(tarballPath, stagingDir) {
 }
 
 
-/** Publishable downstream plugin directories: @sparkelf scope, not private, with a build script. */
-function pluginDirectories() {
-  const pluginsRoot = resolve(rootDir, 'downstream/packages/plugins')
+/**
+ * Publishable downstream plugin directories: @sparkelf scope, not private, with a build script.
+ * Single source for the release-wave conductor's worker list.
+ * @param root - repository root holding downstream/packages/plugins.
+ * @returns publishable plugins sorted by directory.
+ */
+export function pluginDirectories(root = rootDir) {
+  const pluginsRoot = resolve(root, 'downstream/packages/plugins')
   if (!existsSync(pluginsRoot)) return []
   const dirs = []
   for (const entry of readdirSync(pluginsRoot, { withFileTypes: true })) {
@@ -254,15 +241,15 @@ function pluginDirectories() {
     if (manifest.private === true) continue
     if (typeof manifest.name !== 'string' || !manifest.name.startsWith('@sparkelf/')) continue
     if (manifest.scripts?.build === undefined) continue
-    dirs.push(dir)
+    dirs.push({ dir, name: manifest.name, version: manifest.version, base: entry.name })
   }
-  return dirs.sort()
+  return dirs.sort((left, right) => left.dir.localeCompare(right.dir))
 }
 
 /** Publish each downstream plugin through the ported tarball gate before the distribution. */
 function publishPlugins({ tag, dryRun }) {
   const gate = resolve(rootDir, 'scripts/release/plugins/publish-package.mjs')
-  for (const dir of pluginDirectories()) {
+  for (const { dir } of pluginDirectories()) {
     const args = [gate, '--dir', dir, '--access', 'public']
     if (tag !== undefined) args.push('--tag', tag)
     if (dryRun) args.push('--dry-run')
@@ -272,7 +259,7 @@ function publishPlugins({ tag, dryRun }) {
 }
 
 async function main() {
-  const { tag, dryRun, skipBuild, withPlugins, bootSmokeEvidence, frozenApplyEvidence, skipLockfile, packOut } = parseArgs(process.argv.slice(2))
+  const { tag, dryRun, skipBuild, withPlugins, frozenApplyEvidence, skipLockfile, packOut } = parseArgs(process.argv.slice(2))
   if (!skipBuild) buildPlusBundle()
 
   // Pre-publish governance: includes the edition projection gate that every bundle row
@@ -322,19 +309,10 @@ async function main() {
       console.log('publish-plus: retained verified tarball at ' + packOut)
     }
 
-    // Pre-publish boot gate: a real publication waits on a green registry boot-smoke run for this
-    // exact tarball. The payload gate above proves the bytes are well-formed; only an installed,
-    // booted carrier proves the plugins mount, the typert registry is single, and a session
-    // survives a restart. --dry-run rehearses packing without a carrier and is exempt.
+    // Pre-publish gate: a real publication waits on a green frozen-apply run for this exact
+    // tarball. That gate consumes the shipped lockfile through the full apply chain and also
+    // boots the carrier, runs a turn, and checks session recovery. --dry-run is exempt.
     if (!dryRun) {
-      if (bootSmokeEvidence === undefined) {
-        throw new Error('publish-plus: a real publish requires --boot-smoke-evidence; run '
-          + '`pnpm run release:boot-smoke -- --tarball <tgz> --evidence-out <json>` first')
-      }
-      verifyBootSmokeEvidence(bootSmokeEvidence, tarballPath)
-      console.log('publish-plus: registry boot-smoke evidence verified for ' + tarballPath)
-      // The frozen consumption gate covers the shipped-lockfile blind spot of the online boot:
-      // the same tarball must also survive the full apply chain in an isolated mirror.
       if (frozenApplyEvidence === undefined) {
         throw new Error('publish-plus: a real publish requires --frozen-apply-evidence; run '
           + '`pnpm run release:frozen-apply -- --tarball <tgz> --evidence-out <json>` first')
