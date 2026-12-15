@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, globSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -47,11 +47,56 @@ if (tier === 'unit') {
     ])].filter((file) => existsSync(resolve(repoRoot, file)))
   }
 
-  if (files.length === 0) {
-    console.log('[unit] no changed source files to run vitest related against; skipping cleanly.')
+  const codeFiles = files.filter((file) => /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/u.test(file))
+  if (codeFiles.length === 0) {
+    console.log('[unit] no changed source files to run unit tests against; skipping cleanly.')
     process.exit(0)
   }
-  runSerial('--light', ['pnpm', 'exec', 'vitest', 'related', '--run', ...files])
+  const TEST_FILE_RE = /\.(?:spec|test)\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/u
+  const TEST_PATTERNS = [
+    '**/*.spec.ts', '**/*.spec.tsx', '**/*.test.ts', '**/*.test.tsx',
+    '**/*.spec.mjs', '**/*.test.mjs', '**/*.spec.js', '**/*.test.js',
+  ]
+  const packageRootFor = (file) => {
+    const parts = file.split('/')
+    if (parts[0] === 'packages' && parts.length >= 3) return parts.slice(0, 3).join('/')
+    if (parts[0] === 'downstream' && parts[1] === 'packages' && parts.length >= 4) return parts.slice(0, 4).join('/')
+    if (parts[0] === 'apps' && parts.length >= 2) return parts.slice(0, 2).join('/')
+    if (parts[0] === 'tools' && parts.length >= 2) return parts.slice(0, 2).join('/')
+    return undefined
+  }
+  const selectedSpecs = new Set()
+  for (const file of codeFiles) {
+    if (TEST_FILE_RE.test(file)) {
+      selectedSpecs.add(file)
+      continue
+    }
+    const packageRoot = packageRootFor(file)
+    if (packageRoot !== undefined) {
+      const absPackage = resolve(repoRoot, packageRoot)
+      if (!existsSync(absPackage)) continue
+      for (const pattern of TEST_PATTERNS) {
+        for (const rel of globSync(pattern, { cwd: absPackage })) {
+          if (rel.split('/').some((segment) => segment === 'node_modules' || segment === 'lib' || segment === 'dist' || segment === '.cache')) continue
+          selectedSpecs.add(`${packageRoot}/${rel}`)
+        }
+      }
+      continue
+    }
+    if (file.startsWith('scripts/')) {
+      const stem = file.replace(/\.[^.]+$/u, '')
+      for (const ext of ['.spec.ts', '.test.ts', '.spec.mjs', '.test.mjs']) {
+        const candidate = `${stem}${ext}`
+        if (existsSync(resolve(repoRoot, candidate))) selectedSpecs.add(candidate)
+      }
+    }
+  }
+  const specs = [...selectedSpecs].filter((file) => existsSync(resolve(repoRoot, file))).sort()
+  if (specs.length === 0) {
+    console.log(`[unit] no package-local unit specs matched ${String(codeFiles.length)} changed source file(s); skipping cleanly.`)
+    process.exit(0)
+  }
+  runSerial('--light', ['pnpm', 'exec', 'vitest', 'run', ...specs])
 } else if (tier === 'replay') {
   const specs = (process.env.TEST_KIT_SELECTED_REPLAY_SPECS ?? '')
     .split(',')
