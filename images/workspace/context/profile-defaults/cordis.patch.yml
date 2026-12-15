@@ -276,7 +276,7 @@
         baseURL: https://dashscope.aliyuncs.com/compatible-mode/v1
         headers: {}
         apiKeyEnv: DASHSCOPE_API_KEY
-        reasoning: medium
+        reasoning: max
         displayName: DashScope
         defaultInput:
           - text
