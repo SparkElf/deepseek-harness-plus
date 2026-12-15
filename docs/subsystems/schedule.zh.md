@@ -2,7 +2,7 @@
 
 [English](schedule.md) | 中文
 
-Schedule 拥有 Host 级定时任务，在选定时间或按重复规则向既有或新创建的 Session 投递指令。[Host 自有存储](../../.agents/notes/implemented/architecture/2026-09-16-host-schedule-storage.zh.md)、[Session 目标](../../.agents/notes/implemented/architecture/2026-09-17-standalone-schedules.zh.md)与[类型化规则存储](../../.agents/notes/implemented/architecture/2026-10-21-schedule-rule-storage.zh.md) Agent Note 负责持久化、交付与循环，[显式时区边界](../../.agents/notes/implemented/simplification/2026-08-09-explicit-schedule-time-zone.zh.md) 负责浏览器本地解释。本页记录 [`packages/schedule/schedule/src/types.ts`](../../packages/schedule/schedule/src/types.ts) 中的持久与面向模型类型；[包 README](../../packages/schedule/schedule/README.zh.md) 负责组合、工具行为与确切的提醒 framing。
+Schedule 拥有 Host 级定时任务，在选定时间或按重复规则向既有或新创建的 Session 投递指令。[Host 自有存储](../../.agents/notes/implemented/architecture/2026-09-16-host-schedule-storage.zh.md)、[Session 目标](../../.agents/notes/archived/architecture/2026-09-17-standalone-schedules.md)与[类型化规则存储](../../.agents/notes/archived/architecture/2026-10-21-schedule-rule-storage.md) Agent Note 负责持久化、交付与循环，[显式时区边界](../../.agents/notes/implemented/simplification/2026-08-09-explicit-schedule-time-zone.zh.md) 负责浏览器本地解释。本页记录 [`packages/schedule/schedule/src/types.ts`](../../packages/schedule/schedule/src/types.ts) 中的持久与面向模型类型；[包 README](../../packages/schedule/schedule/README.zh.md) 负责组合、工具行为与确切的提醒 framing。
 
 <a id="durable-records"></a>
 ## 持久记录

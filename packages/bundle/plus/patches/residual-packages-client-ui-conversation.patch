@@ -1,4 +1,5 @@
 diff --git a/packages/client/ui-conversation/README.i18n.yaml b/packages/client/ui-conversation/README.i18n.yaml
+index a0cc812..f7a7c54 100644
 --- a/packages/client/ui-conversation/README.i18n.yaml
 +++ b/packages/client/ui-conversation/README.i18n.yaml
 @@ -15,8 +15,8 @@
@@ -10,8 +11,8 @@ diff --git a/packages/client/ui-conversation/README.i18n.yaml b/packages/client/
 +  en: 153663a8ed53f9e7
 +  zh: c76f495941e480ce
  /deepseek-ai-dsh-client-ui-conversation/sent-user-text:
-   en: 4a094cd97426ad18
-   zh: 5faadddb7e2b0a43
+   en: ff591930a2641a96
+   zh: dbbfe361392fe9be
 diff --git a/packages/client/ui-conversation/README.md b/packages/client/ui-conversation/README.md
 --- a/packages/client/ui-conversation/README.md
 +++ b/packages/client/ui-conversation/README.md

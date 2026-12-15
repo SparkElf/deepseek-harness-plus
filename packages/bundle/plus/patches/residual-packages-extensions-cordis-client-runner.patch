@@ -11,6 +11,7 @@ diff --git a/packages/extensions/cordis-client-runner/src/client/api-catalog.ts 
          returns: 'a Session already addressable through the Session Controller.',
        },
 diff --git a/packages/extensions/cordis-client-runner/src/client/slot-catalog.ts b/packages/extensions/cordis-client-runner/src/client/slot-catalog.ts
+index a3e799b..768576c 100644
 --- a/packages/extensions/cordis-client-runner/src/client/slot-catalog.ts
 +++ b/packages/extensions/cordis-client-runner/src/client/slot-catalog.ts
 @@ -83,6 +83,64 @@ export const CLIENT_NOTES: readonly string[] = [
@@ -96,7 +97,7 @@ diff --git a/packages/extensions/cordis-client-runner/src/client/slot-catalog.ts
      ],
      replaceRisk: 'shadows-shipped-ui',
      example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'main\', () => ctx.slots.register(\n      { name: \'main\', key: \'<one key the owner dispatches>\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
-@@ -5395,6 +5455,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+@@ -5438,6 +5498,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
        'client-locale LanguageRow id \'language\'',
        'client-ui-theme AppearanceRow id \'appearance\'',
        'client-ui-theme FontSettingsGroup id \'font-size\'',
@@ -104,7 +105,7 @@ diff --git a/packages/extensions/cordis-client-runner/src/client/slot-catalog.ts
      ],
      replaceRisk: 'none',
      example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'settings.general.item\', () => ctx.slots.register(\n      { name: \'settings.general.item\', id: \'my-entry\', order: 100, label: \'My entry\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
-@@ -5908,6 +5969,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+@@ -5951,6 +6012,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
        'client-ui-settings-account AccountSection id \'account\'',
        'client-ui-settings-general GeneralSection id \'general\'',
        'client-ui-settings-models ModelsSection id \'models\'',
@@ -112,8 +113,8 @@ diff --git a/packages/extensions/cordis-client-runner/src/client/slot-catalog.ts
      ],
      replaceRisk: 'none',
      example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'settings.section\', () => ctx.slots.register(\n      { name: \'settings.section\', id: \'my-entry\', order: 100, label: \'My entry\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
-@@ -6163,6 +6225,8 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
-       'cua PermissionToast id \'cua-permission-outcome\'',
+@@ -6206,6 +6268,8 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+       'client-ui-sidechat SidechatToast id \'sidechat.notice\'',
        'experimental-inspector InspectorLauncher',
        'session-auto-resume RecoveryCard id \'session-auto-resume.card\'',
 +      '@sparkelf/dsh-bot-agent SuperSessionArchiveDialog id \'bot-agent.super-session-archive\'',
@@ -121,7 +122,7 @@ diff --git a/packages/extensions/cordis-client-runner/src/client/slot-catalog.ts
        'session-log-export SessionMarkdownCopyToast id \'session-log-download.copy-toast\'',
        'session-log-export SessionLogDownloadDialog id \'session-log-download\'',
      ],
-@@ -6497,6 +6561,8 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+@@ -6540,6 +6604,8 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
        'client-ui-schedule TaskManagerIcon',
        'experimental-client-ui-forge ReviewNavIcon',
        'client-ui-im-connector BotsIcon',
@@ -130,7 +131,7 @@ diff --git a/packages/extensions/cordis-client-runner/src/client/slot-catalog.ts
      ],
      replaceRisk: 'none',
      example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'sidebar.panellist\', () => ctx.slots.register(\n      { name: \'sidebar.panellist\', id: \'my-entry\', order: 100, label: \'My entry\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
-@@ -6803,6 +6869,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+@@ -6846,6 +6912,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
      declaredBy: 'an entry in \'sidebar.right.pane.tab\' (client-ui-sidebar-documentpreview), so it exists while that entry is mounted',
      occupants: [
        'client-ui-sidebar-documentpreview CodeBody',
@@ -138,7 +139,7 @@ diff --git a/packages/extensions/cordis-client-runner/src/client/slot-catalog.ts
        'client-ui-sidebar-documentpreview LazyExcelBody',
        'client-ui-sidebar-documentpreview HtmlBody',
        'client-ui-sidebar-documentpreview ImageBody',
-@@ -7574,6 +7641,66 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+@@ -7617,6 +7684,66 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
      example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'sidebar.session.action\', () => ctx.slots.register(\n      { name: \'sidebar.session.action\', id: \'my-layer\', order: 100 },\n      ({ children }) => React.createElement(\'div\', null, children),\n    ))\n  },\n}',
      source: 'packages/client/ui-sidebar/src/client/contract/slots.ts:99',
    },
@@ -205,7 +206,7 @@ diff --git a/packages/extensions/cordis-client-runner/src/client/slot-catalog.ts
    {
      key: 'sidebar.session.row.hover',
      kind: 'list',
-@@ -7633,7 +7760,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+@@ -7676,7 +7803,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
      ],
      replaceRisk: 'none',
      example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'sidebar.session.row.hover\', () => ctx.slots.register(\n      { name: \'sidebar.session.row.hover\', id: \'my-entry\', order: 100, label: \'My entry\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
@@ -214,7 +215,7 @@ diff --git a/packages/extensions/cordis-client-runner/src/client/slot-catalog.ts
    },
    {
      key: 'sidebar.session.row.leading',
-@@ -7694,7 +7821,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+@@ -7737,7 +7864,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
      ],
      replaceRisk: 'none',
      example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'sidebar.session.row.leading\', () => ctx.slots.register(\n      { name: \'sidebar.session.row.leading\', id: \'my-entry\', order: 100, label: \'My entry\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
@@ -223,7 +224,7 @@ diff --git a/packages/extensions/cordis-client-runner/src/client/slot-catalog.ts
    },
    {
      key: 'sidebar.session.row.trailing',
-@@ -7754,7 +7881,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+@@ -7797,7 +7924,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
      ],
      replaceRisk: 'none',
      example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'sidebar.session.row.trailing\', () => ctx.slots.register(\n      { name: \'sidebar.session.row.trailing\', id: \'my-entry\', order: 100, label: \'My entry\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
@@ -232,7 +233,7 @@ diff --git a/packages/extensions/cordis-client-runner/src/client/slot-catalog.ts
    },
    {
      key: 'sidebar.settings',
-@@ -7908,7 +8035,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+@@ -7951,7 +8078,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
      ],
      replaceRisk: 'shadows-shipped-ui',
      example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'sidebar.workspaces.directoryFlow\', () => ctx.slots.register(\n      { name: \'sidebar.workspaces.directoryFlow\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
@@ -241,7 +242,7 @@ diff --git a/packages/extensions/cordis-client-runner/src/client/slot-catalog.ts
    },
    {
      key: 'sidebar.workspaces.session.menu.item',
-@@ -7966,7 +8093,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+@@ -8009,7 +8136,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
      occupants: [],
      replaceRisk: 'none',
      example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    const copyLabel = \'Copy session title\' // Localize in the contributing package.\n    ctx.slots.inject(\'sidebar.workspaces.session.menu.item\', () => ctx.slots.register(\n      { name: \'sidebar.workspaces.session.menu.item\', id: \'copy-session-title\', order: 500 },\n      ({ displayTitle, useMenuOpenState }) => {\n        const [, setMenuOpen] = useMenuOpenState()\n        return React.createElement(\n          \'button\',\n          {\n            type: \'button\', role: \'menuitem\',\n            onClick: () => { setMenuOpen(false); void navigator.clipboard.writeText(displayTitle) },\n          },\n          copyLabel,\n        )\n      },\n    ))\n  },\n}',
@@ -250,7 +251,7 @@ diff --git a/packages/extensions/cordis-client-runner/src/client/slot-catalog.ts
    },
    {
      key: 'sidebar.workspaces.session.row.action',
-@@ -8027,7 +8154,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+@@ -8070,7 +8197,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
      ],
      replaceRisk: 'none',
      example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'sidebar.workspaces.session.row.action\', () => ctx.slots.register(\n      { name: \'sidebar.workspaces.session.row.action\', id: \'my-entry\', order: 100, label: \'My entry\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
@@ -259,7 +260,7 @@ diff --git a/packages/extensions/cordis-client-runner/src/client/slot-catalog.ts
    },
    {
      key: 'sidechat.conversation',
-@@ -8075,6 +8202,122 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+@@ -8118,6 +8245,122 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
      example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'sidechat.conversation\', () => ctx.slots.register(\n      { name: \'sidechat.conversation\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
      source: 'packages/experimental/client-ui-sidechat/src/client/views.tsx:30',
    },
@@ -382,7 +383,7 @@ diff --git a/packages/extensions/cordis-client-runner/src/client/slot-catalog.ts
    {
      key: 'tool.call.images',
      kind: 'single',
-@@ -8353,7 +8596,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
+@@ -8396,7 +8639,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
      ],
      replaceRisk: 'shadows-shipped-ui',
      example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'workspace.picker.directoryFlow\', () => ctx.slots.register(\n      { name: \'workspace.picker.directoryFlow\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',

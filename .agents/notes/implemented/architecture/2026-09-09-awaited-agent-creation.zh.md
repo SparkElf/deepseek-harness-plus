@@ -30,4 +30,4 @@ AgentLoop 在 setup 与创建分发期间保留现有的维护活动。初始化
 
 生命周期测试验证初始化回滚、有序完成与取消，SDK serial-created 场景验证异步提示词上下文进入首次请求。钩子测试覆盖需等待的上下文注入与子进程 dispose。
 
-委派工具使用[预设共享注册](../bug-fix/2026-10-25-shared-preset-delegation-tools.zh.md)，无须按 Agent 安装。此事件仍负责异步 Agent 初始化。
+委派工具使用[预设共享注册](../../archived/bug-fix/2026-10-25-shared-preset-delegation-tools.md)，无须按 Agent 安装。此事件仍负责异步 Agent 初始化。

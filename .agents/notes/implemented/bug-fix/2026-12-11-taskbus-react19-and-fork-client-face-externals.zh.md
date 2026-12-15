@@ -9,7 +9,7 @@ Status: implemented
 fork 测试层对齐（[fork 运行时测试层整体重新对齐到当前 base](2026-12-10-fork-runtime-test-layer-aligned-to-current-base.zh.md)）之后，CI 全绿路径上仍余两宗债：
 
 - `@sparkelf/dsh-task-bus` typecheck 在 `src/client/index.tsx` 报 21 错：其 devDependencies 钉在 React 18（`react ^18.2.0`、`@types/react ~18.3.1`），而它导入的工作区包发布的是 React 19 声明。20 个是两份 React 类型副本导致的 TS2786（"cannot be used as a JSX component"；React 19 的 `ReactNode` 含 `bigint`，其 `ReactPortal` 属于 `ReactNode`）；1 个是真实 TS2322——`SegmentedTabs` 推断出 `Value = string`，于是 `onChange={setTab}`（`Dispatch<SetStateAction<TaskTab>>`）与 `(value: string) => void` 不匹配。
-- better-sidebar 与 genui 两个 fork 的 `tsdown` 构建在 client-bundle purity 门上拒绝 `@deepseek-ai/dsh-client-ui-primitives/client`。fork 源码按仓库对手写包根的命名规则经 `/client` 导入 primitives（[client 包作为 immediately 动态插件](../architecture/2026-11-27-client-packages-as-immediately-dynamic-plugins.zh.md)），而 fork 白名单只列了包根且按 specifier 精确匹配。官方 preset 经 `coversRequest` 覆盖 `<row>/client`，运行时模块表也把它解析到同一行（`resolveModuleId` 剥掉后缀）。
+- better-sidebar 与 genui 两个 fork 的 `tsdown` 构建在 client-bundle purity 门上拒绝 `@deepseek-ai/dsh-client-ui-primitives/client`。fork 源码按仓库对手写包根的命名规则经 `/client` 导入 primitives（[client 包作为 immediately 动态插件](../../archived/architecture/2026-11-27-client-packages-as-immediately-dynamic-plugins.md)），而 fork 白名单只列了包根且按 specifier 精确匹配。官方 preset 经 `coversRequest` 覆盖 `<row>/client`，运行时模块表也把它解析到同一行（`resolveModuleId` 剥掉后缀）。
 
 ## 决策
 

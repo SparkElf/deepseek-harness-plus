@@ -14,7 +14,7 @@ Status: implemented
 
 [产品用途检查](../../../../scripts/verify-product-use.ts)跟踪有效的随附 profile、Plus 分发版声明的 profile、预设子行、运行时源码导入与显式动态挂载。检查在组与 Include 中保留禁用状态，并先应用 patch 再统计用途。Manifest 依赖和纯类型引用不产生运行时用途。可选组合包的可达关系与默认可达关系分别计算。未知包及无效或过时的策略条目会使静态 CI 和包卫生检查失败。
 
-[默认产品隔离规则](2026-09-12-default-product-experimental-isolation.zh.md)保持独立：其保守的安装与声明遍历即使对已禁用行，也会拒绝意外实验依赖。该遍历不能证明活动产品用途。
+[默认产品隔离规则](../../archived/process/2026-09-12-default-product-experimental-isolation.md)保持独立：其保守的安装与声明遍历即使对已禁用行，也会拒绝意外实验依赖。该遍历不能证明活动产品用途。
 
 ## 考虑过的替代方案
 

@@ -94,7 +94,7 @@ describe('shipped edition bundle spelling', () => {
     const { dependencies, bundles } = project(editionId)
     expect(bundles).toContain(SIDEBAR_KEY)
     expect(bundles).not.toContain(SIDEBAR_REAL)
-    expect(dependencies[SIDEBAR_KEY]).toBe('npm:' + SIDEBAR_REAL + '@0.33.0-sparkelf.2')
+    expect(dependencies[SIDEBAR_KEY]).toBe('npm:' + SIDEBAR_REAL + '@0.35.1-sparkelf.1')
   })
 
   it('personal mounts the system patrol the guardian profile layer configures', () => {

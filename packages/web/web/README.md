@@ -168,15 +168,13 @@ At call time the service resolves the provider — configured id first, then for
 <a id="further-exploration"></a>
 ## Further Exploration
 
-Read these pages when the package-level contract is not enough. They move from the shared vocabulary to the shipped backends, the model-facing tools, and the design rationale.
+Read these pages when the package-level contract is not enough. They move from the shared vocabulary to the shipped backends, the model-facing tools, and the configuration catalog.
 
 - [Web subsystem](../../../docs/subsystems/web.md) — the exhaustive search/fetch requests and results, provider availability, and error codes.
 - [Web package map](../README.md) — the five-package family and each role.
 - [dsh-tool-web](../tool-web/README.md) — the model-facing `web_search` and `web_fetch` tools over this service.
 - [dsh-web-fetch-http](../web-fetch-http/README.md) — the shipped anonymous HTTP(S) fetch backend.
 - [Generated configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-web) — every accepted config field and its source declaration.
-- [Web capability seam decision](../../../.agents/notes/implemented/architecture/2026-06-24-web-capability-seam.md) — why search and fetch share one provider-selection service.
-- [Search readiness at the tool layer](../tool-web/README.md#search-readiness) — how `dsh-tool-web` decides whether each Agent is offered `web_search` and `web_fetch` from the seam's per-route readiness answers.
 
 -----
 
@@ -196,8 +194,8 @@ No direct invalidation; the named consumer owns any request-prefix changes.
 
 These limits define when the service is incomplete on its own. They are current package constraints.
 
-- **No Remote availability observation** — `listProviders()` and `web/providers-changed` report which providers are registered, not whether they are usable, and `searchReady()` and `fetchReady()` report only the selected provider's credential readiness and answer true when selection fails. A Host plugin can resolve a registered provider object with `getSearchProvider()` / `getFetchProvider()` and call its `available()` itself, but there is no per-provider reason enumeration, and the no-provider failure is the generic `WEB_PROVIDER_UNAVAILABLE` ([Agent Note](../../../.agents/notes/archived/simplification/2026-07-04-drop-unconsumed-web-observation-surface.md)).
-- **Search requests carry only `query`, `maxResults`, and `llmProvider`** — provider-neutral controls (recency, domain filters, regional hints, search depth) are deferred until the backends can honor them ([seam Agent Note](../../../.agents/notes/implemented/architecture/2026-06-24-web-capability-seam.md)).
+- **No Remote availability observation** — `listProviders()` and `web/providers-changed` report which providers are registered, not whether they are usable, and `searchReady()` and `fetchReady()` report only the selected provider's credential readiness and answer true when selection fails. A Host plugin can resolve a registered provider object with `getSearchProvider()` / `getFetchProvider()` and call its `available()` itself, but there is no per-provider reason enumeration, and the no-provider failure is the generic `WEB_PROVIDER_UNAVAILABLE`.
+- **Search requests carry only `query`, `maxResults`, and `llmProvider`** — provider-neutral controls (recency, domain filters, regional hints, search depth) are deferred until the backends can honor them.
 - **`WebFetchBody` has no `pdf` arm** — text-extractable PDF support is named deferred work; the closed union makes adding it a compile-enforced change across the web packages.
 - **The per-route search preference is fixed** — the two DeepSeek model routes and the two DeepSeek search provider ids are constants of this package, so a deployment changes the outcome only by configuring `searchProvider`, and a provider-neutral rule is deferred until a second pair of routes and providers needs one.
 - **Provider-backed page extraction is out of scope of `fetch()`** — a Firecrawl/Tavily-style `web_extract` capability is deferred rather than widening the fetch operation.
@@ -208,10 +206,10 @@ These limits define when the service is incomplete on its own. They are current 
 <details>
 <summary>Working context for maintainers — click to expand</summary>
 
-This Dev Note is working context for maintainers: open questions and undecided directions. It is explicitly non-authoritative — shipped behavior, limits, and rationale live in the sections above and the linked Agent Notes.
+This Dev Note is working context for maintainers: open questions and undecided directions. It is explicitly non-authoritative — shipped behavior, limits, and rationale live in the sections above.
 
 #### Future: observing provider state
 
-Registration is observable through `listProviders()` and `web/providers-changed`, and a Host plugin can resolve a registered provider object by id with `getSearchProvider()` / `getFetchProvider()` to compose or query it directly; the lookup was added for a composing fallback provider, not to restore the dropped observation surface. A Remote capability-status query still does not exist; the archived simplification note records why the earlier one was dropped.
+Registration is observable through `listProviders()` and `web/providers-changed`, and a Host plugin can resolve a registered provider object by id with `getSearchProvider()` / `getFetchProvider()` to compose or query it directly; the lookup was added for a composing fallback provider, not to restore the dropped observation surface. A Remote capability-status query still does not exist.
 
 </details>

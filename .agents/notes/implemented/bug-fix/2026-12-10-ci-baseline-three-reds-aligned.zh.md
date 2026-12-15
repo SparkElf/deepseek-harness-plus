@@ -15,7 +15,7 @@ master 上三处 CI 检查为红，均非本轮引入。`pnpm run constraints` �
 - 每个 workspace 成员依赖范围对齐门禁要求的协议：dsh 家族 `workspace:*`，vendored 与 native 成员 `workspace:~`，其他成员用 workspace 形态。52 个 manifest 共 728 处范围转换；lockfile 离线再生，旧已发布版本副本替换为 workspace 链接。
 - 九个 manifest 补齐规范发布载荷（运行时条目之外补 `lib/types/**/*.d.ts.map`、`lib/**/*.js.map`、`src`）。`code-runtime-python` 经 `packageFileExtras` 条目发布其 Python 源码，与其他 native 载荷同一机制。
 - 五个 Landlock manifest 指向官方公开源码主页。`pack-release.mjs` 恢复 plus 打包机制：workflow 身份校验在删除任何 output 之前拒绝非法 `GITHUB_REPOSITORY`/`GITHUB_SERVER_URL`，repository URL 只投影进一次性 staging workspace（其 LICENSE 镜像仓库根），打包或 prepack 失败后 staging 即清理。源 manifest 从不改动。`native/system/docs/packaging.md` 恢复该段落。
-- `code-runtime-python` 完成[门禁机械对齐](../process/2026-12-01-gate-machinery-mirror-alignment.zh.md)记录的 default-public 方向：其目录回到 `LEGACY_PREFIXED_EXPERIMENTAL_PACKAGE_DIRECTORIES`（该包仍带[命名决策](../architecture/2026-11-04-unprefixed-experimental-package-names.zh.md)留给晋升时去除的前缀），manifest 取公开元数据与共享家族版本。它加入 dsh 发布集合；families spec 的期望列表增一项。README 的 private 表述双语同步。
+- `code-runtime-python` 完成[门禁机械对齐](../process/2026-12-01-gate-machinery-mirror-alignment.zh.md)记录的 default-public 方向：其目录回到 `LEGACY_PREFIXED_EXPERIMENTAL_PACKAGE_DIRECTORIES`（该包仍带[命名决策](../../archived/architecture/2026-11-04-unprefixed-experimental-package-names.md)留给晋升时去除的前缀），manifest 取公开元数据与共享家族版本。它加入 dsh 发布集合；families spec 的期望列表增一项。README 的 private 表述双语同步。
 - 实验隔离例外在 launcher 的 `OPTIONAL_BUNDLES` 之外增加一个声明式供给：Plus bundle capabilities 模块的 `OPTIONAL_CAPABILITY_PACKAGES` 列出仅在能力访谈选中时才挂载的实验包。门禁放行 `@sparkelf/dsh-plus` `dependencies` 与 `optionalDependencies` 中已声明的包——已安装但未挂载，与[可选 bundle 决策](../process/2026-09-15-shipped-optional-bundles.zh.md)拥有的 shipped-switched-off 同一法理——peer 边与未声明名仍拒。一条规格断言声明与访谈可挂载的每个实验包同步。
 - `verify-plus-governance` 对 distribution 的官方依赖在接受精确版本之外接受 `workspace:*`。否则两道门禁在同一批边上互相矛盾：constraints 检查要求 workspace 协议，而治理门要求字面版本。`workspace:*` 保住代际钉住的法理——pnpm 把它解析到本地成员而非 registry，plus 发布在发布前把它展开为该精确版本——caret、tilde 与最小范围仍然失败。
 
@@ -44,4 +44,4 @@ master 上三处 CI 检查为红，均非本轮引入。`pnpm run constraints` �
 - [Monorepo 基线债对齐](2026-12-10-monorepo-baseline-debts-aligned.zh.md)——转换第一波钉版并拥有对齐权威的姊妹决策。
 - [随安装发行可选 bundle](../process/2026-09-15-shipped-optional-bundles.zh.md)——本次扩展到 Plus 能力供给的 shipped-switched-off 法理。
 - [门禁机械 mirror 对齐](../process/2026-12-01-gate-machinery-mirror-alignment.zh.md)——其宽松 constraints 描述已被官方层重做取代。
-- [无前缀实验包名](../architecture/2026-11-04-unprefixed-experimental-package-names.zh.md)——`code-runtime-python` 等待的晋升路径。
+- [无前缀实验包名](../../archived/architecture/2026-11-04-unprefixed-experimental-package-names.md)——`code-runtime-python` 等待的晋升路径。

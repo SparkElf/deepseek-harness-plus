@@ -1,13 +1,13 @@
 diff --git a/packages/util/official-bundles/src/plugin-manager.ts b/packages/util/official-bundles/src/plugin-manager.ts
+index eba57e0..76af5ff 100644
 --- a/packages/util/official-bundles/src/plugin-manager.ts
 +++ b/packages/util/official-bundles/src/plugin-manager.ts
-@@ -18,10 +18,9 @@ export const PROTECTED_PLUGINS: ReadonlySet<string> = new Set([
+@@ -18,9 +18,9 @@ export const PROTECTED_PLUGINS: ReadonlySet<string> = new Set([
  ])
  
  /**
-- * Built-in profile bundles, the standalone worktree tool, the Computer Use MCP profile
-- * bundle, and the execution host option, which have no plugin manager page, also
-- * while enabled. Their Host availability and activation stay intact, so a deployment's
+- * Built-in profile bundles, the standalone worktree tool, and the execution host option,
+- * which have no plugin manager page, also while enabled. Their Host availability and activation stay intact, so a deployment's
 - * configuration still enables them.
 + * Built-in profile bundles, the standalone worktree tool, and the Computer Use MCP profile
 + * bundle, which have no plugin manager page, also while enabled. Their Host availability and

@@ -8,7 +8,7 @@ English | [中文](2026-12-10-retire-experimental-agent-team-cluster.zh.md)
 
 The experimental Agent Teams cluster (`packages/experimental/agent-team`, `tool-agent-team`, `client-ui-agent-team`, `agent-team-profile`, `agent-team-web-profile`) declared the same four durable Session events as the official `packages/team/agent-team`: `team/member`, `team/task`, `team/message/queued`, and `team/message/delivered`. A persisted envelope type has exactly one owner, so `gen-persistence-catalog --check` rejected the duplicate declarations.
 
-The official package owns the capability: the committed persistence catalog records its events, the official base tag carries it, and the base `cordis.patch.yml` mounts it together with `packages/team/tool-agent-team` and `packages/client/ui-agent-team`. The experimental cluster was mounted only by the CI-only Playwright overlay `apps/web/tests/agent-team-panel.overlay.yml`; no shipped bundle used it. [The 0.2.3 adapter rebase](2026-12-01-agent-teams-023-subagent-rebase.md) kept the fork installable, but [teammates-as-subagents](2026-10-15-agent-teams-as-subagents.md) is the shipped Team architecture, and the fork's roster and peer mailbox survive only as historical records that the official package reads.
+The official package owns the capability: the committed persistence catalog records its events, the official base tag carries it, and the base `cordis.patch.yml` mounts it together with `packages/team/tool-agent-team` and `packages/client/ui-agent-team`. The experimental cluster was mounted only by the CI-only Playwright overlay `apps/web/tests/agent-team-panel.overlay.yml`; no shipped bundle used it. [The 0.2.3 adapter rebase](2026-12-01-agent-teams-023-subagent-rebase.md) kept the fork installable, but [teammates-as-subagents](../../archived/architecture/2026-10-15-agent-teams-as-subagents.md) is the shipped Team architecture, and the fork's roster and peer mailbox survive only as historical records that the official package reads.
 
 ## Decision
 
@@ -36,6 +36,6 @@ Keeping the fork after the adapter rebase preserves its roster, mailbox, and per
 
 - [Re-base experimental Agent Teams onto the 0.2.3 subagent API](2026-12-01-agent-teams-023-subagent-rebase.md) — superseded: the fork it kept installable is retired.
 - [Publish Agent Teams under experimental package names](2026-08-18-experimental-agent-teams-packages.md) — superseded: the published experimental packages are removed.
-- [Agent Teams teammates are subagents](2026-10-15-agent-teams-as-subagents.md) — the shipped architecture the official owner implements.
+- [Agent Teams teammates are subagents](../../archived/architecture/2026-10-15-agent-teams-as-subagents.md) — the shipped architecture the official owner implements.
 - [Agent Teams](../feature/2026-08-05-agent-teams.md) — partially superseded: its durable identity, mailbox, and task forms remain readable historical records under the official owner.
 - [Durable teammate model routes and archival](../feature/2026-10-22-team-member-model-routes-and-archival.md) — partially superseded: its fork-only roster fields survive only in historical logs.

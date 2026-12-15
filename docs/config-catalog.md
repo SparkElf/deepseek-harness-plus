@@ -424,7 +424,7 @@ export interface SearchLimits {
 
 - `inject`: `subprocess` · `agents`
 - `refs`: `Volatile` (`@deepseek-ai/cordis`)
-- `source`: [`packages/experimental/app-cast/src/config.ts:7`](../packages/experimental/app-cast/src/config.ts)
+- `source`: [`packages/experimental/app-cast/src/config.ts:7`](../packages/computer-use/app-cast/src/config.ts)
 
 ```ts config-catalog
 /** Deployment-specific capture limits, independent of model screenshot dimensions. */
@@ -1177,7 +1177,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-cua`
 
 - `refs`: `Volatile` (`@deepseek-ai/cordis`)
-- `source`: [`packages/experimental/cua/src/index.ts:601`](../packages/experimental/cua/src/index.ts)
+- `source`: [`packages/experimental/cua/src/index.ts:601`](../packages/computer-use/cua/src/index.ts)
 
 ```ts config-catalog
 /** Settings owned by the ui-cua profile entry. */
@@ -1198,7 +1198,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-cua-animations`
 
 - `inject`: `subprocess`
-- `source`: [`packages/experimental/cua-animations/src/index.ts:25`](../packages/experimental/cua-animations/src/index.ts)
+- `source`: [`packages/experimental/cua-animations/src/index.ts:25`](../packages/computer-use/cua-animations/src/index.ts)
 
 ```ts config-catalog
 /** Animation limits. */
@@ -1218,8 +1218,8 @@ export interface Config {
 ## `@deepseek-ai/dsh-cua-macos`
 
 - `inject`: `computerUse` · `tools` · `systemPrompt` · `subprocess` · `agents`
-- `refs`: [`CuaConfig`](../packages/experimental/cua/src/index.ts)
-- `source`: [`packages/experimental/cua-macos/src/index.ts:46`](../packages/experimental/cua-macos/src/index.ts)
+- `refs`: [`CuaConfig`](../packages/computer-use/cua/src/index.ts)
+- `source`: [`packages/experimental/cua-macos/src/index.ts:46`](../packages/computer-use/cua-macos/src/index.ts)
 
 ```ts config-catalog
 /** Native preparation, source-build signing, operation bounds, and profile-local application grants. */
@@ -1270,7 +1270,7 @@ export type SourceSigning = 'ad-hoc' | {
 ## `@deepseek-ai/dsh-cua-mcp`
 
 - `inject`: `cmdlineArgs` · `appReady` · `appExit` · `profileContext` · `agents` · `agentPresets` · `tools` · `systemPrompt` · `attachments`
-- `source`: [`packages/experimental/cua-mcp/src/index.ts:25`](../packages/experimental/cua-mcp/src/index.ts)
+- `source`: [`packages/experimental/cua-mcp/src/index.ts:25`](../packages/computer-use/cua-mcp/src/index.ts)
 
 ```ts config-catalog
 /** Connection policy configurable from the profile patch. */
@@ -1299,8 +1299,8 @@ export type ConsentMode = 'allow' | 'elicit'
 ## `@deepseek-ai/dsh-cua-windows`
 
 - `inject`: `computerUse` · `tools` · `systemPrompt` · `subprocess` · `agents`
-- `refs`: [`CuaConfig`](../packages/experimental/cua/src/index.ts)
-- `source`: [`packages/experimental/cua-windows/src/index.ts:35`](../packages/experimental/cua-windows/src/index.ts)
+- `refs`: [`CuaConfig`](../packages/computer-use/cua/src/index.ts)
+- `source`: [`packages/experimental/cua-windows/src/index.ts:35`](../packages/computer-use/cua-windows/src/index.ts)
 
 ```ts config-catalog
 /** Windows native waiting policy, alongside shared CUA resource limits. */
@@ -2443,7 +2443,7 @@ export interface Config {
 
 ## `@deepseek-ai/dsh-frame-forwarding`
 
-- `source`: [`packages/experimental/frame-forwarding/src/config.ts:13`](../packages/experimental/frame-forwarding/src/config.ts)
+- `source`: [`packages/experimental/frame-forwarding/src/config.ts:13`](../packages/shared-texture/frame-forwarding/src/config.ts)
 
 ```ts config-catalog
 /** Receiver limits passed to the Host service. */

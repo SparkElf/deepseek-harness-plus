@@ -48,20 +48,8 @@ export function getDshRuntimeVersion(): string {
   return runtimeVersionOf(Object.hasOwn(manifest, 'version') ? manifest.version : undefined)
 }
 
-/**
- * Strip a Plus republish generation suffix (`-sparkelf.N`) to the official base version.
- * A republish generation is API-identical to its official base, so compatibility and exemption
- * comparisons normalize to the base; reporting keeps the full spelling. A genuinely different
- * base (such as 0.3.0-rc.1) carries no generation suffix and is left unchanged.
- * @param value - exact runtime or exemption version spelling.
- * @returns the official base version the generation republishes.
- */
-function baseVersion(value: string): string {
-  return value.replace(/-sparkelf\.\d+$/u, '')
-}
-
 function satisfies(runtimeVersion: string, range: string): boolean {
-  return range.trim() !== '' && semver.satisfies(baseVersion(runtimeVersion), baseVersion(range), { includePrerelease: true })
+  return range.trim() !== '' && semver.satisfies(runtimeVersion, range, { includePrerelease: true })
 }
 
 function unmetRequirements(fields: Record<string, unknown>, runtimeVersion: string): Record<string, string> {
@@ -109,7 +97,7 @@ export function evaluatePluginCompatibility(
   const version = identityField(fields, 'version')
   const key = `${name}@${version}`
   const exemptedVersions = Object.hasOwn(exemptions, key) ? exemptions[key] : undefined
-  const exempted = exemptedVersions?.some(version => baseVersion(version) === baseVersion(runtimeVersion)) === true
+  const exempted = exemptedVersions?.includes(runtimeVersion) === true
   return { name, version, runtimeVersion, requirements, exempted }
 }
 

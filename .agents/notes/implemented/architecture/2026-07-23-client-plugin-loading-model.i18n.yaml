@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-07-23-client-plugin-loading-model.md
 /agent-note-client-plugin-loading-lazy-factories-cordis-lifecycle-and-hot-reload:
-  en: 874618fd5ad1d06a
-  zh: a5e4bfad490fab34
+  en: f8f5a9fa91181496
+  zh: edb01aaebc7816f4
 /agent-note-client-plugin-loading-lazy-factories-cordis-lifecycle-and-hot-reload/problem:
   en: 46c4b208707e024e
   zh: b6f86a6374b251da
@@ -12,8 +12,8 @@
   en: a15c7c13f167e5ac
   zh: a15c7c13f167e5ac
 /agent-note-client-plugin-loading-lazy-factories-cordis-lifecycle-and-hot-reload/decision/package-membership-and-module-requests:
-  en: bbf1f48fc043f71e
-  zh: 3d2b6c96ab5a8080
+  en: 9ba21de3c2ce1d6f
+  zh: 7c62ea9150b04c68
 /agent-note-client-plugin-loading-lazy-factories-cordis-lifecycle-and-hot-reload/decision/one-module-system-one-plugin-governor:
   en: 92db25ee4e417a97
   zh: 03ebca90a09dd9b3
@@ -27,8 +27,8 @@
   en: 22821648e1f5e5fe
   zh: beaf5b34c7b6affe
 /agent-note-client-plugin-loading-lazy-factories-cordis-lifecycle-and-hot-reload/package-ownership:
-  en: 94ca0d09e6fd1e3a
-  zh: d5949a2bdec795ba
+  en: d5e34471d1ab7fbd
+  zh: 079bd1ce0559ecaa
 /agent-note-client-plugin-loading-lazy-factories-cordis-lifecycle-and-hot-reload/consequences:
   en: f4e0ea1cd42843dd
   zh: ef74fbad2cfb28a0

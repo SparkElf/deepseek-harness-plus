@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/subsystems/schedule.md
 /host-scheduled-tasks:
-  en: 1d1adbaa95a37d8b
-  zh: 3c81d40f8cff3998
+  en: c2e3e19265d946c3
+  zh: 0ec8c02697af9a53
 /host-scheduled-tasks/durable-records:
   en: 7a9da789bfb216d3
   zh: e1b5171fea264f7a

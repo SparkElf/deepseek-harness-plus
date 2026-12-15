@@ -10,7 +10,7 @@ Status: implemented
 
 ## 决定
 
-[显式反馈 OTel 决策](../architecture/2026-09-05-nonofficial-feedback-otel.zh.md)负责所有用户的上传授权，包括 `deepseek-official`。本记录保留基础默认值的理由：选择反馈门控释放而非持续导出。
+[显式反馈 OTel 决策](../../archived/architecture/2026-09-05-nonofficial-feedback-otel.md)负责所有用户的上传授权，包括 `deepseek-official`。本记录保留基础默认值的理由：选择反馈门控释放而非持续导出。
 
 共享基础配置把未设置或为空的 `DSH_TELEMETRY_MODE` 解析为 `FEEDBACK_ONLY`。插件自身省略 `mode` 的默认值是 `DISABLED`；`FULL` 被拒绝，非空 `DSH_TELEMETRY_DISABLED` 是加载前的强制关闭开关。新的自身文本反馈、消息评分编辑和撤回释放尚未交接的权威前缀，截止该事件，包含存储的上下文。继承的父会话反馈不授权子会话导出。
 

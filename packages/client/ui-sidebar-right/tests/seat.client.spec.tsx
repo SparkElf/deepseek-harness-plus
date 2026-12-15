@@ -496,22 +496,20 @@ describe('RightbarSeat presentation', () => {
     expect(input.closest<HTMLElement>('[data-dockkit-pane]')?.dataset.dockkitPane).toBe(h.layout().activePaneId)
   })
 
-  it('keeps the Session sidebar shown and its state retained beside a global main panel', async () => {
+  it('hides for a global main panel and retains the Session sidebar state', async () => {
     const h = await mountSeat()
     h.open('retained.txt')
     const retained = h.layout()
     act(() => { h.runtime.panelInfo.set({ activePanelId: 'other-panel' as MainPanelId }) })
-    // The right column stays usable beside a global main panel: the Session
-    // content is not hidden and the recorded layout is untouched.
-    expect(element(h.view.container, '[data-sidebar-right-session]').hidden).toBe(false)
-    expect(element(h.view.container, '[data-sidebar-right-panel]').hasAttribute('data-sidebar-right-open')).toBe(true)
+    expect(element(h.view.container, '[data-sidebar-right-session]').hidden).toBe(true)
+    expect(h.frame.closeRightbar).toHaveBeenCalled()
     expect(h.layout()).toBe(retained)
     act(() => { h.runtime.panelInfo.set({ activePanelId: null }) })
     expect(h.view.container.querySelector('[data-sidebar-right-panel]')).not.toBeNull()
     expect(h.layout()).toBe(retained)
   })
 
-  it('keeps naming the on-screen Session beside a global main panel while a Conversation opener stands down and returns', async () => {
+  it('names the on-screen Session before a Conversation opener acts in the commit that returns from a global panel', async () => {
     const h = await mountSeat(1440, true, 0, true)
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
     expect(h.controller.mounted.getSnapshot()).toBe(SESSION)
@@ -519,13 +517,12 @@ describe('RightbarSeat presentation', () => {
     act(() => { h.arm(true) })
     expect(h.opened).toHaveLength(1)
     expect(Object.values(h.layout().tabs).map(tab => tab.contentId)).toEqual(h.opened)
-    // A global panel takes the Conversation's place; the right column stays
-    // addressable, so the Session stays named and its content shown. The opener
-    // stands down with the Conversation it belongs to.
+    // A global panel takes the Conversation's place and hides the Sidebar.
     act(() => { h.runtime.panelInfo.set({ activePanelId: 'other-panel' as MainPanelId }) })
-    expect(element(h.view.container, '[data-sidebar-right-session]').hidden).toBe(false)
-    expect(h.controller.mounted.getSnapshot()).toBe(SESSION)
-    // Returning remounts the opener, whose effect opens into the same Session's store.
+    expect(element(h.view.container, '[data-sidebar-right-session]').hidden).toBe(true)
+    expect(h.controller.mounted.getSnapshot()).toBeUndefined()
+    // Returning names the Session before the Conversation renders, so the
+    // opener's effect in that commit opens into the Session's store.
     act(() => { h.runtime.panelInfo.set({ activePanelId: null }) })
     expect(h.controller.mounted.getSnapshot()).toBe(SESSION)
     expect(h.opened).toHaveLength(2)
@@ -649,9 +646,7 @@ describe('RightbarSeat presentation', () => {
   })
 
   it('marks the panel as opening from the opening render until its slide ends', async () => {
-    // keepMounted retains the Session's view across the switch below, so the
-    // panel leaves the screen hidden rather than unmounting.
-    const h = await mountSeat(1440, true, 0, false, true)
+    const h = await mountSeat()
     const panel = element(h.view.container, '[data-sidebar-right-panel]')
     expect(panel.hasAttribute('data-sidebar-right-opening')).toBe(false)
     h.open()
@@ -669,24 +664,11 @@ describe('RightbarSeat presentation', () => {
     // Closing before the slide ends clears the mark.
     fireEvent.click(element(h.view.container, '[data-sidebar-right-toggle]'))
     expect(panel.hasAttribute('data-sidebar-right-opening')).toBe(false)
-    // Beside a global main panel the desktop panel never leaves the screen: the
-    // slide continues and the mark stays until its transition ends.
+    // Leaving the screen cancels the slide, so returning shows the items in place.
     act(() => { h.actions.setExpanded(SESSION, true) })
     expect(panel.hasAttribute('data-sidebar-right-opening')).toBe(true)
     act(() => { h.runtime.panelInfo.set({ activePanelId: 'other-panel' as MainPanelId }) })
     act(() => { h.runtime.panelInfo.set({ activePanelId: null }) })
-    expect(panel.hasAttribute('data-sidebar-right-opening')).toBe(true)
-    fireEvent.transitionEnd(element(h.view.container, "[data-dockkit-host='dock']"))
-    expect(panel.hasAttribute('data-sidebar-right-opening')).toBe(false)
-    // Leaving the screen with the Session cancels the slide, so returning shows
-    // the items in place.
-    act(() => { h.actions.setExpanded(SESSION, false) })
-    act(() => { h.actions.setExpanded(SESSION, true) })
-    expect(panel.hasAttribute('data-sidebar-right-opening')).toBe(true)
-    await act(async () => { await h.runtime.sessions.add({ id: OTHER }) })
-    act(() => { h.selectSession(OTHER) })
-    expect(panel.hasAttribute('data-sidebar-right-opening')).toBe(false)
-    act(() => { h.selectSession(SESSION) })
     expect(panel.hasAttribute('data-sidebar-right-opening')).toBe(false)
   })
 
@@ -1235,36 +1217,23 @@ describe('the reveal glow', () => {
   })
 
   it('plays each request once and only on screen: a hidden Session ends its glow and never replays it, and a later mount skips it', async () => {
-    // keepMounted retains the Session's view across the switches below, so the
-    // panel hides rather than unmounts and the glow ends through its own cleanup.
-    const h = await mountSeat(1440, true, 0, false, true)
+    const h = await mountSeat()
     h.open('a.txt')
     h.open('b.txt')
     const marked = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('[data-sidebar-right-flash]')]
     h.open('b.txt')
     expect(marked()).toHaveLength(1)
-    // Beside a global main panel the Session stays on screen, so the glow plays on.
     act(() => { h.runtime.panelInfo.set({ activePanelId: 'other-panel' as MainPanelId }) })
-    expect(marked()).toHaveLength(1)
+    expect(marked()).toEqual([])
     act(() => { h.runtime.panelInfo.set({ activePanelId: null }) })
-    expect(marked()).toHaveLength(1)
-    fireEvent.animationEnd(marked()[0]!)
-    expect(marked()).toEqual([])
-    // Switching Sessions hides this retained one: its glow ends and never replays on return.
-    h.open('b.txt')
-    expect(marked()).toHaveLength(1)
-    await act(async () => { await h.runtime.sessions.add({ id: OTHER }) })
-    act(() => { h.selectSession(OTHER) })
-    expect(marked()).toEqual([])
-    act(() => { h.selectSession(SESSION) })
     expect(marked()).toEqual([])
     // A request whose Session is hidden in the same commit is dropped, not deferred.
-    await act(async () => {
+    act(() => {
       h.controller.openResource('dsh-resource://file/session/s-test/b.txt')
-      h.selectSession(OTHER)
+      h.runtime.panelInfo.set({ activePanelId: 'other-panel' as MainPanelId })
     })
     expect(marked()).toEqual([])
-    act(() => { h.selectSession(SESSION) })
+    act(() => { h.runtime.panelInfo.set({ activePanelId: null }) })
     expect(marked()).toEqual([])
     // A second panel for the Session mounts after the request and leaves it unplayed.
     const again = h.runtime.renderSlot('rightbar', { width: 420, viewportWidth: 1440, canShow: true })

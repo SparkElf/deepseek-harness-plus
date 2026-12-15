@@ -39,6 +39,8 @@ const FUNCTIONAL_PIN_FILES: ReadonlySet<string> = new Set([
   'downstream/upstream.lock.json',
   'downstream/CLEAN-FORK.md',
   'packages/bundle/plus/package.json',
+  // The registry-flow defect inventory records each fix commit and its spec guard; its spec requires 10-hex ids.
+  'scripts/deploy/registry-flow-inventory.json',
   'packages/client/ui-primitives/src/client/icons/artwork.ts',
   '.agents/plugins/curated.yaml',
   'tests/plus-web/global-setup.mjs',

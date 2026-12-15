@@ -1,4 +1,5 @@
 diff --git a/packages/core/tools/README.i18n.yaml b/packages/core/tools/README.i18n.yaml
+index 54ac278..9726e72 100644
 --- a/packages/core/tools/README.i18n.yaml
 +++ b/packages/core/tools/README.i18n.yaml
 @@ -9,8 +9,8 @@
@@ -44,10 +45,10 @@ diff --git a/packages/core/tools/README.i18n.yaml b/packages/core/tools/README.i
    en: 55b9c04939a49b6c
    zh: 10541c35cd4d7e5d
  /deepseek-ai-dsh-tools/further-exploration:
--  en: 22bc7c9af35151ea
--  zh: a14ea083ce877e87
-+  en: df9862c064ef9d2f
-+  zh: 6b076118f46b7576
+-  en: a8d0c0a16112cbfe
+-  zh: 2241f091661b48a9
++  en: 5defab1e7a484b53
++  zh: de39b2b1c7520d34
  /deepseek-ai-dsh-tools/model-experience:
    en: 215e7ba838619b7b
    zh: a311da3843709f90
@@ -74,6 +75,7 @@ diff --git a/packages/core/tools/README.i18n.yaml b/packages/core/tools/README.i
    en: e67f633dc6fe7773
    zh: 3bb0c20c93f16f98
 diff --git a/packages/core/tools/README.md b/packages/core/tools/README.md
+index 27dea50..208c4ae 100644
 --- a/packages/core/tools/README.md
 +++ b/packages/core/tools/README.md
 @@ -9,7 +9,7 @@ English | [中文](README.zh.md)
@@ -146,8 +148,8 @@ diff --git a/packages/core/tools/README.md b/packages/core/tools/README.md
 +- [Tool execution pipeline](../../../docs/subsystems/tools.md#execution-extensible-waterfalls-plus-monotonic-policy) — the waterfalls and policy behind `ctx.tools.execute()`.
  - [Adding a tool cookbook](../../../docs/cookbook/adding-a-tool.md) — step-by-step tool authoring.
  - [Tool testkit](../../test-support/tool-testkit/README.md) — tool-definition and execution fixtures for tests and benchmarks.
- - [Cooperative cancellation Agent Note](../../../.agents/notes/implemented/architecture/2026-07-19-cooperative-tool-cancellation.md) — the full cancellation contract.
-@@ -177,7 +207,7 @@ In normal mode the model sees each visible definition's exact name, description,
+ - [Core group map](../README.md) — how the core packages compose.
+@@ -176,7 +206,7 @@ In normal mode the model sees each visible definition's exact name, description,
  
  #### Token effect
  
@@ -156,7 +158,7 @@ diff --git a/packages/core/tools/README.md b/packages/core/tools/README.md
  
  #### KV Cache effect
  
-@@ -208,6 +238,8 @@ These limits define when the registry needs special care. They are current packa
+@@ -207,6 +237,8 @@ These limits define when the registry needs special care. They are current packa
  - **`tools/pre-execute` deliberately cannot rewrite `exec.arguments`** — logged and rendered args would desync from what ran; the rewrite design is [a proposed Agent Note](../../../.agents/notes/proposed/feature/2026-06-30-pre-tool-input-rewrite.md).
  - **Caller-defined subagent and workflow structured outputs remain object-rooted** — this is a consumer-level guard; the shared schema vocabulary and tool outputs support every JSON root.
  - **`timeoutMs` on a definition is declarative only** — the registry never enforces deadlines; enforcement requires the `@deepseek-ai/dsh-tool-call-timeout-policy` wrapper.
@@ -166,6 +168,7 @@ diff --git a/packages/core/tools/README.md b/packages/core/tools/README.md
  
  `defineTool()`, registry schema projection, and system-prompt assembly preserve `deferLoading: true`. The marker requests deferred definition loading and does not imply a `tool-addition` record; the [LLM package](../../../packages/llm/llm/README.md#known-limitations-and-deferred-work) documents provider enforcement limits.
 diff --git a/packages/core/tools/README.zh.md b/packages/core/tools/README.zh.md
+index 81887fb..baf8522 100644
 --- a/packages/core/tools/README.zh.md
 +++ b/packages/core/tools/README.zh.md
 @@ -9,7 +9,7 @@ kind: "package-reference"
@@ -239,8 +242,8 @@ diff --git a/packages/core/tools/README.zh.md b/packages/core/tools/README.zh.md
 +- [工具执行流水线](../../../docs/subsystems/tools.zh.md#execution-extensible-waterfalls-plus-monotonic-policy)——`ctx.tools.execute()` 背后的 waterfall 与策略。
  - [添加工具实操手册](../../../docs/cookbook/adding-a-tool.zh.md)——分步骤的工具编写指南。
  - [工具测试工具包](../../test-support/tool-testkit/README.zh.md)——测试和基准测试使用的工具定义与执行 fixture。
- - [协作式取消 Agent Note](../../../.agents/notes/implemented/architecture/2026-07-19-cooperative-tool-cancellation.zh.md)——完整取消约定。
-@@ -178,7 +209,7 @@ ctx.tools.register(defineTool({
+ - [core 分组地图](../README.zh.md)——core 各包如何组合。
+@@ -177,7 +208,7 @@ ctx.tools.register(defineTool({
  
  #### Token 影响
  
@@ -249,7 +252,7 @@ diff --git a/packages/core/tools/README.zh.md b/packages/core/tools/README.zh.md
  
  #### KV Cache 影响
  
-@@ -209,6 +240,8 @@ ctx.tools.register(defineTool({
+@@ -208,6 +239,8 @@ ctx.tools.register(defineTool({
  - **`tools/pre-execute` 有意不允许改写 `exec.arguments`**：否则日志记录与呈现的参数会与实际运行内容失去同步；改写设计记录在[拟议的 Agent Note](../../../.agents/notes/proposed/feature/2026-06-30-pre-tool-input-rewrite.zh.md)中。
  - **调用方定义的 subagent 与工作流结构化输出仍要求对象根**：这是消费方层面的守卫；共享 schema 词汇与工具输出支持任意 JSON 根。
  - **定义中的 `timeoutMs` 仅作声明之用**：注册表绝不会强制执行截止时间；要强制执行，必须使用 `@deepseek-ai/dsh-tool-call-timeout-policy` 包装层。

@@ -14,7 +14,7 @@ Nonexperimental packages have effective product use or an explicit entry in the 
 
 The [product-use check](../../../../scripts/verify-product-use.ts) follows effective shipped profiles, the Plus distribution's declared profile, preset children, runtime source imports, and explicit dynamic mounts. It preserves disabled state through groups and Includes and applies patches before counting use. Manifest dependencies and type-only references do not create runtime use. Optional-bundle reachability remains separate from default reachability. Unknown packages and invalid or stale policy entries fail static CI and package hygiene.
 
-The [default-product isolation rule](2026-09-12-default-product-experimental-isolation.md) remains independent: its conservative installation and declaration traversal rejects unintended experimental dependencies even when they are disabled. That traversal cannot establish active product use.
+The [default-product isolation rule](../../archived/process/2026-09-12-default-product-experimental-isolation.md) remains independent: its conservative installation and declaration traversal rejects unintended experimental dependencies even when they are disabled. That traversal cannot establish active product use.
 
 ## Alternatives considered
 

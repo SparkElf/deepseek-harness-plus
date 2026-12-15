@@ -1,14 +1,17 @@
 diff --git a/pnpm-workspace.yaml b/pnpm-workspace.yaml
-index d5a89f2..0b52d82 100644
+index d5a89f2..5bce753 100644
 --- a/pnpm-workspace.yaml
 +++ b/pnpm-workspace.yaml
-@@ -44,6 +44,9 @@ allowBuilds:
-   # need, so we deny them — install still succeeds.
+@@ -45,6 +45,12 @@ allowBuilds:
    '@google/genai': false
    protobufjs: false
-+  # core-js ships a funding-banner postinstall (a no-op ad, not a build). Deny it explicitly
-+  # so the reviewed strictDepBuilds guard still rejects every other unlisted install script.
-+  core-js: false
    node-addon-require-builtin: false
++  # core-js@2 (pulled in by twitter-text) only prints an advertising banner in
++  # postinstall; deny it like the other no-op scripts. An onlyBuiltDependencies
++  # whitelist does not answer pnpm 11's reviewed-builds gate: with
++  # `onlyBuiltDependencies: [core-js]` present, install still failed with
++  # ERR_PNPM_IGNORED_BUILDS core-js@2.6.12.
++  core-js: false
    # JSONL durability calls MoveFileExW with write-through publication on Windows.
    # Consumers pin 3.1.1: Koffi 3.3.2's source build fails under GCC 13 when
+   # optional prebuilts are omitted. Upgrade all consumers together after the

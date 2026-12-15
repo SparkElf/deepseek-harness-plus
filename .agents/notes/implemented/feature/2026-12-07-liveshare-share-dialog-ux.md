@@ -36,4 +36,4 @@ The stale assertions in `share-relay-field.client.spec.tsx` — written for the 
 
 ## Related
 
-[LiveShare protocol and owner surfaces](2026-09-13-liveshare-protocol-and-owner-surfaces.md) records the official release surface's decision: the official dialog creates organization-link shares only. This note's UX decision belongs to the Plus patchSet's divergence from the official client (`liveshare-share-ui`); it changes neither the official base's behavior nor that note's protocol decision.
+[LiveShare protocol and owner surfaces](../../archived/feature/2026-09-13-liveshare-protocol-and-owner-surfaces.md) records the official release surface's decision: the official dialog creates organization-link shares only. This note's UX decision belongs to the Plus patchSet's divergence from the official client (`liveshare-share-ui`); it changes neither the official base's behavior nor that note's protocol decision.

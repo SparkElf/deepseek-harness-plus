@@ -1,7 +1,19 @@
 diff --git a/packages/README.md b/packages/README.md
+index ca65857..7b2ee76 100644
 --- a/packages/README.md
 +++ b/packages/README.md
-@@ -106,7 +106,7 @@ The dependency graph is generated: [docs/module-graph.md](../docs/module-graph.m
+@@ -58,6 +58,10 @@ Every package lives in exactly one group; new packages join existing groups, and
+ | [`experimental/`](experimental/README.md) | Capabilities under evaluation; [status and support policy](experimental/README.md#status) |
+ | [`workflow/`](workflow/README.md) | Workflow seam, PTC process engine, and the model-facing `workflow` tool |
+ | [`web/`](web/README.md) | Web capability family: seam, search/fetch providers, model-facing web tools |
++| [`code-runtime/`](code-runtime/README.md) | Code-execution capability family: runtime seam and sandboxed worker-thread provider |
++| [`e2b/`](e2b/README.md) | E2B remote-sandbox family: sandbox runtime plus filesystem and subprocess adapters |
++| [`runtime-diagnostics/`](runtime-diagnostics/README.md) | Package-owned runtime invariant checks for live compositions |
++| [`plus/`](plus/README.md) | SparkElf Plus capability plugins and distribution-specific packages |
+ | [`document/`](document/README.md) | Shared Host Office rendering, conversion, and recalculation, the Office tools, and Kit engine resolution |
+ | [`attachment/`](attachment/README.md) | Durable attachment identity, validation, local content-addressed storage |
+ | [`spill/`](spill/README.md) | Spill capability family: storage seam, local impl, tool-result spill policy |
+@@ -106,7 +110,7 @@ Generate the peer dependency graph on demand with `pnpm run gen-module-graph` (p
  <a id="package-readme-contracts"></a>
  ## Package README contracts
  

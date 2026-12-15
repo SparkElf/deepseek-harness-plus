@@ -36,4 +36,4 @@ Relay 地址输入框在草稿未保存时携带行内「保存地址」操作�
 
 ## Related
 
-[LiveShare 协议与所有者表面](2026-09-13-liveshare-protocol-and-owner-surfaces.zh.md)记录官方发布面的决定：官方弹窗只创建组织链接分享。本笔记的 UX 决定属于 Plus patchSet 对官方客户端的补丁分歧（`liveshare-share-ui`），不改变官方 base 的行为或该笔记的协议决定。
+[LiveShare 协议与所有者表面](../../archived/feature/2026-09-13-liveshare-protocol-and-owner-surfaces.md)记录官方发布面的决定：官方弹窗只创建组织链接分享。本笔记的 UX 决定属于 Plus patchSet 对官方客户端的补丁分歧（`liveshare-share-ui`），不改变官方 base 的行为或该笔记的协议决定。

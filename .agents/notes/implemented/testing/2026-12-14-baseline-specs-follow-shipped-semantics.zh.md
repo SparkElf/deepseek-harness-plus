@@ -18,7 +18,7 @@ master 上有九个测试跨版本持续红灯：`packages/client/ui-sidebar-rig
 
 会话切换场景以 `keepMounted: true` 挂载 seat。资源 tab 不是 content tab（`isContentTab` 匹配 `openContent` 地址），无保留时切换会话会修剪该 Session 的 view、面板直接卸载而非隐藏；保留使 view 保持挂载，断言观察的是隐藏但保留的路径——opening 标记经渲染期 active 检查清除，glow 经其 effect cleanup 结束。
 
-`apply.client.spec.ts` 的三条接线红灯跟随同一在屏语义与 kit 拥有的 close 手势。在屏命名测试断言选中的 Session 在全局面板旁保持命名，仅在无 Session 选中时撤销命名。seat 接线测试断言全局面板旁被命名 Session 的 surface 仍响应 `toggleExpanded()`，而 `no session surface is mounted` 守卫仅在无 Session 选中时触发。tab 菜单测试断言插件当前的右键菜单面：tab 目标只解析出 embedder 注册——插件注册 `sidebar.close` 图标与 `tab` 内容 seat，但不注册任何自有 close 动作，因为 close 手势由 dockkit tab 菜单拥有（[停靠基础设施 Note](../feature/2026-09-04-right-sidebar-docking-infrastructure.zh.md) 记录右键菜单携带 close 加 embedder 项）。旧 `sidebar.close/others|right` 动作所检验的可关闭集合与失效锚点逻辑仍由其当前拥有者覆盖：`service.client.spec.ts` 断言 `menuTabs`/`closeIn`（含移动后的锚点解析为空），seat 与 dockkit spec 断言 kit 菜单的 close 与 dismiss。
+`apply.client.spec.ts` 的三条接线红灯跟随同一在屏语义与 kit 拥有的 close 手势。在屏命名测试断言选中的 Session 在全局面板旁保持命名，仅在无 Session 选中时撤销命名。seat 接线测试断言全局面板旁被命名 Session 的 surface 仍响应 `toggleExpanded()`，而 `no session surface is mounted` 守卫仅在无 Session 选中时触发。tab 菜单测试断言插件当前的右键菜单面：tab 目标只解析出 embedder 注册——插件注册 `sidebar.close` 图标与 `tab` 内容 seat，但不注册任何自有 close 动作，因为 close 手势由 dockkit tab 菜单拥有（[停靠基础设施 Note](../../archived/feature/2026-09-04-right-sidebar-docking-infrastructure.md) 记录右键菜单携带 close 加 embedder 项）。旧 `sidebar.close/others|right` 动作所检验的可关闭集合与失效锚点逻辑仍由其当前拥有者覆盖：`service.client.spec.ts` 断言 `menuTabs`/`closeIn`（含移动后的锚点解析为空），seat 与 dockkit spec 断言 kit 菜单的 close 与 dismiss。
 
 ## Alternatives considered
 
@@ -42,5 +42,5 @@ master 上有九个测试跨版本持续红灯：`packages/client/ui-sidebar-rig
 
 - [全局面板接管窄壳视口](../bug-fix/2026-12-09-mobile-panel-routing-yield.zh.md)
 - [GenUI 提问输入按键卡顿](../bug-fix/2026-12-07-genui-question-input-keystroke-lag.zh.md)
-- [右栏停靠基础设施](../feature/2026-09-04-right-sidebar-docking-infrastructure.zh.md)
-- [Session 面板让位](../feature/2026-11-16-session-panel-makes-room.zh.md)
+- [右栏停靠基础设施](../../archived/feature/2026-09-04-right-sidebar-docking-infrastructure.md)
+- [Session 面板让位](../../archived/feature/2026-11-16-session-panel-makes-room.md)
