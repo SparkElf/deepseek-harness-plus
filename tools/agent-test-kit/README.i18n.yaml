@@ -3,32 +3,38 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write tools/agent-test-kit/README.md
 /agent-test-kit:
-  en: bf05cb1c2edccdf2
-  zh: 5f97acd9a7b92ccc
-/agent-test-kit/three-testing-pain-points-from-the-design-document:
-  en: 8c4d00efc5e02734
-  zh: 32fa73e7965e49ee
-/agent-test-kit/how-we-solve-them:
-  en: 26aaa9b822598f26
-  zh: be869feb538c3a0d
-/agent-test-kit/how-we-solve-them/pain-point-1-semantic-reuse-turn-business-actions-into-reusable-test-modules:
-  en: 7ef18f689107e862
-  zh: 17571d0552e6eb0b
-/agent-test-kit/how-we-solve-them/pain-point-2-pick-tests-from-the-actual-change-without-missing-dynamic-wiring:
-  en: 90f62abbc550eabe
-  zh: 96b796f16dc8f630
-/agent-test-kit/how-we-solve-them/pain-point-3-a-five-step-closed-loop-that-prevents-false-passes:
-  en: eae91c4abb27bd2c
-  zh: a0692511636f4680
-/agent-test-kit/the-five-step-closed-loop:
-  en: 1b98258484d86d3d
-  zh: e7e355449ff3bb99
-/agent-test-kit/where-things-live-in-the-repository:
-  en: 0a52c736ff7b2604
-  zh: a7c7eff4ccd7b24a
+  en: 980013d1ceec2a19
+  zh: 9143aea8fcf9ad43
+/agent-test-kit/goal:
+  en: 22d7968102228243
+  zh: 6ef24b715aee4bbb
+/agent-test-kit/why-it-is-needed:
+  en: 3850da42a67da398
+  zh: 45cc5fcbdee16c05
+/agent-test-kit/how-it-is-implemented:
+  en: 821a2bfac5eb6a43
+  zh: a4e8de87bc4bd9f3
+/agent-test-kit/how-it-is-implemented/step-1-semantic-reuse-turn-business-actions-into-reusable-test-modules:
+  en: da1b2c18e7ae5593
+  zh: f7f06867cfb772c8
+/agent-test-kit/how-it-is-implemented/step-2-pick-tests-from-the-actual-change-without-missing-dynamic-wiring:
+  en: 27f0a3eedd169b68
+  zh: 9087bd21d99ebf86
+/agent-test-kit/how-it-is-implemented/step-3-a-five-step-closed-loop-that-prevents-false-passes:
+  en: c909f772ea95c22c
+  zh: 8e121920e2903960
+/agent-test-kit/how-it-is-implemented/step-4-rules-and-automatic-checks-prevent-degradation:
+  en: 95cb23deb0428b48
+  zh: e1d16c1861d63e2c
+/agent-test-kit/how-the-steps-fit-together:
+  en: 44ffc6df08965c14
+  zh: 9933c6f29b91a81e
+/agent-test-kit/the-five-step-closed-loop-in-practice:
+  en: 8d4d464268c82ae1
+  zh: 756f5057a5b84cad
 /agent-test-kit/real-run-results:
-  en: 0c91ab3662fe4e3b
-  zh: e6042798224663c1
+  en: 75b77d6ffa4610b8
+  zh: ea515341dab70023
 /agent-test-kit/quickstart:
   en: db0567293e1a2cfe
   zh: 67e19933dada94de
@@ -39,29 +45,26 @@
   en: ebe7de2aca369a5e
   zh: 005536d18dcfdb5f
 /agent-test-kit/quickstart/check-the-package:
-  en: e5aa75dccfa2af51
-  zh: ecc0ea4352a14e4c
-/agent-test-kit/commands:
-  en: 21b33d7e20ca8df4
-  zh: a5889dc40db3f2fe
+  en: 9cac87f50cb5ef3f
+  zh: 33df8d3443d3e1a3
 /agent-test-kit/defaults:
-  en: 85f3d552d3e6a702
-  zh: 143138a04ab7ae8a
+  en: c544c3bd0dd0dd4c
+  zh: 88031b4cc7e6a407
 /agent-test-kit/how-mature-is-it-right-now:
   en: 17a690b0c442ab35
-  zh: 9295b5b687a5bcf9
+  zh: 9565a8aa613d6a9a
 /agent-test-kit/how-mature-is-it-right-now/ready-now:
-  en: cf11bf59d891a4a5
-  zh: 251671b3ff0cafaa
+  en: 7ac258d4d3700a5a
+  zh: 120c76b572362341
 /agent-test-kit/how-mature-is-it-right-now/still-in-progress:
   en: 71b4093a7f2cb1a4
   zh: ea1d661a34414fcc
 /agent-test-kit/how-mature-is-it-right-now/who-it-is-for:
-  en: 28a9078fbc38f03a
-  zh: 870711e02524ce82
+  en: bc498dd0d83cf005
+  zh: cf99dfa8bb3ab72e
 /agent-test-kit/repository-map:
-  en: e4785429de259893
-  zh: e1d3d199c03deb92
+  en: f6ea479e55613a82
+  zh: 42ffa8c331f305bb
 /agent-test-kit/contributing-and-feedback:
   en: 002ad9e0c045637b
   zh: 787d6beeb79fbb93
