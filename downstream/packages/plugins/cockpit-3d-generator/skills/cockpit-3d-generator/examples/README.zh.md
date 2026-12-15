@@ -35,3 +35,17 @@
 | `nanning_style2_palantir_monochrome.html` | P2 palantir-monochrome | 深炭单色静音舞台、零霓虹噪声、仅异常/目标点亮（P2 团队代表）。 |
 | `nanning_style3_tactical_blueprint.html` | P3 tactical-blueprint | 哑光钴蓝等高线推演、坐标网格地面、抛物线调度弧（P3 团队代表）。 |
 | `nanning_style4_satellite_hud.html` | P4 satellite-ar-hud | 暗调卫星城市纹理覆真实 3D 几何、冰青发光边界、无人机光学遥测 HUD（P4 团队代表；离线程序化纹理，无外链瓦片）。 |
+
+## 通用组件预览（components/）
+
+除 11 个驾驶舱示例外，新增三个自包含组件预览页（依赖内联、离线可用）：
+
+| 文件 | 内容 |
+| :--- | :--- |
+| `map_preview.html` | 四引擎地图门面 `CockpitUI.map`：顶部填 ArcGIS MapServer 地址、选引擎（auto/MapLibre/Leaflet/esri/arcgis）、选 POI 坐标系。auto 有 WebGL2 走 MapLibre 否则 Leaflet。MapLibre/Leaflet/esri 内联离线；@arcgis/core 档需 http 托管（填 arcgisBase 托管地址，SDK 经 `scripts/provision-arcgis.mjs` 摆放，不随 npm 包分发）。演示 POI 为高德 GCJ-02 自动转 WGS84。 |
+| `component_preview.html` | 粒子待机屏（Three.js+GLSL / Canvas 2D 双档可切）+ 唤醒后 2D/3D 行政区地图（选区跨模式保留）。 |
+| `tile_map_preview.html` | 纯 Leaflet 接 ArcGIS 缓存瓦片 + POI 搜索/拾取/导出 GeoJSON。 |
+
+## 粒子待机集成（全部驾驶舱示例）
+
+11 个驾驶舱示例均内联 `components/particle-standby.js`：页头「粒子待机」按钮手动进入，5 分钟无操作自动进入；待机时宿主渲染循环暂停、唤醒恢复；有 WebGL2 走 Three.js+GLSL，无则 Canvas 2D 兜底。详见 `../references/particle-standby.md`。
