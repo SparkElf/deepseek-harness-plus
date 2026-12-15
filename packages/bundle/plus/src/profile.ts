@@ -519,6 +519,28 @@ export function resolvePaths(anchor: string, env: NodeJS.ProcessEnv = process.en
 }
 
 /**
+ * Drop the legacy unscoped sidebar alias when the distribution owns the real scoped package.
+ *
+ * Profiles created before the real package name moved from `dsh-better-sidebar` (an npm alias
+ * onto the scoped build) to `@sparkelf/dsh-better-sidebar` still carry the alias dependency.
+ * The real package is added below; keeping the alias would leave both copies installed and make
+ * the two names disagree with the client module graph.
+ *
+ * @param dependencies - mutable profile dependency table.
+ * @param ownedDependencies - dependencies the distribution owns.
+ * @returns whether the legacy alias row was removed.
+ */
+export function dropLegacySidebarAlias(
+  dependencies: Record<string, unknown>,
+  ownedDependencies: Readonly<Record<string, string>>,
+): boolean {
+  if (ownedDependencies['@sparkelf/dsh-better-sidebar'] === undefined) return false
+  if (dependencies['dsh-better-sidebar'] === undefined) return false
+  delete dependencies['dsh-better-sidebar']
+  return true
+}
+
+/**
  * Write the profile manifest when it is absent, leaving an existing one untouched.
  *
  * The distribution's own plugin dependencies are seeded here so the launcher can
@@ -572,6 +594,7 @@ export function ensureProfile(
         pinsChanged = true
       }
     }
+    if (dropLegacySidebarAlias(dependencies, ownedDependencies)) pinsChanged = true
     for (const [name, spec] of Object.entries(ownedDependencies)) {
       if (dependencies[name] !== spec) {
         dependencies[name] = spec
