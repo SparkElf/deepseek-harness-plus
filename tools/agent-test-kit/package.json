@@ -42,6 +42,20 @@
     "dist/**",
     "bin/**",
     "templates/**",
-    "skills/**"
+    "skills/**",
+    "assets/**",
+    "docs/**"
+  ],
+  "description": "Closed-loop test governance for AI-built apps: impact routing, semantic flows, persistence-proof journeys, and agent-ready evidence.",
+  "keywords": [
+    "agentic-testing",
+    "test-governance",
+    "test-automation",
+    "impact-analysis",
+    "e2e-testing",
+    "ai-agents",
+    "developer-tools",
+    "typescript",
+    "cli"
   ]
 }
