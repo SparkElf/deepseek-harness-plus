@@ -12,17 +12,21 @@
  * source-linked `@deepseek-ai/*` officials — `projectEdition` skips the official prefix, so the
  * profile installs only `@sparkelf/*` and third-party plugins. The one remaining edge is that a
  * third-party plugin may itself declare an official dependency; the CLI's `manifest
- * --official-roster-from` writes the same `.pnpmfile.cjs` `apply` writes, from the same official
- * roster of the pinned `sourceBase` revision, so the shipped lockfile's `pnpmfileChecksum` matches
- * the bytes every frozen consumer installs with. A mismatch is refused by
- * `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH` / `ERR_PNPM_OUTDATED_LOCKFILE`, not silently re-resolved.
+ * --official-roster-from` writes the same `.pnpmfile.cjs` `apply` writes, from the official
+ * roster of the pinned `sourceBase` revision after the distribution's `dsh-source` patches are
+ * applied, so the shipped lockfile's `pnpmfileChecksum` matches the bytes every frozen consumer
+ * installs with. A mismatch is refused by `ERR_PNPM_LOCKFILE_CONFIG_MISMATCH` /
+ * `ERR_PNPM_OUTDATED_LOCKFILE`, not silently re-resolved.
  *
  * Recipe per edition:
  *   1. `dsh-plus manifest --distribution <plus> --edition <id> --out <tmp>` projects the edition
  *      profile (officials already excluded) through the product CLI — the projection is the
  *      product's own, not a second copy that drifts.
- *   2. The same CLI call writes `.pnpmfile.cjs` from the official roster of a bare archive of the
- *      pinned `sourceBase` revision (`git archive` from the fork repository, read-only).
+ *   2. Materialize the pinned `sourceBase` revision as a bare archive (`git archive` from the fork
+ *      repository, read-only), apply the distribution's applicable `dsh-source` patches in the
+ *      same order `apply --source-only` applies them, and let the same CLI call write
+ *      `.pnpmfile.cjs` from that patched tree's official roster. The patches create official
+ *      workspace packages, so enumerating the bare archive omits them and drifts the checksum.
  *   3. `pnpm install --lockfile-only` resolves the closure on the host registry (metadata only).
  *   4. Copy package.json + pnpm-lock.yaml to <out>/<edition>/.
  *
@@ -35,6 +39,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync,
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import semver from 'semver'
 import { resolveWorkspaceSpec, workspaceVersions } from './plugins/workspace-protocol.mjs'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
@@ -76,6 +81,39 @@ export function materializeOfficialCheckout(root, revision, dest, runGit = run) 
   const archive = runGit('git', ['-C', root, 'archive', '--format=tar', revision], { encoding: 'buffer', maxBuffer: 512 * 1024 * 1024 })
   mkdirSync(dest, { recursive: true })
   runGit('tar', ['-x', '-C', dest], { input: archive.stdout, maxBuffer: 512 * 1024 * 1024 })
+}
+
+/**
+ * Apply the distribution's `dsh-source` patches to a materialized official tree.
+ *
+ * `dsh-plus apply --source-only` applies these patches to the official checkout before it
+ * enumerates the workspace roster, and the patches create official workspace packages whose
+ * manifests join that roster. The lockfile generator must enumerate the patched tree so its
+ * `.pnpmfile.cjs` bytes match the consumer; the bare archive roster omits the added officials
+ * and yields a different checksum. Entries are selected by the same rules as `apply`: source
+ * targets whose `dsh` range matches the checkout version, applied in patch-id order.
+ * @param dest - materialized official source tree to patch in place.
+ * @param distribution - Plus distribution directory holding the patch set and payloads.
+ * @param [runGit] - injected command runner for specs.
+ * @returns IDs of the source patches applied.
+ */
+export function applyOfficialSourcePatches(dest, distribution, runGit = run) {
+  const manifest = JSON.parse(readFileSync(resolve(distribution, 'package.json'), 'utf8'))
+  const entries = manifest.dshPlus?.patchSet?.entries
+  if (!Array.isArray(entries)) throw new Error('generate-profile-lockfile: distribution declares no dshPlus.patchSet.entries')
+  const dshVersion = JSON.parse(readFileSync(resolve(dest, 'package.json'), 'utf8')).version
+  if (typeof dshVersion !== 'string' || dshVersion === '') throw new Error('generate-profile-lockfile: materialized official tree declares no version')
+  const selected = entries
+    .filter(entry => entry?.target?.kind === 'dsh-source' && semver.satisfies(dshVersion, entry.dsh, { includePrerelease: true }))
+    .sort((left, right) => String(left.id).localeCompare(String(right.id)))
+  const applied = []
+  for (const entry of selected) {
+    const file = resolve(distribution, entry.file)
+    if (!existsSync(file)) throw new Error('generate-profile-lockfile: source patch ' + String(entry.id) + ' does not exist: ' + file)
+    runGit('git', ['-C', dest, 'apply', file])
+    applied.push(String(entry.id))
+  }
+  return applied
 }
 
 function distributionPatchPackageNames(plus) {
@@ -194,6 +232,7 @@ export function generateEdition(opts) {
   const official = mkdtempSync(join(tmpdir(), 'dsh-profile-lockfile-official-'))
   try {
     materializeOfficialCheckout(root, revision, official, runGit)
+    applyOfficialSourcePatches(official, distribution, runGit)
     const projected = runCli(process.execPath, [bin, 'manifest', '--distribution', distribution, '--edition', edition, '--out', tmp, '--official-roster-from', official])
     const carrierRemoved = excludeCarrierSelfPin(tmp, distribution, root)
     absolutizeFileSpecs(tmp, distribution)

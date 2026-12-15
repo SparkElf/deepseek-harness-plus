@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-15-profile-lockfile-patched-official-roster.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-15-profile-lockfile-patched-official-roster.md
+/agent-note-profile-lockfile-roster-includes-source-patched-official-packages:
+  en: 656fae54648d5eef
+  zh: 988cfe2fddbfb848
+/agent-note-profile-lockfile-roster-includes-source-patched-official-packages/problem:
+  en: 266cf365e6b4caef
+  zh: 27a589e927d5dbca
+/agent-note-profile-lockfile-roster-includes-source-patched-official-packages/decision:
+  en: fbc5a0b5cf7aff2d
+  zh: c6f5cbcd224c5490
+/agent-note-profile-lockfile-roster-includes-source-patched-official-packages/alternatives-considered:
+  en: bc8dca4b24e8d018
+  zh: 0f005fe84b1e0443
+/agent-note-profile-lockfile-roster-includes-source-patched-official-packages/consequences:
+  en: 15ba1507c54ec9b7
+  zh: 5fc3130a790d0cda
+/agent-note-profile-lockfile-roster-includes-source-patched-official-packages/testing:
+  en: d2d8f096da8686fa
+  zh: 209512c9f5ce18c2
+/agent-note-profile-lockfile-roster-includes-source-patched-official-packages/related:
+  en: 8c26bf1590e82beb
+  zh: 95fa904d0e523902
