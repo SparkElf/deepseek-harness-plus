@@ -10,7 +10,7 @@ DeepSeek Harness 的微信群聊连接器。一台 Windows 机器常登指定版
 dsh plugin --profile web add @sparkelf/dsh-wechat@0.1.0
 ```
 
-Connectors tab 的 Install 按钮从 npm 解析同一 pin 版本规格。包的 `dsh.bundle` 挂载 Host 插件，`dsh.client` 加载连接器页区块。任何出厂 profile 都不默认挂载本包；安装与启用是用户显式选择，且总闸（`enabled`）仍默认关闭、空白名单拒绝所有群。停用或移除 bundle 会一并收回 tools、路由、账号与槽位注册，并尽力置服务侧 kill switch。
+Connectors tab 的 Install 按钮从 npm 解析同一 pin 版本规格。包的 `dsh.bundle` 挂载 Host 插件，`dsh.client` 加载连接器页区块。Plus 个人版默认安装并启用本包（列在个人版 profile 的 bundles 与 packages 中；团队版、内网团队版、警官版不默认挂载）。总闸（`enabled`）仍默认关闭、空白名单拒绝所有群；未默认包含它的 profile 由用户显式安装。停用或移除 bundle 会一并收回 tools、路由、账号与槽位注册，并尽力置服务侧 kill switch。
 
 ### 配置
 

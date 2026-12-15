@@ -10,7 +10,7 @@ A WeChat group-chat connector for DeepSeek Harness. A Windows machine runs a pin
 dsh plugin --profile web add @sparkelf/dsh-wechat@0.1.0
 ```
 
-The Connectors tab's Install button resolves the same pinned spec from npm. The package's `dsh.bundle` mounts the Host plugin and `dsh.client` loads the connect-page section. No shipped profile mounts the bundle by default; installing and enabling are explicit user choices, and the master switch (`enabled`) still defaults to off with an empty whitelist that denies every group. Disabling or removing the bundle withdraws the tools, routes, account, and slot entries together and sets the service-side kill switch best-effort.
+The Connectors tab's Install button resolves the same pinned spec from npm. The package's `dsh.bundle` mounts the Host plugin and `dsh.client` loads the connect-page section. The Plus personal edition ships and enables the bundle by default (listed in its profile bundles and packages; team, intranet-team and police editions do not mount it). The master switch (`enabled`) still defaults to off with an empty whitelist that denies every group; a profile that does not ship it installs it explicitly. Disabling or removing the bundle withdraws the tools, routes, account, and slot entries together and sets the service-side kill switch best-effort.
 
 ### Configuration
 

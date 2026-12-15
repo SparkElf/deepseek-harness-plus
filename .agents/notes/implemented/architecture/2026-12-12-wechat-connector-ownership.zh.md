@@ -12,7 +12,7 @@ Status: implemented
 
 `@sparkelf/dsh-wechat`（downstream/plugins/wechat）拥有完整能力：Host 桥接客户端与状态机、每群会话路由、四个 `wechat_*` tools、连接器页路由、连接器账号注册、settings schema、`wechat_bridge` storage 域、`windows/` 下的 Windows 服务脚本与安装器，以及双语文档。一个 Cordis 生命周期承载全部注册；停用与移除一并收回，并尽力置服务侧 kill switch。
 
-包按自有发布周期发布 npm；Connectors catalog 行 pin `installVersion`。任何出厂 profile 都不默认挂载：安装、启用、总闸、群白名单是四个显式用户选择，空白名单拒绝一切。SparkElf Plus 发布线 owner 是挂名维护人。唯一跨包面是 `client-ui-connectors` 的 catalog 行（文案、icon、locale 键）及其 Plus residual patch。
+包按自有发布周期发布 npm；Connectors catalog 行 pin `installVersion`。Plus 个人版默认安装并启用本包（`dshPlus.editions.personal` 的 bundles/packages 与 `profile.dependencies` pin）；团队版、内网团队版、警官版不默认挂载。总闸与群白名单仍是显式用户选择，空白名单拒绝一切。SparkElf Plus 发布线 owner 是挂名维护人。唯一跨包面是 `client-ui-connectors` 的 catalog 行（文案、icon、locale 键）及其 Plus residual patch。
 
 插件主动拨出连接 Windows 服务（长轮询入站、POST 出站），NAT 模式 WSL 无需 Windows→WSL 可达。入站放行要求白名单内启用的群、@ 了登录账号的文本消息、总闸开启；消息 id 跨重启去重。每群经 `sessionController`/`agents` 公开面绑定一个持久 DSH 会话，用 webhook source 归因（`provider: 'wechat'`）；回复从会话事件流捕获，经共享最小间隔限速器发送。服务上报的微信与 SDK 版本对可配 pin（默认 3.9.12.51 + 39.5.2）校验；不匹配拒绝桥接并持续可见。风险告知（ToS 违反、封号风险、牺牲账号、上游归档、模型服务商数据流）出现在 catalog 描述、连接器页 banner 与 README 三处。
 
