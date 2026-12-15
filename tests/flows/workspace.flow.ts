@@ -1,5 +1,5 @@
 import type { UiFlowSession } from '../../tools/agent-test-kit/core/types.ts'
-import { clickFirstMatchingControl, sleep, waitUntil } from './_shared.ts'
+import { clickFirstMatchingControl, dismissVisibleOverlays, sleep, waitUntil } from './_shared.ts'
 
 export interface WorkspaceRowInfo {
   readonly rowKey: string
@@ -24,63 +24,49 @@ export interface WorkspaceRowsSnapshot {
 }
 
 const WORKSPACE_ADD_LABELS = ['添加工作区', 'Add workspace'] as const
-const DIRECTORY_EDIT_PATH_LABELS = ['编辑路径', 'Edit path'] as const
-const DIRECTORY_OPEN_LABELS = ['打开', 'Open'] as const
-
 /** Complete the directory picker dialog by typing the workspace directory and opening it. */
 export async function pickWorkspaceDirectory(ui: UiFlowSession, directory: string): Promise<WorkspaceRowsSnapshot> {
-  const labels = { editPath: DIRECTORY_EDIT_PATH_LABELS, open: DIRECTORY_OPEN_LABELS }
   await waitUntil('workspace directory picker', async () => {
     return (await ui.locator('[role="dialog"]').count()) > 0
   })
-  const openedEditor = await ui.evaluate((names: readonly string[]) => {
-    const button = [...document.querySelectorAll('button[aria-label]')].find((node) => {
-      const aria = (node.getAttribute('aria-label') ?? '').trim()
-      return names.includes(aria)
-    }) as HTMLButtonElement | undefined
-    if (!button) return false
-    button.click()
-    return true
-  }, labels.editPath)
-  if (!openedEditor) {
+  const editPath = ui.byTestId('directory-picker-edit-path')
+  if ((await editPath.count()) === 0) {
     throw new Error('Directory picker path editor button was not found')
   }
-  await waitUntil('directory picker path input', async () => {
-    return ui.evaluate((names: readonly string[]) => {
-      return [...document.querySelectorAll('input[aria-label]')].some((node) => names.includes((node.getAttribute('aria-label') ?? '').trim()))
-    }, labels.editPath)
-  })
-  await ui.evaluate(({ names, value }: { names: readonly string[]; value: string }) => {
-    const input = [...document.querySelectorAll('input[aria-label]')].find((node) => names.includes((node.getAttribute('aria-label') ?? '').trim())) as HTMLInputElement | undefined
+  await editPath.first().click()
+  const pathInput = ui.byTestId('directory-picker-path-input')
+  await waitUntil('directory picker path input', async () => (await pathInput.count()) > 0)
+  await pathInput.first().click()
+  await ui.evaluate((value: string) => {
+    const input = document.querySelector('[data-testid="directory-picker-path-input"]') as HTMLInputElement | null
     if (!input) return
     input.focus()
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
     setter?.call(input, value)
     input.dispatchEvent(new Event('input', { bubbles: true }))
-  }, { names: labels.editPath, value: directory })
+  }, directory)
   await ui.keyboardPress('Enter')
   await waitUntil('directory picker navigated to workspace', async () => {
     const text = await ui.evaluate(() => document.querySelector('[role="dialog"]')?.textContent ?? '')
     return text.includes(directory) || text.includes(directory.split('/').filter(Boolean).pop() ?? directory)
   }).catch(() => undefined)
-  const clickedOpen = await ui.evaluate((names: readonly string[]) => {
-    const buttons = [...document.querySelectorAll('[role="dialog"] button')] as HTMLButtonElement[]
-    const button = buttons.find((node) => {
-      const text = (node.textContent ?? '').replace(/\s+/gu, ' ').trim()
-      return names.includes(text) && !node.disabled
-    })
-    if (!button) return false
-    button.click()
-    return true
-  }, labels.open)
-  if (!clickedOpen) {
-    throw new Error('Directory picker Open button was not found or still disabled')
+  const openButton = ui.byTestId('directory-picker-open')
+  if ((await openButton.count()) === 0) {
+    throw new Error('Directory picker Open button was not found')
   }
-  await waitUntil('workspace directory dialog closed', async () => {
-    return (await ui.locator('[role="dialog"]').count()) === 0
+  await waitUntil('directory picker Open button enabled', async () => {
+    return ui.evaluate(() => {
+      const button = document.querySelector('[data-testid="directory-picker-open"]') as HTMLButtonElement | null
+      return Boolean(button && !button.disabled)
+    })
   })
+  await openButton.first().click()
   await waitUntil('workspace row created', async () => {
     return (await ui.locator('[data-row-key^="workspace:"]').count()) > 0
+  })
+  await dismissVisibleOverlays(ui)
+  await waitUntil('workspace directory dialog closed', async () => {
+    return (await ui.locator('[role="dialog"]').count()) === 0
   })
   return readWorkspaceRows(ui)
 }
