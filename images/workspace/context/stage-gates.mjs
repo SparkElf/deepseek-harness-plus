@@ -224,8 +224,12 @@ export async function checkRuntimeBoot({ template, launcher, overlay, timeoutMs 
   execFileSync('ln', ['-s', template, join(profilesDir, 'dataops-web')])
   const port = await allocatePort()
   const logPath = join(home, 'web.log')
-  const args = [launcher, '--profile', 'dataops-web', '--port', String(port), '--no-open']
+  // Launcher options must precede the app arguments (`--port`, `--no-open`): `dsh` stops parsing
+  // launcher flags once the app argument list starts, so a trailing `--patch` reaches the web app
+  // and fails as "unknown option '--patch'" instead of booting the overlay.
+  const args = [launcher, '--profile', 'dataops-web']
   if (overlay !== undefined && existsSync(overlay)) args.push('--patch', overlay)
+  args.push('--port', String(port), '--no-open')
   const child = spawn(process.execPath, args, {
     cwd: home,
     env: { ...process.env, DSH_HOME: home },
@@ -245,9 +249,12 @@ export async function checkRuntimeBoot({ template, launcher, overlay, timeoutMs 
     }
     if (health.token === null) problems.push('carrier printed no launch token within ' + timeoutMs + 'ms')
     else {
-      const code = execFileSync('curl', ['-s', '-o', '/dev/null', '-w', '%{http_code}', '--max-time', '30',
+      // The token exchange answers 303 See Other with a Set-Cookie session and redirects to the
+      // root; follow the redirect with a cookie jar so the assertion covers the served page.
+      const jar = join(home, 'curl-cookies.txt')
+      const code = execFileSync('curl', ['-s', '-c', jar, '-b', jar, '-L', '-o', '/dev/null', '-w', '%{http_code}', '--max-time', '30',
         `http://127.0.0.1:${port}/?token=${health.token}`], { encoding: 'utf8' }).trim()
-      if (code !== '200') problems.push('carrier root answered ' + code + ', expected 200')
+      if (code !== '200') problems.push('carrier root answered ' + code + ', expected 200 after token exchange')
       if (!bootHealthOk(health)) {
         problems.push('boot not clean typert=' + health.typertErrors + ' skip=' + health.pluginSkips)
         problems.push(...health.findings.slice(0, 8))
