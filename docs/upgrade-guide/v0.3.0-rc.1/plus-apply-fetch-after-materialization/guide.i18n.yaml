@@ -3,14 +3,14 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.3.0-rc.1/plus-apply-fetch-after-materialization/guide.md
 /:
-  en: 4b4f72a7c7807b66
-  zh: 6463ae55c74d828e
-/plus-apply-fetch-after-npm-patch-materialization:
-  en: d890afff25fdc6e0
-  zh: 9bcf5590b40931ab
-/plus-apply-fetch-after-npm-patch-materialization/change:
-  en: 415e98d809d4ee0d
-  zh: d44686c33c01c1b1
-/plus-apply-fetch-after-npm-patch-materialization/migration:
-  en: 2501009b800e1f01
-  zh: c65b57e428db8b54
+  en: 2c0be07259c9c103
+  zh: 626a64b907518d2b
+/plus-apply-fetch-after-npm-patches-are-written-to-disk:
+  en: 2bcf015882d0c7b3
+  zh: be8a9e582f6fd522
+/plus-apply-fetch-after-npm-patches-are-written-to-disk/change:
+  en: 9371c1a05f915dd6
+  zh: 8613b94da5cbb827
+/plus-apply-fetch-after-npm-patches-are-written-to-disk/migration:
+  en: 09991af1f97be4ac
+  zh: fbb99b345aeed275

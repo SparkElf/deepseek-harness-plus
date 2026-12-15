@@ -3,14 +3,14 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.3.0-rc.1/plus-publish-frozen-apply-evidence/guide.md
 /:
-  en: 1109aa6aeae12e67
-  zh: 28cfeba88d05dadb
-/plus-publish-frozen-apply-evidence-gate:
-  en: a7325308b768fd3a
-  zh: 018945ef5e5259ac
-/plus-publish-frozen-apply-evidence-gate/change:
-  en: 9bfdda9d449371e4
-  zh: 952ee66f7a5c17c9
-/plus-publish-frozen-apply-evidence-gate/migration:
-  en: 398efbf927adbfc0
-  zh: e18142024ca1c3a0
+  en: 350f95ee64b831bb
+  zh: 8cb0e03df03ad624
+/plus-publish-frozen-apply-evidence-requirement:
+  en: 307d39d891d1527e
+  zh: 4f4ddb001c9a3fa2
+/plus-publish-frozen-apply-evidence-requirement/change:
+  en: f109a996b8ca7560
+  zh: 50a2f3acc3d86b0d
+/plus-publish-frozen-apply-evidence-requirement/migration:
+  en: ccb86e1dcd72fec3
+  zh: 86ee014cfe6c52d7

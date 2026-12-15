@@ -2,27 +2,27 @@
 # section, a hash of its English and Chinese blocks outside code blocks and generated regions.
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-15-long-task-intervention-execution-face.md
-/agent-note-long-task-intervention-execution-face:
-  en: e1cc8ae57da9aefe
-  zh: 201110a181d18fe1
-/agent-note-long-task-intervention-execution-face/problem:
-  en: e54cb4c52aa14a71
-  zh: 707cffe182f63964
-/agent-note-long-task-intervention-execution-face/decision:
-  en: 3eb84d5801dc4201
-  zh: ddd6f5712aab8660
-/agent-note-long-task-intervention-execution-face/decision/output-template-skeleton:
+/agent-note-intervention-procedure-for-a-task-that-runs-over-30-minutes:
+  en: 1153aa097b0893f8
+  zh: b76dbbd2766e7f81
+/agent-note-intervention-procedure-for-a-task-that-runs-over-30-minutes/problem:
+  en: cd9e3753233afe38
+  zh: 747a0e9bd1b51cd5
+/agent-note-intervention-procedure-for-a-task-that-runs-over-30-minutes/decision:
+  en: febf6e5805df0ea9
+  zh: 7ff3100bfe70c662
+/agent-note-intervention-procedure-for-a-task-that-runs-over-30-minutes/decision/output-template-skeleton:
   en: b83f688fb847d727
   zh: b83f688fb847d727
-/agent-note-long-task-intervention-execution-face/alternatives-considered:
-  en: 4f6c48654b3521fe
-  zh: dc7ac40641f8a49c
-/agent-note-long-task-intervention-execution-face/consequences:
-  en: b3ea84ac066c1e88
-  zh: 8bfd37ab6fa055a4
-/agent-note-long-task-intervention-execution-face/testing:
-  en: adc8afd9d7beb282
-  zh: d3eb029f650142de
-/agent-note-long-task-intervention-execution-face/related:
-  en: 6b8b295140ecce01
-  zh: e9bb5a0e9d2e3c36
+/agent-note-intervention-procedure-for-a-task-that-runs-over-30-minutes/alternatives-considered:
+  en: a169bea2211d860b
+  zh: 9a5982185f494a26
+/agent-note-intervention-procedure-for-a-task-that-runs-over-30-minutes/consequences:
+  en: e9f204895f914779
+  zh: c813517628057eaa
+/agent-note-intervention-procedure-for-a-task-that-runs-over-30-minutes/testing:
+  en: 877c7d3eabf000f3
+  zh: 62025ecabe15b855
+/agent-note-intervention-procedure-for-a-task-that-runs-over-30-minutes/related:
+  en: e7fbd968792bfb44
+  zh: cef2f20b197a2d81

@@ -1,4 +1,4 @@
-# Agent Note：发布链端到端预演随包 frozen 锁文件
+# Agent Note：发布前用随包锁文件完整试装一遍的检查
 
 Status: implemented
 
@@ -6,35 +6,35 @@ Status: implemented
 
 ## Problem
 
-发布链的三道门——CI 两个快 job、online registry boot-smoke、pack 预演——都不消费发行版随包、经 `dsh-plus apply` 链安装的 per-edition profile 锁文件。boot-smoke 用 npm 现解析安装；预演只打包＋启动。2026-12-14 personal-next-batch 波在这个盲区暴露六个缺陷（pnpmfile 校验和双模板、tsbuildinfo 残留跳 emit、thirdPartyPatches 生成期不物化、fetch 先于物化、hoisted fetch ENOENT＋carrier .ignored、projectBundleVersions carrier 解析），每个都只能等下一次生产发布消费上一个修复才暴露：五波（281→285）约九小时串行。
+发布流程原有的三项检查——CI 的两个快速 job、在线 registry boot-smoke、打包试运行——都没有使用发行版随包携带、通过 `dsh-plus apply` 安装的 per-edition profile 锁文件。boot-smoke 用 npm 现场解析依赖安装；打包试运行只打包并启动。2026-12-14 personal-next-batch 这一轮在这个盲区里暴露了六个缺陷（pnpmfile 校验和两套模板、残留 tsbuildinfo 导致跳过 emit、thirdPartyPatches 在生成时没有实际写盘、fetch 早于补丁写盘、hoisted fetch ENOENT 加 carrier 进 `.ignored`、projectBundleVersions 找不到 carrier），每个缺陷都要等下一次生产发布使用上一项修复时才暴露：五轮发布（281→285）前后约九小时串行等待。
 
 ## Decision
 
-**真发布必须等同一 tarball 的 frozen 消费预演绿，六缺陷族汇总在一张防丢清单里。**`registry-frozen-apply.mjs` 以 registry 构建器语义把 official sourceBase 克隆进隔离 DSH_HOME mirror，暂存候选 carrier，拷入随包锁文件，在 `serial-heavy --heavy` 下跑完整 apply，断言消费事实（apply 后随包锁文件逐字节不变、pnpmfileChecksum 与消费者 pnpmfile 一致、patchedDependencies 在场且 payload 已物化、carrier 以 tarball 版本恢复在场、bundle lock carrier 行已解析、check-deploy-pins PASS），并经 boot-smoke 共享的 `bootTurnRecovery` 完成 boot/turn/recovery。`publish-plus.mjs` 真发布要求 `--frozen-apply-evidence` 与 `--boot-smoke-evidence` 并列，两者都绑 tarball SHA-256；`--dry-run` 豁免。`rehearse-release.mjs` 以 `frozen-apply` phase 先跑一次清单 specs 再逐 edition 跑门，失败 blocked boot-smoke 与 publish-plan。`registry-flow-inventory.json` 汇总六族的修复提交、spec 锚点、负对照与源 marker；`registry-flow-inventory.spec.ts` 在任一者或门接线丢失时红——patch-drop 事故的丢失模式应用到安装链。门不拥有任何修复逻辑：apply 的 fetch/物化/恢复链仍归 install-merge 各决策所有。
+**真正发布前，必须先用同一个 tarball 在冻结安装模式下完整试装一遍并通过；六类缺陷汇总在一份防止修复丢失的清单里。** `registry-frozen-apply.mjs` 按 registry 构建器的方式把 official sourceBase 克隆到隔离的 DSH_HOME mirror，暂存候选 carrier，拷贝随包锁文件，在 `serial-heavy --heavy` 下运行完整的 apply，并验证这些结果（apply 后随包锁文件逐字节不变、pnpmfileChecksum 与使用方的 pnpmfile 一致、patchedDependencies 存在且补丁内容已写到磁盘、carrier 以 tarball 版本恢复、bundle lock 中 carrier 行已解析、check-deploy-pins 通过），再通过 boot-smoke 共享的 `bootTurnRecovery` 完成 boot/turn/recovery。`publish-plus.mjs` 真发布要求 `--frozen-apply-evidence` 与 `--boot-smoke-evidence` 并列，两者都绑定 tarball SHA-256；`--dry-run` 豁免。`rehearse-release.mjs` 以 `frozen-apply` 阶段先跑一次清单里的测试，再逐个 edition 跑这项检查，失败会阻止 boot-smoke 和 publish-plan。`registry-flow-inventory.json` 汇总六类缺陷的修复提交、对应的测试位置、反例测试和源码标记；`registry-flow-inventory.spec.ts` 在其中任一项或检查的执行链路丢失时会失败——这正是把 patch-drop 事故里「修复被悄悄删掉却没人发现」的情况应用到安装流程。这项检查本身不包含任何修复逻辑：apply 的 fetch、补丁写盘与恢复流程仍由 install-merge 系列决策负责。
 
 ## Alternatives considered
 
-**每 PR hosted CI 镜像 job。**否决：CI 刻意两个快 job、15 分钟帽；每 PR 一次完整 official build 太重。预演在发布前本机 serial-heavy 下跑，清单 specs 走正常 unit 车道。
+**每个 PR 在 hosted CI 上跑一次 mirror 任务。** 否决：CI 刻意只有两个快速 job、15 分钟上限；每个 PR 都做一次完整 official build 太重。这项试装检查在发布前本机的 `serial-heavy` 下运行，清单里的测试走正常单测流程。
 
-**把 online boot-smoke 扩成消费随包锁文件。**否决：它的 npm 安装路径按设计现解析，这正是它证明 registry 可安装性的方式。改造它会替换该证明而非补上缺失的 frozen 证明；两道门现在覆盖两种消费模式。
+**把在线 boot-smoke 扩展成使用随包锁文件。** 否决：它的 npm 安装路径按设计当场解析依赖，这正是它证明 registry 可安装性的方式。改掉它会替换掉这项证明，而不是补上缺少的冻结安装证明；现在两项检查分别覆盖两种安装方式。
 
-**把六族 spec 重写成一个套件。**否决：每个修复 PR 拥有自己的 spec 与负对照。汇总只在 manifest 里锚定它们，spec 所有权与防丢守护分离。
+**把六类缺陷的测试重写成一个测试套件。** 否决：每个修复 PR 拥有自己的测试和反例用例。汇总清单只引用它们，测试归属和防止丢失的检查分开。
 
 ## Consequences
 
-- 随包锁文件缺陷在发布前预演红，而非晚一个生产波。
-- 发布操作者为同一 tarball 产两份证据；`release:rehearse` 一趟产出并联结两者。
-- re-fork 或清理丢修复 marker、负对照测试或门接线，inventory spec 红。
-- 门的 heavy 步占独占 heavy 槽；生产构建链优先，lead 协调排队。
-- F5 inventory marker 按现状命名两构建器恢复副本：[carrier staged-dep 所有权决策](2026-12-15-carrier-staged-dep-ownership.zh.md) 已把它们降为标注重复所有权债的 belt-and-braces 副本，去重批删除它们时须同批把 F5 marker 改指 apply 单一恢复点。
+- 随包锁文件的缺陷会在发布前的试装中失败，而不是晚一轮生产发布才被发现。
+- 发布操作者为同一个 tarball 生成两份证据；`release:rehearse` 一次运行产出并关联两者。
+- re-fork 或清理导致修复标记、反例测试或检查的调用关系丢失时，汇总清单的测试会失败。
+- 这项检查的 heavy 步骤占用独占的 heavy 名额；生产构建优先，lead 协调排队。
+- F5 清单标记按现状写的是两个构建器恢复副本：[carrier staged-dep 所有权决策](2026-12-15-carrier-staged-dep-ownership.zh.md) 已把它们改为标注了「重复实现」的额外保险副本，删除它们的去重批次必须同时把 F5 标记改为指向 apply 内唯一的恢复位置。
 
 ## Testing
 
-`registry-frozen-apply.spec.mjs` 以负对照证明每条消费断言与每种证据拒绝；`registry-flow-inventory.spec.ts` 钉 manifest、spec 锚点、marker 与门接线。mutation 实证：删 tsbuildinfo clean（F2）、fetch 改 hoisted linker（F5）、删 `restoreStagedCarrier` 调用（F6），各使所属族 spec 与 inventory marker 红；恢复后全绿。完整 `release:rehearse --editions personal` 证据跑归档 `/root/.dsh/evidence/gov-ad-frozen-gate/`。
+`registry-frozen-apply.spec.mjs` 用反例测试证明每条校验都会拦截失败情况，以及每种证据不齐都会被拒绝；`registry-flow-inventory.spec.ts` 固定了清单内容、测试位置、源码标记和检查的调用关系。变异验证：删掉 tsbuildinfo 清理（F2）、把 fetch 改成 hoisted linker（F5）、删掉 `restoreStagedCarrier` 调用（F6），各自所属的测试和清单标记都会失败；恢复后全部通过。完整的 `release:rehearse --editions personal` 证据运行归档在 `/root/.dsh/evidence/gov-ad-frozen-gate/`。
 
 ## Related
 
-- [install-merge 回归 apply](2026-12-14-plus-install-merge-return-apply.zh.md) 拥有本门预演的 apply 单链。
-- [install-merge 波锁文件 ABI 门](2026-12-14-install-merge-wave-lockfile-abi-gate.zh.md) 拥有随包锁文件生成契约。
-- [carrier staged-dep 所有权](2026-12-15-carrier-staged-dep-ownership.zh.md) 拥有本门断言的暂存 carrier 保证（apply 单一拥有恢复；构建器副本为标注重复、待去重）。
-- upgrade guides：[pnpmfile 单一源](../../../../docs/upgrade-guide/v0.3.0-rc.1/plus-shipped-lockfile-pnpmfile/guide.zh.md)、[npm 补丁物化](../../../../docs/upgrade-guide/v0.3.0-rc.1/plus-shipped-lockfile-npm-patches/guide.zh.md)、[物化后 fetch](../../../../docs/upgrade-guide/v0.3.0-rc.1/plus-apply-fetch-after-materialization/guide.zh.md)、[isolated fetch 与 carrier 恢复](../../../../docs/upgrade-guide/v0.3.0-rc.1/plus-frozen-fetch-isolated-carrier-restore/guide.zh.md)、[暂存 carrier 解析](../../../../docs/upgrade-guide/v0.3.0-rc.1/plus-apply-staged-carrier-resolution/guide.zh.md)、[发布 frozen-apply 证据](../../../../docs/upgrade-guide/v0.3.0-rc.1/plus-publish-frozen-apply-evidence/guide.zh.md)。
+- [install-merge 回归 apply](2026-12-14-plus-install-merge-return-apply.zh.md) 说明了本检查所试装的 apply 单一路径。
+- [install-merge 波锁文件 ABI 门](2026-12-14-install-merge-wave-lockfile-abi-gate.zh.md) 说明了随包锁文件的生成规则。
+- [carrier staged-dep 所有权](2026-12-15-carrier-staged-dep-ownership.zh.md) 说明了本检查要求的暂存 carrier 保证（只有 apply 负责恢复；构建器副本是已标注的重复实现，等待去重）。
+- upgrade guides：[pnpmfile 单一来源](../../../../docs/upgrade-guide/v0.3.0-rc.1/plus-shipped-lockfile-pnpmfile/guide.zh.md)、[npm 补丁写入磁盘](../../../../docs/upgrade-guide/v0.3.0-rc.1/plus-shipped-lockfile-npm-patches/guide.zh.md)、[补丁写盘后 fetch](../../../../docs/upgrade-guide/v0.3.0-rc.1/plus-apply-fetch-after-materialization/guide.zh.md)、[isolated fetch 与 carrier 恢复](../../../../docs/upgrade-guide/v0.3.0-rc.1/plus-frozen-fetch-isolated-carrier-restore/guide.zh.md)、[暂存 carrier 解析](../../../../docs/upgrade-guide/v0.3.0-rc.1/plus-apply-staged-carrier-resolution/guide.zh.md)、[发布 frozen-apply 证据](../../../../docs/upgrade-guide/v0.3.0-rc.1/plus-publish-frozen-apply-evidence/guide.zh.md)。

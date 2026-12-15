@@ -3,14 +3,14 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.3.0-rc.1/plus-apply-staged-carrier-resolution/guide.md
 /:
-  en: 3614d4325c85954c
-  zh: d8eb0488a3e279d0
+  en: 427372fdbc585856
+  zh: 0bfe480817357dec
 /plus-apply-staged-carrier-restore-and-bundle-resolution:
   en: 4bd5724fb16b6120
   zh: 83b356687c85bb7f
 /plus-apply-staged-carrier-restore-and-bundle-resolution/change:
-  en: 527b98afd5930acf
-  zh: af9f5c554263d99b
+  en: 1ff23732ca04aea1
+  zh: 232b73f62d122b74
 /plus-apply-staged-carrier-restore-and-bundle-resolution/migration:
-  en: 32e51abb4074682a
-  zh: 08d36b8db6f91c45
+  en: 472db5fc719d7228
+  zh: 12508f7cced8957f
