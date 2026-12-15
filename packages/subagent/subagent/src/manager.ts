@@ -14,7 +14,7 @@ import { FiberState, type Context } from '@deepseek-ai/cordis'
 import type { Agent, AgentHandle, AgentOptions, CreateAgentOptions, ModelSelection } from '@deepseek-ai/dsh-agent'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { contentHasImage, createUserMessage, errorChain } from '@deepseek-ai/dsh-llm'
-import type { ContentBlock, MessageId, MessageSource } from '@deepseek-ai/dsh-llm'
+import type { ContentBlock, MessageId, MessageSource, ReasoningEffortId } from '@deepseek-ai/dsh-llm'
 import { SessionLogOffset } from '@deepseek-ai/dsh-session'
 import type { Session, SessionId, UserMessage } from '@deepseek-ai/dsh-session'
 import type { SessionPersistence } from '@deepseek-ai/dsh-session-persistence'
@@ -34,6 +34,7 @@ import type { SubagentDescriptorData } from './descriptor.ts'
 import { catalogNames, establishCatalogChild, establishExternalCatalogChild } from './catalog.ts'
 import { SubagentError } from './error.ts'
 import { requireInitialModel, restorationOptions } from './model-selection.ts'
+import { listChildren } from './list-children.ts'
 import type { LifecycleEmitter } from './lifecycle.ts'
 import { ROOT_AGENT_NAME, SiblingNameReservations, agentAddress, joinAgentPath, parentAgentPath } from './names.ts'
 import type { SiblingNameReservation } from './names.ts'
@@ -141,6 +142,23 @@ function failureMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'unknown teardown failure'
 }
 
+/** Read one complete selection payload, ignoring malformed event data. */
+function modelSelectionOf(data: unknown): ModelSelection | undefined {
+  if (data === null || typeof data !== 'object' || Array.isArray(data)) return undefined
+  const { provider, model, reasoningEffort } = data as Record<string, unknown>
+  if (typeof provider !== 'string' || provider === '' || typeof model !== 'string' || model === '') return undefined
+  if (reasoningEffort === undefined || reasoningEffort === null) return { provider, model }
+  if (typeof reasoningEffort !== 'string' || reasoningEffort === '') return undefined
+  return { provider, model, reasoningEffort: brandString<ReasoningEffortId>(reasoningEffort) }
+}
+
+/** Whether two selections name the same route and explicit effort. */
+function sameModelSelection(left: ModelSelection, right: ModelSelection): boolean {
+  return left.provider === right.provider
+    && left.model === right.model
+    && (left.reasoningEffort ?? undefined) === (right.reasoningEffort ?? undefined)
+}
+
 /** Own subagent requests and the resources of every live activation. */
 export class SubagentManager {
   /** Child session id → its live Activation. Process-local, never durable. */
@@ -159,6 +177,10 @@ export class SubagentManager {
   private readonly closingRoots = new Set<Agent>()
   /** Sibling names held by creations that have not committed their catalog entry. */
   private readonly names = new SiblingNameReservations()
+  /** Latest selection awaiting propagation, keyed by the Agent whose own choice changed. */
+  private readonly pendingModelFollows = new Map<Agent, { selection: ModelSelection; authority: Agent }>()
+  /** Descendant selections this manager is writing; their own event is not fanned out again. */
+  private readonly propagatedSelections = new Map<SessionId, ModelSelection[]>()
   private draining = false
 
   /**
@@ -181,6 +203,7 @@ export class SubagentManager {
     scope.ctx.on('session/event', (session, event) => {
       const activation = this.resident.get(session.id)
       if (activation?.kind === 'local' && activation.handle.agent.session === session) foldLocalResult(activation, event)
+      if (event.type === 'model/selection') this.observeModelSelection(session, event.data)
     }, { global: true })
     installSubagentArchiveAdmission(ctx, (agent) => {
       const activation = this.resident.get(agent.id)
@@ -710,6 +733,97 @@ export class SubagentManager {
         await Promise.allSettled([result.closing])
       }
     })
+  }
+
+  /**
+   * Follow one model/selection append down the subagent tree. The append is
+   * observed while its Session publication is open, so propagation starts on
+   * a later turn and coalesces a burst of switches per Agent. A child
+   * selection written by this path is marked and does not re-enter; a
+   * selection an Agent records on its own follows downward from that Agent.
+   */
+  private observeModelSelection(session: Session, data: unknown): void {
+    const selection = modelSelectionOf(data)
+    if (selection === undefined) return
+    const propagated = this.propagatedSelections.get(session.id)
+    if (propagated !== undefined) {
+      const index = propagated.findIndex(candidate => sameModelSelection(candidate, selection))
+      if (index !== -1) {
+        propagated.splice(index, 1)
+        if (propagated.length === 0) this.propagatedSelections.delete(session.id)
+        return
+      }
+    }
+    const agent = this.ctx.agents.get(session.id)
+    if (agent === undefined || agent.session !== session) return
+    let authority: Agent
+    try {
+      authority = this.rootOf(agent)
+    } catch {
+      // A historical child without a live runtime owner has no tree root to authorize its descendants.
+      return
+    }
+    if (this.pendingModelFollows.has(agent)) {
+      this.pendingModelFollows.set(agent, { selection, authority })
+      return
+    }
+    this.pendingModelFollows.set(agent, { selection, authority })
+    queueMicrotask(() => {
+      const next = this.pendingModelFollows.get(agent)
+      this.pendingModelFollows.delete(agent)
+      if (next === undefined) return
+      void this.followModelSelection(agent, next.selection, next.authority).catch((error: unknown) => {
+        this.ctx.logger.warn(`subagent model follow failed for "${agent.id}": ${failureMessage(error)}`)
+      })
+    })
+  }
+
+  /**
+   * Record one selection on every continuable descendant of the changing
+   * Agent, including cold children and deeper generations. The latest
+   * explicit choice on either side wins: a child's own selection is not
+   * pinned, so the next parent switch follows it back into line.
+   */
+  private async followModelSelection(source: Agent, selection: ModelSelection, authority: Agent): Promise<void> {
+    const signal = new AbortController().signal
+    const visited = new Set<SessionId>([source.id])
+    const queue: Array<{ sessionId: SessionId; session?: Session }> = [
+      { sessionId: source.id, session: source.session },
+    ]
+    while (queue.length > 0) {
+      const current = queue.shift()!
+      let children: readonly SubagentCatalogEntry[]
+      if (current.session !== undefined) {
+        children = this.host.catalogOf(current.session)
+      } else {
+        try {
+          children = await listChildren(this.ctx, current.sessionId, signal)
+        } catch (error: unknown) {
+          this.ctx.logger.warn(`subagent model follow could not read children of "${current.sessionId}": ${failureMessage(error)}`)
+          continue
+        }
+      }
+      for (const child of children) {
+        if (child.mode !== 'continuable' || visited.has(child.id)) continue
+        visited.add(child.id)
+        const marks = this.propagatedSelections.get(child.id) ?? []
+        marks.push(selection)
+        this.propagatedSelections.set(child.id, marks)
+        try {
+          await this.selectModel(child.id, selection, { kind: 'ancestor', agent: authority }, signal)
+        } catch (error: unknown) {
+          this.ctx.logger.warn(`subagent "${child.id}" did not follow the model selection of "${source.id}": ${failureMessage(error)}`)
+        } finally {
+          const index = marks.findIndex(candidate => sameModelSelection(candidate, selection))
+          if (index !== -1) marks.splice(index, 1)
+          if (marks.length === 0 && this.propagatedSelections.get(child.id) === marks) {
+            this.propagatedSelections.delete(child.id)
+          }
+        }
+        const live = this.ctx.get('sessions')?.get(child.id)
+        queue.push({ sessionId: child.id, ...(live === undefined ? {} : { session: live }) })
+      }
+    }
   }
 
   /** Recheck exact caller identities after asynchronous validation and storage work. */
