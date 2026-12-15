@@ -282,12 +282,12 @@ External packages **directly declared** for development, tests, types, or toolin
 | [`@codemirror/lang-xml`](https://github.com/codemirror/lang-xml) | MIT |
 | [`@codemirror/lang-yaml`](https://github.com/codemirror/lang-yaml) | MIT |
 | [`@codemirror/legacy-modes`](https://code.haverbeke.berlin/codemirror/legacy-modes) | MIT |
+| [`@cordisjs/plugin-loader`](https://github.com/cordiverse/cordis) | MIT |
 | [`@electron/get`](https://github.com/electron/get) | MIT |
 | [`@electron/notarize`](https://github.com/electron/notarize) | MIT |
 | [`@eslint/js`](https://github.com/eslint/eslint) | MIT |
 | [`@floating-ui/react`](https://github.com/floating-ui/floating-ui) | MIT |
 | [`@formkit/auto-animate`](https://github.com/formkit/auto-animate) | MIT |
-| [`@huanlin/dsh-plugin-better-locale`](https://github.com/HuanLinOTO/dsh-plugin-better-locale) | AGPL-3.0 |
 | [`@jridgewell/trace-mapping`](https://github.com/jridgewell/sourcemaps) | MIT |
 | [`@juggle/resize-observer`](https://github.com/juggle/resize-observer) | Apache-2.0 |
 | [`@lexical/headless`](https://github.com/facebook/lexical) | MIT |
@@ -338,6 +338,7 @@ External packages **directly declared** for development, tests, types, or toolin
 | [`@yarnpkg/cli-dist`](https://github.com/yarnpkg/berry) | BSD-2-Clause |
 | [`abortcontroller-polyfill`](https://github.com/mo/abortcontroller-polyfill) | MIT |
 | [`app-builder-lib`](https://github.com/electron-userland/electron-builder) | MIT |
+| [`cordis`](https://github.com/cordiverse/cordis) | MIT |
 | [`core-js`](https://github.com/zloirock/core-js) | MIT |
 | [`cytoscape`](https://github.com/cytoscape/cytoscape.js) | MIT |
 | [`cytoscape-cose-bilkent`](https://github.com/cytoscape/cytoscape.js-cose-bilkent) | MIT |
@@ -373,7 +374,6 @@ External packages **directly declared** for development, tests, types, or toolin
 | [`publint`](https://github.com/publint/publint) | MIT |
 | [`qrcode`](https://github.com/soldair/node-qrcode) | MIT |
 | [`rolldown`](https://github.com/rolldown/rolldown) | MIT |
-| [`rxjs`](https://github.com/reactivex/rxjs) | Apache-2.0 |
 | [`selfsigned`](https://github.com/jfromaniello/selfsigned) | MIT |
 | [`spdx-expression-parse`](https://github.com/jslicense/spdx-expression-parse.js) | MIT |
 | [`tailwindcss`](https://github.com/tailwindlabs/tailwindcss) | MIT |
@@ -392,7 +392,7 @@ External packages **directly declared** for development, tests, types, or toolin
 | [`vitest`](https://github.com/vitest-dev/vitest) | MIT |
 | [`vue`](https://github.com/vuejs/core) | MIT |
 
-`@huanlin/dsh-plugin-better-locale` (AGPL-3.0), `eslint-plugin-sonarjs` (LGPL-3.0-only) and `lightningcss` (MPL-2.0) run only as development tooling; their code is not linked into or distributed with any DeepSeek Harness artifact.
+`eslint-plugin-sonarjs` (LGPL-3.0-only) and `lightningcss` (MPL-2.0) run only as development tooling; their code is not linked into or distributed with any DeepSeek Harness artifact.
 
 ## Python SDK dependencies (`python/`)
 

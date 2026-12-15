@@ -2,11 +2,60 @@
 
 ## [Unreleased]
 
+## [0.18.2-sparkelf.1]
+
+### 同步上游
+
+- 同步上游 `v0.18.0` → `v0.18.2`（含 0.18.1）：支持 DSH 0.3.0（`engines.dsh` 增加 `^0.3.0-alpha.1 <0.4.0-0`，覆盖当前部署的 `0.3.0-rc.2`），拆分后的 `dsh-session-store` 作为可选 peer（旧宿主仍用 `dsh-session`），移除不再使用的 `dsh-client-store` peer；修复 `steps` 省略 `current`、`table.wrap` 数值列折行、长会话围栏扫描、Mermaid 触控板缩放、dsh-go 原生单选直接回复等问题；`check:host-api` 不再安装新宿主上不存在的独立执行器。
+
+### 保留的 fork 修复与特性
+
+- 保留 `tsdown.config.ts` 的 `twitterTextPlugin`（`twitter-text` 的 `punycode` 打进客户端包、core-js 2 polyfill 置空）与 `scripts/check-client-externals.mjs` 构建门禁（`build` / `check` 均会执行），并继续把 `@deepseek-ai/dsh-client-ui-primitives/client` 列入外置白名单；上游 v0.18.2 未改动这两个文件，本次合并无漂移。
+- 保留输入延迟修复（`src/client/computed.ts`、`src/client/GenuiBlock.tsx`、`src/client/blocks/forms.tsx`、`tests/genui-input-lag.spec.tsx`）与 `spec.ts` 的单组件信封修复（`tests/fence-single-item-envelope.spec.ts`）。
+- 保留 monorepo 适配：`@sparkelf` scope、`tsc-compat` 构建脚本、`vitest.config.ts` 的 primitives 别名与 30s 超时、`README.zh.md` + `README.i18n.yaml` 的双语文档配对、`i18n/zh.json`、`scripts/check-host-api.mjs` 的仓库编译器入口。
+
+### 冲突处理
+
+- `package.json`：以上游 v0.18.2 为底，保留 fork 的仓库地址、依赖版本、`tsc-compat` 构建脚本、`workspace:` devDependencies 与 `@sparkelf` scope；`engines.dsh` 与各 DSH peer 采用上游 v0.18.2 的支持范围（`0.3.0-rc.2` 在两种 SemVer 模式下都满足）；`files` 中把不存在的 `README.zh-CN.md` 更正为 `README.zh.md`。
+- `scripts/check-host-api.mjs`：在 v0.18.2 的执行器检测逻辑上叠加 fork 的 `typescript-compiler` 入口，孤立目录仍使用仓库锁定的编译器。
+- `scripts/check-desktop-release.mjs`：采用上游 v0.18.2 的候选包 identity 断言，并把包路径改成 `@sparkelf/dsh-genui`。
+- `tests/peer-range.spec.ts`：采用上游 v0.18.2 的版本矩阵断言（25 个宿主，含 `0.3.0-rc.1` / `0.3.0-rc.2`，排除 `0.4.0`），改用 fork 的 `fileURLToPath` 相对路径读法。
+- `CHANGELOG.md`、`README.md` / `README.zh.md`：保留 fork 记录与中文配对文档，补齐上游 0.18.1 / 0.18.2 的变化。
+
 ## [0.18.0-sparkelf.2]
 
 ### 修复
 
 - 修复 0.18.0-sparkelf.1 客户端插件整体加载失败、所有 `dsh-ui` 围栏退回原始代码块的问题。0.18 同步遗漏了上游 `tsdown.config.ts` 的 `twitterTextPlugin`，`twitter-text` IDNA 路径的 `punycode` 依赖被当作 Node 内置模块外置；宿主模块表没有该行，浏览器启动报 `require("punycode") missed the module table`、`1 entry did not activate`。现按上游原样恢复该插件（punycode 钉到 twitter-text 自带的 npm 依赖并打包、core-js 2 polyfill 置空），独立运行时与 Node 侧 lib 同步恢复接线；新增构建门禁 `scripts/check-client-externals.mjs`，模块表之外的外置 require 直接构建失败。
+
+## [0.18.2]
+
+### 使用指导
+
+- 完整提示中明确了何时优先使用 GenUI 表格，并保留用户对 Markdown 或纯文字的偏好。感谢 @58fly 和 @leil894-collab（#454）。
+- 在工具说明和使用指南中补充长表格的拆分方法，提醒将相关输入、计算与提交控件保留在一起。感谢 @treetop-of-autumn（#482）。
+
+### 修复
+
+- 围栏根对象后拼接了其他组件时，单独提示如何把组件放入同一份 `items`，保留可复制的原始输出。感谢 @AH-NAN（#488）。
+- 长会话中识别代码块语言时跳过高亮正文，复用本轮扫描结果，合并同一帧内的侧聊更新。感谢 @wang-kaopu（#494，跟进 #489）。
+- Mermaid 预览按滚动距离缩放，降低触控板轻滑和惯性滚动时的缩放幅度。感谢 @ZSQBFan（#496）。
+- 开启 `table.wrap` 后保留数值和 ISO 日期的完整显示、数值右对齐及手动换行。感谢 @kapibalawang-max（#497）。
+- dsh-go 正文中的单选可直接发送回复。多选和分组选择由原生面板处理，不能直接显示的组件按项提示，不再让整张卡片失效。感谢 @SkySabre（#499）。
+
+### 开发与测试
+
+- 修复 `check:host-api` 在 DSH 0.2.3-alpha.3、alpha.4 和 0.3 上安装不存在的独立执行器的问题。查询版本列表失败时保留原始错误。此改动仅解决安装阶段的问题，0.3 的单元测试环境仍需适配。感谢 @Chsw-CC（#512）。
+
+## [0.18.1]
+
+### 兼容性与修复
+
+- 支持 DSH 0.3.0，修复升级后安装被拒、已安装插件被停用的问题。保留原有 0.2 系列兼容范围。Web 回放矩阵新增 `0.3.0-alpha.1`、`0.3.0-rc.1` 和 `0.3.0-rc.2`（#500、#502、#503、#505）。
+- 修复 DSH 拆分会话存储后 dsh-go 原生面板误报版本过低的问题。新宿主通过 `dsh-session-store` 保存和恢复选择，旧宿主沿用 `dsh-session`。
+- 修复 `steps` 省略 `current` 时整列步骤被标为已完成的问题（#493）。
+
+感谢 [@Altairpaca](https://github.com/Altairpaca) 的跨版本适配 [#501](https://github.com/omdsh-dev/dsh-genui/pull/501)、[@HelloQingTao](https://github.com/HelloQingTao) 的版本声明与补丁提案 [#504](https://github.com/omdsh-dev/dsh-genui/pull/504)、[@abworks-dev](https://github.com/abworks-dev) 的会话和客户端迁移验证 [#498](https://github.com/omdsh-dev/dsh-genui/pull/498)、[@xguyue](https://github.com/xguyue) 的兼容性分析 [#506](https://github.com/omdsh-dev/dsh-genui/pull/506)，以及 @ana0643 对会话记录接口迁移的定位和 @Turroise 的独立复测。
 
 ## [0.18.0]
 

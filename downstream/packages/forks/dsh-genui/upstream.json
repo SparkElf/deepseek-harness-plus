@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "repo": "omdsh-dev/dsh-genui",
-  "ref": "refs/tags/v0.18.0",
-  "commit": "40a9050620778887ad8c62bd172e0d1244cf8e39",
-  "version": "0.18.0",
+  "ref": "refs/tags/v0.18.2",
+  "commit": "23b5a282e8b3a7cedbd459eb71bba4efdf1976b6",
+  "version": "0.18.2",
   "published": {
     "registry": "npm",
     "package": "@sparkelf/dsh-genui",
-    "version": "0.18.0-sparkelf.2"
+    "version": "0.18.2-sparkelf.1"
   },
-  "source": "upstream v0.18.0 verbatim; fork delta = scope rename + devDeps pinned to base 0.2.3-alpha.3 + vitest env fixes + input-lag fix (#608: GenuiBlock/forms/computed identity-stable resolution) + monorepo doc/i18n overlays + check-client-externals build gate. Retired: tools.getAll one-liner and tsdown react-dom external (both now upstream). sparkelf.2: restored upstream twitterTextPlugin dropped by the v0.18.0 sync (punycode externals leak broke client activation)."
+  "source": "three-way merge in a scratch git repo: base upstream v0.18.0 (40a90506), ours monorepo fork 0.18.0-sparkelf.3, theirs upstream v0.18.2 (23b5a282, includes 0.18.1). Kept: @sparkelf scope, twitterTextPlugin + check-client-externals gate, input-lag fix, single-item envelope fix, vitest monorepo aliases, README.zh.md pairing, check-host-api compiler entry. Adopted upstream: DSH 0.3.0 support (engines.dsh ^0.3.0-alpha.1 <0.4.0-0), split dsh-session-store optional peer, dsh-client-store peer removal, widened peer ranges, compat matrix 25 hosts incl. 0.3.0-rc.1/0.3.0-rc.2, v0.18.1/0.18.2 fixes."
 }

@@ -4,6 +4,7 @@ import SystemPrompt, { renderPrompt } from '@deepseek-ai/dsh-system-prompt'
 import * as GenUI from '../src/plugin/index.ts'
 import type { Session, SessionId } from '@deepseek-ai/dsh-session'
 import * as SessionApi from '@deepseek-ai/dsh-session'
+import * as SessionStoreApi from '@deepseek-ai/dsh-session-store'
 import { createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import { installDshGoNative,nativeDocument } from '../src/plugin/dsh-go-native.ts'
@@ -26,7 +27,8 @@ const nodeIds = (view: NativeView): string[] => [
   ...((view.items ?? []) as {action?:unknown}[]).flatMap(i => typeof i.action === 'string' ? [i.action]:[]),
   ...((view.children ?? []) as NativeView[]).flatMap(nodeIds),
 ]
-const hasNativeRecords = 'appendPluginRecord' in SessionApi && 'pluginRecordOf' in SessionApi
+const hasNativeRecords = ('appendPluginRecord' in SessionApi && 'pluginRecordOf' in SessionApi)
+  || ('appendPluginRecord' in SessionStoreApi && 'pluginRecordOf' in SessionStoreApi)
 const nativeIt = it.runIf(hasNativeRecords)
 
 async function host(sessions: Session[]) {
@@ -62,6 +64,7 @@ describe('existing native surfaces without changing the App',() => {
     ] as const) {
       const h = await host([])
       await h.plugin.dispose()
+      await h.ctx.plugin(MemorySessionDataService)
       await h.ctx.plugin(SessionProjectionRegistry)
       await h.ctx.plugin(SystemPrompt)
       const genui = await h.ctx.plugin(GenUI, { fenceSection })
@@ -84,6 +87,16 @@ describe('existing native surfaces without changing the App',() => {
     else {expect(JSON.stringify(h.view(s.id))).toContain('DSH 0.2.1-rc.2');expect(h.bridge.on).not.toHaveBeenCalled()}
     expect(dualNativeFence({items:[{type:'text',content:'Hello'}]})).not.toBeNull()
     await h.plugin.dispose()
+  })
+
+  it('does not borrow a different session store for pre-record Session instances',async () => {
+    vi.doMock('@deepseek-ai/dsh-session', () => ({ Session: class {} }))
+    let h: Awaited<ReturnType<typeof host>> | undefined
+    try {
+      h = await host([])
+      expect(JSON.stringify(h.view('legacy'))).toContain('DSH 0.2.1-rc.2')
+      expect(h.bridge.on).not.toHaveBeenCalled()
+    } finally {await h?.plugin.dispose();vi.doUnmock('@deepseek-ai/dsh-session')}
   })
 
   it('contains a native-only dependency failure and reports it explicitly',async () => {
@@ -118,13 +131,23 @@ describe('existing native surfaces without changing the App',() => {
 
   it('uses visible native confirmation only for one model action, preserving local controls for the panel',() => {
     expect(JSON.stringify(dualNativeFence({items:[{type:'switch',label:'Enable notices',action:'notices'}]}))).toContain('"type":"confirm"')
-    expect(dualNativeFence({items:[{type:'select',options:['A','B']}]})).toBeNull()
+    // A local widget never becomes a model-visible reply: the card carries a
+    // pointer, not a control, and stays projectable so siblings are not lost.
+    const local = dualNativeFence({items:[{type:'select',options:['A','B']}]})
+    expect(JSON.stringify(local)).toContain('原生面板')
+    expect(JSON.stringify(local)).not.toContain('"type":"options"')
     expect(dualNativeFence({items:[{type:'select',options:['A','B'],action:'one'},{type:'select',options:['A','B'],action:'two'}]})).toBeNull()
   })
 
   it('does not turn an ambiguous visible reply or local widget into a hidden action',() => {
-    expect(dualNativeFence({items:[{type:'select',options:['A、B','A'],action:'select'}]})).toBeNull()
-    expect(dualNativeFence({items:[{type:'tabs',tabs:[{label:'One',items:[{type:'text',content:'One'}]}]}]})).toBeNull()
+    // Ambiguous labels cannot be a visible reply; the card says so instead of
+    // inventing a control.
+    const ambiguous = dualNativeFence({items:[{type:'select',options:['A、B','A'],action:'select'}]})
+    expect(JSON.stringify(ambiguous)).toContain('原生面板')
+    expect(JSON.stringify(ambiguous)).not.toContain('"type":"options"')
+    const tabs = dualNativeFence({items:[{type:'tabs',tabs:[{label:'One',items:[{type:'text',content:'One'}]}]}]})
+    expect(JSON.stringify(tabs)).toContain('原生面板')
+    expect(JSON.stringify(tabs)).not.toContain('"type":"options"')
     const state = emptyNativeState()
     state.fields.period = 'B'
     const r = compileDshGo({items:[{type:'select',id:'period',options:['A','B']},{type:'table',columns:['Name'],rows:[['A'],['B']],filter:'period'}]},'panel',state)
@@ -351,5 +374,54 @@ describe('existing native surfaces without changing the App',() => {
     await h.tap(s.id,nodeIds(h.view(s.id)).at(-1)!)
     expect(JSON.stringify(h.view(s.id))).not.toContain('3 / 3')
     await h.plugin.dispose()
+  })
+
+  nativeIt('keeps an ungrouped decision list local until its submit step',async () => {
+    const s = await makeSession('choices-local',{items:[{type:'choices',title:'Pick',submit:'提交',action:'pick',items:[{label:'A'},{label:'B'}]}]}),h = await host([s])
+    const submitId = () => nodeIds(h.view(s.id)).find(id => id.endsWith('choices-submit'))!
+    // Web keeps the selection local, so a pick alone must not reach the model.
+    expect(await h.tap(s.id,submitId())).toEqual([{type:'toast',text:'Pick an option first.'}])
+    await h.tap(s.id,nodeIds(h.view(s.id))[0]!,{value:'B'})
+    expect(JSON.stringify(h.view(s.id))).toContain('"selected":["B"]')
+    expect(h.agents.get(s.id)!.followup).not.toHaveBeenCalled()
+    expect(await h.tap(s.id,submitId())).toEqual([{type:'refresh',id:'genui'}])
+    expect(h.agents.get(s.id)!.followup.mock.calls[0]![0]).toMatchObject({content:[{text:'[genui-action] pick {"question":"Pick","selected":["B"],"mode":"single"}'}]})
+    // A label the control never offered stays rejected.
+    expect(await h.tap(s.id,nodeIds(h.view(s.id))[0]!,{value:'Z'})).toEqual([{type:'toast',text:'Invalid choice.'}])
+    await h.plugin.dispose()
+  })
+
+  nativeIt('refuses a pick over the multi cap instead of dropping the visible one',async () => {
+    const s = await makeSession('choices-cap',{items:[{type:'choices',mode:'multi',max:2,items:[{label:'A'},{label:'B'},{label:'C'}]}]}),h = await host([s])
+    await h.tap(s.id,nodeIds(h.view(s.id))[0]!,{values:['A','B']})
+    expect(JSON.stringify(h.view(s.id))).toContain('"selected":["A","B"]')
+    expect(await h.tap(s.id,nodeIds(h.view(s.id))[0]!,{values:['A','B','C']})).toEqual([{type:'toast',text:'Pick up to 2.'}])
+    expect(JSON.stringify(h.view(s.id))).toContain('"selected":["A","B"]')
+    expect(h.agents.get(s.id)!.followup).not.toHaveBeenCalled()
+    await h.plugin.dispose()
+  })
+
+  nativeIt('collects grouped decision lists through the shared submission',async () => {
+    const single = await makeSession('choices-grouped',{items:[{type:'choices',group:'q',title:'Q',items:[{label:'A'},{label:'B'}]},{type:'submit',label:'Go',groups:['q'],action:'go'}]})
+    const multi = await makeSession('choices-grouped-multi',{items:[{type:'choices',group:'q',mode:'multi',title:'Q',items:[{label:'A'},{label:'B'}]},{type:'submit',label:'Go',groups:['q'],action:'go'}]})
+    const h = await host([single,multi])
+    await h.tap(single.id,nodeIds(h.view(single.id))[0]!,{value:'B'})
+    await h.tap(single.id,nodeIds(h.view(single.id)).at(-1)!)
+    expect(h.agents.get(single.id)!.followup.mock.calls[0]![0]).toMatchObject({content:[{text:'[genui-action] go {"type":"submit","answers":{"q":"B"},"total":1,"answered":1}'}]})
+    await h.tap(multi.id,nodeIds(h.view(multi.id))[0]!,{values:['A','B']})
+    await h.tap(multi.id,nodeIds(h.view(multi.id)).at(-1)!)
+    expect(h.agents.get(multi.id)!.followup.mock.calls[0]![0]).toMatchObject({content:[{text:'[genui-action] go {"type":"submit","answers":{"q":["A","B"]},"total":1,"answered":1}'}]})
+    await h.plugin.dispose()
+  })
+
+  nativeIt('restores an ungrouped decision list selection from the session record',async () => {
+    const s = await makeSession('choices-restore',{items:[{type:'choices',mode:'multi',title:'Q',items:[{label:'A'},{label:'B'}]}]}),h = await host([s])
+    await h.tap(s.id,nodeIds(h.view(s.id))[0]!,{values:['B']})
+    const before = h.view(s.id)
+    const restored = await createUnpublishedSession(sessionCtx,{id: s.id,seed: s.snapshotEvents()})
+    await h.plugin.dispose()
+    const next = await host([restored])
+    expect(next.view(s.id)).toEqual(before)
+    await next.plugin.dispose()
   })
 })

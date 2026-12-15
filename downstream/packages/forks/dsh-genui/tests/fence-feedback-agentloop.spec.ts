@@ -23,7 +23,7 @@ const SPEC = JSON.stringify({ title: '集成测试', gap: 10, items: [{ type: 'c
 /** 受控 provider：验证后可选先发坏围栏，再返回 reasoning-only 与正文。 */
 class ScriptedAdapter extends LlmAdapter {
   readonly requests: GenerateOptions[] = []
-  constructor(readonly repairBrokenFence: boolean, readonly blankBody: boolean) { super() }
+  constructor(readonly repairBrokenFence: boolean, readonly blankBody: boolean, readonly replayReasoning = false) { super() }
 
   stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
     this.requests.push(options)
@@ -41,7 +41,7 @@ class ScriptedAdapter extends LlmAdapter {
             { type: 'block-end', index: 0, block: { type: 'text', text: '```dsh-ui\n{"items":[{"type":"stat"}]}\n```' } },
             { type: 'finish', reason: { kind: 'stop' } },
           ]
-      : index === (this.repairBrokenFence ? 3 : 2)
+      : index === (this.repairBrokenFence ? 3 : 2) || (this.replayReasoning && index === 3)
         ? [
             { type: 'block-start', index: 0, blockType: 'reasoning' },
             { type: 'reasoning-delta', index: 0, text: 'private reasoning draft' },
@@ -73,9 +73,10 @@ function messageText(options: GenerateOptions): string {
 describe('真实 AgentLoop：reasoning-only 后的提醒与重试恢复', () => {
   it.each([
     { name: 'steers a delivery reminder into the next request', repairBrokenFence: false, blankBody: false },
+    { name: 'hands an identical reasoning-only replay to the host after one reminder (#259)', repairBrokenFence: false, blankBody: false, replayReasoning: true },
     { name: 'retries when a render correction returns reasoning only', repairBrokenFence: true, blankBody: false },
     { name: 'retries when a render correction returns reasoning and only whitespace', repairBrokenFence: true, blankBody: true },
-  ])('$name', async ({ repairBrokenFence, blankBody }) => {
+  ])('$name', async ({ repairBrokenFence, blankBody, replayReasoning }) => {
     const ctx = new Context()
     for (const plugin of [SessionProjectionRegistry, SessionStore, MemorySessionDataService, AgentRegistry, SystemPrompt, ToolRuntime, LlmRuntime]) {
       await ctx.plugin(plugin)
@@ -85,7 +86,7 @@ describe('真实 AgentLoop：reasoning-only 后的提醒与重试恢复', () => 
     // 工具注册走 inject fiber，给它一轮微任务落地。
     await new Promise(resolve => setTimeout(resolve, 100))
 
-    const adapter = new ScriptedAdapter(repairBrokenFence, blankBody)
+    const adapter = new ScriptedAdapter(repairBrokenFence, blankBody, replayReasoning)
     ctx.llm.registerAdapter(['mock'], adapter)
     await ctx.plugin(AgentLoop, {})
 
@@ -119,8 +120,10 @@ describe('真实 AgentLoop：reasoning-only 后的提醒与重试恢复', () => 
     }
 
     expect(failures).toEqual([])
-    expect(adapter.requests).toHaveLength(repairBrokenFence ? 4 : 3)
-    expect(requestErrors).toEqual(repairBrokenFence ? ['EMPTY_RESPONSE'] : [])
+    const hostRetry = repairBrokenFence || replayReasoning
+    expect(adapter.requests).toHaveLength(hostRetry ? 4 : 3)
+    expect(requestErrors).toEqual(hostRetry ? ['EMPTY_RESPONSE'] : [])
+    if (replayReasoning) expect(messageText(adapter.requests[3]!).split(REMINDER_MARK)).toHaveLength(2)
     expect(messageText(adapter.requests[1]!)).not.toContain(REMINDER_MARK)
     expect(messageText(adapter.requests[2]!)).toContain(repairBrokenFence ? 'status=render_failed' : REMINDER_MARK)
     const finalAssistant = agent.session.snapshotEvents().filter(event => event.type === 'assistant/message').at(-1)

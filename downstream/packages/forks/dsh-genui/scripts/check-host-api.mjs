@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { minVersion, satisfies } from 'semver'
 import { parse, stringify } from 'yaml'
 import { compilerInvocation, resolveCommandCompiler } from '../../../../../scripts/typescript-compiler.ts'
-import { mergeExactVersionExceptions } from './host-dependency-policy.mjs'
+import { mergeExactVersionExceptions, needsNativeExecutor } from './host-dependency-policy.mjs'
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const hostRef = process.argv[2]
@@ -30,7 +30,14 @@ const dshPackages = [...new Set([
   ...Object.keys(pkg.peerDependencies),
   ...Object.keys(pkg.devDependencies),
 ])].filter(name => name.startsWith('@deepseek-ai/dsh-'))
-if (toolExports['./pipeline'] !== undefined) dshPackages.push('@deepseek-ai/dsh-tool-executor-native')
+  // Older hosts provide plugin records directly from dsh-session.
+  .filter(name => name !== '@deepseek-ai/dsh-session-store' || name in host.dependencies)
+const executor = '@deepseek-ai/dsh-tool-executor-native'
+if (needsNativeExecutor(toolExports, version, () =>
+  execFileSync('pnpm', ['view', executor, 'versions', '--json'], { encoding: 'utf8' }),
+)) {
+  dshPackages.push(executor)
+}
 const checkRoot = await mkdtemp(join(tmpdir(), 'dsh-genui-host-api-'))
 
 try {

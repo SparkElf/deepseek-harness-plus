@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
@@ -13,13 +13,14 @@ import * as GenUI from '../src/plugin/index.ts'
 import { COMPONENT_SCHEMAS } from '../src/client/genui-runtime/schema.ts'
 
 /** The bundled skill resolves from this file, not the runner's cwd (the root gate runs at the repo root). */
-const skillPath = fileURLToPath(new URL('../SKILL.md', import.meta.url))
+const skillPath = join(dirname(fileURLToPath(import.meta.url)), '..', 'SKILL.md')
 
 /** Assemble the prompt with a visible Skill tool when requested. */
 async function assemble(config?: GenUI.GenuiPluginConfig, skillTool: boolean | 'scoped' | 'incompatible' = true, userSkill?: string,
   toolListing: 'getAll' | 'schemas' = 'getAll') {
   const ctx = new Context()
   const scope = skillTool === 'scoped' || skillTool === 'incompatible' ? {} : undefined
+  await ctx.plugin(MemorySessionDataService)
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SystemPrompt)
   if (skillTool) {
@@ -142,6 +143,7 @@ describe('genui:fence section', () => {
 
   it('omits render_ui guidance from the system prompt when the tool is disabled', async () => {
     const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     const genui = await ctx.plugin(GenUI, { renderUiTool: false })
@@ -207,6 +209,9 @@ describe('genui:fence section', () => {
         expect(text).toContain('MUST 服从用户明确的纯文字要求')
         expect(text).toContain('SHOULD 优先直接用最小的合适组件')
         expect(text).toContain('普通解释和短清单默认正文')
+        expect(text).toContain('dsh-ui 围栏里的 table 组件')
+        expect(text).toContain('用户明确要求 Markdown 表格时除外')
+        expect(text).toContain('按主题拆分后逐份校验')
         expect(text).toContain('逐字复制')
         expect(text).toContain('validated_json')
         expect(text).toContain('生成围栏本身不是仓库视觉改动')
@@ -242,6 +247,7 @@ describe('genui:fence section', () => {
 
   it('uses the named host order and deterministic tie-break for structured output', async () => {
     const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     const order = ctx.systemPrompt.getSectionOrder('STRUCTURED_OUTPUT')
@@ -262,6 +268,7 @@ describe('genui:fence section', () => {
     { name: 'renderUiTool and fenceFeedback disabled', config: { renderUiTool: false, fenceFeedback: false }, expected: ['validate_dsh_ui'] },
   ])('registers the configured model tools with $name', async ({ config, expected }) => {
     const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     const registered = new Map<string, unknown>()
@@ -283,6 +290,7 @@ describe('genui:fence section', () => {
 
   it('owns model tools across plugin unload and reload when tools already exists', async () => {
     const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     const registered = new Map<string, unknown>()
@@ -309,6 +317,7 @@ describe('genui:fence section', () => {
 
   it('moves model tools when the optional tools service is replaced', async () => {
     const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     const genui = await ctx.plugin(GenUI)
@@ -345,6 +354,7 @@ describe('genui:fence section', () => {
 
   it('registers only validate_dsh_ui when tools becomes available later', async () => {
     const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     const genui = await ctx.plugin(GenUI, { renderUiTool: false })
@@ -368,6 +378,7 @@ describe('genui:fence section', () => {
 
   it('keeps only validate_dsh_ui when the tools service is replaced', async () => {
     const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     const genui = await ctx.plugin(GenUI, { renderUiTool: false })
@@ -404,6 +415,7 @@ describe('genui:fence section', () => {
 
   it('applies the current tool config across plugin unload and reloads', async () => {
     const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     const registered = new Map<string, unknown>()
@@ -434,6 +446,7 @@ describe('genui:fence section', () => {
 
   it('registers genui through the real skill registry', async () => {
     const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     await ctx.plugin(SkillRegistry)
@@ -485,6 +498,7 @@ describe('genui:fence section', () => {
 
   it('registers genui when the real skill service binds after the plugin', async () => {
     const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     await ctx.plugin(GenUI)
@@ -500,6 +514,7 @@ describe('genui:fence section', () => {
 
   it('keeps the fence channel without a tools service', async () => {
     const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     await ctx.plugin(GenUI)
@@ -509,10 +524,10 @@ describe('genui:fence section', () => {
 
   it('enables final fence feedback by default', async () => {
     const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     const genui = await ctx.plugin(GenUI)
-    await ctx.plugin(MemorySessionDataService)
     const session = await createUnpublishedSession(ctx, { id: 'default-feedback' as SessionId })
     let steerCalls = 0
     const steer = () => { steerCalls += 1 }
@@ -524,6 +539,7 @@ describe('genui:fence section', () => {
 
   it('keeps final fence feedback enabled when render_ui registration is disabled', async () => {
     const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     const registered = new Map<string, unknown>()
@@ -535,7 +551,6 @@ describe('genui:fence section', () => {
       },
     })
     const genui = await ctx.plugin(GenUI, { renderUiTool: false })
-    await ctx.plugin(MemorySessionDataService)
     const session = await createUnpublishedSession(ctx, { id: 'render-ui-disabled-feedback' as SessionId })
     let steerCalls = 0
     const steer = () => { steerCalls += 1 }
@@ -550,10 +565,10 @@ describe('genui:fence section', () => {
 
   it('steers a fence-only delivery correction when render_ui is disabled', async () => {
     const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     const genui = await ctx.plugin(GenUI, { renderUiTool: false })
-    await ctx.plugin(MemorySessionDataService)
     const session = await createUnpublishedSession(ctx, { id: 'render-ui-disabled-delivery' as SessionId })
     const steered: Array<{ content: Array<{ text: string }> }> = []
     const steer = (message: { content: Array<{ text: string }> }) => { steered.push(message) }
@@ -569,10 +584,10 @@ describe('genui:fence section', () => {
 
   it('allows final fence feedback to be disabled explicitly', async () => {
     const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     const genui = await ctx.plugin(GenUI, { fenceFeedback: false })
-    await ctx.plugin(MemorySessionDataService)
     const session = await createUnpublishedSession(ctx, { id: 'disabled-feedback' as SessionId })
     let steerCalls = 0
     const steer = () => { steerCalls += 1 }
@@ -584,6 +599,7 @@ describe('genui:fence section', () => {
 
   it('removes the asset route before a plugin reload', async () => {
     const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     const routes = new Map<string, unknown>()
@@ -610,6 +626,7 @@ describe('genui:fence section', () => {
 
   it('moves the asset route when the optional webServer is replaced', async () => {
     const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SystemPrompt)
     const genui = await ctx.plugin(GenUI)
