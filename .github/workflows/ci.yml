@@ -27,10 +27,16 @@ jobs:
     name: PR scope
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # statuses: write posts the Install-chain rehearsal commit status below; the
+    # heavy rehearsal itself runs locally under serial-heavy, never on a hosted runner.
+    permissions:
+      contents: read
+      statuses: write
     outputs:
       bump-only: ${{ steps.scope.outputs.bump-only }}
       docs-only: ${{ steps.scope.outputs.docs-only }}
       pack-skippable: ${{ steps.scope.outputs.pack-skippable }}
+      install-chain: ${{ steps.scope.outputs.install-chain }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -49,6 +55,26 @@ jobs:
           # of a rename so a source file renamed into a note path cannot pass.
           git diff --name-only --no-renames "$BASE_SHA" "$HEAD_SHA" > "$RUNNER_TEMP/changed-files.txt"
           node scripts/ci-pr-scope.mjs "$RUNNER_TEMP/changed-files.txt" >> "$GITHUB_OUTPUT"
+      # Third-check publisher for the install-chain image rehearsal gate (governance
+      # proposal B). Non-install-chain PRs get success immediately; install-chain PRs
+      # stay pending until scripts/deploy/rehearse-team-image.mjs --post-status reports
+      # the local serial-heavy rehearsal verdict for this same head sha. No heavy job
+      # runs here, so the pipeline keeps its fast budget.
+      - name: Publish the install-chain rehearsal status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          INSTALL_CHAIN: ${{ steps.scope.outputs.install-chain }}
+        run: |
+          if [ "$INSTALL_CHAIN" = "true" ]; then
+            state=pending
+            description='awaiting local serial-heavy image rehearsal (scripts/deploy/rehearse-team-image.mjs --post-status)'
+          else
+            state=success
+            description='not install-chain; team-image rehearsal not required'
+          fi
+          gh api "repos/${{ github.repository }}/statuses/$HEAD_SHA" \
+            -f state="$state" -f context='Install-chain rehearsal' -f description="$description"
 
   # Fast PR verification on a single hosted runner: Plus distribution governance,
   # workspace dependency policy, and focused `tsrs` typecheck over the PR diff.
