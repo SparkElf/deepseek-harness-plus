@@ -2204,6 +2204,21 @@
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
+          "id": "residual-packages-experimental-session-auto-resume",
+          "dsh": ">=0.3.0-rc.2",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/experimental/session-auto-resume/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-session-auto-resume"
+            ]
+          },
+          "file": "./patches/residual-packages-experimental-session-auto-resume.patch",
+          "retireWhen": "官方 session-auto-resume 重启用被中断的子代理会话后退役"
+        },
+        {
           "id": "residual-packages-extensions-cordis-client-runner",
           "dsh": ">=0.3.0-rc.2",
           "target": {

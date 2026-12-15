@@ -1,5 +1,5 @@
 diff --git a/packages/subagent/subagent/README.i18n.yaml b/packages/subagent/subagent/README.i18n.yaml
-index 2815b5a053..61ca09f658 100644
+index a117ad261f..91e13487d9 100644
 --- a/packages/subagent/subagent/README.i18n.yaml
 +++ b/packages/subagent/subagent/README.i18n.yaml
 @@ -24,8 +24,8 @@
@@ -13,7 +13,7 @@ index 2815b5a053..61ca09f658 100644
  /deepseek-ai-dsh-subagent/use-this-package/local-and-external-children:
    en: d6eef66bc1d293fe
    zh: e4754d38212c0b2e
-@@ -33,11 +33,11 @@
+@@ -33,14 +33,14 @@
    en: e46a141f9126c45f
    zh: 15f6011c36baa20c
  /deepseek-ai-dsh-subagent/use-this-package/child-presets:
@@ -27,8 +27,13 @@ index 2815b5a053..61ca09f658 100644
 +  en: 172b63b82a5cbd9d
 +  zh: e691550d36b0ff6c
  /deepseek-ai-dsh-subagent/use-this-package/messaging-interrupting-and-discovering:
-   en: bf3175c2218a16dd
-   zh: 4be9271efe71ddb7
+-  en: bf3175c2218a16dd
+-  zh: 4be9271efe71ddb7
++  en: 450fdf94ecd7b4d8
++  zh: 7f9a96b44d16c7f1
+ /deepseek-ai-dsh-subagent/use-this-package/failure-and-recovery:
+   en: c097c297e75f3bd4
+   zh: 0b09f2870ccc6a64
 @@ -60,8 +60,8 @@
    en: ba22f6dd5f15f405
    zh: a469c6a4e49adea9
@@ -41,7 +46,7 @@ index 2815b5a053..61ca09f658 100644
    en: 46ecefd726b0c2f1
    zh: 15c3ee54f2e49add
 diff --git a/packages/subagent/subagent/README.md b/packages/subagent/subagent/README.md
-index 328b15500a..e4757ca157 100644
+index 25f353e469..4ae85bf667 100644
 --- a/packages/subagent/subagent/README.md
 +++ b/packages/subagent/subagent/README.md
 @@ -52,9 +52,11 @@ The limits section on the **Plugins → Subagent** page edits the Host’s `suba
@@ -73,6 +78,15 @@ index 328b15500a..e4757ca157 100644
  
  Before publication or initial input, the manager appends the descriptor and the child's own `model/selection` after any inherited fork history. The initial choice is recorded even when it equals the creator's choice. Subsequent choices use the child's `agent.model`; the descriptor records no model fields. An already prepared step retains its model, while later steps and cold resume use the child's recorded choice.
  
+@@ -88,7 +90,7 @@ Selecting a cold child's model restores the child for maintenance under its live
+ 
+ ### Messaging, interrupting, and discovering
+ 
+-`sendMessage()` lets the live root and resident continuable subagents contact any other root or continuable member in the same tree by Session id. The target receives Steer input at its next step or starts an idle turn. Only the cold target resumes, under the subagent tree root; its creation ancestors stay offline and the message retains its actual sender. `rootOf()` resolves the caller’s live root. Agent interruption requires ancestor authority. Browser prompts and user interrupts address only the child Session; the Gateway checks the corresponding action on that Session before any side effect. Parent or global grants do not imply child access. Prompts require a live subagent tree root; the creator may be offline. User interrupts perform no restoration and accept absent targets as no-ops. They select Queue or Steer and admit image batches through the attachment store; incompatible target models reject images. `listDescendants()` discovers members recursively through parent-owned `subagentCatalog` projections. It preserves catalog order, reads each reachable Session once, skips external leaves, and reports unreadable branches without activating Agents.
++`sendMessage()` lets the live root and resident continuable subagents contact any other root or continuable member in the same tree by Session id. The target receives Steer input at its next step or starts an idle turn. Only the cold target resumes, under the subagent tree root; its creation ancestors stay offline and the message retains its actual sender. `deliverPrompt()` is the Host continuation path: it accepts queue or steer delivery under a live tree root, preserves the caller’s durable source, and keeps the child’s closing message in its settlement notice. `rootOf()` resolves the caller’s live root. Agent interruption requires ancestor authority. Browser prompts and user interrupts address only the child Session; the Gateway checks the corresponding action on that Session before any side effect. Parent or global grants do not imply child access. Prompts require a live subagent tree root; the creator may be offline. User interrupts perform no restoration and accept absent targets as no-ops. They select Queue or Steer and admit image batches through the attachment store; incompatible target models reject images. `listDescendants()` discovers members recursively through parent-owned `subagentCatalog` projections. It preserves catalog order, reads each reachable Session once, skips external leaves, and reports unreadable branches without activating Agents.
+ 
+ ### Failure and recovery
+ 
 @@ -151,7 +153,7 @@ Successful local creation appends a `subagent/catalog` fact to the parent Sessio
  
  Cold resume mounts the target's saved preset from its `agentPreset` projection or creation header without reading its creator's current composition. A missing or broken saved preset rejects restoration. The original subagent provider need not remain registered.
@@ -83,7 +97,7 @@ index 328b15500a..e4757ca157 100644
  The restored Agent reads its model from the child's `modelSelection` projection: a pending choice takes precedence over the latest request, and adapter-defaulted effort remains implicit. A historical descriptor that saved an initial route supplies it only when the projection has no model. The fold includes inherited fork history, so an older fork can resume with an inherited parent choice rather than its descriptor model. New children record their own initial choice after inherited history. A child with neither a recorded choice nor a complete saved route is rejected before activation; selecting its model makes it resumable. Restoration never consults the current creator or root model.
  
 diff --git a/packages/subagent/subagent/README.zh.md b/packages/subagent/subagent/README.zh.md
-index 236ae67e38..d949ac3db8 100644
+index 1a1b0b9bc1..74b5d4eb5b 100644
 --- a/packages/subagent/subagent/README.zh.md
 +++ b/packages/subagent/subagent/README.zh.md
 @@ -52,9 +52,11 @@ kind: "package-reference"
@@ -114,6 +128,15 @@ index 236ae67e38..d949ac3db8 100644
 +本地子级只捕获一次创建者的 `agent.model.current()` 选择，再应用配置和请求中的覆盖值。更改 provider 或 model 但未指定强度时，使用所选模型的默认强度。创建需要完整的 provider/model 选择。管理器在异步准备前捕获该选择，并在调用后端前校验显式模型覆盖；被拒绝的覆盖保留 `LlmError` 的名称、代码与消息。创建者之后切换模型时，会把同一 provider、model 与显式强度记录到每个可继续后代——包括已存在的在线或冷子级以及更深层子级；新建子级仍在创建时继承创建者当前的选择。最近一次选择生效：子级或其自身后代记录的选择会保留到其祖先再次切换为止，一次切换写入的副本不会再次向下扩散。复制时 subagent 树根必须保持在线。
  
  在发布或接受初始输入前，管理器在任何继承的 fork 历史之后追加 descriptor 和子级自身的 `model/selection`。即使初始选择与创建者相同，也会记录。后续选择使用子级的 `agent.model`；descriptor 不记录模型字段。已经准备的步骤保持原模型，后续步骤和冷恢复使用子级已记录的选择。
+ 
+@@ -88,7 +90,7 @@ kind: "package-reference"
+ 
+ ### 消息、中断与发现
+ 
+-`sendMessage()` 允许在线根和驻留的可继续子代理，按 Session id 联系同一棵树中的任意其他根或可继续成员。目标在下一步接收 Steer 输入，或在空闲时开始轮次。仅在 subagent 树根下恢复冷目标，其创建祖先保持离线；消息保留实际发送者。`rootOf()` 解析调用方的在线根。Agent 中断要求祖先权限。浏览器提示词和用户中断仅按子 Session 寻址；Gateway 在任何副作用之前检查该 Session 上对应操作的权限。父级或 global 授权不意味着子级访问权。提示词要求 subagent 树根在线；创建者可以离线。用户中断不恢复目标，目标缺席时接受为无操作。提示词选择 Queue 或 Steer，经附件存储接受图片批次；不兼容的目标模型拒绝图片。`listDescendants()` 通过父级拥有的 `subagentCatalog` 投影递归发现成员。它保留目录顺序，每个可达 Session 读取一次，跳过外部叶子，并报告不可读分支而不激活 Agent。
++`sendMessage()` 允许在线根和驻留的可继续子代理，按 Session id 联系同一棵树中的任意其他根或可继续成员。目标在下一步接收 Steer 输入，或在空闲时开始轮次。仅在 subagent 树根下恢复冷目标，其创建祖先保持离线；消息保留实际发送者。`deliverPrompt()` 是 Host 继续路径：在在线树根下接受 Queue 或 Steer 投递，保留调用方的持久化来源，并在结束通知中保留子级的收尾消息。`rootOf()` 解析调用方的在线根。Agent 中断要求祖先权限。浏览器提示词和用户中断仅按子 Session 寻址；Gateway 在任何副作用之前检查该 Session 上对应操作的权限。父级或 global 授权不意味着子级访问权。提示词要求 subagent 树根在线；创建者可以离线。用户中断不恢复目标，目标缺席时接受为无操作。提示词选择 Queue 或 Steer，经附件存储接受图片批次；不兼容的目标模型拒绝图片。`listDescendants()` 通过父级拥有的 `subagentCatalog` 投影递归发现成员。它保留目录顺序，每个可达 Session 读取一次，跳过外部叶子，并报告不可读分支而不激活 Agent。
+ 
+ ### 失败与恢复
  
 @@ -151,7 +153,7 @@ kind: "package-reference"
  
@@ -279,9 +302,18 @@ index 3a6ff81213..fb7aaadd25 100644
    | 'INVALID_CWD'
    /** A local child cannot start because the working-directory service is absent. */
 diff --git a/packages/subagent/subagent/src/index.ts b/packages/subagent/subagent/src/index.ts
-index d8d4e253a8..515cfde1bf 100644
+index d8d4e253a8..72269a7cef 100644
 --- a/packages/subagent/subagent/src/index.ts
 +++ b/packages/subagent/subagent/src/index.ts
+@@ -38,7 +38,7 @@ import { brandString } from '@deepseek-ai/dsh-brand'
+ import { scopeTarget } from '@deepseek-ai/dsh-scope'
+ import type { Scoped } from '@deepseek-ai/dsh-scope'
+ import { assertObjectJsonSchema } from '@deepseek-ai/dsh-tools'
+-import type { ContentBlock, MessageId, ReasoningEffortId } from '@deepseek-ai/dsh-llm'
++import type { ContentBlock, MessageId, MessageSource, ReasoningEffortId } from '@deepseek-ai/dsh-llm'
+ import type { Agent, ModelSelection } from '@deepseek-ai/dsh-agent'
+ import type { SessionId } from '@deepseek-ai/dsh-session'
+ import { canonicalClientTimeZone } from '@deepseek-ai/dsh-util-time'
 @@ -187,7 +187,7 @@ interface BrowserPromptSource {
  
  /** Host configuration for continuable subagent capacity. */
@@ -330,7 +362,33 @@ index d8d4e253a8..515cfde1bf 100644
    /**
     * Report the model-facing names of a live tree member and its direct creator.
     * The root is `lead`; a descendant is the slash-separated path of names from
-@@ -656,7 +672,7 @@ export class SubagentRuntime extends TypertRemoteService {
+@@ -390,6 +406,25 @@ export class SubagentRuntime extends TypertRemoteService {
+     return this.requireManager().sendMessage(sender, targetId, content, options)
+   }
+ 
++  /**
++   * Deliver one Host-owned message to a continuable child Session, restoring a
++   * cold child under its live subagent tree root. The message carries no Agent
++   * attribution and the child's settlement notice keeps its closing message.
++   * Callers must authorize the target Session and resolve the tree root Agent
++   * before calling.
++   * @param childId - durable continuable child Session id.
++   * @param content - model-visible prompt blocks.
++   * @param options - inbox delivery, durable source attribution, and cancellation before acceptance.
++   * @returns the accepted durable message id.
++   */
++  deliverPrompt(
++    childId: SessionId,
++    content: ContentBlock[],
++    options: { readonly delivery: 'queue' | 'steer'; readonly source: MessageSource; readonly signal: AbortSignal },
++  ): Promise<MessageId> {
++    return this.requireManager().deliverPrompt(childId, content, options)
++  }
++
+   /**
+    * Interrupt one live child's current execution under a trusted user
+    * operation or an exact live ancestor Agent. Fire-and-return: the cancel
+@@ -656,7 +691,7 @@ export class SubagentRuntime extends TypertRemoteService {
  
    /** Reject the first requested capability that the provider lacks. */
    private assertCapabilities(provider: SubagentProvider, request: SubagentStartRequest): void {
@@ -855,6 +913,67 @@ index db6c998846..24074d3760 100644
      expect((adapter.requests[0]?.tools ?? []).map(tool => tool.name)).toEqual([])
      const system = JSON.stringify(adapter.requests[0]?.messages.filter(message => message.role === 'system'))
      expect(system).toContain('Historical child persona.')
+diff --git a/packages/subagent/subagent/tests/continuation.spec.ts b/packages/subagent/subagent/tests/continuation.spec.ts
+index bc9118d6d6..8153bba280 100644
+--- a/packages/subagent/subagent/tests/continuation.spec.ts
++++ b/packages/subagent/subagent/tests/continuation.spec.ts
+@@ -922,7 +922,7 @@ describe('continuable model selection', () => {
+     }
+   })
+ 
+-  it.each(['pending', 'used'] as const)('restores a %s child choice independently of its parent', async (state) => {
++  it.each(['pending', 'used'] as const)('restores a %s child choice and follows the latest parent switch', async (state) => {
+     const release = Promise.withResolvers<undefined>()
+     const adapter = new GatedAdapter([
+       { chunks: textResponse('initial answer'), gate: release.promise },
+@@ -943,15 +943,23 @@ describe('continuable model selection', () => {
+       if (state === 'used') await queuePrompt(ctx, started.childId, message('use selected model'))
+       release.resolve(undefined)
+       await waitNoActivation(ctx, started.childId)
+-      parent.model.select({ provider: 'mock', model: 'unrelated-parent-choice' })
++      const parentChoice = { provider: 'mock', model: 'unrelated-parent-choice' }
++      parent.model.select(parentChoice)
++      await vi.waitFor(async () => {
++        const loaded = await loadStoredSession(ctx.sessionPersistence, started.childId)
++        expect(loaded.events.flatMap(event => event.type === 'model/selection' ? [event.data] : []))
++          .toEqual([{ provider: 'mock', model: 'initial' }, selected, parentChoice])
++      })
+       await queuePrompt(ctx, started.childId, message('restore selected model'))
+       await waitNoActivation(ctx, started.childId)
+       expect(adapter.requests.map(request => request.model)).toEqual(
+-        state === 'used' ? ['initial', 'selected', 'selected'] : ['initial', 'selected'],
++        state === 'used'
++          ? ['initial', 'selected', 'unrelated-parent-choice']
++          : ['initial', 'unrelated-parent-choice'],
+       )
+       const loaded = await loadStoredSession(ctx.sessionPersistence, started.childId)
+       expect(loaded.events.flatMap(event => event.type === 'model/selection' ? [event.data] : []))
+-        .toEqual([{ provider: 'mock', model: 'initial' }, selected])
++        .toEqual([{ provider: 'mock', model: 'initial' }, selected, parentChoice])
+       expect(loaded.events.find(event => event.type === 'subagent/descriptor')?.data).toEqual({
+         version: SUBAGENT_DESCRIPTOR_VERSION, mode: 'continuable', provider: 'spawn', label: 'child task',
+       })
+diff --git a/packages/subagent/subagent/tests/control.spec.ts b/packages/subagent/subagent/tests/control.spec.ts
+index a5ba49fbf5..8a8fda6f71 100644
+--- a/packages/subagent/subagent/tests/control.spec.ts
++++ b/packages/subagent/subagent/tests/control.spec.ts
+@@ -266,6 +266,16 @@ describe('subagent prompt Remote', () => {
+     expect(delivery.mock.calls[0]?.[0]).toBe(CHILD)
+   })
+ 
++  it('forwards a Host continuation through the manager unchanged', async () => {
++    const { ctx, subagents } = await bench({})
++    const delivery = promptDelivery(ctx).mockResolvedValue('m-host' as MessageId)
++    const content = [{ type: 'text' as const, text: 'continue from the stop' }]
++    const source = { kind: 'user' as const }
++    await expect(subagents.deliverPrompt(CHILD, content, { delivery: 'steer', source, signal }))
++      .resolves.toBe('m-host')
++    expect(delivery).toHaveBeenCalledWith(CHILD, content, { delivery: 'steer', source, signal })
++  })
++
+   it('maps each admission failure onto its stable code and hides the rest', async () => {
+     const { ctx, subagents } = await bench({ [PARENT]: { status: 'idle' } })
+     const delivery = promptDelivery(ctx)
 diff --git a/packages/subagent/subagent/tests/local-activation.ts b/packages/subagent/subagent/tests/local-activation.ts
 index a27c2a0452..77eec2c00e 100644
 --- a/packages/subagent/subagent/tests/local-activation.ts

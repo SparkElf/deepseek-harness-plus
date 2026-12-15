@@ -1,0 +1,669 @@
+diff --git a/packages/experimental/session-auto-resume/README.i18n.yaml b/packages/experimental/session-auto-resume/README.i18n.yaml
+index 52dd1d21ec..03a867719b 100644
+--- a/packages/experimental/session-auto-resume/README.i18n.yaml
++++ b/packages/experimental/session-auto-resume/README.i18n.yaml
+@@ -9,8 +9,8 @@
+   en: 3c2369474699753d
+   zh: 0674d05275998310
+ /deepseek-ai-dsh-session-auto-resume/summary:
+-  en: fa5a89ce589ca38e
+-  zh: a7c89614137e1d8b
++  en: a93b01f33ccbd688
++  zh: d51ed1b75102ecbb
+ /deepseek-ai-dsh-session-auto-resume/table-of-contents:
+   en: 3460b3e585e0c020
+   zh: f254c0a667633716
+@@ -21,8 +21,8 @@
+   en: b4c6ae05aa5d649d
+   zh: 01b823bc7d6f22cd
+ /deepseek-ai-dsh-session-auto-resume/use-this-package/which-sessions-resume:
+-  en: 0aaab3b10f02f0d2
+-  zh: 362af92a8233bd28
++  en: 05e29c1c64562111
++  zh: 215c48de2c7c322c
+ /deepseek-ai-dsh-session-auto-resume/use-this-package/recovery-card:
+   en: 085189bcd146a50f
+   zh: 60b8a69b9b5b3edb
+@@ -33,11 +33,11 @@
+   en: f5183eca12104dc5
+   zh: d61422cb57f642d2
+ /deepseek-ai-dsh-session-auto-resume/understand-the-implementation/markers-and-the-settle-flag:
+-  en: 84ee569a7d5ca0dc
+-  zh: b0e7ae8245282c66
++  en: c9afcae57bee4739
++  zh: fcb0526f9b2ed578
+ /deepseek-ai-dsh-session-auto-resume/understand-the-implementation/restoration:
+-  en: 6a6d3bd4bceeef03
+-  zh: 020f076ea9194daa
++  en: 35ebb0cb2b2f4890
++  zh: 16460b31eb3cceb1
+ /deepseek-ai-dsh-session-auto-resume/understand-the-implementation/remote-namespace:
+   en: 2273a4da370e46bb
+   zh: bad340c6e3629300
+@@ -54,14 +54,14 @@
+   en: efd5e3d1207446ff
+   zh: a5bdcd9f5cba6ecb
+ /deepseek-ai-dsh-session-auto-resume/model-experience/continuation-request/token-effect:
+-  en: 717ef05aea3f8b28
+-  zh: 3464f741373b5a85
++  en: 283ea8a7ceb5fec5
++  zh: c6eda57a499c365b
+ /deepseek-ai-dsh-session-auto-resume/model-experience/continuation-request/kv-cache-effect:
+   en: 4eaa509ede888d36
+   zh: a488b78410f53136
+ /deepseek-ai-dsh-session-auto-resume/known-limitations-and-deferred-work:
+-  en: fe5123c932f05ec3
+-  zh: 3d28b57ddfa7a4ae
++  en: e2a512151263ed56
++  zh: 63adc2d3c62f4aa3
+ /deepseek-ai-dsh-session-auto-resume/known-limitations-and-deferred-work/dev-note:
+-  en: 0dbc3aecc194e91f
+-  zh: 792f5cb4bfa6e7c9
++  en: a75bd7b0faf953e8
++  zh: 9a30c49a12aa562d
+diff --git a/packages/experimental/session-auto-resume/README.md b/packages/experimental/session-auto-resume/README.md
+index 7e41a0ae96..6b4b1bd684 100644
+--- a/packages/experimental/session-auto-resume/README.md
++++ b/packages/experimental/session-auto-resume/README.md
+@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
+ 
+ ## Summary
+ 
+-Continue the conversations a Host restart or crash interrupted. After you enable this optional bundle, the Host marks every ordinary Session whose Turn is running. At the next start it restores each interrupted Session and sends it a logged continuation message; when the previous Host process stopped soon after it started, as a crash loop does, it lists the Sessions in a Web recovery card and waits for your decision.
++Continue the conversations a Host restart or crash interrupted. After you enable this optional bundle, the Host marks every Session whose Turn is running, including subagent Sessions. At the next start it restores each interrupted Session and sends it a logged continuation message; when the previous Host process stopped soon after it started, as a crash loop does, it lists the Sessions in a Web recovery card and waits for your decision.
+ 
+ ## Table of Contents
+ 
+@@ -50,7 +50,7 @@ A profile patch replaces the row's whole `config`; omitted fields take their def
+ 
+ ### Which Sessions resume
+ 
+-At startup the service applies the policy to every marked Session without reading its log, and lists it under the title its marker recorded. Subagent Sessions are never marked, because their parent decides whether to delegate again. When a Session is restored, the service continues it only if its latest Turn never ended, ended `interrupted`, or was cancelled by Agent disposal; a Session whose latest Turn completed, failed, was blocked, or was cancelled by the user is forgotten without a message and leaves the card. A Session that is still running in this process, as after a reload of this plugin, keeps its marker and is skipped. A Session listed under `ask` and left undecided is asked again at the next start, even after a settled run, unless the selected policy is `off`. A Session in which someone else starts a Turn first leaves the card and receives no message.
++At startup the service applies the policy to every marked Session without reading its log, and lists it under the title its marker recorded. Subagent Sessions are marked like ordinary Sessions and resume through subagent routing after their ordinary root Session is resolved; the subagent's settlement notice keeps its closing message and goes to its live direct parent. When a Session is restored, the service continues it only if its latest Turn never ended, ended `interrupted`, or was cancelled by Agent disposal; a Session whose latest Turn completed, failed, was blocked, or was cancelled by the user is forgotten without a message and leaves the card. A Session that is still running in this process, as after a reload of this plugin, keeps its marker and is skipped. A Session listed under `ask` and left undecided is asked again at the next start, even after a settled run, unless the selected policy is `off`. A Session in which someone else starts a Turn first leaves the card and receives no message.
+ 
+ ### Recovery card
+ 
+@@ -76,12 +76,14 @@ The card sits at the top right of the window, below the header. It asks which un
+ 
+ ### Markers and the settle flag
+ 
+-The `session_auto_resume` storage domain holds a `running` table with one marker per ordinary Session whose latest Turn opened; a `turn/end` for any reason other than Agent disposal deletes it. A marker carries the Session's `title` when the Turn opened and follows later `session/title` events, and `awaitingDecision: true` keeps an undecided `ask` Session. Its global `settled` flag is written `false` at startup and whenever a restoration starts, which is after the Session is loaded and confirmed interrupted and before the continuation message is sent; a restoration whose `false` write fails is reported as failed and keeps its marker. The flag is written `true` once `settleMs` passes without another restoration. All writes happen while the Host runs and stop when the service stops, because Host teardown disposes plugins concurrently and storage can close first. For the same reason a graceful stop often leaves the log without its `turn/end`, so the log cannot tell a graceful stop from a crash; the settle flag does that job. The `runs` table keeps each Host run's settled items until the user closes that run's report.
++The `session_auto_resume` storage domain holds a `running` table with one marker per Session whose latest Turn opened; a `turn/end` for any reason other than Agent disposal deletes it. A subagent Session's marker also records `subagent: true`, which selects subagent routing at restoration. A marker carries the Session's `title` when the Turn opened and follows later `session/title` events, and `awaitingDecision: true` keeps an undecided `ask` Session. Its global `settled` flag is written `false` at startup and whenever a restoration starts, which is after the Session is loaded and confirmed interrupted and before the continuation message is sent; a restoration whose `false` write fails is reported as failed and keeps its marker. The flag is written `true` once `settleMs` passes without another restoration. All writes happen while the Host runs and stop when the service stops, because Host teardown disposes plugins concurrently and storage can close first. For the same reason a graceful stop often leaves the log without its `turn/end`, so the log cannot tell a graceful stop from a crash; the settle flag does that job. The `runs` table keeps each Host run's settled items until the user closes that run's report.
+ 
+ ### Restoration
+ 
+ Restoration runs outside any initiator through `sessionController.resolveAgent()`, so the Session keeps its preset and agent-loop resume closes the interrupted Turn and gives each unfinished tool call an error result. The service then reads the loaded Session's `sessionAutoResumeTurn` projection, a host-only state of fixed size that holds the kind of the latest Turn boundary and the latest title; when the latest Turn was not interrupted, it forgets the marker and sends nothing. Otherwise it calls `followup()` with the continuation message and waits for `sessions.flush()`. When persistence does not acknowledge the flush or the flush throws, the message is already queued and its Turn runs, so the item still counts as continued, carries `errorCode: SESSION_AUTO_RESUME_UNFLUSHED`, and keeps its marker for the Turn's own events to settle. A stopping service, a Turn someone else started, or a running Agent skips the message. A Session that no longer exists (`session/not-found`) is forgotten without a report item. Any other failure is logged, shown with its code, and forgets the marker, except `session/writer-held`, whose marker stays for the process that holds the writer. At most `concurrency` restorations run at once. A startup write failure fails the plugin start, and the service's teardown closes the domain.
+ 
++A marker with `subagent: true` uses subagent routing instead: restoration reads the Session log through `sessionQuery` to confirm its latest Turn was interrupted, walks `parentSession` to the ordinary root Session and resolves that root through `sessionController.resolveAgent()` without sending it a message, then delivers the continuation through `ctx.subagents.deliverPrompt()`. The subagent's settlement notice keeps its closing message and reaches its live direct parent.
++
+ ### Remote namespace
+ 
+ `watch` streams whole `{ previousRun, selectionLimit, items, earlierRuns }` frames, coalescing bursts; each item has `sessionId`, optional `title`, `status` (`awaiting-decision`, `queued`, `resuming`, `resumed`, `failed`), and on failure `error` and optional `errorCode`. The stream ends when the service stops; the browser then hides the card and reopens the stream after a backoff that starts at one second and doubles up to 30 seconds. `decide({ resume, dismiss, acknowledge? })` queues undecided Sessions, forgets dismissed undecided ones, removes dismissed settled items from this run's report, and deletes acknowledged earlier reports; ids in other states are ignored. The card takes the effect from the next frame and re-enables its controls when the call fails.
+@@ -102,12 +104,12 @@ Each Session the service resumes receives one `user/message` with source `{ kind
+ ##### Continuation message
+ 
+ ```markdown
+-The Harness was restarted while you were working in this session. The user wants you to continue the previous work. Review the conversation, check the outcome of any interrupted tool calls before repeating them, and continue from where you stopped. Subagents that were running were interrupted too and will not reply on their own; continue them or delegate again if you still need their results.
++The Harness was restarted while you were working in this session. The user wants you to continue the previous work. Review the conversation, check the outcome of any interrupted tool calls before repeating them, and continue from where you stopped. Subagents that were running are resumed automatically when possible and will return their results; check their status before sending a message or delegating the same work again.
+ ```
+ 
+ #### Token effect
+ 
+-The message adds about 80 input tokens to the resumed Session and starts one new Turn, whose requests send the whole retained history like any other Turn.
++The message adds about 90 input tokens to the resumed Session and starts one new Turn, whose requests send the whole retained history like any other Turn.
+ 
+ #### KV Cache effect
+ 
+@@ -123,6 +125,7 @@ The message is appended after the existing history, so the prefix stays reusable
+ - **One Host per home** — processes sharing a DSH home share the markers and the settle flag. Restoring a Session another process is running fails with `session/writer-held`, and the marker stays.
+ - **Stale markers reach the card** — a marker that was not deleted when its Turn completed, for example because the Host stopped first, is listed under `ask` like an interrupted Session; it is forgotten when the user continues or dismisses it, and under `resume` at restoration, in both cases without sending anything. A marker of a Session that no longer exists is forgotten at restoration.
+ - **Unmarked last moments** — a Turn that starts moments before a crash may have no durable marker yet and is not resumed. A failed restoration is not retried.
++- **Offline nested subagent parent** — a resumed nested subagent's settlement notice reaches only a live direct parent; when that direct parent is an idle subagent Session that was not resumed, the notice is dropped, matching the existing subagent result-delivery rule.
+ - **English diagnostics** — a failure without one of the localized codes shows the Host's English message after "Could not continue:".
+ 
+ <a id="dev-note"></a>
+@@ -131,6 +134,6 @@ The message is appended after the existing history, so the prefix stays reusable
+ <details>
+ <summary>Working context for maintainers — click to expand</summary>
+ 
+-`tests/service.host.spec.ts` covers markers, the settle flag, classification, decisions, reports, restoration failures, and startup failure against real Session, Session projection, Agent, and storage services with scripted restoration; `tests/composition.host.spec.ts` composes the shipped `cordis.patch.yml` through the profile patch path and the Loader over real storage, Session persistence and projections, the production Session controller, and the production agent loop across two Host runs, including a stored log that a crash left without its `turn/end`; `tests/*.client.spec.*` cover the card and the browser mount. The keyless Web snapshot `snapshots/web/session-auto-resume/` (driver `apps/web/tests/session-auto-resume.e2e.ts`) seeds a Turn that Agent disposal ended and its titled marker, switches the bundle on live, and replays the continuation Turn; its model reply is authored (`recording: authored`), because the scenario checks the continuation request rather than the reply. The continuation text is model-visible: change it only together with the Model Experience section and the composition test.
++`tests/service.host.spec.ts` covers markers (including subagent markers), the settle flag, classification, decisions, reports, restoration failures, subagent restoration routing, and startup failure against real Session, Session projection, Agent, and storage services with scripted restoration; `tests/composition.host.spec.ts` composes the shipped `cordis.patch.yml` through the profile patch path and the Loader over real storage, Session persistence and projections, the production Session controller, and the production agent loop across two Host runs, including a stored log that a crash left without its `turn/end`; `tests/*.client.spec.*` cover the card and the browser mount. The keyless Web snapshot `snapshots/web/session-auto-resume/` (driver `apps/web/tests/session-auto-resume.e2e.ts`) seeds a Turn that Agent disposal ended and its titled marker, switches the bundle on live, and replays the continuation Turn; its model reply is authored (`recording: authored`), because the scenario checks the continuation request rather than the reply. The continuation text is model-visible: change it only together with the Model Experience section and the composition test.
+ 
+ </details>
+diff --git a/packages/experimental/session-auto-resume/README.zh.md b/packages/experimental/session-auto-resume/README.zh.md
+index b55be5f7d6..33c56f0922 100644
+--- a/packages/experimental/session-auto-resume/README.zh.md
++++ b/packages/experimental/session-auto-resume/README.zh.md
+@@ -9,7 +9,7 @@ kind: "package-bundle"
+ 
+ ## 概述
+ 
+-继续被 Host 重启或崩溃中断的会话。启用这个可选 bundle 后，Host 会为每个正在运行回合的普通会话做标记。下次启动时，它恢复每个被中断的会话并发送一条记入日志的继续消息；如果上一次 Host 进程启动后很快就退出（反复崩溃重启时就是这样），它会把这些会话列在 Web 恢复卡片中，等待你决定。
++继续被 Host 重启或崩溃中断的会话。启用这个可选 bundle 后，Host 会为每个正在运行回合的会话做标记，包括 subagent 会话。下次启动时，它恢复每个被中断的会话并发送一条记入日志的继续消息；如果上一次 Host 进程启动后很快就退出（反复崩溃重启时就是这样），它会把这些会话列在 Web 恢复卡片中，等待你决定。
+ 
+ ## 目录
+ 
+@@ -50,7 +50,7 @@ profile patch 会替换该行的整个 `config`；省略的字段取默认值。
+ 
+ ### 哪些会话会被继续
+ 
+-启动时，服务不读取日志，直接对每个已标记会话应用策略，并以其标记记录的标题列出它。subagent 会话从不被标记，因为由其父 agent 决定是否重新委派。恢复会话时，只有当它最后一个回合从未结束、以 `interrupted` 结束或因 Agent 释放而取消时，服务才继续它；最后一个回合已完成、失败、受阻或被用户取消的会话会被忘记，不发送消息，并离开卡片。仍在本进程中运行的会话（例如本插件重新加载后）保留标记并被跳过。在 `ask` 下列出但未决定的会话，下次启动时会再次询问，即使上一次运行已稳定，除非所选策略为 `off`。如果有人先在会话中开始了回合，该会话离开卡片，也不会收到消息。
++启动时，服务不读取日志，直接对每个已标记会话应用策略，并以其标记记录的标题列出它。subagent 会话与普通会话一样被标记，并在其普通根会话被加载后经 subagent 路由恢复；subagent 的结束通知保留其收尾消息并送达仍存活的直接父会话。恢复会话时，只有当它最后一个回合从未结束、以 `interrupted` 结束或因 Agent 释放而取消时，服务才继续它；最后一个回合已完成、失败、受阻或被用户取消的会话会被忘记，不发送消息，并离开卡片。仍在本进程中运行的会话（例如本插件重新加载后）保留标记并被跳过。在 `ask` 下列出但未决定的会话，下次启动时会再次询问，即使上一次运行已稳定，除非所选策略为 `off`。如果有人先在会话中开始了回合，该会话离开卡片，也不会收到消息。
+ 
+ ### 恢复卡片
+ 
+@@ -76,12 +76,14 @@ profile patch 会替换该行的整个 `config`；省略的字段取默认值。
+ 
+ ### 标记与稳定标志
+ 
+-`session_auto_resume` 存储域有一张 `running` 表，为每个最近回合已开始的普通会话保存一个标记；除 Agent 释放外，任何原因的 `turn/end` 都会删除它。标记带有回合开始时会话的 `title`，并随之后的 `session/title` 事件更新；`awaitingDecision: true` 保留一个待决定的 `ask` 会话。全局 `settled` 标志在启动时以及每次恢复开始时写为 `false`，恢复开始的时刻在会话已加载并确认被中断之后、发送继续消息之前；这次写入失败的恢复会报告失败并保留标记。该标志在 `settleMs` 内没有新的恢复后写为 `true`。所有写入都发生在 Host 运行期间，服务停止后不再写入，因为 Host 关闭时会并发释放插件，存储可能先关闭。出于同样原因，正常停止常常让日志缺少 `turn/end`，所以日志无法区分正常停止和崩溃；稳定标志承担这项区分。`runs` 表保存每次 Host 运行中已结束的条目，直到用户关闭该运行的报告。
++`session_auto_resume` 存储域有一张 `running` 表，为每个最近回合已开始的会话保存一个标记；除 Agent 释放外，任何原因的 `turn/end` 都会删除它。subagent 会话的标记还记录 `subagent: true`，用于在恢复时选择 subagent 路由。标记带有回合开始时会话的 `title`，并随之后的 `session/title` 事件更新；`awaitingDecision: true` 保留一个待决定的 `ask` 会话。全局 `settled` 标志在启动时以及每次恢复开始时写为 `false`，恢复开始的时刻在会话已加载并确认被中断之后、发送继续消息之前；这次写入失败的恢复会报告失败并保留标记。该标志在 `settleMs` 内没有新的恢复后写为 `true`。所有写入都发生在 Host 运行期间，服务停止后不再写入，因为 Host 关闭时会并发释放插件，存储可能先关闭。出于同样原因，正常停止常常让日志缺少 `turn/end`，所以日志无法区分正常停止和崩溃；稳定标志承担这项区分。`runs` 表保存每次 Host 运行中已结束的条目，直到用户关闭该运行的报告。
+ 
+ ### 恢复
+ 
+ 恢复在没有发起者的情况下通过 `sessionController.resolveAgent()` 进行，因此会话保留其 preset，agent-loop 的恢复会关闭被中断的回合，并为每个未完成的工具调用写入错误结果。随后服务读取已加载会话的 `sessionAutoResumeTurn` 投影，这是一个仅限 Host、大小固定的状态，保存最近回合边界的类别和最新标题；如果最近回合不是被中断的，服务忘记标记，不发送消息。否则服务调用 `followup()` 发送继续消息，并等待 `sessions.flush()`。如果持久化没有确认这次写入或写入抛出异常，消息已经排队，其回合照常运行，因此该条目仍算作已继续，带有 `errorCode: SESSION_AUTO_RESUME_UNFLUSHED`，并保留标记，由该回合自身的事件更新。服务正在停止、有人已开始回合或 Agent 正在运行时，不发送消息。已不存在的会话（`session/not-found`）会被忘记，不产生报告条目。其他失败会记入日志、连同代码显示，并忘记标记；`session/writer-held` 例外，其标记留给持有写入权的进程。同时最多运行 `concurrency` 个恢复。启动时的写入失败会使插件启动失败，存储域由服务的清理流程关闭。
+ 
++带 `subagent: true` 的标记改走 subagent 路由：恢复通过 `sessionQuery` 读取会话日志以确认最近回合被中断，沿 `parentSession` 找到普通根会话，经 `sessionController.resolveAgent()` 加载该根会话但不向其发送消息，然后通过 `ctx.subagents.deliverPrompt()` 投递继续消息。subagent 的结束通知保留其收尾消息并送达仍存活的直接父会话。
++
+ ### Remote 命名空间
+ 
+ `watch` 流式发送完整的 `{ previousRun, selectionLimit, items, earlierRuns }` 帧，合并连续变化；每个条目有 `sessionId`、可选的 `title`、`status`（`awaiting-decision`、`queued`、`resuming`、`resumed`、`failed`），失败时有 `error` 和可选的 `errorCode`。服务停止时流结束；浏览器随即隐藏卡片，并在退避后重新打开流，退避从 1 秒开始，每次翻倍，最长 30 秒。`decide({ resume, dismiss, acknowledge? })` 把待决定的会话加入队列，忘记被放弃的待决定会话，从本次运行的报告中移除被关闭的已结束条目，并删除被确认的较早报告；处于其他状态的 id 会被忽略。卡片从下一帧获取效果，调用失败时重新启用其控件。
+@@ -102,12 +104,12 @@ profile patch 会替换该行的整个 `config`；省略的字段取默认值。
+ ##### 继续消息
+ 
+ ```markdown
+-The Harness was restarted while you were working in this session. The user wants you to continue the previous work. Review the conversation, check the outcome of any interrupted tool calls before repeating them, and continue from where you stopped. Subagents that were running were interrupted too and will not reply on their own; continue them or delegate again if you still need their results.
++The Harness was restarted while you were working in this session. The user wants you to continue the previous work. Review the conversation, check the outcome of any interrupted tool calls before repeating them, and continue from where you stopped. Subagents that were running are resumed automatically when possible and will return their results; check their status before sending a message or delegating the same work again.
+ ```
+ 
+ #### Token 影响
+ 
+-这条消息为恢复的会话增加约 80 个输入 token，并开始一个新回合，该回合的请求像其他回合一样发送全部保留的历史。
++这条消息为恢复的会话增加约 90 个输入 token，并开始一个新回合，该回合的请求像其他回合一样发送全部保留的历史。
+ 
+ #### KV Cache 影响
+ 
+@@ -123,6 +125,7 @@ The Harness was restarted while you were working in this session. The user wants
+ - **每个主目录一个 Host**——共享同一 DSH 主目录的进程共享标记和稳定标志。恢复另一进程正在运行的会话会以 `session/writer-held` 失败，标记保留。
+ - **过期标记进入卡片**——回合完成时未被删除的标记（例如因为 Host 先停止），在 `ask` 下会像被中断的会话一样列出；用户选择继续或不继续它时，或在 `resume` 下恢复时，它都会被忘记，且不发送任何消息。已不存在的会话的标记在恢复时被忘记。
+ - **最后时刻未标记**——崩溃前一刻才开始的回合可能还没有持久化的标记，不会被继续。恢复失败后不会重试。
++- **嵌套 subagent 父会话离线**——被恢复的嵌套 subagent 的结束通知只送达仍存活的直接父会话；当直接父会话是未恢复的空闲 subagent 会话时，该通知会被丢弃，与现有 subagent 结果投递规则一致。
+ - **英文诊断**——没有本地化代码的失败会在“无法继续：”后显示 Host 的英文消息。
+ 
+ <a id="dev-note"></a>
+@@ -131,6 +134,6 @@ The Harness was restarted while you were working in this session. The user wants
+ <details>
+ <summary>维护者工作背景——点击展开</summary>
+ 
+-`tests/service.host.spec.ts` 针对真实的会话、会话投影、Agent 和存储服务，以脚本化的恢复覆盖标记、稳定标志、分类、决定、报告、恢复失败和启动失败；`tests/composition.host.spec.ts` 通过 profile 补丁路径和 Loader 组合随包发布的 `cordis.patch.yml`，在真实存储、会话持久化与投影、生产会话控制器以及生产 agent loop 上跨越两次 Host 运行，包括崩溃后缺少 `turn/end` 的存储日志；`tests/*.client.spec.*` 覆盖卡片和浏览器挂载。keyless Web 快照 `snapshots/web/session-auto-resume/`（驱动为 `apps/web/tests/session-auto-resume.e2e.ts`）写入一个因 Agent 释放而结束的回合及其带标题的标记，在运行中打开 bundle，并回放继续回合；其模型回复是编写的（`recording: authored`），因为该场景检查的是继续请求而不是回复。继续消息对模型可见：修改时须同时更新模型体验一节和组合测试。
++`tests/service.host.spec.ts` 针对真实的会话、会话投影、Agent 和存储服务，以脚本化的恢复覆盖标记（包括 subagent 标记）、稳定标志、分类、决定、报告、恢复失败、subagent 恢复路由和启动失败；`tests/composition.host.spec.ts` 通过 profile 补丁路径和 Loader 组合随包发布的 `cordis.patch.yml`，在真实存储、会话持久化与投影、生产会话控制器以及生产 agent loop 上跨越两次 Host 运行，包括崩溃后缺少 `turn/end` 的存储日志；`tests/*.client.spec.*` 覆盖卡片和浏览器挂载。keyless Web 快照 `snapshots/web/session-auto-resume/`（驱动为 `apps/web/tests/session-auto-resume.e2e.ts`）写入一个因 Agent 释放而结束的回合及其带标题的标记，在运行中打开 bundle，并回放继续回合；其模型回复是编写的（`recording: authored`），因为该场景检查的是继续请求而不是回复。继续消息对模型可见：修改时须同时更新模型体验一节和组合测试。
+ 
+ </details>
+diff --git a/packages/experimental/session-auto-resume/package.json b/packages/experimental/session-auto-resume/package.json
+index 18755e16c3..82ac0b3393 100644
+--- a/packages/experimental/session-auto-resume/package.json
++++ b/packages/experimental/session-auto-resume/package.json
+@@ -93,10 +93,12 @@
+     "@deepseek-ai/dsh-session": "workspace:*",
+     "@deepseek-ai/dsh-session-persistence-jsonl": "workspace:*",
+     "@deepseek-ai/dsh-session-projection": "workspace:*",
++    "@deepseek-ai/dsh-session-query": "workspace:*",
+     "@deepseek-ai/dsh-session-store": "workspace:*",
+     "@deepseek-ai/dsh-session-title": "workspace:*",
+     "@deepseek-ai/dsh-storage": "workspace:*",
+     "@deepseek-ai/dsh-storage-json": "workspace:*",
++    "@deepseek-ai/dsh-subagent": "workspace:*",
+     "@deepseek-ai/dsh-typert-registry": "workspace:*",
+     "@deepseek-ai/dsh-util-values": "workspace:*",
+     "@testing-library/react": "^16.3.3",
+diff --git a/packages/experimental/session-auto-resume/src/domain.ts b/packages/experimental/session-auto-resume/src/domain.ts
+index 1c66d8e896..ccb362680e 100644
+--- a/packages/experimental/session-auto-resume/src/domain.ts
++++ b/packages/experimental/session-auto-resume/src/domain.ts
+@@ -12,7 +12,7 @@ import { z } from 'zod'
+ import type { SessionAutoResumeReportItem, SessionAutoResumeRunId } from './types.ts'
+ 
+ /** Model-visible continuation request delivered to every resumed Session. */
+-export const CONTINUATION_TEXT = 'The Harness was restarted while you were working in this session. The user wants you to continue the previous work. Review the conversation, check the outcome of any interrupted tool calls before repeating them, and continue from where you stopped. Subagents that were running were interrupted too and will not reply on their own; continue them or delegate again if you still need their results.'
++export const CONTINUATION_TEXT = 'The Harness was restarted while you were working in this session. The user wants you to continue the previous work. Review the conversation, check the outcome of any interrupted tool calls before repeating them, and continue from where you stopped. Subagents that were running are resumed automatically when possible and will return their results; check their status before sending a message or delegating the same work again.'
+ 
+ /**
+  * Code a resumed item carries when Session persistence did not acknowledge its continuation message. The
+@@ -28,6 +28,8 @@ export const UNFLUSHED_CODE = 'SESSION_AUTO_RESUME_UNFLUSHED'
+ export interface RunningMarker {
+   readonly title?: string
+   readonly awaitingDecision?: true
++  /** Whether the marked Session is a subagent Session, which resumes through subagent routing. */
++  readonly subagent?: true
+ }
+ 
+ /** One Host run's settled outcomes, kept until the user closes the report. */
+@@ -37,7 +39,11 @@ export interface RunReport {
+ }
+ 
+ const running: DomainTableSpec<SessionId, RunningMarker> = {
+-  valueSchema: z.object({ title: z.string().exactOptional(), awaitingDecision: z.literal(true).exactOptional() }).strict(),
++  valueSchema: z.object({
++    title: z.string().exactOptional(),
++    awaitingDecision: z.literal(true).exactOptional(),
++    subagent: z.literal(true).exactOptional(),
++  }).strict(),
+ }
+ 
+ const runs: DomainTableSpec<SessionAutoResumeRunId, RunReport> = {
+diff --git a/packages/experimental/session-auto-resume/src/index.ts b/packages/experimental/session-auto-resume/src/index.ts
+index d67ad369cd..ae94744d8a 100644
+--- a/packages/experimental/session-auto-resume/src/index.ts
++++ b/packages/experimental/session-auto-resume/src/index.ts
+@@ -24,7 +24,9 @@ import type {} from '@deepseek-ai/dsh-agent'
+ import type {} from '@deepseek-ai/dsh-api-session-controller'
+ import type { Session, SessionEvent, SessionId } from '@deepseek-ai/dsh-session'
+ import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
++import type {} from '@deepseek-ai/dsh-session-query'
+ import type {} from '@deepseek-ai/dsh-session-title'
++import type {} from '@deepseek-ai/dsh-subagent'
+ import type {} from '@deepseek-ai/dsh-typert-registry'
+ import {
+   autoResumeDomain, CONTINUATION_TEXT, turnProjection, UNFLUSHED_CODE, wasInterrupted,
+@@ -73,8 +75,14 @@ const policySchema = Schema.union(['resume', 'ask', 'off'] as const)
+ 
+ type AutoResumeDomain = Domain<typeof autoResumeDomain>
+ 
+-/** A marker carrying `title` when there is one. */
+-const titled = (title: string | undefined): RunningMarker => (title === undefined ? {} : { title })
++/** Outcome of restoring one interrupted Session. */
++type ResumeOutcome = 'skipped' | 'finished' | 'unarmed' | 'delivered' | 'unsaved'
++
++/** A marker carrying `title` when there is one and the subagent origin flag when set. */
++const markerOf = (title: string | undefined, subagent: boolean): RunningMarker => ({
++  ...title === undefined ? {} : { title },
++  ...subagent ? { subagent: true as const } : {},
++})
+ 
+ /** Stable failure code of a thrown value, when it carries one. */
+ function codeOf(error: unknown): string | undefined {
+@@ -104,6 +112,8 @@ export default class SessionAutoResume extends TypertRemoteService {
+   private readonly listeners = new Set<() => void>()
+   /** Resuming Sessions in which a Turn this service did not start has opened. */
+   private readonly continued = new Set<SessionId>()
++  /** Sessions whose stored marker names a subagent Session. */
++  private readonly subagentMarkers = new Set<SessionId>()
+   private readonly runId = brandString<SessionAutoResumeRunId>(`${String(Date.now())}-${Math.random().toString(36).slice(2, 8)}`)
+   private readonly startedAt = Date.now()
+   /** Unclosed reports of earlier Host runs. */
+@@ -211,13 +221,16 @@ export default class SessionAutoResume extends TypertRemoteService {
+       const item = this.items.get(sessionId)
+       if (item?.status !== 'awaiting-decision') continue
+       this.items.set(sessionId, { ...item, status: 'queued' })
+-      this.mark(sessionId, current => titled(current?.title))
++      this.mark(sessionId, current => markerOf(current?.title, current?.subagent === true))
+       this.queue.push(sessionId)
+     }
+     for (const sessionId of decision.dismiss) {
+       const status = this.items.get(sessionId)?.status
+       if (status === 'awaiting-decision') this.forget(sessionId)
+-      else if (status === 'resumed' || status === 'failed') this.items.delete(sessionId)
++      else if (status === 'resumed' || status === 'failed') {
++        this.items.delete(sessionId)
++        this.subagentMarkers.delete(sessionId)
++      }
+     }
+     this.saveReport()
+     this.publish()
+@@ -225,7 +238,6 @@ export default class SessionAutoResume extends TypertRemoteService {
+   }
+ 
+   private observe(session: Session, event: SessionEvent): void {
+-    if (session.header.origin === 'subagent') return
+     if (event.type === 'turn/start') {
+       // A Session continued by someone else no longer needs this service.
+       const status = this.items.get(session.id)?.status
+@@ -236,7 +248,7 @@ export default class SessionAutoResume extends TypertRemoteService {
+         this.continued.add(session.id)
+       }
+       // Read when the write runs, which is after startup registered the projection.
+-      this.mark(session.id, () => titled(this.turns.stateOf(session).title ?? undefined))
++      this.mark(session.id, () => markerOf(this.turns.stateOf(session).title ?? undefined, session.header.origin === 'subagent'))
+     } else if (event.type === 'turn/end') {
+       const reason = event.data.reason
+       if (reason.kind !== 'aborted' || reason.reason.kind !== 'disposed') this.mark(session.id, () => undefined)
+@@ -254,14 +266,20 @@ export default class SessionAutoResume extends TypertRemoteService {
+   private scan(domain: AutoResumeDomain, previousRun: SessionAutoResumePreviousRun): void {
+     const markers = domain.table('running')
+     // A Session still running in this process, as after a plugin reload, keeps its marker.
+-    const candidates = [...markers.entries()].filter(([sessionId]) => this.ctx.agents.get(sessionId)?.status !== 'running')
++    const candidates = [...markers.entries()]
++      .filter(([sessionId]) => this.ctx.agents.get(sessionId)?.status !== 'running')
++      // Ordinary Sessions restore before their subagent children.
++      .sort(([, left], [, right]) => Number(left.subagent === true) - Number(right.subagent === true))
+     const selected = previousRun === 'settled' ? this.config.policy : this.config.unsettledPolicy
++    this.subagentMarkers.clear()
+     for (const [sessionId, marker] of candidates) {
+       const policy = marker.awaitingDecision === true && selected === 'resume' ? 'ask' : selected
+       if (policy === 'off') {
++        this.subagentMarkers.delete(sessionId)
+         this.mark(sessionId, () => undefined)
+         continue
+       }
++      if (marker.subagent === true) this.subagentMarkers.add(sessionId)
+       this.items.set(sessionId, {
+         sessionId,
+         ...(marker.title === undefined ? {} : { title: marker.title }),
+@@ -289,8 +307,9 @@ export default class SessionAutoResume extends TypertRemoteService {
+     if (this.items.get(sessionId)?.status !== 'queued') return
+     this.update(sessionId, { status: 'resuming' })
+     try {
+-      const outcome = await this.ctx.agents.withoutInitiator(async (): Promise<'skipped' | 'finished' | 'unarmed' | 'delivered' | 'unsaved'> => {
+-        const resolved = await this.ctx.sessionController.resolveAgent(sessionId)
++    const outcome = await this.ctx.agents.withoutInitiator(async (): Promise<'skipped' | 'finished' | 'unarmed' | 'delivered' | 'unsaved'> => {
++      if (this.subagentMarkers.has(sessionId)) return await this.resumeSubagent(sessionId)
++      const resolved = await this.ctx.sessionController.resolveAgent(sessionId)
+         if ('error' in resolved) throw resolved.error
+         // Stopping keeps the marker for the next start; a Turn someone else
+         // started already continues the Session.
+@@ -334,7 +353,7 @@ export default class SessionAutoResume extends TypertRemoteService {
+       }
+     } catch (error) {
+       const errorCode = codeOf(error)
+-      if (errorCode === 'session/not-found') {
++      if (errorCode === 'session/not-found' || errorCode === 'SESSION_QUERY_SESSION_NOT_FOUND') {
+         // A marker can outlive its Session; there is nothing to continue or report.
+         this.ctx.logger.debug(`session-auto-resume: session "${sessionId}" no longer exists; its marker is forgotten`)
+         this.forget(sessionId)
+@@ -352,6 +371,59 @@ export default class SessionAutoResume extends TypertRemoteService {
+       })
+     } finally {
+       this.continued.delete(sessionId)
++      this.subagentMarkers.delete(sessionId)
++    }
++  }
++
++  /**
++   * Restore one marked subagent Session through subagent continuation routing.
++   * The ordinary root Session is resolved first so the subagent runtime has a
++   * live tree root, without sending the root an extra message; the subagent's
++   * settlement notice still reaches its direct parent when that parent is live.
++   * @param sessionId - marked subagent Session identity.
++   * @returns how the restoration ended.
++   */
++  private async resumeSubagent(sessionId: SessionId): Promise<ResumeOutcome> {
++    const query = this.ctx.get('sessionQuery')
++    if (query === undefined) throw new Error('session-auto-resume: restoring a subagent Session requires the session query service')
++    const subagents = this.ctx.get('subagents')
++    if (subagents === undefined) throw new Error('session-auto-resume: restoring a subagent Session requires the subagent service')
++    const superseded = (): boolean => this.stopping || this.continued.has(sessionId) || this.ctx.agents.get(sessionId)?.status === 'running'
++    if (superseded()) return 'skipped'
++    const snapshot = await query.readSession(sessionId)
++    if (superseded()) return 'skipped'
++    if (snapshot.session.origin !== 'subagent') {
++      throw new Error(`session-auto-resume: marked subagent session "${sessionId}" has no subagent origin`)
++    }
++    if (!wasInterrupted(snapshot.events.reduce(turnProjection.apply, turnProjection.init()))) return 'finished'
++    let header = snapshot.session
++    const seen = new Set<SessionId>([header.id])
++    while (header.origin === 'subagent') {
++      const parentId = header.parentSession
++      if (parentId === undefined) throw new Error(`session-auto-resume: subagent session "${sessionId}" has no parent session`)
++      if (seen.has(parentId)) throw new Error(`session-auto-resume: subagent session "${sessionId}" has a cyclic parent chain`)
++      seen.add(parentId)
++      using parent = await query.observeSession(parentId, { projectionMode: 'none' })
++      header = parent.header
++    }
++    const resolvedRoot = await this.ctx.sessionController.resolveAgent(header.id)
++    if ('error' in resolvedRoot) throw resolvedRoot.error
++    if (superseded()) return 'skipped'
++    const armed = await this.armSettle()
++    if (superseded()) return 'skipped'
++    if (!armed) return 'unarmed'
++    await subagents.deliverPrompt(sessionId, [{ type: 'text', text: CONTINUATION_TEXT }], {
++      delivery: 'queue',
++      source: { kind: 'session-auto-resume' },
++      signal: new AbortController().signal,
++    })
++    const live = this.ctx.agents.get(sessionId)
++    if (live === undefined) return 'delivered'
++    try {
++      return await this.ctx.sessions.flush(live.session) ? 'delivered' : 'unsaved'
++    } catch (error) {
++      this.ctx.logger.warn(`session-auto-resume: flushing session "${sessionId}" failed`, error)
++      return 'unsaved'
+     }
+   }
+ 
+@@ -396,6 +468,7 @@ export default class SessionAutoResume extends TypertRemoteService {
+   /** Drop a candidate from the view and its marker from storage. */
+   private forget(sessionId: SessionId): void {
+     this.items.delete(sessionId)
++    this.subagentMarkers.delete(sessionId)
+     this.mark(sessionId, () => undefined)
+   }
+ 
+@@ -411,7 +484,7 @@ export default class SessionAutoResume extends TypertRemoteService {
+       const marker = next(current)
+       if (marker === undefined) {
+         if (current !== undefined) await table.delete(sessionId)
+-      } else if (current === undefined || current.title !== marker.title || current.awaitingDecision !== marker.awaitingDecision) {
++      } else if (current === undefined || current.title !== marker.title || current.awaitingDecision !== marker.awaitingDecision || current.subagent !== marker.subagent) {
+         await table.put(sessionId, marker)
+       }
+     })
+diff --git a/packages/experimental/session-auto-resume/tests/service.host.spec.ts b/packages/experimental/session-auto-resume/tests/service.host.spec.ts
+index ddce0ae558..daac812e79 100644
+--- a/packages/experimental/session-auto-resume/tests/service.host.spec.ts
++++ b/packages/experimental/session-auto-resume/tests/service.host.spec.ts
+@@ -1,7 +1,7 @@
+ /** Startup resumption follows the stored markers, the previous run's settle state, and user decisions. */
+ import { afterEach, describe, expect, it, vi } from 'vitest'
+ import type { Context } from '@deepseek-ai/cordis'
+-import { SessionId, SessionSeq, type SessionEvent, type TurnEndReason } from '@deepseek-ai/dsh-session'
++import { SessionId, SessionLogOffset, SessionSeq, type SessionEvent, type TurnEndReason } from '@deepseek-ai/dsh-session'
+ import type { Domain } from '@deepseek-ai/dsh-storage-domain'
+ import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
+ import { brandString } from '@deepseek-ai/dsh-brand'
+@@ -50,6 +50,29 @@ function holdOpen(ctx: Context, barrier: Promise<unknown>) {
+   return vi.spyOn(ctx.storageDomain, 'open').mockImplementationOnce(async (definition) => { await barrier; return await open(definition) })
+ }
+ 
++/** A Session query over the live test Sessions, with the fields this service reads. */
++function sessionQueryOf(ctx: Context) {
++  const sessionOf = (sessionId: SessionId) => {
++    const session = ctx.sessions.get(sessionId)
++    if (session === undefined) throw Object.assign(new Error(`session "${sessionId}" not found`), { code: 'SESSION_QUERY_SESSION_NOT_FOUND' })
++    return session
++  }
++  return {
++    readSession: async (sessionId: SessionId) => {
++      const session = sessionOf(sessionId)
++      return {
++        session: session.header,
++        inheritedEventCount: SessionLogOffset(session.inheritedEventCount),
++        events: session.snapshotEvents(),
++      }
++    },
++    observeSession: async (sessionId: SessionId) => ({
++      header: sessionOf(sessionId).header,
++      [Symbol.dispose]() {},
++    }),
++  }
++}
++
+ const sid = (id: string) => SessionId(id)
+ const disposed: TurnEndReason = { kind: 'aborted', reason: { kind: 'disposed' } }
+ 
+@@ -94,15 +117,19 @@ describe('running markers', () => {
+     const unmarked = await createLiveSession(run.ctx, { id: sid('unmarked') })
+     unmarked.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
+     session.append('turn/start', { turn: 1 })
+-    await vi.waitFor(async () => { expect((await stored(run.pool)).running).toEqual(['tracked']) })
++    await vi.waitFor(async () => {
++      expect((await stored(run.pool)).markers).toEqual({ tracked: {}, child: { subagent: true } })
++    })
+     session.append('turn/end', { turn: 1, reason: disposed })
+     session.append('turn/start', { turn: 2 })
+     session.append('turn/end', { turn: 2, reason: { kind: 'aborted', reason: { kind: 'user' } } })
+-    await vi.waitFor(async () => { expect((await stored(run.pool)).running).toEqual([]) })
++    await vi.waitFor(async () => { expect((await stored(run.pool)).markers).toEqual({ child: { subagent: true } }) })
+     session.append('turn/start', { turn: 3 })
+     session.append('session/title', { title: 'Unrelated event', messageSeqs: [], source: { kind: 'fallback' } })
+     session.append('turn/end', { turn: 3, reason: disposed })
+-    await vi.waitFor(async () => { expect((await stored(run.pool)).running).toEqual(['tracked']) })
++    await vi.waitFor(async () => {
++      expect((await stored(run.pool)).markers).toEqual({ tracked: { title: 'Unrelated event' }, child: { subagent: true } })
++    })
+   })
+ 
+   it('records the Session title in its marker and follows title changes', async () => {
+@@ -126,6 +153,10 @@ describe('running markers', () => {
+     await vi.waitFor(async () => { expect((await stored(run.pool)).markers).toEqual({ a: { title: 'Alpha', awaitingDecision: true } }) })
+   })
+ 
++  it('pins the model-visible continuation request', () => {
++    expect(CONTINUATION_TEXT).toBe('The Harness was restarted while you were working in this session. The user wants you to continue the previous work. Review the conversation, check the outcome of any interrupted tool calls before repeating them, and continue from where you stopped. Subagents that were running are resumed automatically when possible and will return their results; check their status before sending a message or delegating the same work again.')
++  })
++
+   it('marks a Turn that starts while the service starts', async () => {
+     const opened = Promise.withResolvers<undefined>()
+     let held: ReturnType<typeof holdOpen> | undefined
+@@ -742,3 +773,127 @@ describe('startup failure', () => {
+     })
+   })
+ })
++
++describe('subagent restoration', () => {
++  async function createRootAndChild(ctx: Context, root: { turn: 'open' | 'completed' }, child: { turn: 'open' | 'completed' }) {
++    const rootSession = await createLiveSession(ctx, { id: sid('root') })
++    rootSession.append('turn/start', { turn: 1 })
++    if (root.turn === 'completed') rootSession.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
++    const childSession = await createLiveSession(ctx, {
++      id: sid('child'),
++      meta: { origin: 'subagent', parentSession: sid('root') },
++    })
++    childSession.append('turn/start', { turn: 1 })
++    if (child.turn === 'completed') childSession.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
++  }
++
++  function routeSubagents(ctx: Context) {
++    const deliverPrompt = vi.fn(async (
++      _childId: SessionId,
++      _content: readonly { readonly type: 'text'; readonly text: string }[],
++      _options: { readonly delivery: 'queue' | 'steer'; readonly source: { readonly kind: string }; readonly signal: AbortSignal },
++    ) => 'message-1')
++    ctx.provide('sessionQuery', sessionQueryOf(ctx) as never)
++    ctx.provide('subagents', { deliverPrompt } as never)
++    return deliverPrompt
++  }
++
++  it('resumes an interrupted subagent Session once after resolving its root, without resuming the root twice', async () => {
++    let deliverPrompt: ReturnType<typeof routeSubagents>
++    const run = await start({
++      seed: { running: { root: {}, child: { subagent: true, title: 'Worker' } }, settled: true },
++      beforeService: async (ctx) => {
++        await createRootAndChild(ctx, { turn: 'open' }, { turn: 'open' })
++        deliverPrompt = routeSubagents(ctx)
++      },
++    })
++    const watch = frames(run.service)
++    await vi.waitFor(() => { expect(statuses(watch.latest())).toEqual({ root: 'resumed', child: 'resumed' }) })
++    expect(watch.latest().items).toEqual([
++      { sessionId: 'root', status: 'resumed' },
++      { sessionId: 'child', title: 'Worker', status: 'resumed' },
++    ])
++    expect(run.resolveAgent.mock.calls.every(([sessionId]) => sessionId === 'root')).toBe(true)
++    expect(run.resolveAgent).toHaveBeenCalledWith('root')
++    expect(run.agents.get('root')?.followup).toHaveBeenCalledOnce()
++    expect(run.agents.get('root')?.followup.mock.calls[0]?.[0]).toMatchObject({
++      content: [{ type: 'text', text: CONTINUATION_TEXT }],
++      source: { kind: 'session-auto-resume' },
++    })
++    expect(deliverPrompt!).toHaveBeenCalledOnce()
++    expect(deliverPrompt!.mock.calls[0]?.[0]).toBe('child')
++    expect(deliverPrompt!.mock.calls[0]?.[1]).toEqual([{ type: 'text', text: CONTINUATION_TEXT }])
++    expect(deliverPrompt!.mock.calls[0]?.[2]).toMatchObject({
++      delivery: 'queue',
++      source: { kind: 'session-auto-resume' },
++      signal: expect.any(AbortSignal),
++    })
++    await watch.stop()
++  })
++
++  it('resolves an idle root for an interrupted subagent without sending the root a continuation', async () => {
++    let deliverPrompt: ReturnType<typeof routeSubagents>
++    const run = await start({
++      seed: { running: { child: { subagent: true } }, settled: true },
++      beforeService: async (ctx) => {
++        await createRootAndChild(ctx, { turn: 'completed' }, { turn: 'open' })
++        deliverPrompt = routeSubagents(ctx)
++      },
++    })
++    const watch = frames(run.service)
++    await vi.waitFor(() => { expect(statuses(watch.latest())).toEqual({ child: 'resumed' }) })
++    expect(run.resolveAgent).toHaveBeenCalledWith('root')
++    expect(run.resolveAgent).not.toHaveBeenCalledWith('child')
++    expect(run.agents.get('root')?.followup).not.toHaveBeenCalled()
++    expect(deliverPrompt!).toHaveBeenCalledOnce()
++    await watch.stop()
++  })
++
++  it('forgets a subagent marker whose latest Turn completed without resuming it', async () => {
++    let deliverPrompt: ReturnType<typeof routeSubagents>
++    const run = await start({
++      seed: { running: { child: { subagent: true } }, settled: true },
++      beforeService: async (ctx) => {
++        await createRootAndChild(ctx, { turn: 'completed' }, { turn: 'completed' })
++        deliverPrompt = routeSubagents(ctx)
++      },
++    })
++    const watch = frames(run.service)
++    await vi.waitFor(async () => { expect((await stored(run.pool)).running).toEqual([]) })
++    expect(watch.latest().items).toEqual([])
++    expect(deliverPrompt!).not.toHaveBeenCalled()
++    expect(run.resolveAgent).not.toHaveBeenCalled()
++    await watch.stop()
++  })
++
++  it('resumes an undecided subagent Session when the user continues it', async () => {
++    let deliverPrompt: ReturnType<typeof routeSubagents>
++    const run = await start({
++      seed: { running: { child: { subagent: true } }, settled: false },
++      beforeService: async (ctx) => {
++        await createRootAndChild(ctx, { turn: 'completed' }, { turn: 'open' })
++        deliverPrompt = routeSubagents(ctx)
++      },
++    })
++    const watch = frames(run.service)
++    await vi.waitFor(() => { expect(statuses(watch.latest())).toEqual({ child: 'awaiting-decision' }) })
++    expect(deliverPrompt!).not.toHaveBeenCalled()
++    run.service.decide({ resume: [sid('child')], dismiss: [] })
++    await vi.waitFor(() => { expect(statuses(watch.latest())).toEqual({ child: 'resumed' }) })
++    expect(run.resolveAgent).toHaveBeenCalledWith('root')
++    expect(deliverPrompt!).toHaveBeenCalledOnce()
++    await watch.stop()
++  })
++
++  it('treats a marker stored without the subagent flag as an ordinary Session', async () => {
++    const run = await start({
++      seed: { running: { legacy: { title: 'Legacy' } }, settled: true },
++      logs: { legacy: 'open' },
++    })
++    const watch = frames(run.service)
++    await vi.waitFor(() => { expect(statuses(watch.latest())).toEqual({ legacy: 'resumed' }) })
++    expect(run.resolveAgent).toHaveBeenCalledWith('legacy')
++    expect(run.agents.get('legacy')?.followup).toHaveBeenCalledOnce()
++    await watch.stop()
++  })
++})
+diff --git a/packages/experimental/session-auto-resume/tsconfig.host.json b/packages/experimental/session-auto-resume/tsconfig.host.json
+index b7f6b12f10..7fb381bbad 100644
+--- a/packages/experimental/session-auto-resume/tsconfig.host.json
++++ b/packages/experimental/session-auto-resume/tsconfig.host.json
+@@ -18,8 +18,10 @@
+     { "path": "../../core/session" },
+     { "path": "../../llm/llm" },
+     { "path": "../../session/session-projection" },
++    { "path": "../../session-query/session-query" },
+     { "path": "../../session/session-title" },
+     { "path": "../../storage/storage-domain" },
++    { "path": "../../subagent/subagent" },
+     { "path": "../../typert/protocol" },
+     { "path": "../../typert/registry" },
+     { "path": "../../util/brand" }
