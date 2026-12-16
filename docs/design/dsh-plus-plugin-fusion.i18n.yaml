@@ -1,0 +1,31 @@
+# Bilingual-pair consistency record for dsh-plus-plugin-fusion.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/design/dsh-plus-plugin-fusion.md
+/dsh-plus-plugin-version-ownership-profile-owned-plugin-specifiers:
+  en: f874057660481308
+  zh: ae6e8e262b7896ab
+/dsh-plus-plugin-version-ownership-profile-owned-plugin-specifiers/problem:
+  en: 22cfa6ec7c0109b7
+  zh: 06b54d1d6fb98f91
+/dsh-plus-plugin-version-ownership-profile-owned-plugin-specifiers/fusion-design:
+  en: 02799f32b7496c76
+  zh: 7a180c531bd1e872
+/dsh-plus-plugin-version-ownership-profile-owned-plugin-specifiers/fusion-design/command-contract:
+  en: 351e7b69aabecfe8
+  zh: 09d88e54cfb336e7
+/dsh-plus-plugin-version-ownership-profile-owned-plugin-specifiers/fusion-design/invariants:
+  en: 6ca56e9b77b87421
+  zh: 608a3032cc8ee2d0
+/dsh-plus-plugin-version-ownership-profile-owned-plugin-specifiers/non-goals:
+  en: b7962894f6e6af02
+  zh: 2fd2c7843bec745d
+/dsh-plus-plugin-version-ownership-profile-owned-plugin-specifiers/verification:
+  en: c210453289a4374a
+  zh: 55201d7907a8e078
+/dsh-plus-plugin-version-ownership-profile-owned-plugin-specifiers/patch-governance:
+  en: a548d083016b8a2e
+  zh: 504c7cba9c55a93c
+/dsh-plus-plugin-version-ownership-profile-owned-plugin-specifiers/phases:
+  en: 6a1c50e12eeeac9a
+  zh: 2f8da501cdfb0bdf
