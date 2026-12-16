@@ -567,7 +567,7 @@ class Hook4Bridge:
             names = []
         table_to_room = {
             "Msg_" + _hashlib.md5(room.encode("utf-8")).hexdigest(): room
-            for room in self.contacts if room.endswith("@chatroom")
+            for room in self.contacts
         }
         for name in names:
             path = os.path.join(msg_dir, name)
@@ -687,6 +687,11 @@ class Hook4Bridge:
 
     def groups(self):
         return [] if not self.ready else self.group_rows
+
+    def contacts_list(self):
+        if not getattr(self, "ready", False):
+            return []
+        return [{"wxid": wxid, "name": name} for wxid, name in self.contacts.items()]
 
     def members(self, room_id):
         if not getattr(self, "ready", False):
@@ -1117,6 +1122,8 @@ def make_handler(bridge):
                     self.reply(200, bridge.groups())
                 elif parsed.path == "/login/qr":
                     self.reply(200, {"qrBase64": bridge.qr_base64()})
+                elif parsed.path == "/contacts":
+                    self.reply(200, {"contacts": bridge.contacts_list()})
                 elif parsed.path == "/members":
                     room_id = query.get("roomId", [""])[0]
                     self.reply(200, {"members": bridge.members(room_id)})
