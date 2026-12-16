@@ -44,10 +44,12 @@ kind: "package-reference"
 | `command` | `cua-driver` | 已安装的可执行程序路径或 PATH 命令 |
 | `args` | `[mcp]` | 不经过 shell、直接传入的参数 |
 | `toolCallTimeoutMs` | MCP 客户端默认值 | 单次调用的超时覆盖值，单位为毫秒 |
+| `toolLoading` | `eager` | `on-demand` 不在工具列表中注册全部驱动工具，而是列出工具供 agent 通过 `mcp__cua-driver-mcp__load_tools` 按需加载 |
+| `catalogDescriptionMaxLength` | `160` | 按需加载服务器的提示词目录中每个工具摘要的最大字符数 |
 | `reconnect` | MCP 客户端策略 | 可选的重连覆盖配置 |
 | `excludeTools` | `['browser_*']` | 以 glob 模式匹配驱动的原始工具名；匹配的工具不会到达模型 |
 
-生成的[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-experimental-computer-use-cua-driver-mcp)列出了接受的字段。超时和重连默认值由 [MCP 客户端](../../mcp/mcp-client/README.zh.md)定义。
+生成的[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-experimental-computer-use-cua-driver-mcp)列出了接受的字段。超时、重连和工具加载默认值由 [MCP 客户端](../../mcp/mcp-client/README.zh.md)定义。
 
 ### 激活与所有权
 

@@ -1944,6 +1944,17 @@ export interface Config {
   args: string[]
   /** Per-call timeout in milliseconds; omission uses the MCP client's default. */
   toolCallTimeoutMs?: number
+  /**
+   * `on-demand` leaves the driver's tools out of every tool list until an agent
+   * loads them with `mcp__cua-driver-mcp__load_tools`; omission uses the MCP
+   * client's `eager` default.
+   */
+  toolLoading?: 'eager' | 'on-demand'
+  /**
+   * Maximum characters of each tool summary in an on-demand server's prompt
+   * catalog; omission uses the MCP client's default.
+   */
+  catalogDescriptionMaxLength?: number
   /** Reconnection overrides; defaults to the MCP client's policy. */
   reconnect: McpClient.ReconnectConfig
   /**
@@ -6928,7 +6939,7 @@ export interface Config {
 
 ## `@sparkelf/dsh-bot-agent`
 
-- `inject`: `storageDomain` · `webServer` · `agentPresets` · `agents` · `tools`
+- `inject`: `storageDomain` · `webServer` · `agentPresets` · `agents` · `tools` · `skills`
 - `source`: [`packages/plus/bot-agent/src/index.ts`](../packages/plus/bot-agent/src/index.ts)
 
 ```ts config-catalog
