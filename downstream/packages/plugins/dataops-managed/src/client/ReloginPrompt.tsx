@@ -118,6 +118,8 @@ export function ReloginPrompt(props: ReloginPromptProps) {
                 if (!response.ok) return
                 const body = await response.json() as { authorizationUrl?: unknown }
                 if (typeof body.authorizationUrl === 'string') window.location.assign(body.authorizationUrl)
+              }).catch(() => {
+                // A failed start leaves the prompt in place so the operator can retry.
               })
               return
             }
