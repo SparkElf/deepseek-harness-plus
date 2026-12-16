@@ -621,7 +621,7 @@ class Hook4Bridge:
                     continue
                 text = _hook4_decode_content(raw)
                 sender = name2id.get(real_sender_id, "")
-                if sender and sender == self.self_wxid:
+                if sender and sender == self.self_wxid and os.environ.get("WECHAT_HOOK4_SELF_EVENTS", "") != "1":
                     continue
                 prefix = sender + ":\n" if sender else ""
                 if prefix and text.startswith(prefix):
