@@ -3398,7 +3398,7 @@
     }
   },
   "dependencies": {
-    "@anysearch/anysearch-dsh": "^0.1.8",
+    "@anysearch/anysearch-dsh": "0.1.8",
     "@sparkelf/dsh-api-client": "^0.5.5",
     "@sparkelf/dsh-better-sidebar": "^0.35.2-sparkelf.1",
     "@sparkelf/dsh-bot-agent": "^0.2.9-alpha.286",
