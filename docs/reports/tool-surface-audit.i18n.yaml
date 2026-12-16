@@ -1,0 +1,40 @@
+# Bilingual-pair consistency record for tool-surface-audit.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/reports/tool-surface-audit.md
+/tool-surface-audit-model-visible-tools-on-dsh-3080-plus-291:
+  en: d00a75336a48a329
+  zh: 59f8469e0715eeb2
+/tool-surface-audit-model-visible-tools-on-dsh-3080-plus-291/summary:
+  en: 9e97bbc7d90ffdd3
+  zh: 74f147cb92c2bac5
+/tool-surface-audit-model-visible-tools-on-dsh-3080-plus-291/measured-totals:
+  en: e30fbafcd8b295ce
+  zh: 891fb25158b13318
+/tool-surface-audit-model-visible-tools-on-dsh-3080-plus-291/ranked-by-package:
+  en: 43324a90c622dd2f
+  zh: dd8fbde96b91398d
+/tool-surface-audit-model-visible-tools-on-dsh-3080-plus-291/largest-individual-tools:
+  en: 99564fba9c5600d5
+  zh: 279520f4093a2126
+/tool-surface-audit-model-visible-tools-on-dsh-3080-plus-291/how-on-demand-disclosure-works-today:
+  en: 0b48284af0f2c8c2
+  zh: 781ecb754d988373
+/tool-surface-audit-model-visible-tools-on-dsh-3080-plus-291/recommendations:
+  en: 0e5e0ba9cdaf3966
+  zh: 4da6b228e999f3d1
+/tool-surface-audit-model-visible-tools-on-dsh-3080-plus-291/recommendations/p0-switch-the-cua-driver-mcp-server-to-on-demand-loading:
+  en: 585e34ee8ef0e2e4
+  zh: c4b80d9cbcfe2df7
+/tool-surface-audit-model-visible-tools-on-dsh-3080-plus-291/recommendations/p1-gate-plugin-tool-groups-with-skill-triggers:
+  en: 55050a9b1c3beaf2
+  zh: b4b3fbc977831026
+/tool-surface-audit-model-visible-tools-on-dsh-3080-plus-291/recommendations/p2-other-reductions-and-what-to-leave-visible:
+  en: 7a68e4b3e96dfae5
+  zh: a461a61108511980
+/tool-surface-audit-model-visible-tools-on-dsh-3080-plus-291/expected-savings:
+  en: 33af2671911e0ed1
+  zh: 64b102311c63c2ed
+/tool-surface-audit-model-visible-tools-on-dsh-3080-plus-291/method-and-limitations:
+  en: af841c7aaf18a5d0
+  zh: 975125a28a541645
