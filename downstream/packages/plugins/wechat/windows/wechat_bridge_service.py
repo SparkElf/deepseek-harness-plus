@@ -826,6 +826,9 @@ class Hook4Bridge:
         msg_id = self._wait_sent(table, before, payload)
         if msg_id is None:
             return {"ok": False, "error": "sent but message not observed in database"}
+        if not hasattr(self, "_last_send"):
+            self._last_send = {}
+        self._last_send[room_id] = time.time()
         return {"ok": True, "msgId": msg_id}
 
     def revoke(self, room_id):
@@ -834,6 +837,9 @@ class Hook4Bridge:
             return {"ok": False, "error": "service kill switch engaged"}
         if not self.ready:
             return {"ok": False, "error": "bridge is not ready"}
+        sent_at = getattr(self, "_last_send", {}).get(room_id, 0.0)
+        if time.time() - sent_at > 110.0:
+            return {"ok": False, "error": "no recent own message to revoke (call /send first within 2 minutes)"}
         try:
             import ctypes
             from ctypes import wintypes
@@ -918,18 +924,36 @@ class Hook4Bridge:
                         rect = r
             if hwnd is None:
                 return {"ok": False, "error": "GetWindowRect failed"}
-            user32.ShowWindow(hwnd, 9)
+            user32.IsIconic.restype = ctypes.c_bool
+            if user32.IsIconic(hwnd):
+                user32.ShowWindow(hwnd, 9)
             user32.SetWindowPos(hwnd, ctypes.c_void_p(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040)
             time.sleep(0.5)
 
-            # scroll the message list to the bottom so the newest bubble is visible
-            user32.SetCursorPos(rect.left + int((rect.right - rect.left) * 0.6), rect.top + int((rect.bottom - rect.top) * 0.5))
-            for _ in range(20):
-                user32.mouse_event(0x0800, 0, 0, -120, 0)
-                time.sleep(0.02)
+            # bring the chat pane to the newest message: click the header for foreground focus,
+            # then click the "N条新消息" pill if it is visible.
+            user32.SetCursorPos(rect.left + int((rect.right - rect.left) * 0.37), rect.top + 25)
+            user32.mouse_event(0x0002, 0, 0, 0, 0)
+            user32.mouse_event(0x0004, 0, 0, 0, 0)
             time.sleep(0.3)
 
+            probe_img = ImageGrab.grab()
+            probe_px = probe_img.load()
+            pill_pixels = 0
+            for yy in range(max(0, rect.top + 230), min(probe_img.size[1] - 1, rect.top + 300), 2):
+                for xx in range(max(0, rect.left + int((rect.right - rect.left) * 0.70)), min(probe_img.size[0] - 1, rect.right - 40), 2):
+                    r, g, b = probe_px[xx, yy][:3]
+                    if g > 80 and g > r + 30 and g > b:
+                        pill_pixels += 1
+            if pill_pixels > 30:
+                user32.SetCursorPos(rect.right - 170, rect.top + 260)
+                user32.mouse_event(0x0002, 0, 0, 0, 0)
+                user32.mouse_event(0x0004, 0, 0, 0, 0)
+                time.sleep(0.7)
+
             img = ImageGrab.grab()
+            try: img.save(r"D:\\tmp\\wx4test\\revoke_pre.png")
+            except Exception: pass
             px = img.load()
             w = rect.right - rect.left
             imgw, imgh = img.size
@@ -944,7 +968,8 @@ class Hook4Bridge:
                     best = (min(xs), max(xs), y)
                     break
             if best is None:
-                return {"ok": False, "error": "no own message bubble found"}
+                last_error = "no own message bubble found"
+                continue
             bx = (best[0] + best[1]) // 2
             by = best[2] - 12
             user32.SetCursorPos(bx, by)
@@ -954,6 +979,8 @@ class Hook4Bridge:
             time.sleep(0.8)
 
             img = ImageGrab.grab()
+            try: img.save(r"D:\\tmp\\wx4test\\revoke_menu.png")
+            except Exception: pass
             px = img.load()
             reds = []
             for y in range(max(0, by), min(img.size[1] - 1, rect.bottom, by + 700)):
@@ -962,7 +989,8 @@ class Hook4Bridge:
                     if is_red(r, g, b):
                         reds.append((x, y))
             if not reds:
-                return {"ok": False, "error": "no recall menu item found"}
+                last_error = "no recall menu item found"
+                continue
             mx = sum(p[0] for p in reds) // len(reds)
             my = sum(p[1] for p in reds) // len(reds)
             user32.SetCursorPos(mx, my)
@@ -973,19 +1001,30 @@ class Hook4Bridge:
             user32.SetWindowPos(hwnd, ctypes.c_void_p(-2), 0, 0, 0, 0, 0x0001 | 0x0002)
 
             deadline = time.monotonic() + 4.0
+            msg_dir = os.path.join(self._db_root, "message")
             while time.monotonic() < deadline:
-                with self._db_lock:
-                    for index, (conn, _name2id) in enumerate(self._shards):
-                        floor = before[index] if index < len(before) else 0
-                        try:
-                            rows = conn.execute(
-                                'SELECT message_content FROM "%s" WHERE local_id > ?' % table, (max(floor, 0),)
-                            ).fetchall()
-                        except Exception:  # noqa: BLE001
-                            continue
-                        if any("revokemsg" in _hook4_decode_content(row[0]) for row in rows):
-                            return {"ok": True, "clicked": [mx, my]}
-                time.sleep(0.2)
+                try:
+                    names = [n for n in os.listdir(msg_dir) if n.startswith("message_") and n.endswith(".db")]
+                except OSError:
+                    names = []
+                for name in names:
+                    fresh = None
+                    try:
+                        fresh = _hook4_open(os.path.join(msg_dir, name), self._passphrase)
+                        rows = fresh.execute(
+                            'SELECT message_content FROM "%s" ORDER BY local_id DESC LIMIT 6' % table
+                        ).fetchall()
+                    except Exception:  # noqa: BLE001
+                        rows = []
+                    finally:
+                        if fresh is not None:
+                            try:
+                                fresh.close()
+                            except Exception:  # noqa: BLE001
+                                pass
+                    if any("revokemsg" in _hook4_decode_content(row[0]) for row in rows):
+                        return {"ok": True, "clicked": [mx, my]}
+                time.sleep(0.25)
             last_error = "clicked but no revokemsg observed, retrying"
         return {"ok": False, "error": last_error}
 
