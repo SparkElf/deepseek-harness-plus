@@ -73,10 +73,11 @@
       "name": "@sparkelf/dsh-dataops-integration",
       "version": "0.1.5",
       "sourcePath": "dsh-plugins-plus/packages/dataops-integration",
-      "targetPath": "downstream/packages/plugins/dataops-integration",
+      "targetPath": "downstream/archived/plugins/dataops-integration",
       "hasBuild": true,
       "hasTests": false,
-      "status": "migrated"
+      "status": "excluded",
+      "excludedReason": "archived: standalone OAuth flow merged into @sparkelf/dsh-dataops-managed"
     },
     {
       "name": "@sparkelf/dsh-dataops-managed",

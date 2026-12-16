@@ -106,9 +106,9 @@ it('installs a missing connector at the running release from its row, and opens 
 })
 
 it('installs a connector on its own release cycle at its pinned version, not the running DSH version', () => {
-  const { actions } = renderTab({ status: 'ready', connectors: { '@sparkelf/dsh-dataops-integration': 'missing' } }, '1.2.3')
+  const { actions } = renderTab({ status: 'ready', connectors: { '@sparkelf/dsh-dataops-managed': 'missing' } }, '1.2.3')
   fireEvent.click(within(row('dataops')).getByRole('button', { name: 'Install Wanxiang' }))
-  expect(actions.install).toHaveBeenCalledExactlyOnceWith({ spec: '@sparkelf/dsh-dataops-integration@0.1.5', title: 'Wanxiang', version: '0.1.5' })
+  expect(actions.install).toHaveBeenCalledExactlyOnceWith({ spec: '@sparkelf/dsh-dataops-managed@0.4.13', title: 'Wanxiang', version: '0.4.13' })
 })
 
 it('installs Mobile Bridge at its pinned version and opens its page from the row', () => {

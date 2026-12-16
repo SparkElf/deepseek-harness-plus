@@ -67,6 +67,7 @@ function contextWith(hasCredential: boolean) {
 /** The smallest config the plugin accepts. */
 const CONFIG = {
   baseUrl: 'http://dataops.test:3101',
+  authMode: 'managed',
   serverName: 'dataops',
   credentialRef: 'DATAOPS_ACCESS_TOKEN',
   toolCallTimeoutMs: 300_000,

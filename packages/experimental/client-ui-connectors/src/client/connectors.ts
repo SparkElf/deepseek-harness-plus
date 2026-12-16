@@ -22,7 +22,7 @@ export const CONNECTORS: readonly Connector[] = [
   { id: 'notion', packageName: '@deepseek-ai/dsh-notion' },
   { id: 'tencent-docs', packageName: '@deepseek-ai/dsh-tencent-docs' },
   { id: 'linear', packageName: '@deepseek-ai/dsh-linear' },
-  { id: 'dataops', packageName: '@sparkelf/dsh-dataops-integration', installVersion: '0.1.5' },
+  { id: 'dataops', packageName: '@sparkelf/dsh-dataops-managed', installVersion: '0.4.13' },
   { id: 'mobile-bridge', packageName: '@sparkelf/dsh-mobile-bridge', installVersion: '0.2.25' },
   { id: 'wechat', packageName: '@sparkelf/dsh-wechat', installVersion: '0.1.0' },
 ]

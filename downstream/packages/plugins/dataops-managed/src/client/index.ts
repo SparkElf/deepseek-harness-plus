@@ -438,6 +438,8 @@ export function apply(ctx: ClientContext): void {
       method: 'POST',
       credentials: 'same-origin',
     })
+    // A standalone deployment has no gateway JWT to synchronize; OAuth owns its credential.
+    if (response.status === 409) return
     if (!response.ok) throw new Error(`DataOps managed JWT synchronization failed with HTTP ${String(response.status)}`)
   }
   /**

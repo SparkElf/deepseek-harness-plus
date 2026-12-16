@@ -5,6 +5,7 @@ import { readFile, stat } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { currentAuthState, noteAccepted, noteExpired, resetAuthState } from './auth-state.ts'
+import { detectAuthMode } from './auth-mode.ts'
 import type { Context, Fiber } from '@deepseek-ai/cordis'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
 import type {} from '@deepseek-ai/dsh-host-webserver'
@@ -66,11 +67,26 @@ import {
   BrowserBridgeSession,
   type BrowserBridgeMcpHandle,
 } from './browser-bridge-session.ts'
+import {
+  COPY,
+  DataOpsAccount,
+  NOTICES,
+  OAUTH_CALLBACK_PATH,
+  OAUTH_CONNECTION_PATH,
+  OAUTH_START_PATH,
+  ensureTargetCredential,
+  handleOAuthCallback,
+  normalizeOrigin,
+  present,
+  type DataOpsMcpServerPhase,
+} from './oauth.ts'
 
 /** Cordis plugin name for the DataOps-managed integration. */
 export const name = 'dataops-managed'
 /** Host services required by managed JWT and MCP ownership. */
 export const inject = ['credentials', 'webServer', 'tools', 'settings', 'skills', 'approval', 'agents']
+/** Package name that owns the connector account on the Plugins page. */
+export const DATAOPS_MANAGED_PACKAGE = '@sparkelf/dsh-dataops-managed'
 
 export const MANAGED_AUTH_PATH = '/integrations/dataops/managed-auth'
 /** Where the connector mints one room Session's scoped credential. */
@@ -192,10 +208,19 @@ export interface Config {
    * only for a split-origin deployment where the browser reaches DataOps elsewhere.
    */
   webBaseUrl?: string
+  /**
+   * Authentication transport: `auto` selects `managed` when the DataOps-managed workspace
+   * environment markers are present and `standalone` otherwise; the explicit values pin it.
+   */
+  authMode: 'auto' | 'managed' | 'standalone'
   /** Local namespace for DataOps MCP tools. */
   serverName: string
   /** DSH credential reference that stores the current DataOps access JWT. */
   credentialRef: string
+  /** Standalone OAuth connection-target credential reference. */
+  targetCredentialRef: string
+  /** Explicit DSH browser origin for the OAuth callback in non-loopback deployments. */
+  callbackOrigin: string
   /**
    * Per-tool-call timeout forwarded to the MCP client.
    *
@@ -261,8 +286,11 @@ const MODEL_SYNC_DEFAULT: ModelSyncState = {
 export const Config: z<Config> = z.object({
   baseUrl: z.string().default('http://host.docker.internal:3101'),
   webBaseUrl: z.string().default(''),
+  authMode: z.union(['auto', 'managed', 'standalone']).default('auto'),
   serverName: z.string().default('dataops'),
   credentialRef: z.string().role('credential-ref').default('DATAOPS_ACCESS_TOKEN'),
+  targetCredentialRef: z.string().role('credential-ref').default('DATAOPS_DSH_TARGET'),
+  callbackOrigin: z.string().default(''),
   /**
    * Volatile so the settings service persists it in this workspace's document: the timeout an
    * operator needs depends on the query behind a tool, which is deployment knowledge the profile
@@ -649,13 +677,18 @@ const collectSkillProvider = {
  */
 export async function apply(ctx: Context, config: Config): Promise<void> {
   const baseUrl = new URL(config.baseUrl).origin
+  const authMode = detectAuthMode(config.authMode, process.env)
+  const rawWebBaseUrl = (config.webBaseUrl ?? '').trim()
+  // A standalone deployment supplies only the DataOps origin; the browser-facing portal origin
+  // is the same origin unless the operator configured a split-origin webBaseUrl.
+  const webBaseUrl = rawWebBaseUrl !== '' ? rawWebBaseUrl : authMode === 'standalone' ? baseUrl : ''
   /**
    * 门户 origin：本机 Companion 的配对 API 需要用它作为 serverUrl，才能经门户
    * 的同源代理（`/api` 与 `/browser-bridge-ws`）回到 backend。优先取配置的第一个
    * `webBaseUrl`，否则退回 backend origin。
    */
   const portalOrigin = (): string => {
-    const configured = (config.webBaseUrl ?? '')
+    const configured = webBaseUrl
       .split(',')
       .map(value => value.trim())
       .find(value => value !== '' && URL.canParse(value))
@@ -663,6 +696,8 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   }
   const accessRef = credentialRef(config.credentialRef)
   let mcpFiber: Fiber | undefined
+  let mcpPhase: DataOpsMcpServerPhase | undefined
+  let oauthAccount: DataOpsAccount | undefined
 
   // The query skill ships with the plugin: a data question is the plugin's own subject, so its
   // guidance travels with the DataOps integration rather than the deployment profile.
@@ -685,25 +720,47 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   // the model loads only the playbook it needs.
   ctx.skills.registerProvider(() => browserSkillProvider)
 
+  let mcpConnecting: Promise<void> | undefined
   const ensureMcp = async (): Promise<void> => {
     if (mcpFiber !== undefined && mcpFiber.uid !== null) return
-    const fiber = ctx.plugin(McpClient, {
-      transport: 'streamable-http',
-      serverName: config.serverName,
-      url: `${baseUrl}/api/ai/data-query/mcp`,
-      headers: {},
-      bearerTokenRef: config.credentialRef,
-      toolCallTimeoutMs: volatileValue(config.toolCallTimeoutMs, DEFAULT_TOOL_CALL_TIMEOUT_MS),
-    })
-    mcpFiber = fiber
+    if (mcpConnecting !== undefined) return mcpConnecting
+    const connecting = (async () => {
+      mcpPhase = 'connecting'
+      const fiber = ctx.plugin(McpClient, {
+        transport: 'streamable-http',
+        serverName: config.serverName,
+        url: `${baseUrl}/api/ai/data-query/mcp`,
+        headers: {},
+        bearerTokenRef: config.credentialRef,
+        toolCallTimeoutMs: volatileValue(config.toolCallTimeoutMs, DEFAULT_TOOL_CALL_TIMEOUT_MS),
+      })
+      mcpFiber = fiber
+      try {
+        await fiber.await()
+        mcpPhase = 'connected'
+        ctx.logger.warn('dataops-managed: DataOps MCP connected')
+      } catch (error) {
+        if (mcpFiber === fiber) mcpFiber = undefined
+        mcpPhase = 'failed'
+        await fiber.dispose()
+        throw error
+      }
+    })()
+    mcpConnecting = connecting
     try {
-      await fiber.await()
-      ctx.logger.warn('dataops-managed: browser bridge MCP connected')
-    } catch (error) {
-      if (mcpFiber === fiber) mcpFiber = undefined
-      await fiber.dispose()
-      throw error
+      await connecting
+    } finally {
+      if (mcpConnecting === connecting) mcpConnecting = undefined
     }
+  }
+
+  /** Dispose the current MCP client and connect it again after a page retry. */
+  const restartMcp = async (): Promise<void> => {
+    const fiber = mcpFiber
+    mcpFiber = undefined
+    mcpPhase = undefined
+    if (fiber !== undefined && fiber.uid !== null) await fiber.dispose()
+    await ensureMcp()
   }
 
   /**
@@ -748,6 +805,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   ctx.effect(() => async () => {
     const fiber = mcpFiber
     mcpFiber = undefined
+    mcpPhase = undefined
     if (fiber !== undefined && fiber.uid !== null) await fiber.dispose()
     // Closes the bridge session best-effort and clears every timer the session owns.
     await browserBridge.dispose()
@@ -879,7 +937,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
       const current = await branding.read()
       writeJson(response, 200, {
         name: current.name,
-        logo: resolveWorkspaceBrandLogo(current.logo, config.webBaseUrl),
+        logo: resolveWorkspaceBrandLogo(current.logo, webBaseUrl),
       })
     },
   }), 'dataops-managed: portal branding route')
@@ -991,7 +1049,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     kind: 'exact',
     path: RESOURCE_TAB_CONFIG_PATH,
     handler: async (request, response) => {
-      const payload = resolveResourceTabConfig(request, config.webBaseUrl)
+      const payload = resolveResourceTabConfig(request, webBaseUrl)
       // The tab hands this token to the embed page through the URL fragment; a fragment never
       // reaches the server or access logs, and the page strips it after storing it. This is the
       // only way a cross-origin portal iframe can start with the workspace's identity.
@@ -1135,6 +1193,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     // A new token can belong to a different principal, so supersede any read that may still
     // be answering for the previous one.
     void aiTools.refresh(true)
+    oauthAccount?.refresh()
     // The bridge control plane speaks with this same JWT. A login after an expiry resumes the
     // session's clocks without disturbing the MCP connection its ticket already authorizes.
     void browserBridge.onCredentialRefresh()
@@ -1173,6 +1232,128 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   // catches and reports its own failures, so starting it without awaiting is safe.
   if (await ctx.credentials.resolve(accessRef) !== undefined) void adoptNow()
 
+  /** Run the post-connect steps shared by OAuth login: mount MCP and refresh dependent surfaces. */
+  const afterCredentialConnected = async (): Promise<void> => {
+    void aiTools.refresh(true)
+    void browserBridge.onCredentialRefresh()
+    try {
+      await ensureMcp()
+    } catch (error) {
+      ctx.logger.warn('dataops-managed: OAuth login could not mount the DataOps MCP client')
+      ctx.logger.warn(error)
+    }
+    await adoptNow()
+  }
+
+  /** Clear local DataOps state after sign-out: stop MCP, drop disclosed tools, and reset the observation. */
+  const afterCredentialSignedOut = async (): Promise<void> => {
+    const fiber = mcpFiber
+    mcpFiber = undefined
+    mcpPhase = 'stopped'
+    if (fiber !== undefined && fiber.uid !== null) await fiber.dispose()
+    aiTools.clear()
+    resetAuthState()
+    void browserBridge.onCredentialRefresh()
+  }
+
+  if (authMode === 'standalone') {
+    const callbackOrigin = (config.callbackOrigin ?? '') === ''
+      ? undefined
+      : normalizeOrigin(config.callbackOrigin, 'callbackOrigin')
+    const targetRefKey = credentialRef(config.targetCredentialRef)
+    const target = await ensureTargetCredential(ctx, targetRefKey)
+    const account = new DataOpsAccount(ctx, {
+      serverName: config.serverName,
+      accessRef,
+      targetRefKey,
+      targetWritable: target.writable,
+      baseUrl,
+      ...(callbackOrigin === undefined ? {} : { callbackOrigin }),
+      callbackPath: OAUTH_CALLBACK_PATH,
+      readServer: () => mcpPhase,
+      onConnected: afterCredentialConnected,
+      onSignedOut: afterCredentialSignedOut,
+      restartMcp,
+    }, target.target)
+    oauthAccount = account
+    ctx.effect(() => () => {
+      if (oauthAccount === account) oauthAccount = undefined
+      account.dispose()
+    }, 'dataops-managed: OAuth account lifecycle')
+    ctx.inject(['connectorAccounts'], (scope) => {
+      const registry = (scope as unknown as {
+        connectorAccounts: { register(registration: unknown): () => void }
+      }).connectorAccounts
+      scope.effect(() => registry.register({
+        key: DATAOPS_MANAGED_PACKAGE,
+        packageName: DATAOPS_MANAGED_PACKAGE,
+        source: account,
+        operations: [
+          { kind: 'connect', notice: NOTICES.connected },
+          { kind: 'sign-out', notice: NOTICES.signedOut },
+          { kind: 'retry' },
+        ],
+        copy: COPY,
+        present,
+      }), 'dataops-managed: connector account')
+    })
+
+    ctx.effect(() => ctx.webServer.register({
+      kind: 'exact',
+      path: OAUTH_CALLBACK_PATH,
+      auth: 'anonymous',
+      handler: async (request: IncomingMessage, response: ServerResponse) => {
+        await handleOAuthCallback(account, request, response)
+      },
+    }), 'dataops-managed: OAuth callback route')
+
+    ctx.effect(() => ctx.webServer.register({
+      kind: 'exact',
+      path: OAUTH_START_PATH,
+      handler: async (request: IncomingMessage, response: ServerResponse) => {
+        if (request.method !== 'POST') {
+          response.writeHead(405, { allow: 'POST', 'content-length': '0' })
+          response.end()
+          return
+        }
+        try {
+          if (account.snapshot().operation === undefined) await account.start('connect')
+          const authorizationUrl = account.snapshot().operation?.authorizationUrl
+          if (authorizationUrl === undefined) throw new Error('authorization page is not available')
+          writeJson(response, 200, { authorizationUrl })
+        } catch (error) {
+          writeJson(response, 409, { error: error instanceof Error ? error.message : String(error) })
+        }
+      },
+    }), 'dataops-managed: OAuth start route')
+
+    ctx.effect(() => ctx.webServer.register({
+      kind: 'exact',
+      path: OAUTH_CONNECTION_PATH,
+      handler: async (request: IncomingMessage, response: ServerResponse) => {
+        if ((request.method ?? 'GET').toUpperCase() !== 'GET') {
+          response.writeHead(405, { allow: 'GET', 'content-length': '0' })
+          response.end()
+          return
+        }
+        try {
+          const view = await account.status()
+          writeJson(response, 200, {
+            mode: authMode,
+            baseUrl,
+            webBaseUrl: portalOrigin(),
+            connected: view.account.credential.configured,
+            state: currentAuthState(),
+            account: view.account.account,
+            ...(view.operation === undefined ? {} : { operation: view.operation }),
+          })
+        } catch (error) {
+          writeJson(response, 502, { error: error instanceof Error ? error.message : String(error) })
+        }
+      },
+    }), 'dataops-managed: OAuth connection status route')
+  }
+
   ctx.effect(() => ctx.webServer.register({
     kind: 'exact',
     path: MANAGED_AUTH_PATH,
@@ -1180,6 +1361,10 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
       if (request.method !== 'POST') {
         response.writeHead(405, { allow: 'POST', 'content-length': '0' })
         response.end()
+        return
+      }
+      if (authMode !== 'managed') {
+        writeJson(response, 409, { error: 'standalone DataOps mode uses OAuth authorization' })
         return
       }
       // The browser cannot read its own httpOnly cookie, so it cannot put the JWT in this
@@ -1842,8 +2027,8 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
         response.end()
         return
       }
-      await adoptRequestJwt(ctx, accessRef, request)
-      writeJson(response, 200, { state: currentAuthState() })
+      if (authMode === 'managed') await adoptRequestJwt(ctx, accessRef, request)
+      writeJson(response, 200, { state: currentAuthState(), mode: authMode })
     },
   }), 'dataops-managed: auth state route')
 

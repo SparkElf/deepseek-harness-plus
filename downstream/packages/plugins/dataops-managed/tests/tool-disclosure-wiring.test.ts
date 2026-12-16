@@ -135,6 +135,7 @@ const WITHOUT_CAPABILITIES = {
 
 const CONFIG = {
   baseUrl: 'http://dataops.test:3101',
+  authMode: 'managed',
   serverName: 'dataops',
   credentialRef: 'DATAOPS_ACCESS_TOKEN',
   toolCallTimeoutMs: 300_000,

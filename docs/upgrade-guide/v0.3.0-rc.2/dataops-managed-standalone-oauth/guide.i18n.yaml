@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.3.0-rc.2/dataops-managed-standalone-oauth/guide.md
+/:
+  en: 224d8edd8e01dc14
+  zh: b88c1e240866d20c
+/replace-the-dataops-integration-plugin-with-dataops-managed:
+  en: f917357d48e95261
+  zh: d009d14ce4227810
+/replace-the-dataops-integration-plugin-with-dataops-managed/change:
+  en: 7ce2d3e6aafc3dc1
+  zh: 9fd63dab383ed978
+/replace-the-dataops-integration-plugin-with-dataops-managed/migration:
+  en: facf012a8656eb64
+  zh: 654b2273a2d21da7

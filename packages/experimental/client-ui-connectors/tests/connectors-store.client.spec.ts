@@ -52,7 +52,7 @@ it('reads each connector as missing, installed, or on, once, and only after the 
   const expected = {
     '@deepseek-ai/dsh-feishu': 'missing', '@deepseek-ai/dsh-wecom': 'missing', '@deepseek-ai/dsh-dingtalk': 'missing',
     '@deepseek-ai/dsh-tencent-meeting': 'missing', [NOTION]: 'enabled', [TENCENT_DOCS]: 'installed',
-    '@deepseek-ai/dsh-linear': 'missing', '@sparkelf/dsh-dataops-integration': 'missing',
+    '@deepseek-ai/dsh-linear': 'missing', '@sparkelf/dsh-dataops-managed': 'missing',
     '@sparkelf/dsh-mobile-bridge': 'missing', '@sparkelf/dsh-wechat': 'missing',
   }
   expect(listBundles).toHaveBeenCalledExactlyOnceWith({ names: Object.keys(expected) })

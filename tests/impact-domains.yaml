@@ -202,7 +202,6 @@ domains:
       - downstream/packages/plugins/cockpit-3d-generator/**
       - downstream/packages/plugins/data-insight/**
       - downstream/packages/plugins/dataops-admin/**
-      - downstream/packages/plugins/dataops-integration/**
       - downstream/packages/plugins/dataops-managed/**
       - downstream/packages/plugins/dolphinscheduler/**
       - downstream/packages/plugins/group-chat/**

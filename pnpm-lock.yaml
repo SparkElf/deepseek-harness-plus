@@ -2567,46 +2567,6 @@ importers:
         specifier: ^4.1.8
         version: 4.1.11(@opentelemetry/api@1.9.1)(@types/node@22.20.1)(@vitest/coverage-v8@4.1.11)(happy-dom@20.11.6)(jsdom@29.1.1(@noble/hashes@2.4.0))(vite@8.2.2(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.13)(yaml@2.9.1))
 
-  downstream/packages/plugins/dataops-integration:
-    dependencies:
-      '@deepseek-ai/schemastery':
-        specifier: link:../../../../vendor/schemastery
-        version: link:../../../../vendor/schemastery
-    devDependencies:
-      '@deepseek-ai/cordis':
-        specifier: workspace:~
-        version: link:../../../../vendor/cordis
-      '@deepseek-ai/cordis-plugin-include':
-        specifier: workspace:~
-        version: link:../../../../vendor/include
-      '@deepseek-ai/cordis-plugin-loader':
-        specifier: workspace:~
-        version: link:../../../../vendor/loader
-      '@deepseek-ai/dsh-brand':
-        specifier: workspace:*
-        version: link:../../../../packages/util/brand
-      '@deepseek-ai/dsh-client-ui-connector-account':
-        specifier: workspace:*
-        version: link:../../../../packages/client/ui-connector-account
-      '@deepseek-ai/dsh-credentials':
-        specifier: workspace:*
-        version: link:../../../../packages/credentials/credentials
-      '@deepseek-ai/dsh-credentials-local':
-        specifier: workspace:*
-        version: link:../../../../packages/credentials/credentials-local
-      '@deepseek-ai/dsh-host-webserver':
-        specifier: 0.3.0-rc.2
-        version: link:../../../../packages/host/webserver
-      '@deepseek-ai/dsh-mcp-manager':
-        specifier: workspace:*
-        version: link:../../../../packages/mcp/mcp-manager
-      '@deepseek-ai/dsh-package-manifest':
-        specifier: workspace:*
-        version: link:../../../../packages/util/package-manifest
-      tsdown:
-        specifier: ^0.22.2
-        version: 0.22.2(oxc-resolver@11.20.0)(publint@0.3.24)(tsx@4.23.13)(typescript@6.0.3)(unrun@0.2.39)
-
   downstream/packages/plugins/dataops-managed:
     dependencies:
       '@deepseek-ai/schemastery':
@@ -2619,6 +2579,9 @@ importers:
       '@deepseek-ai/dsh-client-locale':
         specifier: workspace:*
         version: link:../../../../packages/client/locale
+      '@deepseek-ai/dsh-client-ui-connector-account':
+        specifier: workspace:*
+        version: link:../../../../packages/client/ui-connector-account
       '@deepseek-ai/dsh-client-ui-conversation':
         specifier: workspace:*
         version: link:../../../../packages/client/ui-conversation

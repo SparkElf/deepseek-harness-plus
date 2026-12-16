@@ -22,6 +22,7 @@ const SKILL_FILE = `${SKILL_DIR}SKILL.md`
 /** The smallest config the plugin accepts (same shape as activation.test.ts). */
 const CONFIG = {
   baseUrl: 'http://dataops.test:3101',
+  authMode: 'managed',
   serverName: 'dataops',
   credentialRef: 'DATAOPS_ACCESS_TOKEN',
   toolCallTimeoutMs: 300_000,

@@ -2,11 +2,27 @@
 
 English | [中文](README.zh.md)
 
-This is the DeepSeek Harness integration plugin for DataOps-managed workspaces. It accepts the current DataOps session JWT and provides DataOps tools through credential-backed HTTP MCP; DSH Settings shows a read-only identity and permission summary.
+This is the DeepSeek Harness integration plugin for DataOps (万相) workspaces. It selects one DataOps connection transport from the process environment and provides DataOps tools through credential-backed HTTP MCP; DSH Settings shows a read-only identity and permission summary.
 
-The package starts no OAuth flow and exposes no connect, reauthorize, or disconnect control. The DataOps parent supplies its existing JWT to one fixed Host route; the plugin stores it as a DSH credential, and the MCP transport resolves the current value before every request. DataOps APIs decide the allowed operations from the JWT principal's current roles and resource grants.
+In a DataOps-managed workspace container, the DataOps gateway attaches the current workspace bearer as `Authorization: Bearer <jwt>` to browser requests. The plugin detects the container from the `DATAOPS_AI_WORKSPACE_*` environment markers, adopts that header into the shared DSH credential on the `managed-auth` and `auth-state` routes, and exposes no connect, reauthorize, or disconnect control. The MCP transport resolves the current credential before every request. DataOps APIs decide the allowed operations from the JWT principal's current roles and resource grants.
 
-Install this package only in a DataOps-managed profile. Standalone DSH deployments that need user authorization use @sparkelf/dsh-dataops-integration; the two packages must not be installed together.
+In a standalone or desktop installation with no gateway, the plugin runs DataOps OAuth 2.0 authorization code with PKCE. The Plugins page's connector account section, or `POST /integrations/dataops/oauth/start`, returns the DataOps authorize page at `/api/auth/dsh/authorize` on `baseUrl`. DataOps redirects the browser to the DSH Host's own loopback callback (`<webServer origin>/integrations/dataops/callback` unless `callbackOrigin` is configured), which validates the single-use state and PKCE verifier, exchanges the code at `/api/auth/dsh/token`, verifies the identity at `/api/auth/dsh/userinfo`, and stores the token in the shared `credentialRef` (`DATAOPS_ACCESS_TOKEN` by default). The callback route is exempt from Host authentication and relies on the unguessable single-use state and PKCE binding. The `targetCredentialRef` (`DATAOPS_DSH_TARGET`) binds the installation to the first approving DataOps account; sign-out revokes the grant, clears the credential, and rotates a writable target. The access token expires with the DataOps `AuthSession`; there is no background refresh.
+
+### Configuration
+
+- `authMode` — `auto` (default) selects `managed` when any of `DATAOPS_AI_WORKSPACE_BACKEND_BASE_URL`, `DATAOPS_AI_WORKSPACE_INTERNAL_TOKEN`, or `DATAOPS_AI_WORKSPACE_USER_ID` is set, and `standalone` otherwise; `managed` and `standalone` pin the transport explicitly.
+- `baseUrl` — DataOps API origin; the installer builder supplies this 万相 address.
+- `webBaseUrl` — browser-facing DataOps origin used by the resource sidebar and logo links; in standalone mode an empty value uses the `baseUrl` origin.
+- `credentialRef` — shared DSH credential reference; defaults to `DATAOPS_ACCESS_TOKEN`.
+- `targetCredentialRef` — standalone OAuth connection-target credential reference; defaults to `DATAOPS_DSH_TARGET`.
+- `callbackOrigin` — optional explicit DSH browser origin for the OAuth callback; defaults to the DSH WebServer origin (protocol, bind host, and bound port).
+- `GET /integrations/dataops/connection` — authenticated route reporting `mode`, `baseUrl`, `webBaseUrl`, `connected`, `state`, the account identity, and any running connect operation; `GET /integrations/dataops/auth-state` reports the observed credential state and mode.
+
+```yaml
+- id: dataops-managed
+  config:
+    baseUrl: https://wanxiang.example.com
+```
 
 ### Wanxiang Branding
 
@@ -37,4 +53,5 @@ The banner is advice, dismissible via Later, and never blocks the workspace; its
 
 ### Known Limitations
 
-- Before JWT synchronization, or when DataOps rejects current permissions, the MCP client exposes the corresponding connection or tool error.
+- Before the managed JWT is synchronized or a standalone OAuth login completes, or when DataOps rejects the current permissions, the MCP client exposes the corresponding connection or tool error.
+- A standalone OAuth access token expires with the DataOps `AuthSession`; reconnect from the connector account section or the re-login prompt.
