@@ -46,7 +46,7 @@ Autostart (optional): create a Task Scheduler task that runs the start command a
 | `GET /groups` | `[{roomId, name, memberCount}]` (available once logged in) |
 | `GET /login/qr` | `{qrBase64}` (while logged out; comes from the WeChat client) |
 | `GET /events?cursor=&timeout=` | Long-poll `{events:[{seq,id,ts,roomId,senderWxid,senderName,type,text,atList,isAtSelf}], nextCursor}`; server-side ring buffer of 2000 |
-| `POST /send` | `{roomId, text, atWxids?, atNames?}` → `{ok, msgId?, error?}`; `atWxids` accepts several wxids plus `@all` (mapped to `notify@all` on WeChatFerry and `所有人` on hook4) |
+| `POST /send` | `{roomId, text, atWxids?, atNames?}` → `{ok, msgId?, error?}`; `atWxids` accepts several wxids plus `@all` (mapped to `notify@all` on WeChatFerry and `所有人` on hook4); no quote/reply parameter |
 | `POST /kill` | `{enabled}` → service-side hard stop (receiving and sending) |
 
 The inbound direction is the plugin dialing out (long-poll); Windows-to-WSL reachability is not required. The plugin persists the cursor and resumes after restarts; a plugin-side msgId dedup set prevents duplicate replies.

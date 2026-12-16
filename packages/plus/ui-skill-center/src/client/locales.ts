@@ -30,6 +30,11 @@ export interface SkillCenterLocale {
   'detail.sourceRepository': string
   'detail.sourceCustom': string
   'detail.sourceRuntime': string
+  'group.pathUserDsh': string
+  'group.pathUserAgents': string
+  'group.pathProjectDsh': string
+  'group.pathProjectAgents': string
+  'group.pathCustom': string
   'detail.content': string
   'action.cancel': string
   'action.confirm': string
@@ -188,6 +193,11 @@ export const zh: SkillCenterLocale = {
   'detail.sourceRepository': '仓库',
   'detail.sourceCustom': '自定义',
   'detail.sourceRuntime': '运行时',
+  'group.pathUserDsh': '~/.dsh/skills',
+  'group.pathUserAgents': '~/.agents/skills',
+  'group.pathProjectDsh': '<工作区>/.dsh/skills',
+  'group.pathProjectAgents': '<工作区>/.agents/skills',
+  'group.pathCustom': 'customSkillDirs',
   'detail.content': '技能内容',
   'action.cancel': '取消',
   'action.confirm': '确定',
@@ -343,6 +353,11 @@ export const en: SkillCenterLocale = {
   'detail.sourceRepository': 'Repository',
   'detail.sourceCustom': 'Custom',
   'detail.sourceRuntime': 'Runtime',
+  'group.pathUserDsh': '~/.dsh/skills',
+  'group.pathUserAgents': '~/.agents/skills',
+  'group.pathProjectDsh': '<workspace>/.dsh/skills',
+  'group.pathProjectAgents': '<workspace>/.agents/skills',
+  'group.pathCustom': 'customSkillDirs',
   'detail.content': 'Skill content',
   'action.cancel': 'Cancel',
   'action.confirm': 'Confirm',

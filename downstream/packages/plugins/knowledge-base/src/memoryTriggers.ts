@@ -30,6 +30,8 @@ export const IDLE_DEBOUNCE_MS = 30 * 60 * 1000
 /** The session fields a trigger reads. */
 export interface MemoryTriggerSession {
   readonly id: string
+  /** Agent id bound to the session header, when the session belongs to an agent. */
+  readonly agentId?: string
 }
 
 /** One `session/event` payload, structurally narrowed. */
@@ -61,7 +63,7 @@ export interface MemoryTriggerHost {
   idleMs?: number
   log?: (message: string) => void
   /** Host-side scene-graph sync after a guardian turn ends (dream builds scenes without relying on the model calling the tool). */
-  onGuardianTurnEnd?: (sessionId: string) => void | Promise<void>
+  onGuardianTurnEnd?: (sessionId: string, agentId?: string) => void | Promise<void>
 }
 
 const IDLE_ACTIVITY_EVENTS = new Set(['turn/start', 'turn/end', 'user/message'])
@@ -169,7 +171,7 @@ export function installMemoryTriggers(host: MemoryTriggerHost): () => void {
       if (guardian) {
         clearIdle(session.id)
         if (type === 'turn/end' && host.onGuardianTurnEnd !== undefined) {
-          void Promise.resolve(host.onGuardianTurnEnd(session.id)).catch((error: unknown) =>
+          void Promise.resolve(host.onGuardianTurnEnd(session.id, session.agentId)).catch((error: unknown) =>
             log(`guardian scene sync failed: ${messageOf(error)}`))
         }
         return

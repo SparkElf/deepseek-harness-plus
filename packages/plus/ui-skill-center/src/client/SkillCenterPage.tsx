@@ -40,7 +40,7 @@ import { SkillDetail } from './SkillDetail.tsx'
 import { MarketSection } from './MarketSection.tsx'
 import { Burger, SafeArea, TabBar } from './mobile.tsx'
 import {
-  categoryCounts, classifySkill, parseGitHubRepo, sourceLabelKey,
+  categoryCounts, classifySkill, parseGitHubRepo, sourceLabelKey, sourcePathKey,
   type SkillCategory,
 } from './categories.ts'
 import { SkillApi, type ListPayload, type SkillEntry, type TranslationProgress } from './api.ts'
@@ -153,6 +153,9 @@ function SkillGroupSection({ group, expanded, t, onToggle, renderRow }: SkillGro
     <div className={css.group}>
       <h2 className={css.groupTitle}>
         {t(sourceLabelKey(group.key))}
+        {sourcePathKey(group.key) === undefined ? null : (
+          <span className={css.groupPath}>{t(sourcePathKey(group.key) as SkillCenterLocaleKey)}</span>
+        )}
         <span className={css.groupCount}>{group.skills.length}</span>
         {group.skills.length > PREVIEW_LIMIT ? (
           <button type="button" className={css.viewAll} data-view-all={group.key} onClick={() => { onToggle(group.key) }}>

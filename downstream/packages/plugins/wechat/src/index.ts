@@ -605,12 +605,14 @@ export function apply(ctx: Context, config: WechatConfig): void {
             if (roomId.trim() === '') throw new Error('wechat: roomId is required (a group …@chatroom or one-to-one wxid)')
             if (action === 'add') {
               const existing = store.getGroup(roomId)
+              const agentId = typeof body.agentId === 'string' ? body.agentId.trim() : existing?.agentId ?? ''
               await store.putGroup({
                 roomId,
                 name: typeof body.name === 'string' ? body.name : existing?.name ?? '',
-                sessionId: existing?.sessionId ?? '',
+                // A session header binds its agent, so a changed room agent drops the old binding.
+                sessionId: existing !== undefined && existing.agentId !== agentId ? '' : existing?.sessionId ?? '',
                 enabled: existing?.enabled ?? true,
-                agentId: typeof body.agentId === 'string' ? body.agentId : existing?.agentId ?? '',
+                agentId,
                 preset: existing?.preset ?? '',
                 cwd: existing?.cwd ?? '',
                 addedAt: existing?.addedAt ?? Math.floor(Date.now() / 1000),
@@ -621,6 +623,22 @@ export function apply(ctx: Context, config: WechatConfig): void {
               const existing = store.getGroup(roomId)
               if (existing === undefined) throw new Error('wechat: room is not in the whitelist')
               await store.putGroup({ ...existing, enabled: action === 'enable' })
+            } else if (action === 'reset') {
+              // Clear only the room-to-session binding; the old DSH session record stays as user data.
+              const existing = store.getGroup(roomId)
+              if (existing === undefined) throw new Error('wechat: room is not in the whitelist')
+              await store.putGroup({ ...existing, sessionId: '' })
+            } else if (action === 'setAgent') {
+              if (typeof body.agentId !== 'string') throw new Error('wechat: agentId must be a string')
+              const existing = store.getGroup(roomId)
+              if (existing === undefined) throw new Error('wechat: room is not in the whitelist')
+              const agentId = body.agentId.trim()
+              // A changed agent invalidates the room's current session binding; the next message creates a new session.
+              await store.putGroup({
+                ...existing,
+                agentId,
+                sessionId: existing.agentId === agentId ? existing.sessionId : '',
+              })
             } else {
               throw new Error('wechat: unknown whitelist action')
             }

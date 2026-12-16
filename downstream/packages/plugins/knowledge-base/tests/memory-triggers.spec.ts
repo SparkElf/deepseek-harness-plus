@@ -65,8 +65,10 @@ class FakeEvents {
     return () => this.listeners.delete(listener)
   }
 
-  emit(id: string, event: MemoryTriggerEvent): void {
-    for (const listener of [...this.listeners]) listener({ id }, event)
+  emit(id: string, event: MemoryTriggerEvent, agentId?: string): void {
+    for (const listener of [...this.listeners]) {
+      listener({ id, ...(agentId === undefined ? {} : { agentId }) }, event)
+    }
   }
 
   get size(): number {
@@ -143,7 +145,7 @@ async function makeHarness(options: {
   isGuardianSession?: (sessionId: string) => Promise<boolean>
   resolveUserId?: () => Promise<string>
   isEnabled?: (userId: string) => Promise<boolean> | boolean
-  onGuardianTurnEnd?: (sessionId: string) => void | Promise<void>
+  onGuardianTurnEnd?: (sessionId: string, agentId?: string) => void | Promise<void>
 } = {}): Promise<Harness> {
   const root = await mkdtemp(join(tmpdir(), 'kb-memory-triggers-'))
   const timers = new ManualTimers()
@@ -348,17 +350,21 @@ describe('memory triggers', () => {
   })
 
   it('runs the host-side scene sync on guardian turn/end only', async () => {
-    const seen: string[] = []
+    const seen: Array<{ sessionId: string; agentId: string | undefined }> = []
     const { events, guardian } = await setup({
       guardianSessions: ['session-guardian-1'],
-      onGuardianTurnEnd: sessionId => { seen.push(sessionId) },
+      onGuardianTurnEnd: (sessionId, agentId) => { seen.push({ sessionId, agentId }) },
     })
     events.emit('session-a', { type: 'turn/end' })
     await settle()
     expect(seen).toHaveLength(0)
-    events.emit('session-guardian-1', { type: 'turn/end' })
+    events.emit('session-guardian-1', { type: 'turn/end' }, 'bot-a')
     await waitFor(() => seen.length === 1, 'guardian turn-end scene sync')
-    expect(seen).toEqual(['session-guardian-1'])
+    expect(seen).toEqual([{ sessionId: 'session-guardian-1', agentId: 'bot-a' }])
+    // A legacy unbound guardian keeps the undefined agent id (legacy memory path).
+    events.emit('session-guardian-1', { type: 'turn/end' })
+    await waitFor(() => seen.length === 2, 'legacy guardian turn-end scene sync')
+    expect(seen[1]).toEqual({ sessionId: 'session-guardian-1', agentId: undefined })
     // The guardian never wakes itself with an idle message.
     expect(guardian.messages).toHaveLength(0)
   })

@@ -462,6 +462,63 @@ describe('T1 end-to-end inbound loop', () => {
     await h.call('POST', '/api/wechat/whitelist', { action: 'add', roomId: 'r1@chatroom' })
     expect([...h.storage.domain.tables.groups.values()][0]).toMatchObject({ agentId: 'bot-g' })
   })
+  it('resets a room session binding and creates a fresh session on the next message', async () => {
+    const service = mockService()
+    const h = await boot(service, { enabled: true, sendMinIntervalMs: 0, sendJitterMs: 0 })
+    await h.call('POST', '/api/wechat/whitelist', { action: 'add', roomId: 'r1@chatroom', name: '测试群', agentId: 'bot-a' })
+    await h.waitFor('the bridge to run', () => service.eventCalls > 0)
+    service.events.push(atEvent('m1'))
+    await h.waitFor('the reply send', () => service.sent.length > 0)
+    expect(h.controller.created.length).toBe(1)
+    expect(h.storage.domain.tables.groups.get('r1@chatroom')).toMatchObject({ sessionId: 'sess-1', agentId: 'bot-a' })
+
+    const reset = await h.call('POST', '/api/wechat/whitelist', { action: 'reset', roomId: 'r1@chatroom' })
+    expect(reset.status).toBe(200)
+    expect(h.storage.domain.tables.groups.get('r1@chatroom')).toMatchObject({
+      sessionId: '', agentId: 'bot-a', enabled: true, name: '测试群',
+    })
+    const cleared = await h.call('GET', '/api/wechat/groups')
+    expect((cleared.json.groups as Array<{ sessionId: string }>)[0].sessionId).toBe('')
+
+    service.events.push(atEvent('m2', { text: '再来' }))
+    await h.waitFor('the second reply', () => service.sent.length > 1)
+    expect(h.controller.created.length).toBe(2)
+    expect(h.controller.created[1]).toEqual({ agentId: 'bot-a', agentPreset: 'bot-a' })
+    const groups = await h.call('GET', '/api/wechat/groups')
+    expect((groups.json.groups as Array<{ sessionId: string; agentId: string }>)[0]).toMatchObject({
+      sessionId: 'sess-2', agentId: 'bot-a',
+    })
+  })
+  it('changes a per-room agent id and drops the stale session binding only when it changes', async () => {
+    const service = mockService()
+    const h = await boot(service, { enabled: true, sessionAgentId: 'bot-default', sendMinIntervalMs: 0, sendJitterMs: 0 })
+    await h.call('POST', '/api/wechat/whitelist', { action: 'add', roomId: 'r1@chatroom', name: '测试群' })
+    await h.waitFor('the bridge to run', () => service.eventCalls > 0)
+    service.events.push(atEvent('m1'))
+    await h.waitFor('the reply send', () => service.sent.length > 0)
+    expect(h.controller.created[0]).toEqual({ agentId: 'bot-default', agentPreset: 'bot-default' })
+
+    // Saving the same effective room agent (still empty, inherited from config) keeps the binding.
+    const unchanged = await h.call('POST', '/api/wechat/whitelist', { action: 'setAgent', roomId: 'r1@chatroom', agentId: '  ' })
+    expect(unchanged.status).toBe(200)
+    expect(h.storage.domain.tables.groups.get('r1@chatroom')).toMatchObject({ agentId: '', sessionId: 'sess-1' })
+
+    const changed = await h.call('POST', '/api/wechat/whitelist', { action: 'setAgent', roomId: 'r1@chatroom', agentId: 'bot-room' })
+    expect(changed.status).toBe(200)
+    expect(h.storage.domain.tables.groups.get('r1@chatroom')).toMatchObject({ agentId: 'bot-room', sessionId: '' })
+
+    service.events.push(atEvent('m2'))
+    await h.waitFor('the second reply', () => service.sent.length > 1)
+    expect(h.controller.created[1]).toEqual({ agentId: 'bot-room', agentPreset: 'bot-room' })
+  })
+  it('rejects whitelist changes for unknown rooms and missing agent ids', async () => {
+    const h = await boot(mockService())
+    const unknown = await h.call('POST', '/api/wechat/whitelist', { action: 'reset', roomId: 'unknown@chatroom' })
+    expect(unknown.status).toBe(400)
+    await h.call('POST', '/api/wechat/whitelist', { action: 'add', roomId: 'r1@chatroom', name: '测试群' })
+    const missing = await h.call('POST', '/api/wechat/whitelist', { action: 'setAgent', roomId: 'r1@chatroom' })
+    expect(missing.status).toBe(400)
+  })
   it('whitelists a personal wxid for one-to-one chats', async () => {
     const h = await boot(mockService())
     const added = await h.call('POST', '/api/wechat/whitelist', { action: 'add', roomId: 'wxid_friend', name: '张三' })

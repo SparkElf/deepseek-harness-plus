@@ -46,7 +46,7 @@ C:\wechat-bridge\venv\Scripts\python.exe C:\wechat-bridge\wechat_bridge_service.
 | `GET /groups` | `[{roomId, name, memberCount}]`（登录后可用） |
 | `GET /login/qr` | `{qrBase64}`（未登录时；来自微信客户端） |
 | `GET /events?cursor=&timeout=` | 长轮询 `{events:[{seq,id,ts,roomId,senderWxid,senderName,type,text,atList,isAtSelf}], nextCursor}`；服务端环形缓冲 2000 条 |
-| `POST /send` | `{roomId, text, atWxids?, atNames?}` → `{ok, msgId?, error?}`；`atWxids` 支持多个 wxid 及 `@all`（WeChatFerry 映射为 `notify@all`，hook4 映射为 `所有人`） |
+| `POST /send` | `{roomId, text, atWxids?, atNames?}` → `{ok, msgId?, error?}`；`atWxids` 支持多个 wxid 及 `@all`（WeChatFerry 映射为 `notify@all`，hook4 映射为 `所有人`）；无引用回复参数 |
 | `POST /kill` | `{enabled}` → 服务侧硬停（收＋发） |
 
 入站方向＝插件拨出（长轮询）；不要求 Windows→WSL 可达。插件持久化游标、重启续读；插件侧 msgId 去重集合防止重复回复。

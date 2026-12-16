@@ -202,7 +202,7 @@ export async function setupSuperSession(host: SuperSessionHost): Promise<SuperSe
   if (found !== undefined) {
     task = found
   } else {
-    const cwd = await selectSuperSessionCwd(host.registry)
+    const cwd = await selectSessionCreationCwd(host.registry)
     task = await host.schedule.create({
       title,
       prompt: superSessionGreetingPrompt(host.bot),
@@ -267,7 +267,7 @@ function roomOwns(registry: SuperSessionRegistryFace, sessionId: string): boolea
  * @param registry - the live workspace registry face.
  * @returns the directory the creation task carries.
  */
-async function selectSuperSessionCwd(registry: SuperSessionRegistryFace): Promise<string> {
+export async function selectSessionCreationCwd(registry: SuperSessionRegistryFace): Promise<string> {
   const launchDirectory = process.cwd()
   const registeredLaunch = registry.resolveByPath === undefined
     ? undefined

@@ -452,12 +452,13 @@ describe('ensureSuperSession over the real composition', () => {
     const domain = openDomain()
     const first = await ensureSuperSession(ctx, domain)
     expect(first?.created).toBe(true)
-    expect(schedule.created).toHaveLength(1)
-    expect(schedule.created[0]).toMatchObject({
+    const superTasks = schedule.created.filter(item => item.target.create.agentPreset === BUILTIN_BOT_ID)
+    expect(superTasks).toHaveLength(1)
+    expect(superTasks[0]).toMatchObject({
       title: '超级助手',
       target: { kind: 'new_once', create: { cwd: '/workspace/default', agentPreset: 'bot-super', agentId: 'bot-super' } },
     })
-    expect(schedule.created[0]!.prompt).toContain('memory_search')
+    expect(superTasks[0]!.prompt).toContain('memory_search')
     expect(schedule.run).toHaveLength(1)
     expect(schedule.deleted).toHaveLength(1)
     expect(pinned).toEqual([first!.sessionId])
@@ -466,7 +467,7 @@ describe('ensureSuperSession over the real composition', () => {
 
     const second = await ensureSuperSession(ctx, domain)
     expect(second).toEqual({ sessionId: first!.sessionId, created: false })
-    expect(schedule.created).toHaveLength(1)
+    expect(schedule.created.filter(item => item.target.create.agentPreset === BUILTIN_BOT_ID)).toHaveLength(1)
     expect(schedule.run).toHaveLength(1)
   })
 
@@ -497,12 +498,23 @@ describe('ensureSuperSession over the real composition', () => {
       name: 'Helper', avatar: 'robot', preset: { identity: 'I am Helper', duties: '', workStyle: '', replyStyle: '' },
     })
     expect(created.status).toBe(200)
-    expect(schedule.created).toHaveLength(0)
+    // The create route seeds the custom bot's own memory guardian task; the
+    // built-in super-session creation still happens only on ensureSuperSession.
+    const helper = created.json.bot as { id: string }
+    const guardianTasks = schedule.created.filter(item =>
+      item.target.create.agentId === helper.id && item.target.create.agentPreset === undefined)
+    expect(guardianTasks).toHaveLength(1)
+    expect(guardianTasks[0]!.target).toMatchObject({
+      kind: 'new_once', create: { cwd: '/workspace/default', agentId: helper.id },
+    })
+    expect(guardianTasks[0]!.title).toContain('记忆守护会话')
+    expect(schedule.created.filter(item => item.target.create.agentPreset === BUILTIN_BOT_ID)).toHaveLength(0)
     const outcome = await ensureSuperSession(ctx, openDomain())
     expect(outcome?.created).toBe(true)
-    expect(schedule.created).toHaveLength(1)
-    expect(schedule.created[0]!.target.create.agentPreset).toBe('bot-super')
-    expect(schedule.created[0]!.target.create.agentId).toBe('bot-super')
+    const superTasks = schedule.created.filter(item => item.target.create.agentPreset === BUILTIN_BOT_ID)
+    expect(superTasks).toHaveLength(1)
+    expect(superTasks[0]!.target.create.agentPreset).toBe('bot-super')
+    expect(superTasks[0]!.target.create.agentId).toBe('bot-super')
   })
 
   it('refuses an archive of the marked session through the registry path with the protection code', async () => {
@@ -577,8 +589,9 @@ describe('ensureSuperSession over the real composition', () => {
     const marker = openDomain().global.get()
     expect(marker.sessionId).not.toBe('session-room-homed')
     expect(marker.sessionId).not.toBe('')
-    expect(schedule.created).toHaveLength(1)
-    expect(schedule.created[0]!.target.create.cwd).toBe('/workspace/main')
+    const superTasks = schedule.created.filter(item => item.target.create.agentPreset === BUILTIN_BOT_ID)
+    expect(superTasks).toHaveLength(1)
+    expect(superTasks[0]!.target.create.cwd).toBe('/workspace/main')
     expect(pinned).toContain(marker.sessionId)
   }, 15_000)
 

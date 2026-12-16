@@ -34,12 +34,20 @@ import { registerSelfProfileTools } from './self-profile.ts'
 import {
   ensureSuperSession,
   reinitSuperSession,
+  selectSessionCreationCwd,
   superSessionHost,
   SUPER_SETUP_DELAY_MS,
   SUPER_SETUP_MAX_ATTEMPTS,
   SUPER_SETUP_RETRY_MS,
+  type SuperSessionRegistryFace,
   type SuperSessionOutcome,
 } from './super-session.ts'
+import {
+  DEFAULT_MEMORY_GUARDIAN_PROMPT,
+  ensureMemoryGuardianTask,
+  memoryGuardianTaskTitle,
+  type MemoryGuardianScheduleFace,
+} from './memory-guardian.ts'
 import { catalogEntries, policyView } from './composition.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 // Type-only: pull the `subagent/preset-proposal` waterfall event merge this
@@ -233,6 +241,7 @@ function makeRoutes(
   basePreset: string | undefined,
   dispatchProvider: string,
   superReinit: () => Promise<SuperSessionOutcome>,
+  ensureGuardianTask: (bot: Bot) => Promise<void>,
 ): WebRoute[] {
   const table = domain.table('bots')
   const handler: WebRoute['handler'] = async (req, res) => {
@@ -254,6 +263,7 @@ function makeRoutes(
           const bot = draftToBot(body, newBotId(), Date.now(), false, false)
           await table.put(bot.id, bot)
           await syncPreset(ctx, bot, state, basePreset)
+          await ensureGuardianTask(bot)
           writeJson(res, 200, { bot })
           return
         }
@@ -420,7 +430,42 @@ export function apply(ctx: Context, config: Config = {}): void {
       if (host === undefined) throw new Error('bot-agent: super session reinitialization needs the schedule and workspace services')
       return await reinitSuperSession(host)
     })
-    const routes = makeRoutes(ctx, domain, state, config.basePreset, config.dispatchProvider ?? 'spawn', superReinit)
+    // Per-agent memory guardian task: one daily `new_once` automation bound to
+    // the agent through target.create.agentId. Created bots are seeded in their
+    // create route; existing bots are reconciled on boot after the schedule and
+    // workspace services settle. A missing schedule service leaves bots usable.
+    let guardianTail: Promise<void> = Promise.resolve()
+    const ensureGuardianTask = (bot: Bot): Promise<void> => {
+      const run = guardianTail.then(async () => {
+        if (bot.hidden) return
+        const schedule = ctx.get('schedule') as MemoryGuardianScheduleFace | undefined
+        if (schedule === undefined) return
+        try {
+          const registry = ctx.get('workspaceRegistry') as SuperSessionRegistryFace | undefined
+          const cwd = registry === undefined ? process.cwd() : await selectSessionCreationCwd(registry)
+          const persistence = ctx.get('sessionPersistence') as {
+            stat(id: string): Promise<{ readonly header: { readonly agentId?: string } } | undefined>
+          } | undefined
+          await ensureMemoryGuardianTask(bot.id, {
+            prompt: DEFAULT_MEMORY_GUARDIAN_PROMPT,
+            schedule,
+            cwd,
+            title: memoryGuardianTaskTitle(bot.name),
+            sessionAgentId: async (sessionId) => {
+              const live = ctx.agents.get(brandString<SessionId>(sessionId))
+              if (live !== undefined) return live.session.header.agentId
+              if (persistence === undefined) return undefined
+              return (await persistence.stat(sessionId))?.header.agentId
+            },
+          })
+        } catch (error) {
+          ctx.logger.warn(`bot-agent: memory guardian task for '${bot.id}' was not ensured`, error)
+        }
+      })
+      guardianTail = run.catch(() => undefined)
+      return run
+    }
+    const routes = makeRoutes(ctx, domain, state, config.basePreset, config.dispatchProvider ?? 'spawn', superReinit, ensureGuardianTask)
     const routeDisposers = routes.map(route => ctx.webServer.register(route))
     // Registering each bot's preset waits out the boot ordering where the base
     // declaration registers after this plugin activates. The wait polls the
@@ -463,17 +508,58 @@ export function apply(ctx: Context, config: Config = {}): void {
       }, attempt === 0 ? SUPER_SETUP_DELAY_MS : SUPER_SETUP_RETRY_MS)
     }
     attemptSuperSession(0)
+    // Seed missing per-agent guardian tasks for bots that already exist; new
+    // bots get theirs from the create route. Deferred and retried while the
+    // schedule service is not committed yet.
+    let guardianTimer: ReturnType<typeof setTimeout> | undefined
+    let guardianStopped = false
+    const attemptGuardianTasks = (attempt: number): void => {
+      if (guardianStopped) return
+      guardianTimer = setTimeout(() => {
+        void (async () => {
+          if (guardianStopped) return
+          if (ctx.get('schedule') === undefined) {
+            if (attempt < SUPER_SETUP_MAX_ATTEMPTS) attemptGuardianTasks(attempt + 1)
+            return
+          }
+          for (const bot of listBots(domain)) {
+            if (guardianStopped) return
+            if (bot.hidden) continue
+            await ensureGuardianTask(bot)
+          }
+        })()
+      }, attempt === 0 ? SUPER_SETUP_DELAY_MS : SUPER_SETUP_RETRY_MS)
+    }
+    attemptGuardianTasks(0)
     return async () => {
       state.disposed = true
       superStopped = true
+      guardianStopped = true
       if (superTimer !== undefined) clearTimeout(superTimer)
+      if (guardianTimer !== undefined) clearTimeout(guardianTimer)
       archiveGuardDisposer()
       proposalDisposer()
       selfProfileDisposer()
       for (const dispose of routeDisposers) dispose()
       for (const dispose of state.disposers.values()) await dispose()
       state.disposers.clear()
+      await guardianTail
       await domain.close()
     }
   }, 'bot-agent: domain, routes, presets, routing')
 }
+
+export {
+  DEFAULT_MEMORY_GUARDIAN_PROMPT,
+  MEMORY_GUARDIAN_TASK_TITLE,
+  ensureMemoryGuardianTask,
+  findMemoryGuardianTask,
+  memoryGuardianTaskTitle,
+} from './memory-guardian.ts'
+export type {
+  EnsureMemoryGuardianTaskOptions,
+  EnsureMemoryGuardianTaskResult,
+  MemoryGuardianScheduleFace,
+  MemoryGuardianTask,
+  MemoryGuardianTaskTarget,
+} from './memory-guardian.ts'
