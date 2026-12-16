@@ -73,3 +73,9 @@ Hunt these in any doc; [dsh-doc](../.agents/skills/dsh-doc/SKILL.md) runs this l
 ## Cross-reference with machine-checkable links, never free prose
 
 Link repository references with relative Markdown paths, never bare filenames or Agent Note numbers. `verify-md-links` rejects missing targets and dead `#fragment` anchors.
+
+## Where design and audit reports go
+
+- Design documents and analysis/audit reports live in `docs/design/<name>.md` with the paired `<name>.zh.md` and the `<name>.i18n.yaml` record (`pnpm run verify-translation-pairing --write`).
+- `/root/.dsh/evidence/` holds acceptance evidence only (screenshots, journeys); reports do not go there.
+- `.agents/` is upstream DSH's own area (agent workflows and Agent Notes); Plus design and audit reports do not go there.
