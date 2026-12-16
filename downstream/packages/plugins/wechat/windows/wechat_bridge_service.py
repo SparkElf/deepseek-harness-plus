@@ -303,7 +303,7 @@ def _hook4_derived_key(path, passphrase_hex):
 def _hook4_open(path, passphrase_hex):
     """Open one SQLCipher database; raises when the key is rejected."""
     from sqlcipher3 import dbapi2
-    conn = dbapi2.connect(path)
+    conn = dbapi2.connect(path, check_same_thread=False)
     conn.execute('PRAGMA key = "x\'%s\'";' % _hook4_derived_key(path, passphrase_hex))
     conn.execute("SELECT count(*) FROM sqlite_master").fetchone()
     return conn
@@ -415,6 +415,7 @@ class Hook4Bridge:
         self._shards = []
         self._group_tables = {}
         self._cursors = {}
+        self._db_lock = threading.Lock()
         self._load()
 
     def _find_db_root(self):
@@ -531,6 +532,10 @@ class Hook4Bridge:
         return names, at
 
     def _poll_once(self):
+        with self._db_lock:
+            self._poll_once_locked()
+
+    def _poll_once_locked(self):
         for (index, table), room in list(self._group_tables.items()):
             if index >= len(self._shards):
                 continue
@@ -615,10 +620,132 @@ class Hook4Bridge:
                     return {"events": pending, "nextCursor": str(self.seq)}
                 self.new_event.wait(timeout=min(1.0, max(0.05, deadline - time.monotonic())))
 
+    def _ui_send_raw(self, room_id, text):
+        """Send text by temporarily pointing the client's current-chat wxid at room_id."""
+        import struct
+        from ctypes import wintypes
+
+        this_file = os.environ.get("WECHAT_HOOK4_THIS_FILE", r"D:\tmp\wxbridge\this.txt")
+        try:
+            with open(this_file, "r", encoding="utf-8") as handle:
+                parts = handle.read().split()
+            pid, this_ptr = int(parts[0]), int(parts[1], 16)
+        except Exception as error:  # noqa: BLE001
+            return {"ok": False, "error": "sender anchor missing: %s" % error}
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        k32.OpenProcess.restype = wintypes.HANDLE
+        handle = k32.OpenProcess(0x10 | 0x8 | 0x20 | 0x400, False, pid)
+        if not handle:
+            return {"ok": False, "error": "cannot open WeChat process"}
+
+        def rd(addr, n):
+            buf = ctypes.create_string_buffer(n)
+            got = ctypes.c_size_t(0)
+            if not k32.ReadProcessMemory(handle, ctypes.c_void_p(addr), buf, n, ctypes.byref(got)):
+                raise OSError("ReadProcessMemory failed")
+            return buf.raw[:got.value]
+
+        def wr(addr, data):
+            n = ctypes.c_size_t(0)
+            if not k32.WriteProcessMemory(handle, ctypes.c_void_p(addr), data, len(data), ctypes.byref(n)):
+                raise OSError("WriteProcessMemory failed")
+
+        base = this_ptr + 0x270
+        try:
+            raw = rd(base, 0x20)
+            ptr = struct.unpack_from("<Q", raw, 0)[0]
+            size = struct.unpack_from("<Q", raw, 0x10)[0]
+            cap = struct.unpack_from("<Q", raw, 0x18)[0]
+            buf = ptr if cap >= 16 else base
+            old = rd(buf, size) if size else b""
+            data = room_id.encode("utf-8")
+            if len(data) > cap:
+                return {"ok": False, "error": "room id exceeds target capacity"}
+            wr(buf, data + b"\x00")
+            wr(base + 0x10, struct.pack("<Q", len(data)))
+            try:
+                found = []
+                callback = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
+
+                def collect(hwnd, _lparam):
+                    owner = wintypes.DWORD()
+                    user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+                    if owner.value == pid and user32.IsWindowVisible(hwnd) and user32.GetWindowTextLengthW(hwnd) > 0:
+                        found.append(hwnd)
+                    return True
+
+                user32.EnumWindows(callback(collect), 0)
+                hwnd = found[0] if found else None
+                if not hwnd:
+                    return {"ok": False, "error": "WeChat window not found"}
+                payload = text.encode("utf-16-le")
+                for i in range(0, len(payload), 2):
+                    user32.PostMessageW(hwnd, 0x0102, int.from_bytes(payload[i:i + 2], "little"), 0)
+                time.sleep(0.05)
+                user32.PostMessageW(hwnd, 0x0100, 0x0D, 0x001C0001)
+                user32.PostMessageW(hwnd, 0x0101, 0x0D, 0xC01C0001)
+                time.sleep(0.5)
+            finally:
+                try:
+                    wr(buf, (old + b"\x00") if old else b"\x00")
+                    wr(base + 0x10, struct.pack("<Q", size))
+                except Exception:  # noqa: BLE001
+                    pass
+        finally:
+            k32.CloseHandle(handle)
+        return {"ok": True}
+
+    def _table_snapshot(self, table):
+        with self._db_lock:
+            out = []
+            for conn, _name2id in self._shards:
+                try:
+                    row = conn.execute('SELECT COALESCE(MAX(local_id), 0) FROM "%s"' % table).fetchone()
+                    out.append(int(row[0]) if row else 0)
+                except Exception:  # noqa: BLE001
+                    out.append(-1)
+            return out
+
+    def _wait_sent(self, table, before, text, timeout=3.0):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            with self._db_lock:
+                for index, (conn, _name2id) in enumerate(self._shards):
+                    floor = before[index] if index < len(before) else 0
+                    try:
+                        rows = conn.execute(
+                            'SELECT local_id, server_id, message_content FROM "%s" WHERE local_id > ?' % table,
+                            (max(floor, 0),),
+                        ).fetchall()
+                    except Exception:  # noqa: BLE001
+                        continue
+                    for local_id, server_id, raw in rows:
+                        if _hook4_decode_content(raw) == text:
+                            return str(server_id or local_id)
+            time.sleep(0.1)
+        return None
+
     def send(self, room_id, text, at_wxids):
         if self.kill_switch:
             return {"ok": False, "error": "service kill switch engaged"}
-        return {"ok": False, "error": "hook4 native send is not wired yet"}
+        if not self.ready:
+            return {"ok": False, "error": "bridge is not ready"}
+        prefix = ""
+        for wxid in at_wxids or []:
+            name = self.contacts.get(wxid, "")
+            if name:
+                prefix += "@%s\u2005" % name
+        payload = prefix + text
+        table = "Msg_" + _hashlib.md5(room_id.encode("utf-8")).hexdigest()
+        before = self._table_snapshot(table)
+        result = self._ui_send_raw(room_id, payload)
+        if not result.get("ok"):
+            return result
+        msg_id = self._wait_sent(table, before, payload)
+        if msg_id is None:
+            return {"ok": False, "error": "sent but message not observed in database"}
+        return {"ok": True, "msgId": msg_id}
 
     def set_kill(self, enabled):
         self.kill_switch = bool(enabled)
