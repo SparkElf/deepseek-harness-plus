@@ -381,12 +381,13 @@ export function apply(ctx: Context, config: Config = {}): void {
     const domain = await ctx.storageDomain.open(agentsDomain)
     await ensureBuiltin(domain)
     await ensureResidentBuiltin(domain)
-    // Narrow each bot's tools and knowledge scope on the agents that run its preset.
-    installPolicyEnforcement(ctx, presetId => domain.table('bots').get(brandString<BotId>(presetId)))
+    // Narrow each bot's tools and knowledge scope on the agents bound to it
+    // (header agentId, falling back to the composed preset).
+    installPolicyEnforcement(ctx, botId => domain.table('bots').get(brandString<BotId>(botId)))
     // The self-profile tools read and write the calling bot's accumulated serving
     // settings; a write refreshes the preset so new sessions compose the new profile.
     const selfProfileDisposer = registerSelfProfileTools(ctx, {
-      lookupBot: presetId => domain.table('bots').get(brandString<BotId>(presetId)),
+      lookupBot: botId => domain.table('bots').get(brandString<BotId>(botId)),
       saveProfile: async (bot, selfProfile) => {
         const next = { ...bot, selfProfile }
         await domain.table('bots').put(next.id, next)

@@ -127,7 +127,7 @@ export interface SuperSessionRegistryFace {
 
 /** The live facts one setup run needs. Structural on purpose. */
 export interface SuperSessionHost {
-  /** The built-in record; its id is the session's agent preset and its name the title. */
+  /** The built-in record; its id is the session's agentId and preset id, and its name the title. */
   bot: Bot
   schedule: SuperSessionScheduleFace
   registry: SuperSessionRegistryFace

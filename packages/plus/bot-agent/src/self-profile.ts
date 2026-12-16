@@ -19,8 +19,8 @@ import type { Bot } from './storage.ts'
 
 /** Dependencies the host supplies: bot lookup and the durable profile write. */
 export interface SelfProfileDeps {
-  /** Resolves a composed preset id to its stored bot. */
-  lookupBot: (presetId: string) => Bot | undefined
+  /** Resolves a bot id to its stored bot. */
+  lookupBot: (botId: string) => Bot | undefined
   /** Persists the profile on the bot and refreshes its preset registration. */
   saveProfile: (bot: Bot, selfProfile: Bot['selfProfile']) => Promise<void>
 }
@@ -28,7 +28,7 @@ export interface SelfProfileDeps {
 /**
  * Resolve the bot the calling agent runs, refusing callers outside a bot session.
  * @param ctx - host context carrying the preset registry.
- * @param lookupBot - the host's preset-to-bot lookup.
+ * @param lookupBot - the host's bot-id-to-bot lookup.
  * @param exec - the accepted tool execution.
  * @returns the calling agent's bot.
  * @throws ToolContextUnavailableError when the call owns no agent or no bot.

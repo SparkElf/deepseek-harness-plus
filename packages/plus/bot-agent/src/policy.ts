@@ -91,9 +91,9 @@ export function kbScopeDenial(kbScope: BotKbScopeWire, toolName: string, args: u
  * registrations are owned by the agent's context, so they lift when the agent
  * disposes; nothing is tracked here.
  * @param ctx - host context carrying the agent registry, tool registry, and preset registry.
- * @param lookupBot - resolves a preset id to its stored bot, or undefined.
+ * @param lookupBot - resolves a bot id to its stored bot, or undefined.
  */
-export function installPolicyEnforcement(ctx: Context, lookupBot: (presetId: string) => Bot | undefined): void {
+export function installPolicyEnforcement(ctx: Context, lookupBot: (botId: string) => Bot | undefined): void {
   ctx.on('agent/created', ({ agent }) => {
     const botId = agent.session.header.agentId ?? ctx.agentPresets.composedPreset(agent.ctx)
     const bot = botId === undefined ? undefined : lookupBot(botId)

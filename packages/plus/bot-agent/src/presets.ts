@@ -3,7 +3,7 @@
  * persona swapped in.
  *
  * A bot composes a session through the official preset registry, so its tools,
- * prompt, and durable `agentPreset` header are the harness's own. The composition
+ * prompt, and durable `agentId`/`agentPreset` headers are the harness's own. The composition
  * is the base preset's declared child list — read through the registry's document
  * surface and parsed in the Loader's own YAML dialect, so `!!js` rows and groups
  * round-trip losslessly — with the persona row's prefix replaced by the bot's
