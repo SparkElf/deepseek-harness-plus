@@ -18,8 +18,10 @@
     { "path": "../../core/session" },
     { "path": "../../llm/llm" },
     { "path": "../../session/session-projection" },
+    { "path": "../../session-query/session-query" },
     { "path": "../../session/session-title" },
     { "path": "../../storage/storage-domain" },
+    { "path": "../../subagent/subagent" },
     { "path": "../../typert/protocol" },
     { "path": "../../typert/registry" },
     { "path": "../../util/brand" }

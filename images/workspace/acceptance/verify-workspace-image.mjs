@@ -501,9 +501,13 @@ try {
   // These are bundles the profile mounts, and the launcher resolves a bundle from the
   // profile directory, not from the installation: a plugin installed only into the parent
   // tree fails activation with a module-resolution error the moment the profile boots.
+  // A registry name may be spelled through an alias in some distributions; the declaration's
+  // aliases list is the same source the assembler uses.
+  const aliasCandidates = (name) => [name, ...((requiredPlugins.aliases ?? {})[name] ?? [])]
   for (const name of REQUIRED) {
+    const candidates = aliasCandidates(name)
     expectInContainer(name + ' resolves from the profile',
-      'test -d /opt/dataops-dsh-profile-template/node_modules/' + name + ' && echo present', 'present')
+      '(' + candidates.map(n => 'test -d /opt/dataops-dsh-profile-template/node_modules/' + n).join(' || ') + ') && echo present', 'present')
   }
   // A required package can be installed and still ship nothing: the launcher resolves a mounted
   // bundle from the profile, and a missing `dsh.profile.bundles` row leaves the package unused with
@@ -511,10 +515,13 @@ try {
   // reviewed version -- a newer private build is a different thing from the one the deployment
   // validated.
   const requiredNames = [...requiredPlugins.registry, ...requiredPlugins.extraPlugins.map(entry => entry.name)]
+  const requiredCandidates = Object.fromEntries(requiredPlugins.registry.map(name => [name, aliasCandidates(name)]))
   const requiredRows = 'const fs=require("fs");'
     + 'const m=JSON.parse(fs.readFileSync("/opt/dataops-dsh-profile-template/package.json","utf8"));'
     + 'const b=((m.dsh||{}).profile||{}).bundles||[];'
-    + 'const missing=' + JSON.stringify(requiredNames) + '.filter(n=>!b.includes(n));'
+    + 'const candidates=' + JSON.stringify(requiredCandidates) + ';'
+    + 'const names=' + JSON.stringify(requiredNames) + ';'
+    + 'const missing=names.filter(n => !(candidates[n] ?? [n]).some(x => b.includes(x)));'
     + 'if(missing.length)throw Error("missing rows: "+missing.join(","));'
     + 'console.log("rows-ok")'
   expectInContainer('every required DataOps plugin holds a bundle row',
@@ -1181,11 +1188,23 @@ print("seeded")
         + 'console.log("not-mounted")\'',
       'not-mounted')
   }
+  // rc.2's web-app bundle composes the cua-runtime group: its provider-registry row names
+  // @deepseek-ai/dsh-computer-use behind `inject: [cuaEnabled]`. On this Linux image cuaEnabled is
+  // never provided (ui-cua is disabled off macOS/Windows) and the package is not installed, so
+  // the row is a conditional placeholder rather than a mounted capability. Scan the composed tree
+  // structurally: a matching entry is allowed only when it carries a non-empty inject list.
+  const omittedScan = 'const {execFileSync}=require("node:child_process");'
+    + 'const YAML=require("/opt/dataops-dsh-profile-template/node_modules/yaml");'
+    + 'const out=execFileSync("node",["/opt/dsh-plus/node_modules/@deepseek-ai/dsh/lib/bin.js","--profile","dataops-web","--dump-config"],{cwd:' + JSON.stringify(profile) + ',env:{...process.env,DSH_HOME:"/opt/dsh-home"},encoding:"utf8",stdio:["ignore","pipe","ignore"],timeout:120000});'
+    + 'const doc=YAML.parse(out.replace(/!!js\\s+/g,""));'
+    + 'const bad=[];'
+    + 'const walk=(v)=>{if(Array.isArray(v)){for(const x of v)walk(x);return}if(v===null||typeof v!=="object")return;if(typeof v.name==="string"&&/computer-use|dsh-quant|video-preview|mobile-bridge/.test(v.name)&&!(Array.isArray(v.inject)&&v.inject.length>0))bad.push(v.name);for(const k of Object.keys(v))walk(v[k])};'
+    + 'walk(doc);'
+    + 'if(bad.length)throw Error("unconditional omitted rows: "+bad.join(","));'
+    + 'console.log("no-omitted-capability")'
   expectInContainer('the composed config carries no omitted capability',
-    'cd ' + profile + ' && DSH_HOME=/opt/dsh-home node /opt/dsh-plus/node_modules/@deepseek-ai/dsh/lib/bin.js '
-      + '--profile dataops-web --dump-config 2>/dev/null '
-      + '| grep -cE "computer-use|dsh-quant|video-preview|mobile-bridge" || true',
-    '0')
+    'printf %s ' + Buffer.from(omittedScan).toString('base64') + ' | base64 -d | node -',
+    'no-omitted-capability')
   // Every assertion above reads the filesystem, and a plugin the launcher skipped leaves no trace
   // there: its directory, its manifest, and its bundle row are all present. Two observations do
   // see the loss, and they cover different plugins.

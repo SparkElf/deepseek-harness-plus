@@ -1,0 +1,37 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write tools/agent-test-kit/README.md
+/agent-test-kit:
+  en: 91d43659647e9f68
+  zh: 48a3d0b4ef641314
+/agent-test-kit/the-problem-with-ai-generated-e2e-scripts:
+  en: cb8117d1d5602604
+  zh: 98a9e3a0dcb57dde
+/agent-test-kit/core-capabilities:
+  en: 9052e085115c4fad
+  zh: 91e22134d1cc8f41
+/agent-test-kit/core-capabilities/1-reusable-flows-tests-flows-flow-ts:
+  en: 49e400d5b4aaa5e5
+  zh: 4496b9d92780b5f7
+/agent-test-kit/core-capabilities/2-incremental-testing-tests-impact-domains-yaml:
+  en: 96d6369bc3d79c43
+  zh: ac4843ada394ec4b
+/agent-test-kit/core-capabilities/3-real-user-closed-loop:
+  en: f18bc4bff0cb649f
+  zh: 5fd26abe388889eb
+/agent-test-kit/quickstart:
+  en: fd888659cd4e150d
+  zh: 3bfe53cabf88ea44
+/agent-test-kit/quickstart/run-from-repository:
+  en: 3241a49d693513aa
+  zh: 52bd64b249ad7396
+/agent-test-kit/quickstart/planned-npm-workflow:
+  en: 5525abde2241312c
+  zh: e6638a592b041932
+/agent-test-kit/core-adapter-architecture:
+  en: 72964e8eb4b9c0f6
+  zh: ebebff85c2cf170b
+/agent-test-kit/directory-layout-license:
+  en: 5799d7a36d9ad5b1
+  zh: 1df1b292d2c0c057

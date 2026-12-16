@@ -24,7 +24,9 @@ import type {} from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-api-session-controller'
 import type { Session, SessionEvent, SessionId } from '@deepseek-ai/dsh-session'
 import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
+import type {} from '@deepseek-ai/dsh-session-query'
 import type {} from '@deepseek-ai/dsh-session-title'
+import type {} from '@deepseek-ai/dsh-subagent'
 import type {} from '@deepseek-ai/dsh-typert-registry'
 import {
   autoResumeDomain, CONTINUATION_TEXT, turnProjection, UNFLUSHED_CODE, wasInterrupted,
@@ -73,8 +75,14 @@ const policySchema = Schema.union(['resume', 'ask', 'off'] as const)
 
 type AutoResumeDomain = Domain<typeof autoResumeDomain>
 
-/** A marker carrying `title` when there is one. */
-const titled = (title: string | undefined): RunningMarker => (title === undefined ? {} : { title })
+/** Outcome of restoring one interrupted Session. */
+type ResumeOutcome = 'skipped' | 'finished' | 'unarmed' | 'delivered' | 'unsaved'
+
+/** A marker carrying `title` when there is one and the subagent origin flag when set. */
+const markerOf = (title: string | undefined, subagent: boolean): RunningMarker => ({
+  ...title === undefined ? {} : { title },
+  ...subagent ? { subagent: true as const } : {},
+})
 
 /** Stable failure code of a thrown value, when it carries one. */
 function codeOf(error: unknown): string | undefined {
@@ -104,6 +112,8 @@ export default class SessionAutoResume extends TypertRemoteService {
   private readonly listeners = new Set<() => void>()
   /** Resuming Sessions in which a Turn this service did not start has opened. */
   private readonly continued = new Set<SessionId>()
+  /** Sessions whose stored marker names a subagent Session. */
+  private readonly subagentMarkers = new Set<SessionId>()
   private readonly runId = brandString<SessionAutoResumeRunId>(`${String(Date.now())}-${Math.random().toString(36).slice(2, 8)}`)
   private readonly startedAt = Date.now()
   /** Unclosed reports of earlier Host runs. */
@@ -211,13 +221,16 @@ export default class SessionAutoResume extends TypertRemoteService {
       const item = this.items.get(sessionId)
       if (item?.status !== 'awaiting-decision') continue
       this.items.set(sessionId, { ...item, status: 'queued' })
-      this.mark(sessionId, current => titled(current?.title))
+      this.mark(sessionId, current => markerOf(current?.title, current?.subagent === true))
       this.queue.push(sessionId)
     }
     for (const sessionId of decision.dismiss) {
       const status = this.items.get(sessionId)?.status
       if (status === 'awaiting-decision') this.forget(sessionId)
-      else if (status === 'resumed' || status === 'failed') this.items.delete(sessionId)
+      else if (status === 'resumed' || status === 'failed') {
+        this.items.delete(sessionId)
+        this.subagentMarkers.delete(sessionId)
+      }
     }
     this.saveReport()
     this.publish()
@@ -225,7 +238,6 @@ export default class SessionAutoResume extends TypertRemoteService {
   }
 
   private observe(session: Session, event: SessionEvent): void {
-    if (session.header.origin === 'subagent') return
     if (event.type === 'turn/start') {
       // A Session continued by someone else no longer needs this service.
       const status = this.items.get(session.id)?.status
@@ -236,7 +248,7 @@ export default class SessionAutoResume extends TypertRemoteService {
         this.continued.add(session.id)
       }
       // Read when the write runs, which is after startup registered the projection.
-      this.mark(session.id, () => titled(this.turns.stateOf(session).title ?? undefined))
+      this.mark(session.id, () => markerOf(this.turns.stateOf(session).title ?? undefined, session.header.origin === 'subagent'))
     } else if (event.type === 'turn/end') {
       const reason = event.data.reason
       if (reason.kind !== 'aborted' || reason.reason.kind !== 'disposed') this.mark(session.id, () => undefined)
@@ -254,14 +266,20 @@ export default class SessionAutoResume extends TypertRemoteService {
   private scan(domain: AutoResumeDomain, previousRun: SessionAutoResumePreviousRun): void {
     const markers = domain.table('running')
     // A Session still running in this process, as after a plugin reload, keeps its marker.
-    const candidates = [...markers.entries()].filter(([sessionId]) => this.ctx.agents.get(sessionId)?.status !== 'running')
+    const candidates = [...markers.entries()]
+      .filter(([sessionId]) => this.ctx.agents.get(sessionId)?.status !== 'running')
+      // Ordinary Sessions restore before their subagent children.
+      .sort(([, left], [, right]) => Number(left.subagent === true) - Number(right.subagent === true))
     const selected = previousRun === 'settled' ? this.config.policy : this.config.unsettledPolicy
+    this.subagentMarkers.clear()
     for (const [sessionId, marker] of candidates) {
       const policy = marker.awaitingDecision === true && selected === 'resume' ? 'ask' : selected
       if (policy === 'off') {
+        this.subagentMarkers.delete(sessionId)
         this.mark(sessionId, () => undefined)
         continue
       }
+      if (marker.subagent === true) this.subagentMarkers.add(sessionId)
       this.items.set(sessionId, {
         sessionId,
         ...(marker.title === undefined ? {} : { title: marker.title }),
@@ -289,8 +307,9 @@ export default class SessionAutoResume extends TypertRemoteService {
     if (this.items.get(sessionId)?.status !== 'queued') return
     this.update(sessionId, { status: 'resuming' })
     try {
-      const outcome = await this.ctx.agents.withoutInitiator(async (): Promise<'skipped' | 'finished' | 'unarmed' | 'delivered' | 'unsaved'> => {
-        const resolved = await this.ctx.sessionController.resolveAgent(sessionId)
+    const outcome = await this.ctx.agents.withoutInitiator(async (): Promise<'skipped' | 'finished' | 'unarmed' | 'delivered' | 'unsaved'> => {
+      if (this.subagentMarkers.has(sessionId)) return await this.resumeSubagent(sessionId)
+      const resolved = await this.ctx.sessionController.resolveAgent(sessionId)
         if ('error' in resolved) throw resolved.error
         // Stopping keeps the marker for the next start; a Turn someone else
         // started already continues the Session.
@@ -334,7 +353,7 @@ export default class SessionAutoResume extends TypertRemoteService {
       }
     } catch (error) {
       const errorCode = codeOf(error)
-      if (errorCode === 'session/not-found') {
+      if (errorCode === 'session/not-found' || errorCode === 'SESSION_QUERY_SESSION_NOT_FOUND') {
         // A marker can outlive its Session; there is nothing to continue or report.
         this.ctx.logger.debug(`session-auto-resume: session "${sessionId}" no longer exists; its marker is forgotten`)
         this.forget(sessionId)
@@ -352,6 +371,59 @@ export default class SessionAutoResume extends TypertRemoteService {
       })
     } finally {
       this.continued.delete(sessionId)
+      this.subagentMarkers.delete(sessionId)
+    }
+  }
+
+  /**
+   * Restore one marked subagent Session through subagent continuation routing.
+   * The ordinary root Session is resolved first so the subagent runtime has a
+   * live tree root, without sending the root an extra message; the subagent's
+   * settlement notice still reaches its direct parent when that parent is live.
+   * @param sessionId - marked subagent Session identity.
+   * @returns how the restoration ended.
+   */
+  private async resumeSubagent(sessionId: SessionId): Promise<ResumeOutcome> {
+    const query = this.ctx.get('sessionQuery')
+    if (query === undefined) throw new Error('session-auto-resume: restoring a subagent Session requires the session query service')
+    const subagents = this.ctx.get('subagents')
+    if (subagents === undefined) throw new Error('session-auto-resume: restoring a subagent Session requires the subagent service')
+    const superseded = (): boolean => this.stopping || this.continued.has(sessionId) || this.ctx.agents.get(sessionId)?.status === 'running'
+    if (superseded()) return 'skipped'
+    const snapshot = await query.readSession(sessionId)
+    if (superseded()) return 'skipped'
+    if (snapshot.session.origin !== 'subagent') {
+      throw new Error(`session-auto-resume: marked subagent session "${sessionId}" has no subagent origin`)
+    }
+    if (!wasInterrupted(snapshot.events.reduce(turnProjection.apply, turnProjection.init()))) return 'finished'
+    let header = snapshot.session
+    const seen = new Set<SessionId>([header.id])
+    while (header.origin === 'subagent') {
+      const parentId = header.parentSession
+      if (parentId === undefined) throw new Error(`session-auto-resume: subagent session "${sessionId}" has no parent session`)
+      if (seen.has(parentId)) throw new Error(`session-auto-resume: subagent session "${sessionId}" has a cyclic parent chain`)
+      seen.add(parentId)
+      using parent = await query.observeSession(parentId, { projectionMode: 'none' })
+      header = parent.header
+    }
+    const resolvedRoot = await this.ctx.sessionController.resolveAgent(header.id)
+    if ('error' in resolvedRoot) throw resolvedRoot.error
+    if (superseded()) return 'skipped'
+    const armed = await this.armSettle()
+    if (superseded()) return 'skipped'
+    if (!armed) return 'unarmed'
+    await subagents.deliverPrompt(sessionId, [{ type: 'text', text: CONTINUATION_TEXT }], {
+      delivery: 'queue',
+      source: { kind: 'session-auto-resume' },
+      signal: new AbortController().signal,
+    })
+    const live = this.ctx.agents.get(sessionId)
+    if (live === undefined) return 'delivered'
+    try {
+      return await this.ctx.sessions.flush(live.session) ? 'delivered' : 'unsaved'
+    } catch (error) {
+      this.ctx.logger.warn(`session-auto-resume: flushing session "${sessionId}" failed`, error)
+      return 'unsaved'
     }
   }
 
@@ -396,6 +468,7 @@ export default class SessionAutoResume extends TypertRemoteService {
   /** Drop a candidate from the view and its marker from storage. */
   private forget(sessionId: SessionId): void {
     this.items.delete(sessionId)
+    this.subagentMarkers.delete(sessionId)
     this.mark(sessionId, () => undefined)
   }
 
@@ -411,7 +484,7 @@ export default class SessionAutoResume extends TypertRemoteService {
       const marker = next(current)
       if (marker === undefined) {
         if (current !== undefined) await table.delete(sessionId)
-      } else if (current === undefined || current.title !== marker.title || current.awaitingDecision !== marker.awaitingDecision) {
+      } else if (current === undefined || current.title !== marker.title || current.awaitingDecision !== marker.awaitingDecision || current.subagent !== marker.subagent) {
         await table.put(sessionId, marker)
       }
     })

@@ -558,6 +558,19 @@ async waitForTreeWork(root: Agent): Promise<boolean>
 async sendMessage( sender: Agent, targetId: SessionId, content: ContentBlock[], options: SubagentSendMessageOptions, ): Promise<MessageId>
 
 /**
+ * Deliver one Host-owned message to a continuable child Session, restoring a
+ * cold child under its live subagent tree root. The message carries no Agent
+ * attribution and the child's settlement notice keeps its closing message.
+ * Callers must authorize the target Session and resolve the tree root Agent
+ * before calling.
+ * @param childId - durable continuable child Session id.
+ * @param content - model-visible prompt blocks.
+ * @param options - inbox delivery, durable source attribution, and cancellation before acceptance.
+ * @returns the accepted durable message id.
+ */
+deliverPrompt( childId: SessionId, content: ContentBlock[], options: { readonly delivery: 'queue' | 'steer'; readonly source: MessageSource; readonly signal: AbortSignal }, ): Promise<MessageId>
+
+/**
  * Interrupt one live child's current execution under a trusted user
  * operation or an exact live ancestor Agent. Fire-and-return: the cancel
  * signal is issued before this returns, but the target may keep running
@@ -681,7 +694,7 @@ registerProvider(provider: SubagentProvider): () => void
 getProvider(name: string): SubagentProvider | undefined
 ```
 
-Types: [Agent](core.zh.md) · [ContentBlock](llm-streaming.zh.md) · [MessageId](llm-streaming.zh.md) · [ModelSelection](core.zh.md) · [SessionId](core.zh.md)
+Types: [Agent](core.zh.md) · [ContentBlock](llm-streaming.zh.md) · [MessageId](llm-streaming.zh.md) · [MessageSource](llm-streaming.zh.md) · [ModelSelection](core.zh.md) · [SessionId](core.zh.md)
 
 Source: [`packages/subagent/subagent/src/index.ts`](../../packages/subagent/subagent/src/index.ts)
 

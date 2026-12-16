@@ -19,7 +19,7 @@ import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { readPatchSet, type PatchSetEntry } from './patch-set.ts'
 import { projectEdition, readDistributionFacts, writeProfileCompatibility, type ProfileEdition } from './manifest.ts'
-import { alignReplacedPackageNames, repointCandidatesToPacks, seedEditionAuthenticationToken } from './profile.ts'
+import { alignReplacedPackageNames, dropLegacySidebarAlias, repointCandidatesToPacks, seedEditionAuthenticationToken } from './profile.ts'
 import { writeProfilePnpmfile } from './profile-pnpmfile.ts'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -937,6 +937,7 @@ function writeProfileRequirements(
       manifestChanged = true
     }
   }
+  if (dropLegacySidebarAlias(dependencies, dependencySpecs)) manifestChanged = true
   for (const [name, spec] of Object.entries(dependencySpecs)) {
     if (dependencies[name] !== spec) {
       dependencies[name] = spec

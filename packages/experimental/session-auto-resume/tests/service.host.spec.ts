@@ -1,7 +1,7 @@
 /** Startup resumption follows the stored markers, the previous run's settle state, and user decisions. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Context } from '@deepseek-ai/cordis'
-import { SessionId, SessionSeq, type SessionEvent, type TurnEndReason } from '@deepseek-ai/dsh-session'
+import { SessionId, SessionLogOffset, SessionSeq, type SessionEvent, type TurnEndReason } from '@deepseek-ai/dsh-session'
 import type { Domain } from '@deepseek-ai/dsh-storage-domain'
 import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
 import { brandString } from '@deepseek-ai/dsh-brand'
@@ -50,6 +50,29 @@ function holdOpen(ctx: Context, barrier: Promise<unknown>) {
   return vi.spyOn(ctx.storageDomain, 'open').mockImplementationOnce(async (definition) => { await barrier; return await open(definition) })
 }
 
+/** A Session query over the live test Sessions, with the fields this service reads. */
+function sessionQueryOf(ctx: Context) {
+  const sessionOf = (sessionId: SessionId) => {
+    const session = ctx.sessions.get(sessionId)
+    if (session === undefined) throw Object.assign(new Error(`session "${sessionId}" not found`), { code: 'SESSION_QUERY_SESSION_NOT_FOUND' })
+    return session
+  }
+  return {
+    readSession: async (sessionId: SessionId) => {
+      const session = sessionOf(sessionId)
+      return {
+        session: session.header,
+        inheritedEventCount: SessionLogOffset(session.inheritedEventCount),
+        events: session.snapshotEvents(),
+      }
+    },
+    observeSession: async (sessionId: SessionId) => ({
+      header: sessionOf(sessionId).header,
+      [Symbol.dispose]() {},
+    }),
+  }
+}
+
 const sid = (id: string) => SessionId(id)
 const disposed: TurnEndReason = { kind: 'aborted', reason: { kind: 'disposed' } }
 
@@ -94,15 +117,19 @@ describe('running markers', () => {
     const unmarked = await createLiveSession(run.ctx, { id: sid('unmarked') })
     unmarked.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
     session.append('turn/start', { turn: 1 })
-    await vi.waitFor(async () => { expect((await stored(run.pool)).running).toEqual(['tracked']) })
+    await vi.waitFor(async () => {
+      expect((await stored(run.pool)).markers).toEqual({ tracked: {}, child: { subagent: true } })
+    })
     session.append('turn/end', { turn: 1, reason: disposed })
     session.append('turn/start', { turn: 2 })
     session.append('turn/end', { turn: 2, reason: { kind: 'aborted', reason: { kind: 'user' } } })
-    await vi.waitFor(async () => { expect((await stored(run.pool)).running).toEqual([]) })
+    await vi.waitFor(async () => { expect((await stored(run.pool)).markers).toEqual({ child: { subagent: true } }) })
     session.append('turn/start', { turn: 3 })
     session.append('session/title', { title: 'Unrelated event', messageSeqs: [], source: { kind: 'fallback' } })
     session.append('turn/end', { turn: 3, reason: disposed })
-    await vi.waitFor(async () => { expect((await stored(run.pool)).running).toEqual(['tracked']) })
+    await vi.waitFor(async () => {
+      expect((await stored(run.pool)).markers).toEqual({ tracked: { title: 'Unrelated event' }, child: { subagent: true } })
+    })
   })
 
   it('records the Session title in its marker and follows title changes', async () => {
@@ -124,6 +151,10 @@ describe('running markers', () => {
     await vi.waitFor(async () => { expect((await stored(run.pool)).markers).toEqual({ a: { awaitingDecision: true } }) })
     run.ctx.sessions.get(sid('a'))!.append('session/title', { title: 'Alpha', messageSeqs: [], source: { kind: 'fallback' } })
     await vi.waitFor(async () => { expect((await stored(run.pool)).markers).toEqual({ a: { title: 'Alpha', awaitingDecision: true } }) })
+  })
+
+  it('pins the model-visible continuation request', () => {
+    expect(CONTINUATION_TEXT).toBe('The Harness was restarted while you were working in this session. The user wants you to continue the previous work. Review the conversation, check the outcome of any interrupted tool calls before repeating them, and continue from where you stopped. Subagents that were running are resumed automatically when possible and will return their results; check their status before sending a message or delegating the same work again.')
   })
 
   it('marks a Turn that starts while the service starts', async () => {
@@ -740,5 +771,129 @@ describe('startup failure', () => {
       const domain = await run.ctx.storageDomain.open(autoResumeDomain)
       await domain.close()
     })
+  })
+})
+
+describe('subagent restoration', () => {
+  async function createRootAndChild(ctx: Context, root: { turn: 'open' | 'completed' }, child: { turn: 'open' | 'completed' }) {
+    const rootSession = await createLiveSession(ctx, { id: sid('root') })
+    rootSession.append('turn/start', { turn: 1 })
+    if (root.turn === 'completed') rootSession.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
+    const childSession = await createLiveSession(ctx, {
+      id: sid('child'),
+      meta: { origin: 'subagent', parentSession: sid('root') },
+    })
+    childSession.append('turn/start', { turn: 1 })
+    if (child.turn === 'completed') childSession.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
+  }
+
+  function routeSubagents(ctx: Context) {
+    const deliverPrompt = vi.fn(async (
+      _childId: SessionId,
+      _content: readonly { readonly type: 'text'; readonly text: string }[],
+      _options: { readonly delivery: 'queue' | 'steer'; readonly source: { readonly kind: string }; readonly signal: AbortSignal },
+    ) => 'message-1')
+    ctx.provide('sessionQuery', sessionQueryOf(ctx) as never)
+    ctx.provide('subagents', { deliverPrompt } as never)
+    return deliverPrompt
+  }
+
+  it('resumes an interrupted subagent Session once after resolving its root, without resuming the root twice', async () => {
+    let deliverPrompt: ReturnType<typeof routeSubagents>
+    const run = await start({
+      seed: { running: { root: {}, child: { subagent: true, title: 'Worker' } }, settled: true },
+      beforeService: async (ctx) => {
+        await createRootAndChild(ctx, { turn: 'open' }, { turn: 'open' })
+        deliverPrompt = routeSubagents(ctx)
+      },
+    })
+    const watch = frames(run.service)
+    await vi.waitFor(() => { expect(statuses(watch.latest())).toEqual({ root: 'resumed', child: 'resumed' }) })
+    expect(watch.latest().items).toEqual([
+      { sessionId: 'root', status: 'resumed' },
+      { sessionId: 'child', title: 'Worker', status: 'resumed' },
+    ])
+    expect(run.resolveAgent.mock.calls.every(([sessionId]) => sessionId === 'root')).toBe(true)
+    expect(run.resolveAgent).toHaveBeenCalledWith('root')
+    expect(run.agents.get('root')?.followup).toHaveBeenCalledOnce()
+    expect(run.agents.get('root')?.followup.mock.calls[0]?.[0]).toMatchObject({
+      content: [{ type: 'text', text: CONTINUATION_TEXT }],
+      source: { kind: 'session-auto-resume' },
+    })
+    expect(deliverPrompt!).toHaveBeenCalledOnce()
+    expect(deliverPrompt!.mock.calls[0]?.[0]).toBe('child')
+    expect(deliverPrompt!.mock.calls[0]?.[1]).toEqual([{ type: 'text', text: CONTINUATION_TEXT }])
+    expect(deliverPrompt!.mock.calls[0]?.[2]).toMatchObject({
+      delivery: 'queue',
+      source: { kind: 'session-auto-resume' },
+      signal: expect.any(AbortSignal),
+    })
+    await watch.stop()
+  })
+
+  it('resolves an idle root for an interrupted subagent without sending the root a continuation', async () => {
+    let deliverPrompt: ReturnType<typeof routeSubagents>
+    const run = await start({
+      seed: { running: { child: { subagent: true } }, settled: true },
+      beforeService: async (ctx) => {
+        await createRootAndChild(ctx, { turn: 'completed' }, { turn: 'open' })
+        deliverPrompt = routeSubagents(ctx)
+      },
+    })
+    const watch = frames(run.service)
+    await vi.waitFor(() => { expect(statuses(watch.latest())).toEqual({ child: 'resumed' }) })
+    expect(run.resolveAgent).toHaveBeenCalledWith('root')
+    expect(run.resolveAgent).not.toHaveBeenCalledWith('child')
+    expect(run.agents.get('root')?.followup).not.toHaveBeenCalled()
+    expect(deliverPrompt!).toHaveBeenCalledOnce()
+    await watch.stop()
+  })
+
+  it('forgets a subagent marker whose latest Turn completed without resuming it', async () => {
+    let deliverPrompt: ReturnType<typeof routeSubagents>
+    const run = await start({
+      seed: { running: { child: { subagent: true } }, settled: true },
+      beforeService: async (ctx) => {
+        await createRootAndChild(ctx, { turn: 'completed' }, { turn: 'completed' })
+        deliverPrompt = routeSubagents(ctx)
+      },
+    })
+    const watch = frames(run.service)
+    await vi.waitFor(async () => { expect((await stored(run.pool)).running).toEqual([]) })
+    expect(watch.latest().items).toEqual([])
+    expect(deliverPrompt!).not.toHaveBeenCalled()
+    expect(run.resolveAgent).not.toHaveBeenCalled()
+    await watch.stop()
+  })
+
+  it('resumes an undecided subagent Session when the user continues it', async () => {
+    let deliverPrompt: ReturnType<typeof routeSubagents>
+    const run = await start({
+      seed: { running: { child: { subagent: true } }, settled: false },
+      beforeService: async (ctx) => {
+        await createRootAndChild(ctx, { turn: 'completed' }, { turn: 'open' })
+        deliverPrompt = routeSubagents(ctx)
+      },
+    })
+    const watch = frames(run.service)
+    await vi.waitFor(() => { expect(statuses(watch.latest())).toEqual({ child: 'awaiting-decision' }) })
+    expect(deliverPrompt!).not.toHaveBeenCalled()
+    run.service.decide({ resume: [sid('child')], dismiss: [] })
+    await vi.waitFor(() => { expect(statuses(watch.latest())).toEqual({ child: 'resumed' }) })
+    expect(run.resolveAgent).toHaveBeenCalledWith('root')
+    expect(deliverPrompt!).toHaveBeenCalledOnce()
+    await watch.stop()
+  })
+
+  it('treats a marker stored without the subagent flag as an ordinary Session', async () => {
+    const run = await start({
+      seed: { running: { legacy: { title: 'Legacy' } }, settled: true },
+      logs: { legacy: 'open' },
+    })
+    const watch = frames(run.service)
+    await vi.waitFor(() => { expect(statuses(watch.latest())).toEqual({ legacy: 'resumed' }) })
+    expect(run.resolveAgent).toHaveBeenCalledWith('legacy')
+    expect(run.agents.get('legacy')?.followup).toHaveBeenCalledOnce()
+    await watch.stop()
   })
 })

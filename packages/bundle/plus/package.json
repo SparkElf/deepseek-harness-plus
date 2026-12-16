@@ -1,7 +1,7 @@
 {
   "name": "@sparkelf/dsh-plus",
   "description": "DeepSeek Harness Plus official-base Web distribution profile and ranged compatibility patchset",
-  "version": "0.2.9-alpha.287",
+  "version": "0.2.9-alpha.288",
   "publishConfig": {
     "access": "public"
   },
@@ -64,7 +64,7 @@
         "@sparkelf/dsh-mineru",
         "@sparkelf/dsh-officecli",
         "dshmarket",
-        "dsh-better-sidebar",
+        "@sparkelf/dsh-better-sidebar",
         "@sparkelf/dsh-office-viewer-fonts",
         "dsh-video-preview",
         "@sparkelf/dsh-genui",
@@ -87,12 +87,12 @@
       "dependencies": {
         "@sparkelf/dsh-mineru": "0.1.4",
         "@sparkelf/dsh-officecli": "0.3.5",
-        "@sparkelf/dsh-plugin-supervisor": "0.1.23",
+        "@sparkelf/dsh-plugin-supervisor": "0.1.24",
         "dsh-sql-workbench": "npm:@sparkelf/dsh-sql-workbench@0.6.0",
         "@sparkelf/dsh-workbench-vault": "0.1.2",
         "@sparkelf/dsh-ssh-manager": "0.7.6",
         "@sparkelf/dsh-api-client": "0.5.5",
-        "dsh-better-sidebar": "npm:@sparkelf/dsh-better-sidebar@0.35.1-sparkelf.1",
+        "@sparkelf/dsh-better-sidebar": "0.35.2-sparkelf.1",
         "@sparkelf/dsh-office-viewer-fonts": "0.1.10",
         "dsh-video-preview": "0.1.4",
         "@sparkelf/dsh-mobile-bridge": "0.2.25",
@@ -120,7 +120,7 @@
         "dsh-mobile-bridge": "npm:@sparkelf/dsh-mobile-bridge@0.2.25",
         "@sparkelf/dsh-dolphinscheduler": "0.1.1",
         "@sparkelf/dsh-proactive-agent": "0.1.13",
-        "@sparkelf/dsh-proactive-toggle": "0.2.9-alpha.286",
+        "@sparkelf/dsh-proactive-toggle": "0.2.9-alpha.288",
         "@sparkelf/dsh-mcp-server": "0.2.9-alpha.286",
         "@sparkelf/dsh-cockpit-3d-generator": "0.1.4",
         "@sparkelf/dsh-wechat": "0.1.0"
@@ -2204,6 +2204,21 @@
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
+          "id": "residual-packages-experimental-session-auto-resume",
+          "dsh": ">=0.3.0-rc.2",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/experimental/session-auto-resume/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-session-auto-resume"
+            ]
+          },
+          "file": "./patches/residual-packages-experimental-session-auto-resume.patch",
+          "retireWhen": "官方 session-auto-resume 重启用被中断的子代理会话后退役"
+        },
+        {
           "id": "residual-packages-extensions-cordis-client-runner",
           "dsh": ">=0.3.0-rc.2",
           "target": {
@@ -3082,7 +3097,7 @@
           "@sparkelf/dsh-plus",
           "@sparkelf/dsh-mineru",
           "@sparkelf/dsh-officecli",
-          "dsh-better-sidebar",
+          "@sparkelf/dsh-better-sidebar",
           "@sparkelf/dsh-office-viewer-fonts",
           "dsh-video-preview",
           "@sparkelf/dsh-genui",
@@ -3118,7 +3133,7 @@
           "@sparkelf/dsh-mobile-bridge",
           "@sparkelf/dsh-genui",
           "dsh-sql-workbench",
-          "dsh-better-sidebar",
+          "@sparkelf/dsh-better-sidebar",
           "@deepseek-ai/cordis-plugin-group",
           "@deepseek-ai/dsh-client-ui-brand-official",
           "@sparkelf/dsh-web-runtime-compat",
@@ -3171,7 +3186,7 @@
           "@sparkelf/dsh-frontend-dev",
           "@sparkelf/dsh-cockpit-3d-generator",
           "@sparkelf/dsh-query-result-analysis",
-          "dsh-better-sidebar",
+          "@sparkelf/dsh-better-sidebar",
           "@sparkelf/dsh-credential-manager",
           "@sparkelf/dsh-knowledge-base",
           "@sparkelf/dsh-group-chat",
@@ -3211,7 +3226,7 @@
           "@sparkelf/dsh-kb-citation",
           "@sparkelf/dsh-ocr",
           "@sparkelf/dsh-query-result-analysis",
-          "dsh-better-sidebar",
+          "@sparkelf/dsh-better-sidebar",
           "dsh-video-preview",
           "dsh-sql-workbench",
           "@sparkelf/dsh-client-ui-skill-center",
@@ -3243,7 +3258,7 @@
           "@deepseek-ai/dsh-experimental-auto-review",
           "@sparkelf/dsh-mineru",
           "@sparkelf/dsh-officecli",
-          "dsh-better-sidebar",
+          "@sparkelf/dsh-better-sidebar",
           "@sparkelf/dsh-office-viewer-fonts",
           "@sparkelf/dsh-genui",
           "@deepseek-ai/dsh-experimental-liveshare",
@@ -3284,7 +3299,7 @@
           "@sparkelf/dsh-workbench-vault",
           "@sparkelf/dsh-ssh-manager",
           "@sparkelf/dsh-api-client",
-          "dsh-better-sidebar",
+          "@sparkelf/dsh-better-sidebar",
           "@sparkelf/dsh-office-viewer-fonts",
           "@sparkelf/dsh-right-bg-anim",
           "@sparkelf/dsh-task-bus",
@@ -3348,7 +3363,7 @@
           "@sparkelf/dsh-plus",
           "@sparkelf/dsh-mineru",
           "@sparkelf/dsh-officecli",
-          "dsh-better-sidebar",
+          "@sparkelf/dsh-better-sidebar",
           "@sparkelf/dsh-office-viewer-fonts",
           "dsh-video-preview",
           "@sparkelf/dsh-genui",
@@ -3383,7 +3398,7 @@
           "@sparkelf/dsh-mobile-bridge",
           "@sparkelf/dsh-genui",
           "dsh-sql-workbench",
-          "dsh-better-sidebar",
+          "@sparkelf/dsh-better-sidebar",
           "@deepseek-ai/cordis-plugin-group",
           "@deepseek-ai/dsh-client-ui-brand-official",
           "@sparkelf/dsh-web-runtime-compat",

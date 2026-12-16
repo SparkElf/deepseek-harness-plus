@@ -9,8 +9,8 @@
   en: 3c2369474699753d
   zh: 0674d05275998310
 /deepseek-ai-dsh-session-auto-resume/summary:
-  en: fa5a89ce589ca38e
-  zh: a7c89614137e1d8b
+  en: a93b01f33ccbd688
+  zh: d51ed1b75102ecbb
 /deepseek-ai-dsh-session-auto-resume/table-of-contents:
   en: 3460b3e585e0c020
   zh: f254c0a667633716
@@ -21,8 +21,8 @@
   en: b4c6ae05aa5d649d
   zh: 01b823bc7d6f22cd
 /deepseek-ai-dsh-session-auto-resume/use-this-package/which-sessions-resume:
-  en: 0aaab3b10f02f0d2
-  zh: 362af92a8233bd28
+  en: 05e29c1c64562111
+  zh: 215c48de2c7c322c
 /deepseek-ai-dsh-session-auto-resume/use-this-package/recovery-card:
   en: 085189bcd146a50f
   zh: 60b8a69b9b5b3edb
@@ -33,11 +33,11 @@
   en: f5183eca12104dc5
   zh: d61422cb57f642d2
 /deepseek-ai-dsh-session-auto-resume/understand-the-implementation/markers-and-the-settle-flag:
-  en: 84ee569a7d5ca0dc
-  zh: b0e7ae8245282c66
+  en: c9afcae57bee4739
+  zh: fcb0526f9b2ed578
 /deepseek-ai-dsh-session-auto-resume/understand-the-implementation/restoration:
-  en: 6a6d3bd4bceeef03
-  zh: 020f076ea9194daa
+  en: 35ebb0cb2b2f4890
+  zh: 16460b31eb3cceb1
 /deepseek-ai-dsh-session-auto-resume/understand-the-implementation/remote-namespace:
   en: 2273a4da370e46bb
   zh: bad340c6e3629300
@@ -54,14 +54,14 @@
   en: efd5e3d1207446ff
   zh: a5bdcd9f5cba6ecb
 /deepseek-ai-dsh-session-auto-resume/model-experience/continuation-request/token-effect:
-  en: 717ef05aea3f8b28
-  zh: 3464f741373b5a85
+  en: 283ea8a7ceb5fec5
+  zh: c6eda57a499c365b
 /deepseek-ai-dsh-session-auto-resume/model-experience/continuation-request/kv-cache-effect:
   en: 4eaa509ede888d36
   zh: a488b78410f53136
 /deepseek-ai-dsh-session-auto-resume/known-limitations-and-deferred-work:
-  en: fe5123c932f05ec3
-  zh: 3d28b57ddfa7a4ae
+  en: e2a512151263ed56
+  zh: 63adc2d3c62f4aa3
 /deepseek-ai-dsh-session-auto-resume/known-limitations-and-deferred-work/dev-note:
-  en: 0dbc3aecc194e91f
-  zh: 792f5cb4bfa6e7c9
+  en: a75bd7b0faf953e8
+  zh: 9a30c49a12aa562d

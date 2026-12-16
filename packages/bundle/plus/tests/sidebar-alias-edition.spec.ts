@@ -1,15 +1,14 @@
 /**
- * Edition bundle spelling over a redirect-aliased install.
+ * Edition bundle spelling for the sidebar package.
  *
- * A redirect installs the reviewed package under its official-name key (`dsh-better-sidebar`)
- * while the edition may name the real package (`@sparkelf/dsh-better-sidebar`). A bundle row
- * resolves from the profile's installed tree, so it must spell the install key; a real-name row
- * finds no directory, the boot skips the bundle, and nothing mounts the plugin. For the sidebar
- * that silence also strands `dsh-video-preview`, whose client half injects the `betterSidebar`
- * service the skipped bundle never provides, leaving a permanent "waiting for activation" banner.
+ * Shipped profiles install the real scoped package name (`@sparkelf/dsh-better-sidebar`) under its
+ * own dependency key. The client module system requires that key to equal the manifest name, so
+ * the bundle row must use the same real name; an alias row would leave the client half out of the
+ * boot graph and strand `dsh-video-preview` on its `betterSidebar` service.
  *
- * The materialized-profile assertions prove an install lands the resolvable spelling; the synthetic
- * projection assertion proves the seam follows the alias even when an edition names the real package.
+ * `projectEdition` still maps older distributions whose dependency table keeps the unscoped
+ * `dsh-better-sidebar` npm alias, proven by the synthetic projection test. Existing profiles that
+ * still carry the legacy alias dependency lose it when the distribution owns the real package.
  */
 
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -21,7 +20,7 @@ import { ensureProfile, type StandalonePaths } from '../src/profile.ts'
 import { projectEdition, readDistributionFacts } from '../src/manifest.ts'
 
 const DISTRIBUTION = fileURLToPath(new URL('..', import.meta.url))
-const SIDEBAR_KEY = 'dsh-better-sidebar'
+const SIDEBAR_ALIAS = 'dsh-better-sidebar'
 const SIDEBAR_REAL = '@sparkelf/dsh-better-sidebar'
 const PATROL = '@sparkelf/dsh-system-patrol'
 
@@ -65,8 +64,8 @@ function aliasedDistribution(): string {
       runtime: { version: '0.2.3-alpha.4' },
       omission: { package: '@sparkelf/dsh-omitted', version: '0.2.1-alpha.48' },
       profile: {
-        bundles: ['@deepseek-ai/dsh-base', SIDEBAR_KEY],
-        dependencies: { [SIDEBAR_KEY]: 'npm:' + SIDEBAR_REAL + '@0.33.0-sparkelf.2' },
+        bundles: ['@deepseek-ai/dsh-base', SIDEBAR_ALIAS],
+        dependencies: { [SIDEBAR_ALIAS]: 'npm:' + SIDEBAR_REAL + '@0.33.0-sparkelf.2' },
         allowBuilds: {},
       },
       patchSet: {
@@ -90,11 +89,42 @@ function aliasedDistribution(): string {
 }
 
 describe('shipped edition bundle spelling', () => {
-  it.each(['personal', 'team'])('%s mounts the sidebar under its install key', (editionId) => {
+  it.each(['personal', 'team', 'intranet-team', 'police'])('%s mounts the sidebar under its real package name', (editionId) => {
     const { dependencies, bundles } = project(editionId)
-    expect(bundles).toContain(SIDEBAR_KEY)
-    expect(bundles).not.toContain(SIDEBAR_REAL)
-    expect(dependencies[SIDEBAR_KEY]).toBe('npm:' + SIDEBAR_REAL + '@0.35.1-sparkelf.1')
+    expect(bundles).toContain(SIDEBAR_REAL)
+    expect(bundles).not.toContain(SIDEBAR_ALIAS)
+    expect(dependencies[SIDEBAR_REAL]).toBe('0.35.2-sparkelf.1')
+    expect(dependencies[SIDEBAR_ALIAS]).toBeUndefined()
+  })
+
+  it('drops the legacy unscoped alias dependency from an existing profile', () => {
+    const root = mkdtempSync(join(tmpdir(), 'dsh-plus-sidebar-migration-'))
+    roots.push(root)
+    const profileDirectory = join(root, 'profile')
+    mkdirSync(profileDirectory, { recursive: true })
+    writeFileSync(join(profileDirectory, 'package.json'), JSON.stringify({
+      name: 'dsh-profile-plus',
+      private: true,
+      type: 'module',
+      dependencies: {
+        '@deepseek-ai/dsh-base': '0.3.0-rc.2',
+        [SIDEBAR_ALIAS]: 'npm:' + SIDEBAR_REAL + '@0.35.1-sparkelf.1',
+      },
+      dsh: { profile: { bundles: [SIDEBAR_ALIAS] } },
+    }))
+    const paths: StandalonePaths = {
+      home: root,
+      profileName: 'plus',
+      omittedPackages: {},
+      profileDirectory,
+      distributionDirectory: DISTRIBUTION,
+    }
+    expect(ensureProfile(paths, 'personal', [], true)).toBe(false)
+    const manifest = JSON.parse(readFileSync(join(profileDirectory, 'package.json'), 'utf8')) as {
+      dependencies: Record<string, string>
+    }
+    expect(manifest.dependencies[SIDEBAR_ALIAS]).toBeUndefined()
+    expect(manifest.dependencies[SIDEBAR_REAL]).toBe('0.35.2-sparkelf.1')
   })
 
   it('personal mounts the system patrol the guardian profile layer configures', () => {
@@ -108,8 +138,8 @@ describe('projectEdition follows the redirect alias for bundles', () => {
   it('spells a real-named edition bundle with its install key', () => {
     const facts = readDistributionFacts(aliasedDistribution())
     const projection = projectEdition(facts, 'personal')
-    expect(projection.bundles).toContain(SIDEBAR_KEY)
+    expect(projection.bundles).toContain(SIDEBAR_ALIAS)
     expect(projection.bundles).not.toContain(SIDEBAR_REAL)
-    expect(projection.dependencies[SIDEBAR_KEY]).toBe('npm:' + SIDEBAR_REAL + '@0.33.0-sparkelf.2')
+    expect(projection.dependencies[SIDEBAR_ALIAS]).toBe('npm:' + SIDEBAR_REAL + '@0.33.0-sparkelf.2')
   })
 })

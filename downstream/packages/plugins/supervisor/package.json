@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-plugin-supervisor",
-  "version": "0.1.23",
+  "version": "0.1.24",
   "description": "Out-of-process Plus runtime Supervisor: start, stop, rebuild, and restart one Web runtime with profile-selected Session recovery",
   "type": "module",
   "main": "./lib/index.js",
@@ -66,10 +66,10 @@
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
-    "@deepseek-ai/dsh-api-session-controller": "workspace:*",
-    "@deepseek-ai/dsh-host-webserver": "workspace:*",
-    "@deepseek-ai/dsh-invariants": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*"
+    "@deepseek-ai/dsh-api-session-controller": "workspace:^",
+    "@deepseek-ai/dsh-host-webserver": "workspace:^",
+    "@deepseek-ai/dsh-invariants": "workspace:^",
+    "@deepseek-ai/dsh-session": "workspace:^"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",

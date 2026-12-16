@@ -77,7 +77,10 @@ entries=""
 if [ -n "$serving" ] && [ -d "$serving/profiles/plus/node_modules" ]; then
   profile="$serving/profiles/plus"
   version="$(node -e "try{process.stdout.write(require(process.argv[1]).version)}catch{}" "$profile/node_modules/@sparkelf/dsh-plus/package.json" 2>/dev/null)"
-  sidebar="$profile/node_modules/dsh-better-sidebar"
+  sidebar="$profile/node_modules/@sparkelf/dsh-better-sidebar"
+  if [ ! -f "$sidebar/package.json" ]; then
+    sidebar="$profile/node_modules/dsh-better-sidebar"
+  fi
   sidebar_version="$(node -e "try{process.stdout.write(require(process.argv[1]).version)}catch{}" "$sidebar/package.json" 2>/dev/null)"
   markers_retired="$(node -e "
     const v = process.argv[1] || '';
