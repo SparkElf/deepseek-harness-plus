@@ -1012,9 +1012,10 @@ function writeProfileComposition(
   const dependencies = requireObject(manifest.dependencies, 'DSH profile dependencies')
   let changed = false
   for (const runtimePackage of runtimePackages) {
-    const desired = profileDependencySpecs[runtimePackage.name] ?? runtimePackage.version
-    if (dependencies[runtimePackage.name] !== desired) {
-      dependencies[runtimePackage.name] = desired
+    // The profile owns a dependency specifier it already declares: the edition supplies the
+    // baseline only, and `dsh-plus plugin update` changes one specifier without a new release.
+    if (dependencies[runtimePackage.name] === undefined) {
+      dependencies[runtimePackage.name] = profileDependencySpecs[runtimePackage.name] ?? runtimePackage.version
       changed = true
     }
   }

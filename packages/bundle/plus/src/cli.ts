@@ -13,7 +13,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { newerVersion } from './registry-versions.ts'
+import { newerVersion, publishedVersions } from './registry-versions.ts'
 import {
   projectEdition,
   readDistributionFacts,
@@ -1060,6 +1060,114 @@ function inspect(argv: readonly string[]): number {
   return 0
 }
 
+/**
+ * Parse `dsh-plus plugin update <name>[@<specifier>] [--profile <name>]`.
+ *
+ * @param argv - arguments after the `plugin` command word.
+ * @returns the package name, optional specifier, and optional profile name.
+ */
+export function parsePluginUpdate(argv: readonly string[]): { name: string; specifier?: string; profile?: string } {
+  if (argv[0] !== 'update') throw new Error('usage: dsh-plus plugin update <name>[@<specifier>] [--profile <name>]')
+  let target: string | undefined
+  let profile: string | undefined
+  const rest = argv.slice(1)
+  for (let index = 0; index < rest.length; index += 1) {
+    const token = rest[index] as string
+    if (token === '--profile') {
+      const value = rest[index + 1]
+      if (value === undefined || value === '') throw new Error('--profile requires a value')
+      profile = value
+      index += 1
+      continue
+    }
+    if (token.startsWith('--profile=')) {
+      const value = token.slice('--profile='.length)
+      if (value === '') throw new Error('--profile requires a value')
+      profile = value
+      continue
+    }
+    if (token.startsWith('-')) throw new Error('unknown option: ' + token)
+    if (target !== undefined) throw new Error('unexpected argument: ' + token)
+    target = token
+  }
+  if (target === undefined) throw new Error('usage: dsh-plus plugin update <name>[@<specifier>] [--profile <name>]')
+  const at = target.lastIndexOf('@')
+  const name = at > 0 ? target.slice(0, at) : target
+  const specifier = at > 0 ? target.slice(at + 1) : undefined
+  if (name === '') throw new Error('plugin name is empty')
+  if (specifier === '') throw new Error('specifier after @ is empty')
+  return { name, ...(specifier === undefined ? {} : { specifier }), ...(profile === undefined ? {} : { profile }) }
+}
+
+/**
+ * Update one plugin dependency in the active profile.
+ *
+ * The profile owns its plugin specifiers after creation; the edition supplies the
+ * baseline only. This command rewrites one specifier, refreshes the profile lockfile
+ * and installs with the profile's own pnpm configuration, restoring both files when
+ * either step fails.
+ *
+ * @param argv - arguments after the `plugin` command word.
+ * @returns the process exit code.
+ */
+async function plugin(argv: readonly string[]): Promise<number> {
+  const request = parsePluginUpdate(argv)
+  const anchor = installationAnchor()
+  const paths = resolvePaths(anchor)
+  const profileDirectory = request.profile === undefined ? paths.profileDirectory : join(paths.home, 'profiles', request.profile)
+  const manifestPath = join(profileDirectory, 'package.json')
+  if (!existsSync(manifestPath)) throw new Error('profile not found: ' + profileDirectory)
+  const originalManifest = readFileSync(manifestPath, 'utf8')
+  const manifest = JSON.parse(originalManifest) as Record<string, unknown>
+  const dependencies = manifest.dependencies
+  if (dependencies === null || typeof dependencies !== 'object' || Array.isArray(dependencies)) {
+    throw new Error('the profile manifest has no dependencies to update')
+  }
+  const specs = dependencies as Record<string, string>
+  const previous = specs[request.name]
+  if (previous === undefined) {
+    throw new Error(request.name + ' is not a dependency of the profile; add a new plugin with dsh plugin --profile <name> add')
+  }
+  let specifier = request.specifier
+  if (specifier === undefined) {
+    const published = publishedVersions(request.name)
+    const latest = published[published.length - 1]
+    if (latest === undefined) throw new Error('could not read published versions of ' + request.name)
+    specifier = latest.version
+  }
+  if (specifier === previous) {
+    console.log(request.name + ' is already ' + previous)
+    return 0
+  }
+  specs[request.name] = specifier
+  writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n')
+  const lockfilePath = join(profileDirectory, 'pnpm-lock.yaml')
+  const originalLockfile = existsSync(lockfilePath) ? readFileSync(lockfilePath) : undefined
+  const restore = (): void => {
+    writeFileSync(manifestPath, originalManifest)
+    if (originalLockfile !== undefined) writeFileSync(lockfilePath, originalLockfile)
+  }
+  if (!pnpmAvailable()) {
+    restore()
+    throw new Error('pnpm is not on PATH; install it with: ' + pnpmInstallCommand())
+  }
+  const env = { ...process.env, DSH_HOME: paths.home }
+  const refresh = spawnSync('pnpm', ['install', '--lockfile-only'], { cwd: profileDirectory, stdio: 'inherit', env })
+  if (refresh.status !== 0) {
+    restore()
+    console.error('dsh-plus plugin update: lockfile refresh failed; profile restored')
+    return 1
+  }
+  const install = spawnSync('pnpm', ['install', '--frozen-lockfile'], { cwd: profileDirectory, stdio: 'inherit', env })
+  if (install.status !== 0) {
+    restore()
+    console.error('dsh-plus plugin update: install failed; profile restored')
+    return 1
+  }
+  console.log(request.name + ' ' + previous + ' -> ' + specifier + '; restart the server to load it.')
+  return 0
+}
+
 const USAGE = [
   'Usage: dsh-plus <command> [options]',
   '',
@@ -1117,6 +1225,10 @@ const USAGE = [
   'update options:',
   '  --check        report the available release without installing it',
   '  --yes          install without asking',
+  '',
+  'plugin update options:',
+  '  dsh-plus plugin update <name>[@<specifier>] [--profile <name>]',
+  '                 update one plugin dependency in the profile and reinstall it',
 ].join('\n')
 
 /**
@@ -1139,6 +1251,7 @@ export async function runStandaloneCli(argv: readonly string[]): Promise<number>
   if (command === 'status') return status()
   if (command === 'capabilities') return capabilities(rest)
   if (command === 'update') return await update(rest)
+  if (command === 'plugin') return await plugin(rest)
   if (command === 'doctor') return doctor()
   console.error('unknown command: ' + command)
   console.error(USAGE)
