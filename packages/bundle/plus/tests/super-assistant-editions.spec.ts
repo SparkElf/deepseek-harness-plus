@@ -48,7 +48,7 @@ function project(editionId: string): { dependencies: Record<string, string>; bun
 describe('super-assistant edition projection', () => {
   it('declares both carriers in every edition package list without a bundle row', () => {
     const editions = readDistributionProfile(DISTRIBUTION).editions
-    for (const id of ['personal', 'team', 'intranet-team']) {
+    for (const id of ['personal', 'team']) {
       expect(editions[id]?.packages, id).toContain(BOT)
       expect(editions[id]?.packages, id).toContain(SKILL_CENTER)
       expect(editions[id]?.bundles, id).not.toContain(BOT)
@@ -62,7 +62,7 @@ describe('super-assistant edition projection', () => {
     const expectedSkillCenter = profileDeps[SKILL_CENTER]
     expect(expectedBot).toBeTruthy()
     expect(expectedSkillCenter).toBeTruthy()
-    for (const id of ['personal', 'team', 'intranet-team']) {
+    for (const id of ['personal', 'team']) {
       const { dependencies, bundles } = project(id)
       expect(dependencies[BOT], id).toBe(expectedBot)
       expect(dependencies[SKILL_CENTER], id).toBe(expectedSkillCenter)

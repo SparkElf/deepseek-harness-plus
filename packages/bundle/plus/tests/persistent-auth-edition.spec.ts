@@ -43,8 +43,6 @@ describe('personal edition persistent authentication-token policy', () => {
       launchTokenMode: 'persistent',
     })
     expect(facts.editions.team?.authenticationToken).toBeUndefined()
-    expect(facts.editions['intranet-team']?.authenticationToken).toBeUndefined()
-    expect(facts.editions.police?.authenticationToken).toBeUndefined()
   })
 
   it('declares the source patch entry for host-authentication-token', () => {

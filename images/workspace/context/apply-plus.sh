@@ -176,7 +176,7 @@ NODE
 
 apply_distribution() {
   echo "[post-build] profile rewrite (dsh-plus apply) START $(date +%H:%M:%S)"
-  local edition="${DSH_PLUS_EDITION:-intranet-team}"
+  local edition="${DSH_PLUS_EDITION:-team}"
   local apply_args=(apply --dsh-root /opt/dsh-source --edition "$edition")
   if [ "$phase" = "source" ]; then
     apply_args+=(--source-only)

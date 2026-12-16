@@ -8,7 +8,7 @@
 # Options:
 #   --release <dir>        Target directory under $DSH_HOME/releases/plus/ (required)
 #   --repo <dir>           Plus repo checkout (default: /root/projects/deepseek-harness-plus)
-#   --edition <name>       Edition id: personal | team | intranet-team (default: personal)
+#   --edition <name>       Edition id: personal | team (default: personal)
 #   --tag <git-tag>        Official tag to build upon (default: upstream lock tag or dsh-v<runtime.version> if it matches --base)
 #   --base <sha>           Expected commit SHA for --tag (default: dshPlus.sourceBase.revision)
 #   --layer-source <dir>   Source profile carrying cordis.patch.yml (default: $DSH_HOME/profiles/plus)

@@ -2,7 +2,7 @@
 
 English | [中文](README.zh.md)
 
-The 2D/3D/2.5D digital-twin cockpit skill pack (驾驶舱生成) for DeepSeek Harness. One Cordis plugin carries one bundled skill so the visual-style references, offline GeoJSON, vendor-inlined self-contained examples, engineering audit, and intranet fusion profile are versioned together; the skill center lists it under "Built-in" with enable/disable, and built-in skills cannot be published or deleted. Mounted in the personal, team, and intranet-team editions (the police edition is deliberately not mounted — literal scope).
+The 2D/3D/2.5D digital-twin cockpit skill pack (驾驶舱生成) for DeepSeek Harness. One Cordis plugin carries one bundled skill so the visual-style references, offline GeoJSON, vendor-inlined self-contained examples, engineering audit, and intranet fusion profile are versioned together; the skill center lists it under "Built-in" with enable/disable, and built-in skills cannot be published or deleted. Mounted in the personal and team editions.
 
 ### The skill
 

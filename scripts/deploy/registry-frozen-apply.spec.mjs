@@ -71,11 +71,11 @@ function consumptionFixture(mutate) {
 
 describe('editionProfileName', () => {
   it('reads the edition profile fact and defaults to plus', () => {
-    expect(editionProfileName({ dshPlus: { editions: { personal: {}, 'intranet-team': { profile: 'dataops-web' } } } }, 'personal')).toBe('plus')
-    expect(editionProfileName({ dshPlus: { editions: { 'intranet-team': { profile: 'dataops-web' } } } }, 'intranet-team')).toBe('dataops-web')
+    expect(editionProfileName({ dshPlus: { editions: { personal: {}, custom: { profile: 'dataops-web' } } } }, 'personal')).toBe('plus')
+    expect(editionProfileName({ dshPlus: { editions: { custom: { profile: 'dataops-web' } } } }, 'custom')).toBe('dataops-web')
   })
   it('rejects an edition the candidate does not declare', () => {
-    expect(() => editionProfileName({ dshPlus: { editions: { personal: {} } } }, 'police')).toThrow(/declares no edition police/u)
+    expect(() => editionProfileName({ dshPlus: { editions: { personal: {} } } }, 'unknown')).toThrow(/declares no edition unknown/u)
   })
 })
 

@@ -277,23 +277,15 @@ function main(): void {
   // Every edition's bundle rows must resolve in its projected dependencies: an npm alias
   // installs under its alias directory, so a row naming the scoped build mounts nothing.
   assertEditionBundlesResolve(resolve(root, 'packages/bundle/plus'))
-  // Police isolation (see .agents/notes/implemented/feature/2026-12-11-police-edition-file-source-projection.md):
-  // the public repo carries only the projection declaration — the cert-login row exists as a file: source,
-  // public editions carry no police row, and the injection directories hold no
-  // implementation files (only README/.gitignore; the overlay injects at build time).
+  // Police mobile overlay isolation: no shipped edition mounts the cert-login row, and the
+  // injection directories hold no implementation files (only README/.gitignore; the overlay
+  // injects at build time).
   const facts = readDistributionFacts(resolve(root, 'packages/bundle/plus'))
-  const police = facts.editions.police
-  if (police === undefined) throw new Error('dshPlus.editions.police is required (mobile P1 projection)')
-  if (!police.bundles.includes('@sparkelf/dsh-cert-login')) throw new Error('police edition must mount the cert-login bundle row')
-  const certSource = police.sources?.['@sparkelf/dsh-cert-login']
-  if (certSource === undefined || !certSource.startsWith('file:') || certSource.length === 'file:'.length) {
-    throw new Error('police cert-login row must carry a non-empty file: source specifier')
-  }
-  for (const id of ['personal', 'team', 'intranet-team']) {
+  for (const id of ['personal', 'team']) {
     const edition = facts.editions[id]
     if (edition === undefined) throw new Error('public edition ' + id + ' is missing')
-    if (edition.bundles.includes('@sparkelf/dsh-cert-login') || Object.keys(edition.sources ?? {}).length > 0) {
-      throw new Error('public edition ' + id + ' must not carry police rows or file: sources')
+    if (edition.bundles.includes('@sparkelf/dsh-cert-login')) {
+      throw new Error('public edition ' + id + ' must not carry police rows')
     }
   }
   const tracked = execFileSync('git', ['ls-files', 'mobile/android/police', 'mobile/ios/Police', 'mobile/harmony/police'], { cwd: root, encoding: 'utf8' })

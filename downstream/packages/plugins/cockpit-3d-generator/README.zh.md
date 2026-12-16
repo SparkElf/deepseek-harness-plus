@@ -2,7 +2,7 @@
 
 [English](README.md) | 中文
 
-DeepSeek Harness 的 2D/3D/2.5D 数字孪生驾驶舱技能包（驾驶舱生成）。一个 Cordis 插件承载一个 bundled 技能，随包版本一起分发视觉风格 references、离线 GeoJSON、vendor 内联自包含示例、工程审计与内网融合配置；技能中心「系统内置」组可见、可开关，内置技能不可上架/删除。挂载于个人版、团队版、内网团队版三个 edition（警官版刻意不挂——字面范围只点个人+团队）。
+DeepSeek Harness 的 2D/3D/2.5D 数字孪生驾驶舱技能包（驾驶舱生成）。一个 Cordis 插件承载一个 bundled 技能，随包版本一起分发视觉风格 references、离线 GeoJSON、vendor 内联自包含示例、工程审计与内网融合配置；技能中心「系统内置」组可见、可开关，内置技能不可上架/删除。挂载于个人版与团队版。
 
 ### 技能
 

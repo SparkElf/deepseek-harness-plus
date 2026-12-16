@@ -47,7 +47,7 @@ function project(editionId: string): { dependencies: Record<string, string>; bun
 describe('frontend-dev edition projection', () => {
   const expectedVersion = readDistributionProfile(DISTRIBUTION).dependencies[FRONTEND]
 
-  for (const id of ['personal', 'team', 'intranet-team']) {
+  for (const id of ['personal', 'team']) {
     it(`${id} installs the skill carrier at the pinned version and mounts it as a bundle`, () => {
       expect(expectedVersion).toBeTruthy()
       const { dependencies, bundles } = project(id)
@@ -58,7 +58,7 @@ describe('frontend-dev edition projection', () => {
 
   it('declares the carrier in every edition package list the projection reads', () => {
     const editions = readDistributionProfile(DISTRIBUTION).editions
-    for (const id of ['personal', 'team', 'intranet-team']) {
+    for (const id of ['personal', 'team']) {
       expect(editions[id]?.packages, id).toContain(FRONTEND)
       expect(editions[id]?.bundles, id).toContain(FRONTEND)
     }

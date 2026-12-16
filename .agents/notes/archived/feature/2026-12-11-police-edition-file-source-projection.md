@@ -1,6 +1,7 @@
 # Agent Note: Police edition projects as a file-source declaration, resolved only on the police build machine
 
 Status: implemented
+Archived: 2026-12-17
 
 English | [中文](2026-12-11-police-edition-file-source-projection.zh.md)
 

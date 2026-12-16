@@ -156,30 +156,30 @@ COPY sparkelf-dsh-plus-${DSH_PLUS_VERSION}.tgz /tmp/sparkelf-dsh-plus.tgz
 # Official packages (`@deepseek-ai/*`) come directly from `/opt/dsh-source` via `dsh-plus apply`;
 # the current tarballs keep the real scoped sidebar package name; no image-side alias rewrite is needed.
 # AnySearch is DataOps-only: its bundle patch selects the domestic search/fetch provider.
-# Add it to the intranet-team edition so the profile projection, `dsh-plus apply` bundle rows,
+# Add it to the team edition so the profile projection, `dsh-plus apply` bundle rows,
 # and the pinned dependency table all agree. The source distribution carries the same rows; this keeps an older reviewed tarball
 # installable without republishing plus.
 RUN set -eux; \
     mkdir -p /tmp/plus-anysearch; \
     tar -xzf /tmp/sparkelf-dsh-plus.tgz -C /tmp/plus-anysearch; \
-    node -e "const fs=require('fs');const f='/tmp/plus-anysearch/package/package.json';const j=JSON.parse(fs.readFileSync(f,'utf8'));const deps=j.dshPlus?.profile?.dependencies;if(deps===undefined)throw new Error('dshPlus.profile.dependencies is missing');if(deps['@anysearch/anysearch-dsh']===undefined)deps['@anysearch/anysearch-dsh']='0.1.8';const e=j.dshPlus.editions?.['intranet-team'];if(e===undefined)throw new Error('intranet-team edition is missing');for(const field of ['packages','bundles']){if(!Array.isArray(e[field]))throw new Error('intranet-team.'+field+' is missing');if(!e[field].includes('@anysearch/anysearch-dsh'))e[field].push('@anysearch/anysearch-dsh')}fs.writeFileSync(f,JSON.stringify(j,null,2)+'\n');"; \
+    node -e "const fs=require('fs');const f='/tmp/plus-anysearch/package/package.json';const j=JSON.parse(fs.readFileSync(f,'utf8'));const deps=j.dshPlus?.profile?.dependencies;if(deps===undefined)throw new Error('dshPlus.profile.dependencies is missing');if(deps['@anysearch/anysearch-dsh']===undefined)deps['@anysearch/anysearch-dsh']='0.1.8';const e=j.dshPlus.editions?.['team'];if(e===undefined)throw new Error('team edition is missing');for(const field of ['packages','bundles']){if(!Array.isArray(e[field]))throw new Error('team.'+field+' is missing');if(!e[field].includes('@anysearch/anysearch-dsh'))e[field].push('@anysearch/anysearch-dsh')}fs.writeFileSync(f,JSON.stringify(j,null,2)+'\n');"; \
     tar -czf /tmp/sparkelf-dsh-plus.tgz -C /tmp/plus-anysearch package; \
     rm -rf /tmp/plus-anysearch; \
-    tar -xOf /tmp/sparkelf-dsh-plus.tgz package/package.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);const e=j.dshPlus.editions["intranet-team"];for(const field of ["packages","bundles"])if(!e[field].includes("@anysearch/anysearch-dsh"))throw new Error("anysearch missing from "+field);if(j.dshPlus.profile.dependencies["@anysearch/anysearch-dsh"]===undefined)throw new Error("anysearch missing from profile dependencies");console.log("anysearch joined the intranet-team edition")})'
+    tar -xOf /tmp/sparkelf-dsh-plus.tgz package/package.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);const e=j.dshPlus.editions["team"];for(const field of ["packages","bundles"])if(!e[field].includes("@anysearch/anysearch-dsh"))throw new Error("anysearch missing from "+field);if(j.dshPlus.profile.dependencies["@anysearch/anysearch-dsh"]===undefined)throw new Error("anysearch missing from profile dependencies");console.log("anysearch joined the team edition")})'
 # Plugin versions are owned by the distribution: the image installs the tarball's own
 # dshPlus.profile.dependencies table with no image-side override.
-# `@sparkelf/dsh-dataops-im` is DataOps-only: the reviewed edition neither installs nor mounts it,
-# so the pin alone would put the reviewed bytes in the dependency table while nothing ever loads
-# the settings page. Add it to the one edition this image installs, in both lists — the package
-# list makes the profile install it, and the bundle list makes `apply-plus.sh` restore its row into
-# `dsh.profile.bundles`. The admin-mode config itself ships in `profile-defaults/cordis.patch.yml`.
+# `@sparkelf/dsh-dataops-im` is DataOps-only: the reviewed team edition installs the pinned package
+# but does not mount it, so nothing would load its settings page. Add it to the one edition this
+# image installs, in both lists — the package list makes the profile install it, and the bundle
+# list makes `apply-plus.sh` restore its row into `dsh.profile.bundles`. The admin-mode config
+# itself ships in `profile-defaults/cordis.patch.yml`.
 RUN set -eux; \
     mkdir -p /tmp/plus-im; \
     tar -xzf /tmp/sparkelf-dsh-plus.tgz -C /tmp/plus-im; \
-    node -e "const fs=require('fs');const f='/tmp/plus-im/package/package.json';const j=JSON.parse(fs.readFileSync(f,'utf8'));const e=j.dshPlus.editions['intranet-team'];if(e===undefined)throw new Error('intranet-team edition is missing');for(const field of ['packages','bundles']){if(!Array.isArray(e[field]))throw new Error('intranet-team.'+field+' is missing');if(!e[field].includes('@sparkelf/dsh-dataops-im'))e[field].push('@sparkelf/dsh-dataops-im')}fs.writeFileSync(f,JSON.stringify(j,null,2)+'\n');"; \
+    node -e "const fs=require('fs');const f='/tmp/plus-im/package/package.json';const j=JSON.parse(fs.readFileSync(f,'utf8'));const e=j.dshPlus.editions['team'];if(e===undefined)throw new Error('team edition is missing');for(const field of ['packages','bundles']){if(!Array.isArray(e[field]))throw new Error('team.'+field+' is missing');if(!e[field].includes('@sparkelf/dsh-dataops-im'))e[field].push('@sparkelf/dsh-dataops-im')}fs.writeFileSync(f,JSON.stringify(j,null,2)+'\n');"; \
     tar -czf /tmp/sparkelf-dsh-plus.tgz -C /tmp/plus-im package; \
     rm -rf /tmp/plus-im; \
-    tar -xOf /tmp/sparkelf-dsh-plus.tgz package/package.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const e=JSON.parse(s).dshPlus.editions["intranet-team"];for(const field of ["packages","bundles"])if(!e[field].includes("@sparkelf/dsh-dataops-im"))throw new Error("dataops-im missing from "+field);console.log("dataops-im joined the intranet-team edition")})'
+    tar -xOf /tmp/sparkelf-dsh-plus.tgz package/package.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const e=JSON.parse(s).dshPlus.editions["team"];for(const field of ["packages","bundles"])if(!e[field].includes("@sparkelf/dsh-dataops-im"))throw new Error("dataops-im missing from "+field);console.log("dataops-im joined the team edition")})'
 # The edition validator walks every edition and requires each bundle/package row to resolve to
 # its install key. The shipped editions now spell the real scoped package name, matching the
 # profile dependency key and the client module scanner's package-name check.
@@ -214,9 +214,12 @@ RUN set -eux; \
 # manifest dependency: the shipped edition lockfile resolves only plugins and third-party packages
 # (the distribution is the carrier, not a registry-resolved dependency), so a frozen-offline profile
 # install must not list it. The dry-run projects the edition; the tar below delivers the carrier bytes.
+# The team edition's profile fact is `plus`; the workspace runtime keeps the `dataops-web`
+# profile directory name, so move the materialized profile to that path.
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store,id=dsh-pnpm-store,sharing=locked \
     npm_config_ignore_scripts=true DSH_PLUS_INSTALL_REGISTRY="${DSH_PLUS_INSTALL_REGISTRY}" \
-      dsh-plus install --edition intranet-team --dry-run \
+      dsh-plus install --edition team --dry-run \
+ && mv /opt/dsh-home/profiles/plus /opt/dsh-home/profiles/dataops-web \
  && mkdir -p /opt/dsh-home/profiles/dataops-web/node_modules/@sparkelf/dsh-plus \
  && tar -xzf /opt/sparkelf-dsh-plus.tgz --strip-components=1 -C /opt/dsh-home/profiles/dataops-web/node_modules/@sparkelf/dsh-plus
 
@@ -313,7 +316,7 @@ COPY prune-inactive-runtime-packages.py /usr/local/bin/prune-inactive-runtime-pa
 RUN python3 /usr/local/bin/prune-inactive-runtime-packages.py --profile /opt/dsh-home/profiles/dataops-web \
       --package @sparkelf/dsh-mobile-bridge --unmount --package @xmanrui/dsh-im
 
-# The intranet-team edition declares the workspace's bundle rows itself, so no post-install
+# The team edition declares the workspace's bundle rows itself, so no post-install
 # script adds or removes one: the list the client module system reads is the edition's list.
 
 RUN set -eux; \

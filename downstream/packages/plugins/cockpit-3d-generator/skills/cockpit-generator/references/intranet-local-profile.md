@@ -1,8 +1,8 @@
 # Intranet / Offline Local Fusion Profile (`内网离线融合配置`)
 
-Verified host mappings for installing `cockpit-generator` into the DSH Plus **team / intranet-team** editions and the DataOps (万相) cockpit host. Generated during the Phase-2 fusion install; every entry below was read from host source, not assumed. In team/intranet mode this file is a **mandatory pre-flight load** (SKILL.md Step 0 / Step 3). The personal edition runs the external prototype mode and does not require this profile.
+Verified host mappings for installing `cockpit-generator` into the DSH Plus **team** edition and the DataOps (万相) cockpit host. Generated during the Phase-2 fusion install; every entry below was read from host source, not assumed. In team mode this file is a **mandatory pre-flight load** (SKILL.md Step 0 / Step 3). The personal edition runs the external prototype mode and does not require this profile.
 
-Decision record (lead-approved, conservative; user may veto): D1 three editions personal/team/intranet-team, police deferred · D2 unified vendor-inline self-contained · D3 three@0.128.0 UMD fidelity, 0.165.0 ESM migration is a separate follow-up · D4 team demo copy neutralized to 万相, P1–P4 policing styles stay opt-in skill modules, dark cockpit content is the host's existing layering (portal chrome keeps white/blue) · D5 team default maps only 450100/450000 with source attribution, china/world deferred pending compliance review · D6 8 templates + 6 components builtin seed · D7 original-version vendor inline · D8 gaps deferred.
+Decision record (lead-approved, conservative; user may veto): D1 two editions personal/team · D2 unified vendor-inline self-contained · D3 three@0.128.0 UMD fidelity, 0.165.0 ESM migration is a separate follow-up · D4 team demo copy neutralized to 万相, P1–P4 policing styles stay opt-in skill modules, dark cockpit content is the host's existing layering (portal chrome keeps white/blue) · D5 team default maps only 450100/450000 with source attribution, china/world deferred pending compliance review · D6 8 templates + 6 components builtin seed · D7 original-version vendor inline · D8 gaps deferred.
 
 ## 1. Real data integration (`接真实数据规范`)
 

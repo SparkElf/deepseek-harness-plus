@@ -23,7 +23,7 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## Use this package
 
-团队版、内网团队版与警官版 bundle 以默认策略挂载本插件。外部客户端连接平台统一 URL，绝不直连工作区端口：
+团队版 bundle 以默认策略挂载本插件。外部客户端连接平台统一 URL，绝不直连工作区端口：
 
 ```json
 {

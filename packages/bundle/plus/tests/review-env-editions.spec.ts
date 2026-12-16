@@ -9,7 +9,7 @@ import { projectEdition, readDistributionFacts } from '../src/manifest.ts'
 const distributionDirectory = join(fileURLToPath(import.meta.url), '../..')
 
 /** Every product edition plus the unselected full distribution. */
-const EDITION_IDS = ['personal', 'team', 'intranet-team'] as const
+const EDITION_IDS = ['personal', 'team'] as const
 
 const AUTO_REVIEW = '@deepseek-ai/dsh-experimental-auto-review'
 const EXEC_HOST_BUNDLE = '@deepseek-ai/dsh-client-ui-exec-host'

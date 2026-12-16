@@ -3,9 +3,9 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, 
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 // @ts-expect-error The generator is runtime JavaScript without declaration artifacts.
-import { absolutizeFileSpecs, applyOfficialSourcePatches, excludeCarrierSelfPin, generateAll, generateEdition, materializeOfficialCheckout } from './generate-profile-lockfile.mjs'
+import { applyOfficialSourcePatches, excludeCarrierSelfPin, generateAll, generateEdition, materializeOfficialCheckout } from './generate-profile-lockfile.mjs'
 import { readOfficialRoster, writeProfilePnpmfile } from '../../packages/bundle/plus/src/profile-pnpmfile.ts'
 import { materializeProfileNpmPatches } from '../../packages/bundle/plus/src/apply.ts'
 
@@ -41,7 +41,7 @@ function distributionFixture(): string {
       runtime: { version: '0.3.0-rc.1' },
       sourceBase: { revision: 'official-sourcebase-revision-fixture' },
       patchSet: { formatVersion: 1, entries: [{ id: 'demo', dsh: '>=0.2.0', file: './patches/demo.patch', retireWhen: 'never', target: { kind: 'dsh-source', paths: ['packages/web/web-frontend/'] } }] },
-      editions: { personal: {}, 'intranet-team': {} },
+      editions: { personal: {}, team: {} },
     },
   }))
   mkdirSync(join(dist, 'node_modules', '@sparkelf'), { recursive: true })
@@ -249,10 +249,10 @@ describe('generateEdition', () => {
   it('excludes the carrier self-pin: lockfile and shipped manifest cover only plugins + third-party', () => {
     const dist = distributionFixture()
     const out = scratch()
-    const result = generateEdition({ distribution: dist, edition: 'intranet-team', outDir: out, root: '/repo', runCli: mockCli(), runPnpm: mockPnpm(), runGit: mockGit(), log: () => {} })
+    const result = generateEdition({ distribution: dist, edition: 'team', outDir: out, root: '/repo', runCli: mockCli(), runPnpm: mockPnpm(), runGit: mockGit(), log: () => {} })
     expect(result.officials).toBe(3)
     expect(result.carrierRemoved).toBe(true)
-    const dest = join(out, 'intranet-team')
+    const dest = join(out, 'team')
     expect(existsSync(join(dest, 'pnpm-lock.yaml'))).toBe(true)
     const manifest = JSON.parse(readFileSync(join(dest, 'package.json'), 'utf8'))
     expect(manifest.dependencies['@sparkelf/dsh-plus']).toBeUndefined()
@@ -335,80 +335,18 @@ describe('excludeCarrierSelfPin', () => {
   })
 })
 
-/** Mock CLI runner whose projection carries a relative file: source (the police cert-login shape). */
-function mockCliWithFile(fileSpec: string) {
-  return (_command: string, args: string[]) => {
-    const out = args[args.indexOf('--out') + 1]!
-    const edition = args[args.indexOf('--edition') + 1]!
-    mkdirSync(out, { recursive: true })
-    writeFileSync(join(out, 'package.json'), JSON.stringify({
-      name: 'dsh-profile-' + edition, private: true,
-      dependencies: { '@sparkelf/dsh-plus': '0.2.9-alpha.280', '@sparkelf/dsh-cert-login': fileSpec, semver: '7.7.3' },
-    }, null, 2))
-    writeFileSync(join(out, 'pnpm-workspace.yaml'), 'packages:\n  - .\nnodeLinker: hoisted\nautoInstallPeers: false\noverrides: {}\n')
-    let officialRoster: number | undefined
-    const rosterFrom = args.indexOf('--official-roster-from')
-    if (rosterFrom !== -1) {
-      const roster = readOfficialRoster(args[rosterFrom + 1]!)
-      writeProfilePnpmfile(out, roster)
-      officialRoster = roster.length
-    }
-    materializeProfileNpmPatches(out, args[args.indexOf('--distribution') + 1]!, '0.3.0-rc.1', { '@sparkelf/dsh-plus': '0.2.9-alpha.280', '@sparkelf/dsh-cert-login': fileSpec, semver: '7.7.3' })
-    return { status: 0, stdout: JSON.stringify({ profile: 'dsh-profile-' + edition, ...(officialRoster === undefined ? {} : { officialRoster }) }), stderr: '' }
-  }
-}
-
-describe('absolutizeFileSpecs', () => {
-  it('resolves a relative file: spec against the distribution dir, independent of cwd', () => {
-    const dist = distributionFixture()
-    const target = resolve(dist, '../cert-login')
-    mkdirSync(target, { recursive: true })
-    dirs.push(target)
-    const profile = scratch()
-    writeFileSync(join(profile, 'package.json'), JSON.stringify({
-      name: 'dsh-profile-police', private: true,
-      dependencies: { '@sparkelf/dsh-cert-login': 'file:../cert-login' },
-    }))
-    expect(absolutizeFileSpecs(profile, dist)).toBe(true)
-    const manifest = JSON.parse(readFileSync(join(profile, 'package.json'), 'utf8'))
-    expect(manifest.dependencies['@sparkelf/dsh-cert-login']).toBe('file:' + target)
-  })
-  it('fails loudly when the file: source directory does not exist (no silent lockfile)', () => {
-    const dist = distributionFixture()
-    const profile = scratch()
-    writeFileSync(join(profile, 'package.json'), JSON.stringify({
-      name: 'dsh-profile-police', private: true,
-      dependencies: { '@sparkelf/dsh-cert-login': 'file:../missing-cert-login' },
-    }))
-    expect(() => absolutizeFileSpecs(profile, dist)).toThrow(/does not exist/u)
-  })
-  it('police edition generates green: the relative cert-login file: source is absolutized before lockfile-only', () => {
-    const dist = distributionFixture()
-    const target = resolve(dist, '../cert-login')
-    mkdirSync(target, { recursive: true })
-    dirs.push(target)
-    const out = scratch()
-    const result = generateEdition({ distribution: dist, edition: 'police', outDir: out, root: '/repo', runCli: mockCliWithFile('file:../cert-login'), runPnpm: mockPnpm(), runGit: mockGit(), log: () => {} })
-    expect(result.carrierRemoved).toBe(true)
-    const manifest = JSON.parse(readFileSync(join(out, 'police/package.json'), 'utf8'))
-    expect(manifest.dependencies['@sparkelf/dsh-cert-login']).toBe('file:' + target)
-    expect(manifest.dependencies['@sparkelf/dsh-plus']).toBeUndefined()
-    expect(existsSync(join(out, 'police/pnpm-lock.yaml'))).toBe(true)
-  }, 60_000)
-})
-
 describe('generateAll', () => {
   it('defaults to every declared edition', () => {
     const dist = distributionFixture()
     const out = scratch()
     const result = generateAll({ distribution: dist, outDir: out, root: '/repo', runCli: mockCli(), runPnpm: mockPnpm(), runGit: mockGit(), log: () => {} })
-    expect(result.editions).toEqual(['personal', 'intranet-team'])
+    expect(result.editions).toEqual(['personal', 'team'])
   }, 120_000)
   it('dry run resolves the plan without generating', () => {
     const dist = distributionFixture()
     const result = generateAll({ distribution: dist, dryRun: true, log: () => {} })
     expect(result.dryRun).toBe(true)
-    expect(result.editions).toEqual(['personal', 'intranet-team'])
+    expect(result.editions).toEqual(['personal', 'team'])
     expect(existsSync(join(dist, 'profile-lockfile'))).toBe(false)
   })
 })

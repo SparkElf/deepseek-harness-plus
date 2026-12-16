@@ -11,7 +11,7 @@ const patch = parse(
 
 describe('bundle profile defaults: session-query graceful reconcile', () => {
   it('ships reconcileBudgetMs so every edition opts into graceful search without a home layer', () => {
-    // Edition containers (team/intranet-team/police) carry no $DSH_HOME/cordis.patch.yml home
+    // Edition containers (team) carry no $DSH_HOME/cordis.patch.yml home
     // layer; the bundle default is the only place that reaches them, so the budget must live here.
     const row = patch.find(entry => entry.id === 'session-query-sqlite')
     expect(row).toBeDefined()

@@ -23,7 +23,7 @@ English | [中文](README.zh.md)
 <a id="use-this-package"></a>
 ## Use this package
 
-The team, intranet-team, and police edition bundles mount the plugin with default policy. External clients connect to the platform's unified URL, never to the workspace port:
+The team edition bundle mounts the plugin with default policy. External clients connect to the platform's unified URL, never to the workspace port:
 
 ```json
 {

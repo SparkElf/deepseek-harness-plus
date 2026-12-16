@@ -103,7 +103,7 @@ function editionFixture(withLockfile: boolean): { tarball: string; staging: stri
   mkdirSync(packageDir, { recursive: true })
   const manifest = {
     name: '@sparkelf/dsh-plus-fixture', version: '0.0.0',
-    dshPlus: { editions: { personal: {}, 'intranet-team': {} } },
+    dshPlus: { editions: { personal: {}, team: {} } },
   }
   writeFileSync(join(packageDir, 'package.json'), JSON.stringify(manifest, null, 2) + '\n')
   for (const rel of PAYLOAD_FILES) {
@@ -112,7 +112,7 @@ function editionFixture(withLockfile: boolean): { tarball: string; staging: stri
     writeFileSync(path, rel.endsWith('.js') ? 'void 0\n' : '# fixture\n')
   }
   if (withLockfile) {
-    for (const edition of ['personal', 'intranet-team']) {
+    for (const edition of ['personal', 'team']) {
       const dir = join(packageDir, 'profile-lockfile', edition)
       mkdirSync(dir, { recursive: true })
       writeFileSync(join(dir, 'pnpm-lock.yaml'), "lockfileVersion: '9.0'\n")

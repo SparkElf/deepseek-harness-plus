@@ -66,20 +66,20 @@ describe.skipIf(!built)('unattended capability selection', () => {
     expect(result.stdout + result.stderr).toContain('unknown capability')
   })
 
-  it('materializes the intranet-team edition without installing it (--dry-run)', () => {
+  it('materializes the team edition without installing it (--dry-run)', () => {
     // A deployment states the edition and the image snapshots the files; the dependency
     // install belongs to the image build, not to this assertion. Writing the profile proves
     // the edition projected and the flags parsed, and it keeps the test off the network.
     const home = mkdtempSync(join(tmpdir(), 'dsh-plus-dry-run-'))
     try {
-      const result = spawnSync(process.execPath, [bin, 'install', '--edition', 'intranet-team', '--dry-run'], {
+      const result = spawnSync(process.execPath, [bin, 'install', '--edition', 'team', '--dry-run'], {
         cwd: '/',
         encoding: 'utf8',
         timeout: 60_000,
         env: { ...process.env, DSH_HOME: home },
       })
       expect(result.status).toBe(0)
-      const profile = JSON.parse(readFileSync(join(home, 'profiles', 'dataops-web', 'package.json'), 'utf8')) as {
+      const profile = JSON.parse(readFileSync(join(home, 'profiles', 'plus', 'package.json'), 'utf8')) as {
         dependencies: Record<string, string>
         dsh: { profile: { bundles: string[] } }
       }

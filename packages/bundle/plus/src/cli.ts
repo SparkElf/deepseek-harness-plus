@@ -78,7 +78,7 @@ import {
 import { readOfficialRoster, writeProfilePnpmfile } from './profile-pnpmfile.ts'
 
 /** Edition the offline build projects when the caller names none. */
-const DEFAULT_EDITION = 'intranet-team'
+const DEFAULT_EDITION = 'team'
 
 /** Milliseconds a start waits for the server to answer before reporting failure. */
 const READY_TIMEOUT_MILLISECONDS = 90_000
@@ -1307,7 +1307,7 @@ const USAGE = [
   '  --dsh-root <dir>     existing official DSH checkout at sourceBase.revision',
   '  --source-dir <dir>   directory to clone or reuse DSH source in (default ~/.dsh/sources/)',
   '  --source-repo <url>  git repository URL for official DSH source',
-  '  --edition <id>       product edition to materialize (personal, team, intranet-team)',
+  '  --edition <id>       product edition to materialize (personal, team)',
   '  --exclude <pkg>      drop a package and its bundle row (repeatable)',
   '  --skip-build         reuse prebuilt DSH source matching .dataops-official-build.json',
   '  --dry-run            write profile skeleton without cloning or installing',

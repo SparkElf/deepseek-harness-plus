@@ -25,7 +25,7 @@ MCP servers are opt-in. Configure one `@deepseek-ai/dsh-mcp-client` entry per se
 
 The Web and Desktop profiles also mount the [MCP server manager](../../packages/mcp/mcp-manager/README.md) once. It runs servers configured through Settings, servers that a composition declares as their own `@deepseek-ai/dsh-mcp-manager/server` rows, and servers that installed plugins register for their own lifetime, and serves their status, restart, and probe operations to Remote clients. A plugin that registers an OAuth server registers its account with `ctx.mcpAccounts` from [`dsh-mcp-account`](../../packages/mcp/mcp-account/README.md) to show it on the **Plugins** page.
 
-The Plus distribution's team, intranet-team, and police editions mount [`dsh-mcp-server`](../../packages/plus/mcp-server/README.md) once. It serves one connection Agent's disclosed tools at `/agent-tools-mcp` behind the DataOps unified MCP entry; the personal edition does not mount it. The [external integration guide](../user/guide/mcp-external-integration.md) owns the client-facing URLs and credentials.
+The Plus distribution's team edition mounts [`dsh-mcp-server`](../../packages/plus/mcp-server/README.md) once. It serves one connection Agent's disclosed tools at `/agent-tools-mcp` behind the DataOps unified MCP entry; the personal edition does not mount it. The [external integration guide](../user/guide/mcp-external-integration.md) owns the client-facing URLs and credentials.
 
 | Choice | Configuration owner |
 |---|---|

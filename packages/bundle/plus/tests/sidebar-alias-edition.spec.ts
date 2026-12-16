@@ -89,7 +89,7 @@ function aliasedDistribution(): string {
 }
 
 describe('shipped edition bundle spelling', () => {
-  it.each(['personal', 'team', 'intranet-team', 'police'])('%s mounts the sidebar under its real package name', (editionId) => {
+  it.each(['personal', 'team'])('%s mounts the sidebar under its real package name', (editionId) => {
     const { dependencies, bundles } = project(editionId)
     expect(bundles).toContain(SIDEBAR_REAL)
     expect(bundles).not.toContain(SIDEBAR_ALIAS)
