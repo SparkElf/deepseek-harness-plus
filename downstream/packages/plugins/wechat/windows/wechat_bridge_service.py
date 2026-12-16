@@ -391,6 +391,16 @@ def _hook4_inject_dll(pid, dll_path):
         k.CloseHandle(handle)
 
 
+_HOOK4_MSG_TYPES = {
+    1: "text", 3: "image", 34: "voice", 42: "card", 43: "video", 47: "emoji",
+    48: "location", 49: "appmsg", 10000: "sysmsg",
+}
+_HOOK4_MSG_TYPE_LABEL = {
+    "image": "[图片]", "voice": "[语音]", "video": "[视频]", "emoji": "[表情]",
+    "card": "[名片]", "location": "[位置]", "appmsg": "[链接/文件]", "sysmsg": "[系统消息]",
+}
+
+
 def _hook4_decode_content(raw):
     """message_content -> text; BLOB frames are zstd-compressed."""
     if isinstance(raw, str):
@@ -709,9 +719,12 @@ class Hook4Bridge:
                 continue
             for local_id, server_id, local_type, real_sender_id, created, raw in rows:
                 self._cursors[(index, table)] = int(local_id)
-                if int(local_type) != 1:
-                    continue
+                base_type = int(local_type) & 0xFFFFFFFF
+                type_name = _HOOK4_MSG_TYPES.get(base_type, "other")
                 text = _hook4_decode_content(raw)
+                if type_name != "text":
+                    label = _HOOK4_MSG_TYPE_LABEL.get(type_name, "[其他消息]")
+                    text = label
                 sender = name2id.get(real_sender_id, "")
                 if sender and sender == self.self_wxid and os.environ.get("WECHAT_HOOK4_SELF_EVENTS", "") != "1":
                     continue
@@ -731,7 +744,7 @@ class Hook4Bridge:
                     "roomId": room,
                     "senderWxid": sender,
                     "senderName": self.contacts.get(sender, sender),
-                    "type": "text",
+                    "type": type_name,
                     "text": text,
                     "atList": at,
                     "isAtSelf": (self.nickname != "" and self.nickname in names) or (self.self_wxid in at) or any(self._room_display.get(room, {}).get(name) == self.self_wxid for name in names),
