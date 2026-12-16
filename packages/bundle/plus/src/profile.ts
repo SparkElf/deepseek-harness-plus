@@ -561,6 +561,28 @@ export function dropLegacySidebarAlias(
  *   caller has no official checkout at hand, and `apply` rewrites the pnpmfile with the live roster.
  * @returns whether this call created the manifest.
  */
+/**
+ * Distribution-owned dependency names the selected projection does not install.
+ *
+ * A profile materialized from the full distribution (no edition) keeps every
+ * `dshPlus.profile.dependencies` pin. When an edition materialization follows, those
+ * pins must be dropped: the edition lockfile does not install them and the plugin
+ * manager then lists packages marked unavailable.
+ *
+ * @param distributionDirectory - installed distribution.
+ * @param keep - dependency names of the selected projection.
+ * @returns owned names to delete from the profile dependencies.
+ */
+export function staleDistributionDependencies(distributionDirectory: string, keep: ReadonlySet<string>): string[] {
+  const facts = readDistributionFacts(distributionDirectory)
+  const names = new Set<string>([...Object.keys(facts.dependencies), ...facts.bundles])
+  for (const edition of Object.values(facts.editions)) {
+    for (const name of edition.packages) names.add(name)
+    for (const name of edition.bundles) names.add(name)
+  }
+  return [...names].filter(name => !keep.has(name) && !name.startsWith('@deepseek-ai/'))
+}
+
 export function ensureProfile(
   paths: StandalonePaths,
   editionId?: string,
@@ -595,6 +617,12 @@ export function ensureProfile(
       }
     }
     if (dropLegacySidebarAlias(dependencies, ownedDependencies)) pinsChanged = true
+    for (const name of staleDistributionDependencies(paths.distributionDirectory, new Set(Object.keys(ownedDependencies)))) {
+      if (dependencies[name] !== undefined) {
+        delete dependencies[name]
+        pinsChanged = true
+      }
+    }
     for (const [name, spec] of Object.entries(ownedDependencies)) {
       if (dependencies[name] !== spec) {
         dependencies[name] = spec
