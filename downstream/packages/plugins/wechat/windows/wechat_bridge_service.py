@@ -923,7 +923,14 @@ class Hook4Bridge:
                     return {"events": pending, "nextCursor": str(self.seq)}
                 self.new_event.wait(timeout=min(1.0, max(0.05, deadline - time.monotonic())))
 
-    def _ui_send_raw(self, room_id, text):
+    def _room_nickname(self, room, wxid):
+        """Display name the mention picker filters on: group nickname, else contact name."""
+        for nick, member in (self._room_display.get(room, {}) or {}).items():
+            if member == wxid and nick:
+                return nick
+        return self.contacts.get(wxid, "")
+
+    def _ui_send_raw(self, room_id, text, at_wxids=None):
         """Send text by temporarily pointing the client's current-chat wxid at room_id."""
         import struct
         from ctypes import wintypes
@@ -993,6 +1000,17 @@ class Hook4Bridge:
                     user32.PostMessageW(hwnd, 0x0201, 1, point)
                     user32.PostMessageW(hwnd, 0x0202, 0, point)
                     time.sleep(0.15)
+                for wxid in at_wxids or []:
+                    nick = self._room_nickname(room_id, wxid)
+                    if not nick:
+                        continue
+                    at_text = ("@" + nick).encode("utf-16-le")
+                    for i in range(0, len(at_text), 2):
+                        user32.PostMessageW(hwnd, 0x0102, int.from_bytes(at_text[i:i + 2], "little"), 0)
+                    time.sleep(0.5)
+                    user32.PostMessageW(hwnd, 0x0100, 0x0D, 0x001C0001)
+                    user32.PostMessageW(hwnd, 0x0101, 0x0D, 0xC01C0001)
+                    time.sleep(0.5)
                 payload = text.encode("utf-16-le")
                 for i in range(0, len(payload), 2):
                     user32.PostMessageW(hwnd, 0x0102, int.from_bytes(payload[i:i + 2], "little"), 0)
@@ -1045,15 +1063,15 @@ class Hook4Bridge:
             return {"ok": False, "error": "service kill switch engaged"}
         if not self.ready:
             return {"ok": False, "error": "bridge is not ready"}
-        prefix = ""
+        names = []
         for wxid in at_wxids or []:
-            name = self.contacts.get(wxid, "")
+            name = self._room_nickname(room_id, wxid)
             if name:
-                prefix += "@%s\u2005" % name
-        payload = prefix + text
+                names.append(name)
+        payload = "".join("@%s\u2005" % name for name in names) + text
         table = "Msg_" + _hashlib.md5(room_id.encode("utf-8")).hexdigest()
         before = self._table_snapshot(table)
-        result = self._ui_send_raw(room_id, payload)
+        result = self._ui_send_raw(room_id, text, at_wxids)
         if not result.get("ok"):
             return result
         msg_id = self._wait_sent(table, before, payload)
