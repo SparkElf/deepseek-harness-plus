@@ -41,6 +41,34 @@ export interface QuoteInfo {
   ref: string
 }
 
+/** Media facts parsed from an `<img>` element in an image or appmsg XML payload. */
+export interface ImageInfo {
+  /** Content md5 attribute when present. */
+  md5?: string
+  /** Byte size from the `size` or `length` attribute; absent when missing or non-numeric. */
+  size?: number
+}
+
+/** Parsed facts of an appmsg (type 49) XML payload. */
+export interface AppmsgInfo {
+  /** Display title (`<title>`); empty when the XML carries no title. */
+  title: string
+  /** Summary text (`<des>`) when present. */
+  des?: string
+  /** Target URL (`<url>`) when present. */
+  url?: string
+  /** Numeric appmsg subkind (`<type>`), e.g. 5 link, 6 file, 3 music, 33/36 mini program. */
+  subtype?: number
+  /** `<img>` md5/size facts when the appmsg XML carries an image element. */
+  image?: ImageInfo
+}
+
+/** Parsed appmsg XML facts, including the refermsg quote when present. */
+export interface ParsedAppmsg extends AppmsgInfo {
+  /** Quoted-message facts parsed from a refermsg; absent when none. */
+  quote?: QuoteInfo
+}
+
 /** One inbound message event the service queues for the bridge. */
 export interface InboundEvent {
   /** Platform message id; the dedup key. */
@@ -60,6 +88,10 @@ export interface InboundEvent {
   isAtSelf: boolean
   /** Quoted-message facts parsed from an appmsg refermsg; absent when none. */
   quote?: QuoteInfo
+  /** Parsed appmsg (type 49) fields; absent for other event types. */
+  appmsg?: AppmsgInfo
+  /** Image md5/size parsed from an image message (type 3) XML payload; absent when none. */
+  image?: ImageInfo
 }
 
 /** One long-poll page of queued events. */
@@ -157,25 +189,125 @@ function extractReferQuote(refer: string): QuoteInfo | undefined {
   return { title, ref }
 }
 
+/** Parse XML attributes from one tag's attribute text; names are lowercased and values decoded. */
+function parseXmlAttrs(attrs: string): Record<string, string> {
+  const parsed: Record<string, string> = {}
+  const pattern = /([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/gu
+  let match: RegExpExecArray | null
+  while ((match = pattern.exec(attrs)) !== null) {
+    const name = (match[1] ?? '').toLowerCase()
+    const raw = match[2] ?? match[3] ?? ''
+    if (name !== '' && !(name in parsed)) parsed[name] = decodeXmlEntities(raw).trim()
+  }
+  return parsed
+}
+
 /**
- * Parse an appmsg (type 49) content XML into its display title and optional
- * quoted-message facts.
- * @param xml - raw appmsg content.
- * @returns the title (empty when unparseable) and quote facts when a refermsg is present.
+ * Parse md5/size facts from an `<img>` element in image or appmsg XML.
+ * @param xml - raw XML content.
+ * @returns md5 and/or byte size when present, else undefined.
  */
-export function parseAppmsgXml(xml: string): { title: string; quote?: QuoteInfo } {
+export function parseImageXml(xml: string): ImageInfo | undefined {
+  if (!xml.includes('<')) return undefined
+  const match = /<img\b([^>]*)>/iu.exec(xml)
+  if (match === null) return undefined
+  const attrs = parseXmlAttrs(match[1] ?? '')
+  const md5 = attrs.md5 ?? ''
+  const rawSize = attrs.size ?? attrs.length ?? ''
+  const parsedSize = /^\d+$/u.test(rawSize) ? Number.parseInt(rawSize, 10) : undefined
+  const size = parsedSize !== undefined && Number.isSafeInteger(parsedSize) ? parsedSize : undefined
+  if (md5 === '' && size === undefined) return undefined
+  return {
+    ...(md5 === '' ? {} : { md5 }),
+    ...(size === undefined ? {} : { size }),
+  }
+}
+
+/**
+ * Parse an appmsg (type 49) content XML into its title, summary, target URL,
+ * numeric subkind, optional `<img>` facts, and quoted-message facts.
+ * @param xml - raw appmsg content.
+ * @returns parsed appmsg facts; optional fields are present only when the XML carries them.
+ */
+export function parseAppmsgXml(xml: string): ParsedAppmsg {
   if (!xml.includes('<')) return { title: '' }
   const referMatch = /<refermsg(?:\s[^>]*)?>([\s\S]*?)<\/refermsg>/iu.exec(xml)
   const quote = referMatch === null ? undefined : extractReferQuote(referMatch[1] ?? '')
   const withoutRefer = xml.replace(/<refermsg(?:\s[^>]*)?>[\s\S]*?<\/refermsg>/iu, '')
   const title = extractXmlTag(withoutRefer, 'title')
-  return { title, ...(quote === undefined ? {} : { quote }) }
+  const des = extractXmlTag(withoutRefer, 'des')
+  const url = extractXmlTag(withoutRefer, 'url')
+  const subtypeText = extractXmlTag(withoutRefer, 'type')
+  const parsedSubtype = /^\d+$/u.test(subtypeText) ? Number.parseInt(subtypeText, 10) : undefined
+  const subtype = parsedSubtype !== undefined && Number.isSafeInteger(parsedSubtype) ? parsedSubtype : undefined
+  const image = parseImageXml(withoutRefer)
+  return {
+    title,
+    ...(des === '' ? {} : { des }),
+    ...(url === '' ? {} : { url }),
+    ...(subtype === undefined ? {} : { subtype }),
+    ...(image === undefined ? {} : { image }),
+    ...(quote === undefined ? {} : { quote }),
+  }
+}
+
+/** Sanitize wire-provided image facts; returns undefined when neither md5 nor size is valid. */
+function sanitizeImageInfo(value: unknown): ImageInfo | undefined {
+  if (typeof value !== 'object' || value === null) return undefined
+  const record = value as Record<string, unknown>
+  const md5 = typeof record.md5 === 'string' ? record.md5.trim() : ''
+  const rawSize = record.size
+  const size = typeof rawSize === 'number' && Number.isSafeInteger(rawSize) && rawSize >= 0 ? rawSize : undefined
+  if (md5 === '' && size === undefined) return undefined
+  return {
+    ...(md5 === '' ? {} : { md5 }),
+    ...(size === undefined ? {} : { size }),
+  }
+}
+
+/** Sanitize wire-provided appmsg facts and merge missing fields from parsed XML. */
+function sanitizeAppmsgInfo(value: unknown, parsed: ParsedAppmsg): AppmsgInfo | undefined {
+  const record = typeof value === 'object' && value !== null ? value as Record<string, unknown> : {}
+  const title = parsed.title !== '' ? parsed.title : typeof record.title === 'string' ? record.title.trim() : ''
+  const des = parsed.des ?? (typeof record.des === 'string' ? record.des.trim() : '')
+  const url = parsed.url ?? (typeof record.url === 'string' ? record.url.trim() : '')
+  const rawSubtype = parsed.subtype ?? record.subtype
+  const subtype = typeof rawSubtype === 'number' && Number.isSafeInteger(rawSubtype) && rawSubtype >= 0 ? rawSubtype : undefined
+  const image = parsed.image ?? sanitizeImageInfo(record.image)
+  if (title === '' && des === '' && url === '' && subtype === undefined && image === undefined) return undefined
+  return {
+    title,
+    ...(des === '' ? {} : { des }),
+    ...(url === '' ? {} : { url }),
+    ...(subtype === undefined ? {} : { subtype }),
+    ...(image === undefined ? {} : { image }),
+  }
+}
+
+/** Media placeholder labels for non-text event types, keyed by name and numeric platform type. */
+const NON_TEXT_PLACEHOLDERS: Record<string, string> = {
+  image: '[图片]', '3': '[图片]',
+  voice: '[语音]', '34': '[语音]',
+  card: '[名片]', '42': '[名片]',
+  video: '[视频]', '43': '[视频]',
+  emoji: '[表情]', '47': '[表情]',
+  location: '[位置]', '48': '[位置]',
+}
+
+/** Join appmsg title, summary, and URL into the normalized display text. */
+function formatAppmsgText(info: AppmsgInfo): string {
+  const lines: string[] = []
+  if (info.title !== '') lines.push(info.title)
+  if (info.des !== undefined && info.des !== '' && !lines.includes(info.des)) lines.push(info.des)
+  if (info.url !== undefined && info.url !== '' && !lines.includes(info.url)) lines.push(info.url)
+  return lines.join('\n')
 }
 
 /**
- * Normalize one bridge event: appmsg (type 49) text becomes its XML title when
- * parseable, its refermsg becomes `quote`, and a revokemsg sysmsg becomes type
- * `revoke`. Other events pass through unchanged.
+ * Normalize one bridge event: appmsg (type 49) XML becomes its title, summary,
+ * and URL text with structured `appmsg` fields and `quote`; image XML becomes
+ * `[图片]` with `image` md5/size facts; other non-text placeholders replace raw
+ * XML; and a revokemsg sysmsg becomes type `revoke`.
  * @param event - one inbound event as the bridge queued it.
  * @returns the normalized event.
  */
@@ -186,12 +318,29 @@ export function normalizeInboundEvent(event: InboundEvent): InboundEvent {
     const replace = extractXmlTag(event.text, 'replacemsg')
     return { ...event, type: 'revoke', text: replace !== '' ? replace : event.text }
   }
-  if (event.type !== 'appmsg' && event.type !== '49') return event
-  const parsed = parseAppmsgXml(event.text)
   const looksLikeXml = /^\s*</u.test(event.text)
-  const text = parsed.title !== '' ? parsed.title : looksLikeXml ? '' : event.text
-  const quote = event.quote ?? parsed.quote
-  return { ...event, text, ...(quote === undefined ? {} : { quote }) }
+  if (event.type === 'appmsg' || event.type === '49') {
+    const parsed = parseAppmsgXml(event.text)
+    const appmsg = sanitizeAppmsgInfo(event.appmsg, parsed)
+    const formatted = appmsg === undefined ? '' : formatAppmsgText(appmsg)
+    const text = formatted !== '' ? formatted : looksLikeXml ? '' : event.text
+    const quote = event.quote ?? parsed.quote
+    return {
+      ...event,
+      text,
+      ...(appmsg === undefined ? {} : { appmsg }),
+      ...(quote === undefined ? {} : { quote }),
+    }
+  }
+  if (event.type === 'image' || event.type === '3') {
+    const image = parseImageXml(event.text) ?? sanitizeImageInfo(event.image)
+    const text = event.text.trim() === '' || looksLikeXml ? '[图片]' : event.text
+    return { ...event, text, ...(image === undefined ? {} : { image }) }
+  }
+  const placeholder = NON_TEXT_PLACEHOLDERS[event.type.toLowerCase()]
+  if (placeholder === undefined) return event
+  const text = event.text.trim() === '' || looksLikeXml ? placeholder : event.text
+  return { ...event, text }
 }
 
 /** The admission inputs one inbound event is judged against. */

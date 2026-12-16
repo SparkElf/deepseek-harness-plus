@@ -45,11 +45,11 @@ C:\wechat-bridge\venv\Scripts\python.exe C:\wechat-bridge\wechat_bridge_service.
 | `GET /health` | 聚合运维健康：`{ok, service, mode, time, uptimeSec, wechat:{version,wcfVersion}, login:{loggedIn,wxid,nickname}, killSwitch, events:{watcherAlive,receiving,lastPollAt,lastEventAt,queued,seq,error}}`；仅当已登录、watcher 存活、kill switch 关闭且无错误时 `ok` 为 true |
 | `GET /groups` | `[{roomId, name, memberCount}]`（登录后可用） |
 | `GET /login/qr` | `{qrBase64}`（未登录时；来自微信客户端） |
-| `GET /events?cursor=&timeout=` | 长轮询 `{events:[{seq,id,ts,roomId,senderWxid,senderName,type,text,atList,isAtSelf}], nextCursor}`；服务端环形缓冲 2000 条 |
+| `GET /events?cursor=&timeout=` | 长轮询 `{events:[{seq,id,ts,roomId,senderWxid,senderName,type,text,atList,isAtSelf,quote?,appmsg?,image?}], nextCursor}`；服务端环形缓冲 2000 条 |
 | `POST /send` | `{roomId, text, atWxids?, atNames?}` → `{ok, msgId?, error?}`；`atWxids` 支持多个 wxid 及 `@all`（WeChatFerry 映射为 `notify@all`，hook4 映射为 `所有人`）；无引用回复参数 |
 | `POST /kill` | `{enabled}` → 服务侧硬停（收＋发） |
 
-入站方向＝插件拨出（长轮询）；不要求 Windows→WSL 可达。插件持久化游标、重启续读；插件侧 msgId 去重集合防止重复回复。
+非文本内容由服务归一化：appmsg XML 输出标题/描述/URL 文本行，并附带可选的 `appmsg`（`title`、`des`、`url`、`subtype`、`image`）与 `quote`（`title`、`ref`）；图片 XML 保留 `[图片]` 占位并附带 `image`（`md5`、`size`）；其他非文本类型使用占位标签（`[语音]`、`[视频]`、`[表情]`、`[名片]`、`[位置]`、`[其他消息]`）；sysmsg XML 原样传递，插件可据其解析撤回通知。入站方向＝插件拨出（长轮询）；不要求 Windows→WSL 可达。插件持久化游标、重启续读；插件侧 msgId 去重集合防止重复回复。
 
 ## 4. kill switch（三层）
 

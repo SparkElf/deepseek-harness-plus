@@ -42,14 +42,14 @@ Connectors tab 的 Install 按钮从 npm 解析同一 pin 版本规格。包的 
 
 ### 群路由与 tools
 
-每个白名单群或个人 wxid 一个持久 DSH 会话：首条放行消息创建会话（可配智能体 ID、旧版预设兜底与工作目录，支持每群覆盖），把绑定存入 `wechat_bridge` storage 域，后续消息 resume 该会话；会话被删除时重新绑定新会话。入站投递复用 webhook source 归因（`provider: 'wechat'`），不涉及 session-format 改动。appmsg（类型 49）事件会解析 XML 标题并暴露 `refermsg` 引用信息；revokemsg sysmsg 事件以缓存类型 `revoke` 呈现且不启动回合。消息 id 经持久化轮询游标与有界 seen-id 集合跨重启去重。四个 tools 服务模型：`wechat_send_group_message`（`at_wxids` 支持多个 wxid 与 `@all`，另有 `at_all` 简写；条目交给桥接并把 `@all` 映射为该传输的 token）、`wechat_list_groups`、`wechat_read_group_messages`（有界桥接缓存，非完整微信历史）、`wechat_get_login_status`。`GET /api/wechat/health` 返回简要插件健康摘要。桥接停用或未运行时发送被拒绝；手动发送与入站回复共享同一限速器。
+每个白名单群或个人 wxid 一个持久 DSH 会话：首条放行消息创建会话（可配智能体 ID、旧版预设兜底与工作目录，支持每群覆盖），把绑定存入 `wechat_bridge` storage 域，后续消息 resume 该会话；会话被删除时重新绑定新会话。入站投递复用 webhook source 归因（`provider: 'wechat'`），不涉及 session-format 改动。appmsg（类型 49）事件会解析 XML 标题、描述、目标 URL、数字子类型与 `refermsg` 引用信息，并把标题/描述/URL 合并进投递文本；图片事件从 `<img>` 属性解析 `md5` 与字节大小，同时保留 `[图片]` 占位；其他非文本事件以占位标签呈现（`[语音]`、`[视频]`、`[表情]`、`[名片]`、`[位置]`）。revokemsg sysmsg 事件以缓存类型 `revoke` 呈现且不启动回合。消息 id 经持久化轮询游标与有界 seen-id 集合跨重启去重。四个 tools 服务模型：`wechat_send_group_message`（`at_wxids` 支持多个 wxid 与 `@all`，另有 `at_all` 简写；条目交给桥接并把 `@all` 映射为该传输的 token）、`wechat_list_groups`、`wechat_read_group_messages`（有界桥接缓存，非完整微信历史）、`wechat_get_login_status`。`GET /api/wechat/health` 返回简要插件健康摘要。桥接停用或未运行时发送被拒绝；手动发送与入站回复共享同一限速器。
 
 ### 已知限制
 
 - 上游 WeChatFerry 已归档（最终 release v39.5.2，配套微信 3.9.12.51）；更新微信版本无上游修复可用。`hook4` 模式面向微信 4.2.1.53，发送依赖改会话目标 + 后台 UI 投递（见 `windows/HOOK4-README.zh.md`），尚未做真实群的端到端 @ 往返验证。
 - wxauto 备选以配置开关＋手动运行手册交付；完整第二适配器延后到后续版本。
 - `wechat_read_group_messages` 仅返回桥接运行期间观察到的消息，且每群有界。
-- 入站非文本消息以占位标签（`[图片]`、`[语音]`、`[视频]` 等）呈现，不下载媒体文件；语音/视频发送未实现。仅 hook4 模式提供实验性的 `/send_image` 与 `/send_file` 剪贴板路由。
+- 入站非文本消息以占位标签（`[图片]`、`[语音]`、`[视频]` 等）呈现，不下载媒体文件；语音/视频发送未实现。仅 hook4 模式提供实验性的 `/send_image` 与 `/send_file` 剪贴板路由。微信 4 的 `.dat` 图片解密未实现：在没有真实数据库的情况下文件格式算法无法验证，因此只解析 XML 里的 `md5` 与大小信息。
 - 出站引用回复未实现：pin 版 WeChatFerry 客户端没有经过验证的引用/回复 API（其 `send_xml` 没有文档化的 refermsg 约定），hook4 的 UI 投递也无法可靠定位任意一条历史消息气泡。入站引用会解析并交给模型，但回复无法引用指定消息。
 - 白名单群的每位成员共享该群会话上下文；群本身即隐私边界。
 - 卸载清理经安装期间的 `POST /api/wechat/purge`（或文档化的手动路径）；单纯停用保留白名单与绑定，群会话本体是用户数据，插件永不删除。

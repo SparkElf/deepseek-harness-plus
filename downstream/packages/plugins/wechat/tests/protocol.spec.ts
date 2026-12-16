@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   admitEvent, checkVersionPin, isGroupRoom, nextBackoffMs, normalizeInboundEvent, normalizeVersion,
-  parseAppmsgXml, RateLimiter, resolveAtWxids, SeenIds, type InboundEvent,
+  parseAppmsgXml, parseImageXml, RateLimiter, resolveAtWxids, SeenIds, type InboundEvent,
 } from '../src/protocol.ts'
 
 const event = (overrides: Partial<InboundEvent> = {}): InboundEvent => ({
@@ -59,9 +59,30 @@ describe('appmsg and revoke normalization', () => {
     const parsed = parseAppmsgXml('<msg><appmsg><title>我的回复</title><refermsg><content>被引用的话</content><svrid>42</svrid></refermsg></appmsg></msg>')
     expect(parsed).toEqual({ title: '我的回复', quote: { title: '被引用的话', ref: '42' } })
   })
+  it('extracts description, URL, numeric subkind, and image facts from appmsg XML', () => {
+    const xml = '<msg><appmsg><title>文章 &amp; 标题</title><des><![CDATA[摘 &amp; 要]]></des>'
+      + '<url>https://example.com/a?x=1&amp;y=2</url><type>5</type><img md5="abc123" length="4096" />'
+      + '<refermsg><title>原话</title><svrid>88</svrid></refermsg></appmsg></msg>'
+    expect(parseAppmsgXml(xml)).toEqual({
+      title: '文章 & 标题',
+      des: '摘 & 要',
+      url: 'https://example.com/a?x=1&y=2',
+      subtype: 5,
+      image: { md5: 'abc123', size: 4096 },
+      quote: { title: '原话', ref: '88' },
+    })
+    expect(parseAppmsgXml('<appmsg><title>纯标题</title><type>not-a-number</type><url></url></appmsg>')).toEqual({ title: '纯标题' })
+  })
   it('decodes CDATA and entities in quoted content', () => {
     const parsed = parseAppmsgXml('<appmsg><title><![CDATA[看这个 &amp; 那个]]></title><refermsg><title>A &lt; B</title><fromusr>wxid_x</fromusr></refermsg></appmsg>')
     expect(parsed).toEqual({ title: '看这个 & 那个', quote: { title: 'A < B', ref: 'wxid_x' } })
+  })
+  it('parses image md5 and size from img attributes', () => {
+    expect(parseImageXml('<msg><img md5="abc123" length="12345" /></msg>')).toEqual({ md5: 'abc123', size: 12345 })
+    expect(parseImageXml('<msg><img size="77"/></msg>')).toEqual({ size: 77 })
+    expect(parseImageXml('<msg><img md5="abc"/></msg>')).toEqual({ md5: 'abc' })
+    expect(parseImageXml('<msg><img length="not-a-number"/></msg>')).toBeUndefined()
+    expect(parseImageXml('plain text')).toBeUndefined()
   })
   it('normalizes appmsg events and blanks unparseable raw XML', () => {
     const xml = '<msg><appmsg><title>回复</title><refermsg><content>原文</content><svrid>7</svrid></refermsg></appmsg></msg>'
@@ -70,6 +91,42 @@ describe('appmsg and revoke normalization', () => {
     })
     expect(normalizeInboundEvent(event({ type: '49', text: '<msg><appmsg></appmsg></msg>' })).text).toBe('')
     expect(normalizeInboundEvent(event({ type: 'appmsg', text: '[链接/文件]' })).text).toBe('[链接/文件]')
+  })
+  it('normalizes full appmsg XML into display lines with structured facts', () => {
+    const xml = '<msg><appmsg><title>标题</title><des>摘要</des><url>https://example.com/x</url><type>5</type>'
+      + '<img md5="abc123" length="4096" /><refermsg><title>原话</title><svrid>88</svrid></refermsg></appmsg></msg>'
+    const normalized = normalizeInboundEvent(event({ type: 'appmsg', text: xml }))
+    expect(normalized.text).toBe('标题\n摘要\nhttps://example.com/x')
+    expect(normalized.appmsg).toEqual({
+      title: '标题', des: '摘要', url: 'https://example.com/x', subtype: 5,
+      image: { md5: 'abc123', size: 4096 },
+    })
+    expect(normalized.quote).toEqual({ title: '原话', ref: '88' })
+  })
+  it('keeps bridge-preparsed appmsg facts and placeholder fallback', () => {
+    const normalized = normalizeInboundEvent(event({
+      type: 'appmsg',
+      text: '标题\n摘要\nhttps://example.com/x',
+      appmsg: { title: '标题', des: '摘要', url: 'https://example.com/x', subtype: 5 },
+      quote: { title: '原话', ref: '88' },
+    }))
+    expect(normalized.text).toBe('标题\n摘要\nhttps://example.com/x')
+    expect(normalized.appmsg).toEqual({ title: '标题', des: '摘要', url: 'https://example.com/x', subtype: 5 })
+    expect(normalized.quote).toEqual({ title: '原话', ref: '88' })
+    expect(normalizeInboundEvent(event({ type: '49', text: '[链接/文件]', appmsg: { title: '' } })).text).toBe('[链接/文件]')
+  })
+  it('normalizes image XML to a placeholder with md5/size facts and keeps other placeholders', () => {
+    const normalized = normalizeInboundEvent(event({
+      type: 'image', text: '<msg><img md5="abc123" length="12345"/></msg>',
+    }))
+    expect(normalized.text).toBe('[图片]')
+    expect(normalized.image).toEqual({ md5: 'abc123', size: 12345 })
+    expect(normalizeInboundEvent(event({ type: '3', text: '' })).text).toBe('[图片]')
+    expect(normalizeInboundEvent(event({ type: 'image', text: '[图片]', image: { md5: 'abc' } }))).toMatchObject({
+      text: '[图片]', image: { md5: 'abc' },
+    })
+    expect(normalizeInboundEvent(event({ type: 'voice', text: '<msg><voicemsg length="10"/></msg>' })).text).toBe('[语音]')
+    expect(normalizeInboundEvent(event({ type: '34', text: '' })).text).toBe('[语音]')
   })
   it('turns a revokemsg sysmsg into a revoke event', () => {
     const xml = '<sysmsg type="revokemsg"><revokemsg><replacemsg><![CDATA["张三" 撤回了一条消息]]></replacemsg></revokemsg></sysmsg>'
