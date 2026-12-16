@@ -1231,6 +1231,172 @@ class Hook4Bridge:
             time.sleep(0.2)
         return {"ok": False, "error": "image not observed in database"}
 
+    def send_file(self, room_id, file_path):
+        """Send an image file to room_id via clipboard (CF_DIB) + Ctrl+V UI paste."""
+        if self.kill_switch:
+            return {"ok": False, "error": "service kill switch engaged"}
+        if not self.ready:
+            return {"ok": False, "error": "bridge is not ready"}
+        if not file_path or not os.path.isfile(file_path):
+            return {"ok": False, "error": "file path not found: %r" % (file_path,)}
+        try:
+            import ctypes
+            import io
+            import struct
+            from ctypes import wintypes
+            from PIL import Image
+        except Exception as error:  # noqa: BLE001
+            return {"ok": False, "error": "send_image unavailable: %s" % error}
+        this_file = os.environ.get("WECHAT_HOOK4_THIS_FILE", r"D:\tmp\wxbridge\this.txt")
+        try:
+            parts = open(this_file).read().split()
+            pid, this_ptr = int(parts[0]), int(parts[1], 16)
+        except Exception as error:  # noqa: BLE001
+            return {"ok": False, "error": "sender anchor missing: %s" % error}
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        try:
+            user32.SetProcessDPIAware()
+        except Exception:  # noqa: BLE001
+            pass
+        k32.OpenProcess.restype = wintypes.HANDLE
+        hproc = k32.OpenProcess(0x10 | 0x8 | 0x20 | 0x400, False, pid)
+        if not hproc:
+            return {"ok": False, "error": "cannot open WeChat process"}
+
+        def rd(addr, n):
+            buf = ctypes.create_string_buffer(n)
+            got = ctypes.c_size_t(0)
+            if not k32.ReadProcessMemory(hproc, ctypes.c_void_p(addr), buf, n, ctypes.byref(got)):
+                raise OSError("ReadProcessMemory failed")
+            return buf.raw[:got.value]
+
+        def wr(addr, data):
+            n = ctypes.c_size_t(0)
+            if not k32.WriteProcessMemory(hproc, ctypes.c_void_p(addr), data, len(data), ctypes.byref(n)):
+                raise OSError("WriteProcessMemory failed")
+
+        base = this_ptr + 0x270
+        try:
+            raw = rd(base, 0x20)
+            ptr = struct.unpack_from("<Q", raw, 0)[0]
+            size = struct.unpack_from("<Q", raw, 0x10)[0]
+            cap = struct.unpack_from("<Q", raw, 0x18)[0]
+            buf = ptr if cap >= 16 else base
+            old = rd(buf, size) if size else b""
+            data = room_id.encode("utf-8")
+            if len(data) > cap:
+                return {"ok": False, "error": "room id exceeds target capacity"}
+            wr(buf, data + b"\x00")
+            wr(base + 0x10, struct.pack("<Q", len(data)))
+        finally:
+            k32.CloseHandle(hproc)
+
+        table = "Msg_" + _hashlib.md5(room_id.encode("utf-8")).hexdigest()
+        before = self._table_snapshot(table)
+        try:
+            try:
+                with open(file_path, "rb") as fh:
+                    fh.read(1)
+                drop_files = (file_path + "\0").encode("utf-16le") + b"\0\0"
+                dib = struct.pack("<IiiII", 20, 0, 0, 0, 1) + drop_files
+            except Exception as error:  # noqa: BLE001
+                return {"ok": False, "error": "bad file: %s" % error}
+            k32.GlobalAlloc.restype = ctypes.c_void_p
+            k32.GlobalLock.restype = ctypes.c_void_p
+            k32.GlobalLock.argtypes = [ctypes.c_void_p]
+            k32.GlobalUnlock.argtypes = [ctypes.c_void_p]
+            if not user32.OpenClipboard(None):
+                return {"ok": False, "error": "OpenClipboard failed"}
+            try:
+                user32.EmptyClipboard()
+                handle = k32.GlobalAlloc(0x0002, len(dib))
+                ptr2 = k32.GlobalLock(handle)
+                ctypes.memmove(ptr2, dib, len(dib))
+                k32.GlobalUnlock(handle)
+                user32.SetClipboardData(15, ctypes.c_void_p(handle))
+            finally:
+                user32.CloseClipboard()
+            found = []
+            cb = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
+
+            def collect(hwnd, _lp):
+                owner = wintypes.DWORD()
+                user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+                if owner.value == pid and user32.IsWindowVisible(hwnd) and user32.GetWindowTextLengthW(hwnd) > 0:
+                    found.append(hwnd)
+                return True
+
+            user32.EnumWindows(cb(collect), 0)
+            if not found:
+                return {"ok": False, "error": "WeChat window not found"}
+            hwnd = None
+            rect = wintypes.RECT()
+            best_area = 0
+            for candidate in found:
+                r = wintypes.RECT()
+                if user32.GetWindowRect(candidate, ctypes.byref(r)):
+                    area = (r.right - r.left) * (r.bottom - r.top)
+                    if area > best_area:
+                        best_area = area
+                        hwnd = candidate
+                        rect = r
+            if hwnd is None:
+                return {"ok": False, "error": "GetWindowRect failed"}
+            user32.SetWindowPos.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint]
+            user32.ShowWindow.argtypes = [ctypes.c_void_p, ctypes.c_int]
+            user32.IsIconic.restype = ctypes.c_bool
+            if user32.IsIconic(hwnd) or rect.left < -1000 or (rect.right - rect.left) < 200:
+                user32.ShowWindow(hwnd, 9)
+                time.sleep(0.35)
+                r2 = wintypes.RECT()
+                if user32.GetWindowRect(hwnd, ctypes.byref(r2)):
+                    rect = r2
+            user32.SetWindowPos(hwnd, ctypes.c_void_p(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040)
+            time.sleep(0.3)
+            user32.SetCursorPos(rect.left + int((rect.right - rect.left) * 0.37), rect.top + 25)
+            user32.mouse_event(0x0002, 0, 0, 0, 0)
+            user32.mouse_event(0x0004, 0, 0, 0, 0)
+            time.sleep(0.25)
+            user32.SetCursorPos(rect.left + int((rect.right - rect.left) * 0.62), rect.top + int((rect.bottom - rect.top) * 0.84))
+            user32.mouse_event(0x0002, 0, 0, 0, 0)
+            user32.mouse_event(0x0004, 0, 0, 0, 0)
+            time.sleep(0.35)
+            user32.keybd_event(0x11, 0, 0, 0)
+            time.sleep(0.05)
+            user32.keybd_event(0x56, 0, 0, 0)
+            time.sleep(0.05)
+            user32.keybd_event(0x56, 0, 2, 0)
+            user32.keybd_event(0x11, 0, 2, 0)
+            time.sleep(0.9)
+            user32.keybd_event(0x0D, 0, 0, 0)
+            user32.keybd_event(0x0D, 0, 2, 0)
+            time.sleep(1.2)
+            user32.SetWindowPos(hwnd, ctypes.c_void_p(-2), 0, 0, 0, 0, 0x0001 | 0x0002)
+        finally:
+            try:
+                hproc2 = k32.OpenProcess(0x10 | 0x8 | 0x20 | 0x400, False, pid)
+                if hproc2:
+                    n = ctypes.c_size_t(0)
+                    k32.WriteProcessMemory(hproc2, ctypes.c_void_p(buf), (old + b"\x00") if old else b"\x00", len(old) + 1, ctypes.byref(n))
+                    k32.WriteProcessMemory(hproc2, ctypes.c_void_p(base + 0x10), struct.pack("<Q", size), 8, ctypes.byref(n))
+                    k32.CloseHandle(hproc2)
+            except Exception:  # noqa: BLE001
+                pass
+        deadline = time.monotonic() + 3.0
+        while time.monotonic() < deadline:
+            with self._db_lock:
+                for index, (conn, _n2i) in enumerate(self._shards):
+                    floor = before[index] if index < len(before) else 0
+                    try:
+                        rows = conn.execute('SELECT local_type FROM "%s" WHERE local_id > ?' % table, (max(floor, 0),)).fetchall()
+                    except Exception:  # noqa: BLE001
+                        continue
+                    if any((int(r[0]) & 0xFFFFFFFF) == 49 for r in rows):
+                        return {"ok": True}
+            time.sleep(0.2)
+        return {"ok": False, "error": "file not observed in database"}
+
     def revoke(self, room_id):
         """Recall the newest own message in room_id via the chat context menu (UI automation)."""
         if self.kill_switch:
@@ -1514,6 +1680,13 @@ def make_handler(bridge):
                         self.reply(400, {"error": "roomId and text are required"})
                         return
                     self.reply(200, bridge.send(room_id, text, at_wxids))
+                elif parsed.path == "/send_file":
+                    room_id = str(body.get("roomId", ""))
+                    path = str(body.get("path", ""))
+                    if not room_id or not path:
+                        self.reply(400, {"error": "roomId and path are required"})
+                        return
+                    self.reply(200, bridge.send_file(room_id, path))
                 elif parsed.path == "/send_image":
                     room_id = str(body.get("roomId", ""))
                     path = str(body.get("path", ""))
