@@ -37,7 +37,7 @@ const DEFAULT_TIER: MineruTier = 'basic'
 /** MinerU configuration schema. */
 export const Config: z<Config> = z.object({
   // 普通必填字段用 z.string()：新版 cordis 把 .required() 的取值包装成 Volatile 引用，
-  // 会让这里的 Config 不再满足 z<Config> 的取值合同。与 dataops-integration 的 callbackOrigin 保持一致。
+  // 会让这里的 Config 不再满足 z<Config> 的取值合同。与 dataops-managed 的 callbackOrigin 保持一致。
   endpoint: z.string(),
   // The union rejects a tier MinerU 4.x does not know. It carries no `.default('basic')`: under
   // the schemastery this package resolves (3.18.2) that default widens the field to

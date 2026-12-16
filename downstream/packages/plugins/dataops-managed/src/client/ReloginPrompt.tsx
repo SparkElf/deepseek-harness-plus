@@ -25,6 +25,7 @@ const POLL_MS = 15_000
 /** What the Host route answers. */
 interface AuthStateReply {
   readonly state?: unknown
+  readonly mode?: unknown
 }
 
 /**
@@ -37,7 +38,7 @@ interface AuthStateReply {
  *
  * @returns the reported state, or `undefined` when it could not be read.
  */
-const readAuthState = async (): Promise<AuthState | undefined> => {
+const readAuthState = async (): Promise<{ state: AuthState; mode: 'managed' | 'standalone' } | undefined> => {
   try {
     const response = await fetch(new URL(tabUrl('/integrations/dataops/auth-state'), window.location.origin), {
       credentials: 'same-origin',
@@ -45,7 +46,8 @@ const readAuthState = async (): Promise<AuthState | undefined> => {
     if (!response.ok) return undefined
     const body = await response.json() as AuthStateReply
     const state = body.state
-    return state === 'expired' || state === 'valid' || state === 'unknown' ? state : undefined
+    if (state !== 'expired' && state !== 'valid' && state !== 'unknown') return undefined
+    return { state, mode: body.mode === 'standalone' ? 'standalone' : 'managed' }
   } catch {
     return undefined
   }
@@ -66,6 +68,7 @@ export interface ReloginPromptProps {
 export function ReloginPrompt(props: ReloginPromptProps) {
   const { t } = props
   const [expired, setExpired] = useState(false)
+  const [mode, setMode] = useState<'managed' | 'standalone'>('managed')
   // Dismissal is per-outage, not permanent: the state stays `expired`, so without this the dialog
   // would reopen on the next poll and trap the operator behind a modal they cannot leave.
   // A session that comes back resets the flag, so the next outage prompts again.
@@ -74,10 +77,11 @@ export function ReloginPrompt(props: ReloginPromptProps) {
   useEffect(() => {
     let cancelled = false
     const tick = async (): Promise<void> => {
-      const state = await readAuthState()
-      if (cancelled || state === undefined) return
-      setExpired(state === 'expired')
-      if (state !== 'expired') setDismissed(false)
+      const observed = await readAuthState()
+      if (cancelled || observed === undefined) return
+      setMode(observed.mode)
+      setExpired(observed.state === 'expired')
+      if (observed.state !== 'expired') setDismissed(false)
     }
     void tick()
     const timer = setInterval(() => { void tick() }, POLL_MS)
@@ -106,6 +110,19 @@ export function ReloginPrompt(props: ReloginPromptProps) {
               the new session through the same postMessage this plugin already listens for, and the
               frame re-synchronises in place. */}
           <Button variant="primary" onClick={() => {
+            if (mode === 'standalone') {
+              void fetch(new URL(tabUrl('/integrations/dataops/oauth/start'), window.location.origin), {
+                method: 'POST',
+                credentials: 'same-origin',
+              }).then(async (response) => {
+                if (!response.ok) return
+                const body = await response.json() as { authorizationUrl?: unknown }
+                if (typeof body.authorizationUrl === 'string') window.location.assign(body.authorizationUrl)
+              }).catch(() => {
+                // A failed start leaves the prompt in place so the operator can retry.
+              })
+              return
+            }
             const portalOrigin = window.location.ancestorOrigins?.[0]
               ?? (document.referrer === '' ? undefined : new URL(document.referrer).origin)
             if (portalOrigin === undefined || portalOrigin === window.location.origin) {

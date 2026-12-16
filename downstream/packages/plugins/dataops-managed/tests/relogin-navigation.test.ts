@@ -26,4 +26,10 @@ describe('the relogin prompt', () => {
   it('opens the portal in its own tab instead', () => {
     expect(source).toMatch(/window\.open\(\s*`\$\{portalOrigin\}\/`/)
   })
+
+  it('starts the Host OAuth flow when the Host reports standalone mode', () => {
+    expect(source).toContain('/integrations/dataops/oauth/start')
+    expect(source).toContain("observed.mode")
+    expect(source).toContain('window.location.assign(body.authorizationUrl)')
+  })
 })

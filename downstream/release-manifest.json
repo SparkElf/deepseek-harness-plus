@@ -87,7 +87,7 @@
     "@sparkelf/dsh-data-insight": "0.1.6",
     "@sparkelf/dsh-dataops-account": "0.2.0",
     "@sparkelf/dsh-dataops-im": "0.1.3",
-    "@sparkelf/dsh-dataops-managed": "0.4.10",
+    "@sparkelf/dsh-dataops-managed": "0.4.13",
     "@sparkelf/dsh-dolphinscheduler": "0.1.1",
     "@sparkelf/dsh-frontend-dev": "0.1.4",
     "@sparkelf/dsh-genui": "0.18.0-sparkelf.2",
@@ -173,16 +173,8 @@
         "test": "pnpm --filter @sparkelf/dsh-dataops-im run test"
       },
       {
-        "name": "@sparkelf/dsh-dataops-integration",
-        "version": "0.1.5",
-        "path": "downstream/packages/plugins/dataops-integration",
-        "status": "migrated",
-        "build": "pnpm --filter @sparkelf/dsh-dataops-integration run build",
-        "note": "no package test script upstream; build verified"
-      },
-      {
         "name": "@sparkelf/dsh-dataops-managed",
-        "version": "0.4.10",
+        "version": "0.4.13",
         "path": "downstream/packages/plugins/dataops-managed",
         "status": "migrated",
         "build": "pnpm --filter @sparkelf/dsh-dataops-managed run build",
@@ -468,17 +460,10 @@
       "profilePinStatus": "exact",
       "override": "enabled"
     },
-    "@sparkelf/dsh-dataops-integration": {
-      "path": "downstream/packages/plugins/dataops-integration",
-      "version": "0.1.5",
-      "profileSpec": null,
-      "profilePinStatus": "not-in-profile",
-      "override": "enabled"
-    },
     "@sparkelf/dsh-dataops-managed": {
       "path": "downstream/packages/plugins/dataops-managed",
-      "version": "0.4.10",
-      "profileSpec": "0.4.10",
+      "version": "0.4.13",
+      "profileSpec": "0.4.13",
       "profilePinStatus": "exact",
       "override": "enabled"
     },

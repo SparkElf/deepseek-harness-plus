@@ -167,7 +167,7 @@ diff --git a/packages/experimental/client-ui-connectors/src/client/connectors.ts
    { id: 'notion', packageName: '@deepseek-ai/dsh-notion' },
    { id: 'tencent-docs', packageName: '@deepseek-ai/dsh-tencent-docs' },
    { id: 'linear', packageName: '@deepseek-ai/dsh-linear' },
-+  { id: 'dataops', packageName: '@sparkelf/dsh-dataops-integration', installVersion: '0.1.5' },
++  { id: 'dataops', packageName: '@sparkelf/dsh-dataops-managed', installVersion: '0.4.13' },
 +  { id: 'mobile-bridge', packageName: '@sparkelf/dsh-mobile-bridge', installVersion: '0.2.25' },
 +  { id: 'wechat', packageName: '@sparkelf/dsh-wechat', installVersion: '0.1.0' },
  ]
@@ -303,7 +303,7 @@ diff --git a/packages/experimental/client-ui-connectors/tests/connectors-store.c
      '@deepseek-ai/dsh-feishu': 'missing', '@deepseek-ai/dsh-wecom': 'missing', '@deepseek-ai/dsh-dingtalk': 'missing',
      '@deepseek-ai/dsh-tencent-meeting': 'missing', [NOTION]: 'enabled', [TENCENT_DOCS]: 'installed',
 -    '@deepseek-ai/dsh-linear': 'missing',
-+    '@deepseek-ai/dsh-linear': 'missing', '@sparkelf/dsh-dataops-integration': 'missing',
++    '@deepseek-ai/dsh-linear': 'missing', '@sparkelf/dsh-dataops-managed': 'missing',
 +    '@sparkelf/dsh-mobile-bridge': 'missing', '@sparkelf/dsh-wechat': 'missing',
    }
    expect(listBundles).toHaveBeenCalledExactlyOnceWith({ names: Object.keys(expected) })
@@ -361,9 +361,9 @@ diff --git a/packages/experimental/client-ui-connectors/tests/connectors-tab.cli
 +})
 +
 +it('installs a connector on its own release cycle at its pinned version, not the running DSH version', () => {
-+  const { actions } = renderTab({ status: 'ready', connectors: { '@sparkelf/dsh-dataops-integration': 'missing' } }, '1.2.3')
++  const { actions } = renderTab({ status: 'ready', connectors: { '@sparkelf/dsh-dataops-managed': 'missing' } }, '1.2.3')
 +  fireEvent.click(within(row('dataops')).getByRole('button', { name: 'Install Wanxiang' }))
-+  expect(actions.install).toHaveBeenCalledExactlyOnceWith({ spec: '@sparkelf/dsh-dataops-integration@0.1.5', title: 'Wanxiang', version: '0.1.5' })
++  expect(actions.install).toHaveBeenCalledExactlyOnceWith({ spec: '@sparkelf/dsh-dataops-managed@0.4.13', title: 'Wanxiang', version: '0.4.13' })
 +})
 +
 +it('installs Mobile Bridge at its pinned version and opens its page from the row', () => {

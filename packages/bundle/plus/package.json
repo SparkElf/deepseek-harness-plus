@@ -87,7 +87,7 @@
       "dependencies": {
         "@sparkelf/dsh-task-bus": "0.2.2",
         "@sparkelf/dsh-artifact-app": "0.1.18",
-        "@sparkelf/dsh-dataops-managed": "0.4.12",
+        "@sparkelf/dsh-dataops-managed": "0.4.13",
         "@sparkelf/dsh-query-result-analysis": "0.1.4",
         "@sparkelf/dsh-credential-manager": "0.1.6",
         "@sparkelf/dsh-group-chat": "0.5.13",

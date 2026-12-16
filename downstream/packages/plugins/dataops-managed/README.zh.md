@@ -2,11 +2,27 @@
 
 [English](README.md) | 中文
 
-这是DataOps托管工作区使用的DeepSeek Harness集成插件。它接收当前DataOps会话JWT，并通过credential-backed HTTP MCP提供DataOps工具；DSH Settings显示只读的DataOps身份与权限说明。
+这是面向 DataOps（万相）工作区的 DeepSeek Harness 集成插件。它根据进程环境选择一种 DataOps 连接传输，并通过 credential-backed HTTP MCP 提供 DataOps 工具；DSH Settings 显示只读的 DataOps 身份与权限说明。
 
-本包不发起OAuth，也不提供连接、重新授权或断开按钮。DataOps父页面把现有JWT交给固定Host route；插件把它存入DSH credential，MCP transport在每次请求前读取当前值。DataOps API根据该JWT对应的当前角色和资源授权决定可执行范围。
+在 DataOps 托管工作区容器中，DataOps 网关给每个浏览器请求附带当前工作区 bearer（`Authorization: Bearer <jwt>`）。插件根据 `DATAOPS_AI_WORKSPACE_*` 环境标记识别容器，在 `managed-auth` 和 `auth-state` 路由上把该请求头收进共享 DSH 凭据，并提供与服务端一致的托管行为：不发起 OAuth，也不暴露连接、重新授权或断开按钮。MCP transport 在每次请求前解析当前凭据。DataOps API 根据该 JWT 对应的当前角色和资源授权决定可执行范围。
 
-本包只应安装到DataOps托管profile。独立DSH需要用户授权时使用@sparkelf/dsh-dataops-integration，两者不应同时安装。
+在无网关的 standalone 或桌面安装中，插件运行 DataOps OAuth 2.0 授权码加 PKCE 流程。用户从 Plugins 页的连接器账户区（或 `POST /integrations/dataops/oauth/start`）取得 `baseUrl` 上的 DataOps 授权页 `/api/auth/dsh/authorize`；DataOps 登录后把浏览器重定向到 DSH Host 自己构造的回环回调（`<webServer origin>/integrations/dataops/callback`，除非配置了 `callbackOrigin`），回调校验一次性 state 和 PKCE verifier，在 `/api/auth/dsh/token` 交换授权码，并在 `/api/auth/dsh/userinfo` 校验身份，然后把令牌存入共享 `credentialRef`（默认 `DATAOPS_ACCESS_TOKEN`）。回调路由不要求 Host 登录态，安全性依赖不可猜测的一次性 state 与 PKCE 绑定。`targetCredentialRef`（默认 `DATAOPS_DSH_TARGET`）把安装实例绑定到首个批准授权的 DataOps 账号；退出时吊销授权、清除凭据，并在可写时轮换目标。访问令牌随 DataOps `AuthSession` 寿命到期，没有后台刷新。
+
+### 配置
+
+- `authMode` — `auto`（默认）在设置了 `DATAOPS_AI_WORKSPACE_BACKEND_BASE_URL`、`DATAOPS_AI_WORKSPACE_INTERNAL_TOKEN` 或 `DATAOPS_AI_WORKSPACE_USER_ID` 中任一项时选择 `managed`，否则选择 `standalone`；`managed` 与 `standalone` 可显式固定传输。
+- `baseUrl` — DataOps API origin；安装包构建器只填这个万相地址。
+- `webBaseUrl` — 浏览器侧访问 DataOps 的 origin，用于资源侧栏 iframe 与 Logo 链接；standalone 下留空时使用 `baseUrl` 的 origin。
+- `credentialRef` — 共享 DSH 凭据引用；默认 `DATAOPS_ACCESS_TOKEN`。
+- `targetCredentialRef` — standalone OAuth 连接目标凭据引用；默认 `DATAOPS_DSH_TARGET`。
+- `callbackOrigin` — OAuth 回调可选的显式 DSH 浏览器 origin；默认取 DSH WebServer 自身 origin（协议、绑定地址和实际端口）。
+- `GET /integrations/dataops/connection` — 需鉴权的状态路由，报告 `mode`、`baseUrl`、`webBaseUrl`、`connected`、`state`、账号身份和进行中的连接操作；`GET /integrations/dataops/auth-state` 报告观测到的凭据状态和模式。
+
+```yaml
+- id: dataops-managed
+  config:
+    baseUrl: https://wanxiang.example.com
+```
 
 ### 万相品牌
 
@@ -37,4 +53,5 @@ shell overlay 横幅在浏览器低于其引擎阈值时提示升级。`src/clie
 
 ### 已知限制
 
-- JWT尚未同步或DataOps拒绝当前权限时，MCP client直接呈现对应连接或工具错误。
+- 托管 JWT 尚未同步、standalone OAuth 尚未完成，或 DataOps 拒绝当前权限时，MCP client 直接呈现对应连接或工具错误。
+- standalone OAuth 访问令牌随 DataOps `AuthSession` 到期；可在连接器账户区或重新登录提示中重新连接。

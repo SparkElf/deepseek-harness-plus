@@ -31,7 +31,6 @@
     "@sparkelf/dsh-dataops-account": "downstream/packages/plugins/dataops-account",
     "@sparkelf/dsh-dataops-admin": "downstream/packages/plugins/dataops-admin",
     "@sparkelf/dsh-dataops-im": "downstream/packages/plugins/dataops-im",
-    "@sparkelf/dsh-dataops-integration": "downstream/packages/plugins/dataops-integration",
     "@sparkelf/dsh-dataops-managed": "downstream/packages/plugins/dataops-managed",
     "@sparkelf/dsh-dataops-model-default": "downstream/packages/plugins/dataops-model-default",
     "@sparkelf/dsh-group-chat": "downstream/packages/plugins/group-chat",
