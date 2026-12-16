@@ -311,6 +311,86 @@ def _hook4_open(path, passphrase_hex):
     return conn
 
 
+
+
+def _hook4_weixin_main_pid():
+    """Pid of the Weixin.exe process that owns a visible top-level window (or None)."""
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    candidates = []
+    cb_type = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
+
+    def collect(hwnd, _lp):
+        pid = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        if user32.IsWindowVisible(hwnd) and user32.GetWindowTextLengthW(hwnd) > 0:
+            buf = ctypes.create_unicode_buffer(64)
+            user32.GetWindowTextW(hwnd, buf, 64)
+            if buf.value in ("微信", "Weixin"):
+                candidates.append(pid.value)
+        return True
+
+    user32.EnumWindows(cb_type(collect), 0)
+    if candidates:
+        return candidates[0]
+    try:
+        import subprocess
+        out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq Weixin.exe", "/FO", "CSV", "/NH"], capture_output=True, text=True, timeout=10)
+        for line in out.stdout.splitlines():
+            parts = [x.strip('"') for x in line.split('","')]
+            if len(parts) >= 2 and parts[0].lower() == "weixin.exe":
+                return int(parts[1])
+    except Exception:  # noqa: BLE001 - best effort lookup
+        pass
+    return None
+
+
+def _hook4_inject_dll(pid, dll_path):
+    """CreateRemoteThread(LoadLibraryW) into pid. Returns True when the thread was queued."""
+    import ctypes
+    from ctypes import wintypes
+
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.OpenProcess.restype = wintypes.HANDLE
+    k.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    k.VirtualAllocEx.restype = wintypes.LPVOID
+    k.VirtualAllocEx.argtypes = [wintypes.HANDLE, wintypes.LPVOID, ctypes.c_size_t, wintypes.DWORD, wintypes.DWORD]
+    k.WriteProcessMemory.argtypes = [wintypes.HANDLE, wintypes.LPVOID, wintypes.LPCVOID, ctypes.c_size_t, ctypes.POINTER(ctypes.c_size_t)]
+    k.GetModuleHandleW.restype = wintypes.HMODULE
+    k.GetModuleHandleW.argtypes = [wintypes.LPCWSTR]
+    k.GetProcAddress.restype = wintypes.LPVOID
+    k.GetProcAddress.argtypes = [wintypes.HMODULE, wintypes.LPCSTR]
+    k.CreateRemoteThread.restype = wintypes.HANDLE
+    k.CreateRemoteThread.argtypes = [wintypes.HANDLE, wintypes.LPVOID, ctypes.c_size_t, wintypes.LPVOID, wintypes.LPVOID, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD)]
+
+    handle = k.OpenProcess(0x1F0FFF, False, int(pid))
+    if not handle:
+        return False
+    try:
+        payload = dll_path.encode("utf-16le") + b"\x00\x00"
+        addr = k.VirtualAllocEx(handle, None, len(payload), 0x1000, 0x04)
+        if not addr:
+            return False
+        written = ctypes.c_size_t(0)
+        if not k.WriteProcessMemory(handle, addr, payload, len(payload), ctypes.byref(written)):
+            return False
+        loader = k.GetProcAddress(k.GetModuleHandleW("kernel32.dll"), b"LoadLibraryW")
+        if not loader:
+            return False
+        tid = wintypes.DWORD(0)
+        thread = k.CreateRemoteThread(handle, None, 0, loader, addr, 0, ctypes.byref(tid))
+        if not thread:
+            return False
+        k.WaitForSingleObject(thread, 5000)
+        k.CloseHandle(thread)
+        return True
+    finally:
+        k.CloseHandle(handle)
+
+
 def _hook4_decode_content(raw):
     """message_content -> text; BLOB frames are zstd-compressed."""
     if isinstance(raw, str):
@@ -663,12 +743,19 @@ class Hook4Bridge:
                     self.new_event.notify_all()
 
     def watcher(self):
+        last_anchor_check = 0.0
         while self.running:
             if self.ready:
                 try:
                     self._poll_once()
                 except Exception as error:  # noqa: BLE001 - keep polling
                     print(f"[wechat-bridge] hook4 poll error: {error}", file=sys.stderr)
+                if time.monotonic() - last_anchor_check > 15.0:
+                    last_anchor_check = time.monotonic()
+                    try:
+                        self.ensure_sender_anchor()
+                    except Exception:  # noqa: BLE001 - anchor recovery is best effort
+                        pass
             time.sleep(1.5)
 
     def status(self):
@@ -687,6 +774,37 @@ class Hook4Bridge:
 
     def groups(self):
         return [] if not self.ready else self.group_rows
+
+    def ensure_sender_anchor(self):
+        """If this.txt points at a dead Weixin process, inject thisprobe into the current one."""
+        this_file = os.environ.get("WECHAT_HOOK4_THIS_FILE", r"D:\tmp\wxbridge\this.txt")
+        pid = 0
+        try:
+            pid = int(open(this_file, "r", encoding="utf-8").read().split()[0])
+        except Exception:  # noqa: BLE001
+            pid = 0
+        alive = False
+        if pid:
+            try:
+                import ctypes as _ct
+                _k32 = _ct.WinDLL("kernel32", use_last_error=True)
+                _h = _k32.OpenProcess(0x400, False, pid)
+                if _h:
+                    alive = True
+                    _k32.CloseHandle(_h)
+            except Exception:  # noqa: BLE001
+                alive = False
+        if alive:
+            return {"ok": True, "action": "none", "pid": pid}
+        new_pid = _hook4_weixin_main_pid()
+        if not new_pid:
+            return {"ok": False, "error": "Weixin main window not found"}
+        dll = os.environ.get("WECHAT_HOOK4_THISPROBE", os.path.join(os.path.dirname(os.path.abspath(__file__)), "thisprobe.dll"))
+        if not os.path.isfile(dll):
+            return {"ok": False, "error": "thisprobe.dll not found: %s" % dll}
+        injected = _hook4_inject_dll(new_pid, dll)
+        return {"ok": bool(injected), "pid": new_pid, "injected": bool(injected),
+                "note": "send one message from the WeChat UI to capture the this anchor"}
 
     def contacts_list(self):
         if not getattr(self, "ready", False):
@@ -1122,6 +1240,8 @@ def make_handler(bridge):
                     self.reply(200, bridge.groups())
                 elif parsed.path == "/login/qr":
                     self.reply(200, {"qrBase64": bridge.qr_base64()})
+                elif parsed.path == "/anchor/refresh":
+                    self.reply(200, bridge.ensure_sender_anchor())
                 elif parsed.path == "/contacts":
                     self.reply(200, {"contacts": bridge.contacts_list()})
                 elif parsed.path == "/members":
