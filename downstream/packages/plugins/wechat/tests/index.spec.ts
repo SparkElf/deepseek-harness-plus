@@ -5,6 +5,10 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context, Service } from '@deepseek-ai/cordis'
+import { existsSync } from 'node:fs'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import * as Wechat from '../src/index.ts'
 import type { GroupRecord, StoredMessage } from '../src/storage.ts'
 
@@ -206,6 +210,22 @@ afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close()
   vi.restoreAllMocks()
 })
+
+async function auditDir(): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), 'wechat-audit-'))
+  cleanup.push(() => rm(dir, { recursive: true, force: true }))
+  return dir
+}
+
+async function readAuditLines(path: string): Promise<Array<Record<string, unknown>>> {
+  try {
+    const text = await readFile(path, 'utf8')
+    return text.split('\n').filter(line => line !== '').map(line => JSON.parse(line) as Record<string, unknown>)
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
+    throw error
+  }
+}
 
 async function boot(service: ReturnType<typeof mockService>, config: Record<string, unknown> = {}) {
   installFetchMock(service)
@@ -538,5 +558,68 @@ describe('T1 end-to-end inbound loop', () => {
     const groups = await h.call('GET', '/api/wechat/groups')
     const rows = groups.json.groups as Array<{ roomId: string; name: string; whitelisted: boolean; enabled: boolean }>
     expect(rows.find(row => row.roomId === 'wxid_friend')).toMatchObject({ name: '张三', whitelisted: true, enabled: true })
+  })
+})
+
+describe('operation audit', () => {
+  it('writes no audit file while auditLog keeps its default false', async () => {
+    const path = join(await auditDir(), 'wechat-audit.jsonl')
+    const service = mockService()
+    const h = await boot(service, { auditLogPath: path, enabled: true })
+    await h.call('POST', '/api/wechat/whitelist', { action: 'add', roomId: 'r1@chatroom', name: '测试群' })
+    await h.waitFor('the bridge to run', () => service.eventCalls > 0)
+    await h.tools.tools.get('wechat_send_group_message')!.execute({ room_id: 'r1@chatroom', text: 'hi' } as never)
+    await h.call('POST', '/api/wechat/config', { atSender: false })
+    await new Promise(resolve => setTimeout(resolve, 80))
+    expect(existsSync(path)).toBe(false)
+  })
+
+  it('appends JSONL lines with action fields when enabled', async () => {
+    const path = join(await auditDir(), 'wechat-audit.jsonl')
+    const service = mockService()
+    const h = await boot(service, {
+      auditLog: true, auditLogPath: path, enabled: true, sessionAgentId: 'bot-a', sendMinIntervalMs: 0, sendJitterMs: 0,
+    })
+    await h.call('POST', '/api/wechat/whitelist', { action: 'add', roomId: 'r1@chatroom', name: '测试群' })
+    await h.waitFor('the bridge to run', () => service.eventCalls > 0)
+    const longText = 'x'.repeat(250)
+    const result = await h.tools.tools.get('wechat_send_group_message')!.execute({
+      room_id: 'r1@chatroom', text: longText, at_wxids: ['wxid_a'], at_all: true,
+    } as never)
+    expect(result).toEqual({ ok: true, msg_id: 'out-1' })
+    service.events.push(atEvent('m1'))
+    await h.waitFor('the reply send', () => service.sent.length > 1)
+    await h.call('POST', '/api/wechat/config', { atSender: false })
+    await h.waitFor('the audit lines', async () => (await readAuditLines(path)).length >= 5)
+
+    const lines = await readAuditLines(path)
+    const sendLines = lines.filter(line => line.action === 'send')
+    expect(sendLines).toHaveLength(2)
+    expect(sendLines[0]).toMatchObject({
+      action: 'send', roomId: 'r1@chatroom', agentId: 'bot-a', text: 'x'.repeat(200),
+      atWxids: ['wxid_a', '@all'], ok: true, msgId: 'out-1',
+    })
+    expect(Number.isNaN(Date.parse(String(sendLines[0]!.time)))).toBe(false)
+    expect(sendLines[1]).toMatchObject({
+      action: 'send', roomId: 'r1@chatroom', agentId: 'bot-a', text: '群回复',
+      atWxids: ['wxid_sender'], ok: true, msgId: 'out-2',
+    })
+    expect(lines.find(line => line.action === 'whitelist.add')).toMatchObject({ roomId: 'r1@chatroom', ok: true })
+    expect(lines.find(line => line.action === 'inbound')).toMatchObject({
+      roomId: 'r1@chatroom', agentId: 'bot-a', text: '你好', ok: true, msgId: 'm1',
+    })
+    expect(lines.find(line => line.action === 'config.update')).toMatchObject({ ok: true, fields: ['atSender'] })
+    expect(JSON.stringify(lines)).not.toContain(TOKEN)
+  })
+
+  it('records a refused send with ok=false and the error message', async () => {
+    const path = join(await auditDir(), 'wechat-audit.jsonl')
+    const h = await boot(mockService(), { auditLog: true, auditLogPath: path, enabled: false })
+    await expect(h.tools.tools.get('wechat_send_group_message')!.execute({ room_id: 'r1@chatroom', text: 'blocked' } as never))
+      .rejects.toThrow('disabled')
+    await h.waitFor('the failed audit line', async () => (await readAuditLines(path)).length >= 1)
+    const [line] = await readAuditLines(path)
+    expect(line).toMatchObject({ action: 'send', roomId: 'r1@chatroom', text: 'blocked', ok: false })
+    expect(String(line!.error)).toContain('disabled')
   })
 })
