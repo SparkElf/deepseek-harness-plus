@@ -401,6 +401,28 @@ _HOOK4_MSG_TYPE_LABEL = {
 }
 
 
+
+
+def _hook4_weixin_hwnd(pid):
+    """Visible top-level window handle of the given Weixin process, or None."""
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    found = []
+    cb_type = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
+
+    def collect(hwnd, _lp):
+        owner = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+        if owner.value == pid and user32.IsWindowVisible(hwnd) and user32.GetWindowTextLengthW(hwnd) > 0:
+            found.append(hwnd)
+        return True
+
+    user32.EnumWindows(cb_type(collect), 0)
+    return found[0] if found else None
+
+
 def _hook4_decode_content(raw):
     """message_content -> text; BLOB frames are zstd-compressed."""
     if isinstance(raw, str):
@@ -816,8 +838,41 @@ class Hook4Bridge:
         if not os.path.isfile(dll):
             return {"ok": False, "error": "thisprobe.dll not found: %s" % dll}
         injected = _hook4_inject_dll(new_pid, dll)
-        return {"ok": bool(injected), "pid": new_pid, "injected": bool(injected),
-                "note": "send one message from the WeChat UI to capture the this anchor"}
+        bootstrapped = False
+        if injected:
+            # Only auto-trigger the anchor capture when the most recent session is a one-to-one chat.
+            # A group would receive an unintended visible message, so groups wait for a manual send.
+            safe = False
+            try:
+                session_path = os.path.join(self._db_root, "session", "session.db")
+                conn = _hook4_open(session_path, self._passphrase)
+                try:
+                    row = conn.execute("SELECT username FROM SessionTable ORDER BY sort_timestamp DESC LIMIT 1").fetchone()
+                finally:
+                    conn.close()
+                safe = bool(row and row[0] and not str(row[0]).endswith("@chatroom"))
+            except Exception:  # noqa: BLE001 - unknown session: stay safe, no auto send
+                safe = False
+            if safe:
+                try:
+                    import ctypes
+                    from ctypes import wintypes
+                    user32 = ctypes.WinDLL("user32", use_last_error=True)
+                    hwnd = _hook4_weixin_hwnd(new_pid)
+                    if hwnd:
+                        text = os.environ.get("WECHAT_HOOK4_BOOTSTRAP_TEXT", "[wechat-hook4] auto reconnect")
+                        data = text.encode("utf-16-le")
+                        for i in range(0, len(data), 2):
+                            user32.PostMessageW(hwnd, 0x0102, int.from_bytes(data[i:i + 2], "little"), 0)
+                        time.sleep(0.05)
+                        user32.PostMessageW(hwnd, 0x0100, 0x0D, 0x001C0001)
+                        user32.PostMessageW(hwnd, 0x0101, 0x0D, 0xC01C0001)
+                        bootstrapped = True
+                        time.sleep(0.8)
+                except Exception:  # noqa: BLE001 - bootstrap is best effort
+                    bootstrapped = False
+        return {"ok": bool(injected), "pid": new_pid, "injected": bool(injected), "bootstrapped": bootstrapped,
+                "note": "this anchor is captured when the UI send path fires"}
 
     def contacts_list(self):
         if not getattr(self, "ready", False):
