@@ -19,7 +19,7 @@ import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { readPatchSet, type PatchSetEntry } from './patch-set.ts'
 import { projectEdition, readDistributionFacts, writeProfileCompatibility, type ProfileEdition } from './manifest.ts'
-import { alignReplacedPackageNames, dropLegacySidebarAlias, repointCandidatesToPacks, seedEditionAuthenticationToken } from './profile.ts'
+import { alignReplacedPackageNames, dropLegacySidebarAlias, repointCandidatesToPacks, seedEditionAuthenticationToken, staleDistributionDependencies } from './profile.ts'
 import { writeProfilePnpmfile } from './profile-pnpmfile.ts'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -634,6 +634,7 @@ function prepareSelection(
     allowBuilds,
     omittedPackages,
     officialNames,
+    distributionDirectory,
   )
   writeProfileCompatibility(profileDirectory, compatibilityExemptions, dshVersion)
   seedEditionAuthenticationToken(profileDirectory, selectedEdition)
@@ -926,6 +927,7 @@ function writeProfileRequirements(
   allowBuilds: Readonly<Record<string, boolean>>,
   omittedPackages: Readonly<Record<string, string>>,
   officialNames: ReadonlySet<string>,
+  distributionDirectory: string,
 ): boolean {
   const manifestPath = resolve(profileDirectory, 'package.json')
   const manifest = readJsonObject(manifestPath, 'DSH profile manifest')
@@ -938,6 +940,12 @@ function writeProfileRequirements(
     }
   }
   if (dropLegacySidebarAlias(dependencies, dependencySpecs)) manifestChanged = true
+  for (const name of staleDistributionDependencies(distributionDirectory, new Set(Object.keys(dependencySpecs)))) {
+    if (dependencies[name] !== undefined) {
+      delete dependencies[name]
+      manifestChanged = true
+    }
+  }
   for (const [name, spec] of Object.entries(dependencySpecs)) {
     if (dependencies[name] !== spec) {
       dependencies[name] = spec
