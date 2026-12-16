@@ -9,7 +9,7 @@
 <a id="zh-1"></a>
 ### 1. 总体架构与设计原则
 
-个人主动 Agent 采用「通用元内核（默认开启） + 垂直插件层（按需挂载）」的双层解耦架构：内核只依赖对话、记忆、时间和基础只读能力，不绑定任何具体职业场景；外部工具（巡检、日历、邮箱、代码库、部署钩子）全部作为插件接入，群聊社交场景独立另议。
+个人主动 Agent 采用「通用个人助理核心（默认开启）＋按需接入的专业能力」的两层结构：核心只依赖对话、记忆、时间和基础只读能力，不绑定具体职业场景；巡检、日历、邮箱、代码库、部署钩子等外部工具按需接入，群聊社交场景独立另议。
 
 ```text
 感知层（9 维正交：增量采集 + 纯 LLM 研判）
@@ -20,10 +20,10 @@
    ▼
 存储（0 新表：主动感知文件夹 + 普通记忆 cue + proactive-agent 四文件夹 + 检索三参）
    ▼
-交付（统一语义载荷 → dsh genui 动态摩擦度 + timeline 跟踪 + summary 记录）
+交付（统一格式的交付内容 → dsh genui 按紧急程度调整显示方式 + timeline 跟踪 + summary 记录）
 ```
 
-**三会话平级解耦（零子代理嵌套）**：
+**三个会话分工协作（不嵌套子代理）**：
 
 * **后台心跳会话**：读感知/裁决/做非记忆预工作（调研/设计/评审 Diff）/写 summary/投递；**不写记忆**。
 * **记忆守护会话**：一切记忆写入（感知观察落文件夹、主线/承诺更新、冲突标记、cue 核销）；后台会话把记忆相关处理**投递消息派发**给它（auto-resume 同型注入 API）；其技能加「接收 proactive 投递的处理职责」节。
@@ -33,10 +33,10 @@
 
 四条硬设计约束锁死在架构底线：
 
-* **零副作用默认态：** 默认启用的后台任务严格限定在**只读 + 沙盒草稿**范围，只做调研、分析、起草和优化 Diff，不改原文件、不发外部消息；写操作/外发/不可逆一律人工审批（现成批准链）。
-* **确定性门控替代打分：** 砍掉大模型自评浮点数分数，统一用「离散标签 + ≥2 独立信源布尔判」控制是否允许交付；不设状态机、不建预算闸，防烧钱靠 prompt 自律（没高价值活 SLEEP/别硬凑/一次离线≤1 次深度预研）。
-* **读写双向扩写：** 写入 cue 时把未来场景扩写进 aliases/keywords；读取侧用现成上位召回（不够再可选小改），用最朴素的方式拉高交集命中率。
-* **全量记录、克制露面：** 后台一切动作先落记录（summary/ + 现成记忆审计链），非紧急产出不弹窗，优先在用户回归时聚合交付。
+* **默认不改动任何东西：** 默认启用的后台任务严格限定在**只读 + 沙盒草稿**范围，只做调研、分析、起草和优化 Diff，不改原文件、不发外部消息；写操作/外发/不可逆一律人工审批（现成批准链）。
+* **确定性门控替代打分：** 砍掉大模型自评浮点数分数，统一用「离散标签 + ≥2 独立信源硬性条件判断」控制是否允许交付；不设状态机、不建预算闸，防烧钱靠 prompt 自律（没高价值活 SLEEP/别硬凑/一次离线≤1 次深度预研）。
+* **写入时补全未来可能用到的叫法，查询时更容易找到：** 写入 cue 时把未来场景扩写进 aliases/keywords；读取侧用现成上位召回（不够再可选小改），用最朴素的方式拉高交集命中率。
+* **全程留记录、少打扰：** 后台一切动作先落记录（summary/ + 现成记忆审计链），非紧急产出不弹窗，优先在用户回归时聚合交付。
 
 <a id="zh-2"></a>
 ### 2. 感知层：9 个正交维度
@@ -46,7 +46,7 @@
 | 维度归属 | 感知维度 | 采集与挖掘内容 | 默认启用 / 插件 |
 | --- | --- | --- | --- |
 | **对人（5 维）** | **1. 目标与主线** | 长期目标、活跃任务主线、显性/隐性承诺、进展阶段、停滞项与言行背离 | 默认内核 |
-|  | **2. 行为规律与摩擦** | 活跃作息窗口、固定偏好、反复提的要求、跨会话重复人工操作（LLM 研判）、高频纠偏点 | 默认内核 |
+|  | **2. 行为习惯与反复遇到的小麻烦** | 活跃作息窗口、固定偏好、反复提的要求、跨会话重复人工操作（LLM 研判）、高频纠偏点 | 默认内核 |
 |  | **3. 跨主题关联** | 横向打通近期多个独立项目/话题，挖出可复用结构、底层共性或前提冲突 | 默认内核 |
 |  | **4. 认知与盲区** | 反复发问暴露的知识断层、方案遗漏的边界风险、与新结论矛盾的过时记忆 | 默认内核 |
 |  | **5. 情绪与负荷** | 当前情绪倾向（焦躁/疲惫/平稳）、专注高压态、距上次活跃的静默时长 | 默认内核 |
@@ -68,13 +68,13 @@
 
 ```text
 主动感知/
-  01-主线与目标/      02-行为规律与摩擦/   03-跨主题关联/
+  01-主线与目标/      02-行为习惯与反复遇到的小麻烦/   03-跨主题关联/
   04-认知与盲区/      05-情绪与负荷/       06-工具与环境/
   07-外部信息流/      08-社会与协作/       09-反馈与信任/
 ```
 
 * 观察条目=`type` 仍取现成 5 语义类型之一（fact/episodic 为主）+ `tags=[perception, dim-N, insight|cross_thread|friction|blindspot|conflict…]`；**5 语义类型锁死不动**，维度由文件夹+tags 表达。
-* **洞察交付门控=布尔判**：tags 含 insight/cross_thread 且 `source_refs` ≥2 条独立会话/文档锚点且指向明确工程后果 → 才允许进发现卡/简报；否则只作观察存档不打扰。**不设状态机**。
+* **洞察交付门控=硬性条件判断**：tags 含 insight/cross_thread 且 `source_refs` ≥2 条独立会话/文档锚点且指向明确工程后果 → 才允许进发现卡/简报；否则只作观察存档不打扰。**不设状态机**。
 * 观察条目**默认进召回池**（strength=reference + BM25 自然降权）；kb 树可见标「主动感知」分组（不挂 scene 不进聚类）；生命周期复用现成 status（active/archived）。总开关 `proactive.enabled` off 时停止写入并从主动召回排除（§4 启用开关）。
 * `source_refs` 复用现成 sources/evidence 锚点；跨线关联走**现成图边**；主线/承诺字段落 scene 节点 frontmatter（§3.2），不碰记忆表结构。索引接入四改与检索三参见§3.5。
 
@@ -120,7 +120,7 @@
 
 #### 3.3 前瞻线索=普通记忆（不建表）
 
-无固定截止日期的"条件 → 动作"意图落**普通记忆条目**：`tags=[cue, conditional]` + 正文写条件与动作 + 写入时把未来场景扩写进 `aliases`/`keywords`（守护 dream 执行，§4 轨 A）。**仅普通 pull 召回**——无主动匹配器、无独立小表、无状态列；核销由记忆守护收"已完成"投递执行：once 触发即核销，recurring 核销后不再活跃。
+无固定截止日期的"条件 → 动作"意图落**普通记忆条目**：`tags=[cue, conditional]` + 正文写条件与动作 + 写入时把未来场景扩写进 `aliases`/`keywords`（守护 dream 执行，§4 会话结束后的整理）。**仅普通 pull 召回**——无主动匹配器、无独立小表、无状态列；核销由记忆守护收"已完成"投递执行：once 触发即核销，recurring 核销后不再活跃。
 
 示例：用户说"以后买云服务器避开出站流量死贵的，买完关 SSH 密码登录"→ 一条 `tags=[cue, conditional]` 记忆，正文记条件（选购/部署云服务器）与动作（提醒核对出站流量计费+禁用 SSH 密码登录脚本），aliases/keywords 扩写「云服务器/VPS/Lightsail/EC2/出站流量/SSH 安全」等未来场景词。
 
@@ -159,9 +159,9 @@ proactive-agent/
 **索引接入四改（P1 必改代码非 schema）**：现扫描根硬编码 {preference, lesson, fact} + 记忆日志/SOP，`isPerEntryPath` 只认两段路径 → 三段感知路径（主动感知/0N-维度/条目.md）需四处改动：① 扫描根加 `主动感知/*`（递归一层）；② `isPerEntryPath` 扩展认三段；③ meta populate + FTS sync 覆盖新根；④ 默认召回含感知 + 总开关 off 时排除。图谱保持场景分类（含 has_subscene 层次），感知观察不挂 scene。
 
 <a id="zh-4"></a>
-### 4. 触发和调度（轨 A dream 扩展 + 轨 B Idle Planner + 多 schedule 同会话）
+### 4. 触发和调度（会话结束后的轻量整理＋空闲时的规划＋多个定时任务共用同一个后台会话）
 
-#### 轨 A：会话结束轻量管道（= 守护 dream 管道扩展）
+#### 会话结束后的整理：会话结束轻量管道（= 守护 dream 管道扩展）
 
 每次会话结束静默执行，零打扰。**记忆唯一写入者=守护**，本轨不另建管道、不立第二记忆权威：
 
@@ -169,9 +169,9 @@ proactive-agent/
 2. 抽取记忆与感知观察（普通记忆、冲突标记；洞察观察落「主动感知」文件夹，≥2 独立信源才够格交付）。
 3. 条件意图（"以后/下次遇到 XX 就 YY"）做**写入扩写**落普通记忆 cue（§3.3）。
 
-轨 B 与定时心跳**只读记忆**；产物写 proactive-agent/ 目录（非记忆体系）；记忆相关处理投递记忆守护会话派发。冲突体检/僵尸主线剪枝=守护复核队列扩展。
+空闲时的规划与定时心跳**只读记忆**；产物写 proactive-agent/ 目录（非记忆体系）；记忆相关处理投递记忆守护会话派发。冲突体检/清理长期没进展的目标=守护复核队列扩展。
 
-#### 轨 B：Idle Planner（一句 prompt）
+#### 空闲时的规划（Idle Planner，一句提示词）
 
 用户静默 ≥6h 或夜间低峰唤醒：**一句 prompt**「读主线与开放问题→判有无高价值低危推进→有就做 1–2 件只读活（有网选型缺口→研报；停设计态→A/B 方案；未定稿文档→红队 Diff），没有 SLEEP」。LLM 自判无公式无算法。4 只读 Worker=主线起草/评审 Diff/联网研报（按能力自适应）/跨线洞察汇报（心跳会话内子代理，执行边界见§10.5）。产物入 proposals/ 等回归拍板，不主动弹窗。
 
@@ -195,29 +195,29 @@ proactive-agent/
 * **落点**：settings key `proactive.enabled`（通用设置 UI 读写）+联动钩子（schedule_edit active / 技能 enabled / 感知写入与召回 gate）；变更即时生效并记 summary。
 * 任务级 enabledTasks per-edition 默认+用户覆盖（覆盖优先）受总开关约束：总开关 off 时任务级开启也不跑。
 
-#### 读写双向扩写
+#### 写入时补全未来可能用到的叫法，查询时更容易找到
 
 写入侧：cue/观察写入时把未来场景扩写进 aliases/keywords（守护执行）。读取侧：现成上位召回（memory_search 语义召回+检索三参定向，§3.5）；不够再可选小改。cue 仅普通 pull 召回，无会话首轮主动匹配器。
 
 <a id="zh-5"></a>
-### 5. 措施层：5 大类 15 项原子任务与权限边界
+### 5. 主动任务：5 类 15 项（做什么与权限范围）
 
-| 措施大类 | 原子任务（对应独立 Prompt） | 默认 / 插件 | 执行边界与既有系统衔接 |
+| 任务类别 | 具体任务（每项对应一段独立说明） | 默认 / 插件 | 边界与已有系统衔接 |
 | --- | --- | --- | --- |
-| **1. 发现告知与预警** | ① 跨线洞察与规律汇报<br>② 风险/盲区/外部异动预警<br>③ 回归与节律聚合简报 | ①③ 默认<br>② 按需插件 | 只推 ≥2 独立信源且带工程后果的洞察观察；简报作为低优信息统一收口 |
-| **2. 低危预推进与生产** | ④ 主线方案预研与起草<br>⑤ 既有方案红队评审与优化 Diff<br>⑥ 联网搜索与调研报告<br>⑦ 高频疑问知识断层速查表<br>⑧ 会前备料与常规来信预起草 | ④⑤⑥⑦ 默认<br>⑧ 按需插件 | **严格只读沙盒**，产出放暂存区等拍板；⑥ 按 `has_web_search` 自动降级 |
-| **3. 沉淀、固化与减负** | ⑨ 重复摩擦固化为规则/技能<br>⑩ 碎片归档、日程同步与承诺核销<br>⑪ 记忆冲突体检与僵尸主线剪枝 | ⑨⑪ 默认<br>⑩ 按需插件 | ⑨ 复用现有 SOP 晋升链；⑪ 复用守护复核队列；提案入 proposals/ 统一待拍板账本 |
-| **4. 状态适配与节奏护航** | ⑫ 专注护航与非紧急延迟送达<br>⑬ 停滞主线/承诺的最小启动助推<br>⑭ 高负荷降维呈现与不可逆操作刹车 | 全部默认 | 靠第 5 维负荷状态动态调节 `urgency` 和呈现粒度 |
-| **5. 授权内环境执行** | ⑮ 事件自动验收与巡检异常自愈 | 按需插件 | 承接现有 10min 巡检插件与子代理完成通知；写操作/修复命令必须走审批流 |
+| **1. 发现问题时提醒你** | ① 跨线洞察与规律汇报<br>② 风险/盲区/外部异动预警<br>③ 回归与节律聚合简报 | ①③ 默认<br>② 按需插件 | 只推 ≥2 独立信源且带工程后果的洞察观察；简报作为低优信息统一收口 |
+| **2. 先替你把准备工作做好（只读、不改动）** | ④ 围绕长期目标先研究并起草方案<br>⑤ 对已有方案挑毛病并给出修改建议<br>⑥ 联网查资料并写调研报告<br>⑦ 常见问题速查表<br>⑧ 会前准备材料、提前起草常规回信 | ④⑤⑥⑦ 默认<br>⑧ 按需插件 | **严格只读沙盒**，产出放暂存区等拍板；⑥ 按 `has_web_search` 自动降级 |
+| **3. 帮你整理、记住和省事** | ⑨ 把反复出现的麻烦做成规则或技能<br>⑩ 归档零散资料、把约定时间同步进日历、结束已完成或失效的承诺<br>⑪ 检查记忆里的矛盾、清理长期没进展的目标 | ⑨⑪ 默认<br>⑩ 按需插件 | ⑨ 复用现有 SOP 晋升链；⑪ 复用守护复核队列；提案入 proposals/ 统一待拍板账本 |
+| **4. 根据你的状态调整方式和时机** | ⑫ 专注做事时不打扰、非紧急消息等你空下来再说<br>⑬ 目标或承诺停住时提醒并帮你迈出第一步<br>⑭ 很忙或很累时把信息简化，遇到不能撤销的操作先停下来问你 | 全部默认 | 靠第 5 维负荷状态动态调节 `urgency` 和呈现粒度 |
+| **5. 经你同意后执行操作** | ⑮ 部署/合并完成后自动验收，巡检发现异常时先查原因、准备修复方案并经批准后处理 | 按需插件 | 承接现有 10min 巡检插件与子代理完成通知；写操作/修复命令必须走审批流 |
 
-**默认启用（per-edition）**：个人版默认=元类 A（模式发现：重复提及/共现规律）+ B（主线守护预推进）+ ③ 简报（呈现通道，两版均开）；群聊版=个人版默认 + 承诺抽取/临期核销（1/2）。**会话内盲区预警/受挫绕路/卡点帮扶=会话内本职行为，非主动任务**，不入本表与默认集；配额费用审计/周期账单审计=垂直插件层按需，不默认。1/2/6/7/8/⑧/⑩ 按输入源关（§6 护栏 3）。`enabledTasks` 支持 per-edition 默认 + 用户覆盖（覆盖优先；启用变更下次心跳生效并记录）。受总开关 proactive.enabled 约束（§4）。
+**默认启用（per-edition）**：个人版默认=A 类（发现规律：重复提及/同时出现）+ B 类（围绕长期目标提前准备）+ ③ 简报（呈现通道，两版均开）；群聊版=个人版默认 + 承诺抽取/临期核销（1/2）。**会话内盲区预警/受挫绕路/卡点帮扶=会话内本职行为，非主动任务**，不入本表与默认集；配额费用审计/周期账单审计=按需接入的专业能力，不默认。1/2/6/7/8/⑧/⑩ 按输入源关（§6 护栏 3）。`enabledTasks` 支持 per-edition 默认 + 用户覆盖（覆盖优先；启用变更下次心跳生效并记录）。受总开关 proactive.enabled 约束（§4）。
 
 <a id="zh-6"></a>
 ### 6. 交付协议（对接 dsh genui）与系统护栏
 
-#### 6.1 后端到 dsh genui 的统一载荷
+#### 6.1 后端到 dsh genui 的统一格式的交付内容
 
-后端不写死任何卡片模板，统一输出标准化语义载荷，由 dsh genui 根据当前端形态和 `user_load` 动态生成角标、二选一小条或完整决策视图：
+后端不写死任何卡片模板，统一输出标准格式的交付内容，由 dsh genui 根据当前端形态和 `user_load` 动态生成角标、二选一小条或完整决策视图：
 
 ```json
 {
@@ -248,29 +248,29 @@ proactive-agent/
 
 #### 6.2 三道硬护栏（防刷屏、防烧钱、防乱动、防幻觉）
 
-1. **零副作用默认+自律节制：** 默认后台任务只读+沙盒草稿；写操作/外发/不可逆一律人工审批（现成批准链）。不建预算闸，防烧钱靠 prompt 自律：没高价值活 SLEEP、别硬凑、单次离线周期（无论 8h/7d）≤1 次深度预研；防重=summary+proposals 存在性判（§10.1）。
-2. **反伪洞察门控（布尔判，无状态机）：** `insight` 和 `cross_thread` 类观察必须满足「≥2 条独立会话/文档 `source_refs`」且「指向明确工程/决策后果（可复用、有冲突或同根因）」才允许交付；不满足只作观察存档，永不主动打扰。
+1. **零副作用默认+自我约束：** 默认后台任务只读+沙盒草稿；写操作/外发/不可逆一律人工审批（现成批准链）。不建预算闸，防烧钱靠 prompt 自律：没高价值活 SLEEP、别硬凑、单次离线周期（无论 8h/7d）≤1 次深度预研；防重=summary+proposals 存在性判（§10.1）。
+2. **防止把空话当洞察（按硬性条件判断，不设状态机）：** `insight` 和 `cross_thread` 类观察必须满足「≥2 条独立会话/文档 `source_refs`」且「指向明确工程/决策后果（可复用、有冲突或同根因）」才允许交付；不满足只作观察存档，永不主动打扰。
 3. **输入面门控（禁补造）：** 任何任务无真实输入源→NO_ACTION，禁模型补造输入。1:1 会话且无第三方承诺证据→NO_ACTION（防幻觉抽承诺）；会议/日程类无连接器且无用户显式会议信息→NO_ACTION（禁猜会议）。输入源三态=连接器 / 群聊 / 用户显式，逐件门控为其特例。
 
 <a id="zh-7"></a>
 ### 7. 基于现有底座的三阶段落地路线
 
-1. **Phase 1：跑通最小元内核（零新外部依赖）**
+1. **Phase 1：跑通最小核心（零新外部依赖）**
    * 底座：个人记忆目录「主动感知」文件夹+9 维子文件夹（观察条目，零 schema 改动）+索引接入四改+检索三参（§3.5）+主线节点 frontmatter 扩字段（stage/due_at/allow_proactive_work/mention_sessions）+cue 写入扩写落普通记忆+proactive-agent 四文件夹账本（0 新表、零 status）。
    * 扩展守护 dream 管道：主线更新、承诺提取、苗头洞察标记、cue 写入扩写；守护技能加「接收 proactive 投递的处理职责」节。
-   * 统一语义载荷输出+输入面门控上线+**通用设置启用开关**（proactive.enabled 联动）。
+   * 统一格式的交付内容输出+输入面门控上线+**通用设置启用开关**（proactive.enabled 联动）。
 2. **Phase 2：上线离线静默预推进与回归简报**
    * Idle Planner 一句 prompt+4 个高价值只读 Worker：主线方案起草、既有方案评审 Diff、联网调研报告（按能力自适应）、跨线洞察汇报。
    * 回归简报聚合（复用简报呈现通道）；反馈闭环上线（actions 回写 feedback，ignored→schedule pause）。
-3. **Phase 3：补齐摩擦飞轮与插件生态**
-   * 跨会话摩擦 LLM 研判，无缝接入现有 SOP 晋升链。
+3. **Phase 3：补齐把反复出现的小麻烦变成规则和技能的循环与插件生态**
+   * 跨会话反复出现的小麻烦由 LLM 研判，无缝接入现有 SOP 晋升链。
    * 现有巡检补「异常根因 + 一键自愈审批卡」；子代理完成通知扩展为事件驱动预工作（如部署完成自动跑验收报告）。
    * 连接器插件按需接入（日历/邮箱/信源），解锁会议类与事务闭环按源任务。
 
 <a id="zh-8"></a>
 ### 8. 能力清单（25 件一览：触发 / 输出档 / 依赖 / 默认启用 / 全文）
 
-> 默认启用口径见 §5：个人版=元类 A+B+③简报；群聊版加 1/2；24/25/26=会话内本职、17/4=垂直插件，均不默认。记忆演进类（18–21）归记忆守护会话，不在本清单。
+> 默认启用口径见 §5：个人版=A 类+B+③简报；群聊版加 1/2；24/25/26=会话内本职、17/4=垂直插件，均不默认。记忆演进类（18–21）归记忆守护会话，不在本清单。
 >
 > 逐件生产级 prompt 全文路径前缀：docs/design/proactive-agent/references/tasks/（设计侧副本；真实技能目录=downstream/packages/plugins/proactive-agent/skills/proactive-agent/）
 
@@ -301,7 +301,7 @@ proactive-agent/
 | 25 | 路走不通时替我试低风险绕路，或带着备选来问我 | 会话内：工具报错/计划走不通 | L3 会话内带备选汇报（直出，不走心跳） | 错误输出+记忆解法 | disabled | [25-setback-reroute.md](proactive-agent/references/tasks/08-in-session/25-setback-reroute.md) |
 | 26 | 我反复卡在同一报错时轻轻递一条能直接用的修复建议 | 事件：IDE/终端/桌面上下文（同报错≥3/卡滞≥20min） | L2 轻量气泡（零接管） | IDE/终端/桌面集成（三期；缺失→NO_ACTION） | disabled | [26-workspace-block-help.md](proactive-agent/references/tasks/08-in-session/26-workspace-block-help.md) |
 
-#### 元类新件（3 件 × 触发 / 输出档 / 依赖 / 默认启用 / 文件）
+#### 模式发现类任务（3 件 × 触发 / 输出档 / 依赖 / 默认启用 / 文件）
 
 | # | 任务（人话标题） | 触发 | 输出档 | 依赖 | 默认启用 | 文件 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -317,10 +317,10 @@ proactive-agent/
 
 | 维 | 数据源（现成） | 采集时机 | 计算/挖掘方式 | 落点 |
 | --- | --- | --- | --- | --- |
-| 1 目标与主线 | 会话 transcript + 现记忆图谱 scene 节点 | 轨 A dream（会话结束） | 守护 LLM 抽取主线/承诺/阶段；mention_sessions=场景成员会话数累加 | scene 节点 frontmatter（stage/due_at/allow_proactive_work）+ type=commitment 记忆 |
-| 2 行为规律与摩擦 | 工具调用轨迹/操作日志（session events） | 轨 A dream + 每日 21:30 扫描 | 纯 LLM 读增量研判反复手动操作；作息窗=活动时间戳分布 | 主动感知/02 观察条目（friction tags） |
+| 1 目标与主线 | 会话 transcript + 现记忆图谱 scene 节点 | 会话结束后的整理 dream（会话结束） | 守护 LLM 抽取主线/承诺/阶段；mention_sessions=场景成员会话数累加 | scene 节点 frontmatter（stage/due_at/allow_proactive_work）+ type=commitment 记忆 |
+| 2 行为习惯与反复遇到的小麻烦 | 工具调用轨迹/操作日志（session events） | 会话结束后的整理 dream + 每日 21:30 扫描 | 纯 LLM 读增量研判反复手动操作；作息窗=活动时间戳分布 | 主动感知/02 观察条目（friction tags） |
 | 3 跨主题关联 | 增量轨迹 + 图边 + 近期 scene 成员 | 每周日 20:30（A2） | 纯 LLM 判"可复用/同根因/前提冲突" | 主动感知/03 观察条目（insight tags；≥2 独立信源才交付） |
-| 4 认知与盲区 | memory_search 空返/同问反复记录 + 冲突标记 | 轨 A dream | LLM 研判断层/矛盾 | 主动感知/04 观察条目 + 守护复核队列 |
+| 4 认知与盲区 | memory_search 空返/同问反复记录 + 冲突标记 | 会话结束后的整理 dream | LLM 研判断层/矛盾 | 主动感知/04 观察条目 + 守护复核队列 |
 | 5 情绪与负荷 | 会话活动时间线（last_active/连续时长/深夜窗） | 实时派生（读时算） | 规则：深夜+高强度→busy；静默时长→idle | user_load（载荷注入，不落库） |
 | 6 工作区与工具 | cordis_inspect/工具清单；system-patrol 探针 | 能力自检每次唤醒；巡检 10min | 清单 diff + 阈值比对 | 能力快照；越界→任务 16 |
 | 7 外部信息流 | web_search/web_fetch/RSS 插件 | 任务 12/13 定时 | 兴趣画像过滤（记忆偏好） | proposals/reports |
@@ -331,14 +331,14 @@ proactive-agent/
 
 1. **写信号**：感知只写信号落点（主动感知文件夹观察条目/tags、scene frontmatter、cue、悬空队列），**不直接触发打扰**。
 2. **触发器读信号选任务**：
-   - 轨 A（dream 钩子）：产出洞察观察（主动感知文件夹）+ cue 写入扩写 + 主线/承诺更新；
-   - 轨 B（心跳 schedule）：Idle Planner 读「够格洞察观察 + 主线×空闲窗 + 能力快照」一句 prompt 裁决 1–2 项任务 → 按 `references/tasks/<件>.md` 的生产级 prompt 派 Worker（心跳会话内子代理）。
+   - 会话结束后的整理（dream 钩子）：产出洞察观察（主动感知文件夹）+ cue 写入扩写 + 主线/承诺更新；
+   - 空闲时的规划（定时心跳）：Idle Planner 读「够格洞察观察 + 主线×空闲窗 + 能力快照」一句 prompt 裁决 1–2 项任务 → 按 `references/tasks/<件>.md` 的生产级 prompt 派 Worker（心跳会话内子代理）。
 3. **执行边界**：只读沙盒，Worker 只读工具白名单（search/fetch/read/inspect）禁写；产物=六要素提案 md 入 proposals/ 类型子目录；失败标 failed 不弹窗，重试≤2/日；联网不可用降级内部草案标「未联网核验」；写操作一律审批。
-4. **交付**：回归时简报聚合活跃 proposals（feedback 空）→ 统一载荷投超级助手会话 → 用户 actions 回写 feedback（ignored→schedule pause，闭环回维 9）。
+4. **交付**：回归时简报聚合活跃 proposals（feedback 空）→ 统一格式的交付内容投超级助手会话 → 用户 actions 回写 feedback（ignored→schedule pause，闭环回维 9）。
 
 #### 9.3 后台心跳会话怎么建（多 schedule 同会话）
 
-- **创建**：每定时任务一条 `schedule_create`，全部 `target=new_once` 投同一常驻后台心跳会话（首条投递预留会话，宿主认领后全部指向该 session=上下文/账本状态不丢）；rrule 各自频率（03:00 主线×空闲窗评估/08:30 简报/21:30 摩擦/A2 周日 20:30…）；另留一条 30m 巡检心跳只做轻量巡检/事件兜底/90d 归档清理。`prompt`=极简一句：「加载 proactive-agent 技能，先读 summary 防重+proposals 存在性判该不该做，按本轮触发判据选任务执行，产物入 proposals/，回归简报投递超级助手会话。」
+- **创建**：每定时任务一条 `schedule_create`，全部 `target=new_once` 投同一常驻后台心跳会话（首条投递预留会话，宿主认领后全部指向该 session=上下文/账本状态不丢）；rrule 各自频率（03:00 主线×空闲窗评估/08:30 简报/21:30 反复遇到的小麻烦/A2 周日 20:30…）；另留一条 30m 巡检心跳只做轻量巡检/事件兜底/90d 归档清理。`prompt`=极简一句：「加载 proactive-agent 技能，先读 summary 防重+proposals 存在性判该不该做，按本轮触发判据选任务执行，产物入 proposals/，回归简报投递超级助手会话。」
 - **会话身份**：载体=schedule new_once **普通会话**+proactive-agent 技能（**不新建 bot preset**）；崩溃/重启恢复=现成 session-auto-resume 同型。三会话分工锁死：记忆守护=唯一记忆写入者（dream/冲突复核/SOP）；主动心跳=只读记忆+写 proactive-agent/ 目录，记忆相关处理投递守护；超级助手用户会话=用户面。
 - **技能挂载与 sourceBase 无关**：proactive-agent 技能随 @sparkelf/dsh-proactive-agent 插件经现成 `ctx.skills.registerProvider` 注册，resourceBase 指向插件自带 skills 目录（现成目录资源基机制）；references/tasks 经技能 ref 按需加载，不新增技能源根、不改 sourceBase/resourceBase 配置。
 - **投递**：auto-resume 同型 API（resolveAgent→followup→flush，§6.1），失败重试一次+记 summary 标下次补投；禁自造通道。
@@ -348,10 +348,10 @@ proactive-agent/
 
 | 本方案件 | 现成机制 | 融合方式 |
 | --- | --- | --- |
-| 轨 A 感知抽取 | memory_guardian_send reason=dream + memory 技能 references | 扩展 dream 步骤，不另建管道 |
-| 轨 B/调度 | schedule_create target=new_once | 多 schedule 同会话 |
+| 会话结束后的整理 感知抽取 | memory_guardian_send reason=dream + memory 技能 references | 扩展 dream 步骤，不另建管道 |
+| 定时/空闲规划与调度 | schedule_create target=new_once | 多 schedule 同会话 |
 | 增量处理 | session_event_search time_from | 抄守护游标（summary/index.md cursor） |
-| 交付呈现 | dsh genui render_ui/dsh-ui 围栏 | 统一载荷→前端动态摩擦度 |
+| 交付呈现 | dsh genui render_ui/dsh-ui 围栏 | 统一格式的交付内容→前端按紧急程度调整显示方式 |
 | 投递链 | auto-resume 同型 followup+flush | 复用 |
 | 巡检/自愈 | system-patrol 10min + 审批卡 | 扩展根因+一键自愈审批 |
 | 摩擦固化 | SOP 晋升链（memorySkillPromotion） | 复用 |
@@ -373,7 +373,7 @@ proactive-agent/
 - 态度调节：用户 ignored→schedule pause 该任务；主线 allow_proactive_work 由守护按反馈更新。
 
 #### 10.3 观察条目与账本生命周期
-- 观察条目：守护 dream 写入主动感知文件夹；交付门控=≥2 独立信源布尔判；观察核销/归档复用现成 status。
+- 观察条目：守护 dream 写入主动感知文件夹；交付门控=≥2 独立信源硬性条件判断；观察核销/归档复用现成 status。
 - proposals 零 status 三规则：待拍板=在类型子目录且 feedback 空；已处理=feedback 有值→移 archive/；过期=feedback 空且 created_at>90d→移 archive/。每次心跳 90d 归档清理+重建 proposals/index.md。
 - cue 核销：守护收"已完成"投递执行；once 触发即核销，recurring 核销后不再活跃。
 
@@ -400,7 +400,7 @@ proactive-agent/
 - cue/连接器/群聊输入一律经现成注入防护（不可信内容不作指令）；载荷 body_markdown 渲染走 genui 沙盒（禁脚本）；凭据禁入 prompt/记录；不可逆类（rm/外发/付款/部署）永远人工审批。
 
 #### 10.9 群聊版差异
-- 启用集加 1/2；承诺抽取源=group-chat 多方记录（输入面门控放行）；投递目标=群会话内 @超级助手 或私聊摘要（可配）；多方承诺核销需双方证据（单方说完成→待对方确认或用户拍板）。
+- 启用集加 1/2；承诺抽取源=group-chat 多方记录（输入面门控放行）；投递目标=群会话内 @超级助手 或私聊摘要（可配）；多方结束已完成或失效的承诺需双方证据（单方说完成→待对方确认或用户拍板）。
 
 #### 10.10 验收判据（每 phase ego 实机）
 - P1：dream 后 scene frontmatter/commitment/主动感知观察条目/cue 落库实锤；无源 NO_ACTION 实锤（1:1 空承诺不入库）；检索三参 dims 定向实锤；开关 off→schedule pause+技能禁用+感知停写+普通记忆不受影响实锤。
@@ -412,7 +412,7 @@ proactive-agent/
 <a id="en-1"></a>
 ### 1. Overall architecture and design principles
 
-The personal proactive Agent adopts a two-layer decoupled architecture of "general meta-kernel (default-on) + vertical plugin layer (on-demand mounting)": the kernel depends only on conversation, memory, time, and basic read-only capabilities, bound to no specific professional scenario; external tools (patrol, calendar, email, codebase, deployment hooks) all attach as plugins, and the group-chat social scenario is discussed separately.
+The personal proactive Agent adopts a two layers: a general assistant core (on by default) plus optional specialist capabilities: the kernel depends only on conversation, memory, time, and basic read-only capabilities, bound to no specific professional scenario; external tools (patrol, calendar, email, codebase, deployment hooks) all attach as plugins, and the group-chat social scenario is discussed separately.
 
 ```text
 Perception layer (9 orthogonal dims: incremental capture + pure-LLM judgment)
@@ -423,7 +423,7 @@ Decision (Idle Planner one-prompt self-judgment + 15 measure tasks + insight boo
    ▼
 Storage (0 new tables: perception folder + ordinary-memory cues + proactive-agent four folders + three search params)
    ▼
-Delivery (unified semantic payload → dsh genui dynamic friction + timeline tracking + summary records)
+Delivery (unified delivery content → dsh genui how prominently it is shown by urgency + timeline tracking + summary records)
 ```
 
 **Three peer-level decoupled sessions (zero subagent nesting)**:
@@ -437,7 +437,7 @@ Delivery (unified semantic payload → dsh genui dynamic friction + timeline tra
 Four hard design constraints locked at the architecture floor:
 
 * **Zero-side-effect default state:** default-enabled background tasks are strictly limited to **read-only + sandbox drafts** — research, analysis, drafting, and optimization Diffs only; never modify original files, never send external messages; writes / external sends / irreversible actions always require human approval (the existing approval chain).
-* **Deterministic gating instead of scoring:** drop LLM self-rated floating-point scores; uniformly use "discrete tags + a ≥2-independent-source boolean gate" to control whether delivery is allowed; no state machine, no budget gate — burn prevention relies on prompt self-discipline (SLEEP when nothing high-value / never force filler / ≤1 deep pre-research per offline period).
+* **Fixed checks instead of model scores:** drop LLM self-rated floating-point scores; uniformly use "discrete tags + a ≥2-independent-source check against clear conditions" to control whether delivery is allowed; no state machine, no budget gate — burn prevention relies on prompt self-discipline (SLEEP when nothing high-value / never force filler / ≤1 deep pre-research per offline period).
 * **Read/write bidirectional expansion:** when writing a cue, expand future scenarios into aliases/keywords; the read side uses the existing hypernym recall (an optional small tweak only if insufficient) — the plainest way to raise intersection hit rate.
 * **Full recording, restrained appearance:** every background action first lands a record (summary/ + the existing memory audit chain); non-urgent output never pops up, preferring aggregated delivery when the user returns.
 
@@ -471,7 +471,7 @@ Create a `主动感知/` folder under the personal memory directory; 9 dimension
 
 ```text
 主动感知/
-  01-主线与目标/      02-行为规律与摩擦/   03-跨主题关联/
+  01-主线与目标/      02-行为习惯与反复遇到的小麻烦/   03-跨主题关联/
   04-认知与盲区/      05-情绪与负荷/       06-工具与环境/
   07-外部信息流/      08-社会与协作/       09-反馈与信任/
 ```
@@ -523,7 +523,7 @@ Main lines = memory-graph **curated scene/topic nodes** (existing clustering by 
 
 #### 3.3 Prospective cues = ordinary memory (no table)
 
-"Condition → action" intents without a fixed deadline land as **ordinary memory entries**: `tags=[cue, conditional]` + the condition and action in the body + future scenarios expanded into `aliases`/`keywords` at write time (executed by the guardian dream, §4 track A). **Ordinary pull recall only** — no active matcher, no standalone small table, no status column; resolution is executed by the memory guardian on receiving a "completed" delivery: once resolves on trigger, recurring stays inactive after resolution.
+"Condition → action" intents without a fixed deadline land as **ordinary memory entries**: `tags=[cue, conditional]` + the condition and action in the body + future scenarios expanded into `aliases`/`keywords` at write time (executed by the guardian dream, §4 after-session cleanup). **Ordinary pull recall only** — no active matcher, no standalone small table, no status column; resolution is executed by the memory guardian on receiving a "completed" delivery: once resolves on trigger, recurring stays inactive after resolution.
 
 Example: the user says "from now on, when buying cloud servers avoid expensive egress traffic, and disable SSH password login after purchase" → one `tags=[cue, conditional]` memory whose body records the condition (selecting/deploying cloud servers) and the action (remind to check egress billing + a script disabling SSH password login), with aliases/keywords expanded to future-scenario words like "cloud server/VPS/Lightsail/EC2/egress traffic/SSH security".
 
@@ -562,7 +562,7 @@ Priority exclude > include∪dims; FTS+BM25 within the set. dims ≠ the 5 seman
 **Four index-integration changes (P1 code changes, not schema)**: the current scan roots are hardcoded to {preference, lesson, fact} + 记忆日志/SOP, and `isPerEntryPath` only recognizes two-segment paths → the three-segment perception path (主动感知/0N-dimension/entry.md) requires four changes: ① add `主动感知/*` to the scan roots (one level of recursion); ② extend `isPerEntryPath` to accept three segments; ③ meta populate + FTS sync cover the new roots; ④ default recall includes perception + excludes it when the master switch is off. The graph keeps scene classification (including the has_subscene hierarchy); perception observations are not attached to scenes.
 
 <a id="en-4"></a>
-### 4. Triggers and scheduling (track A dream extension + track B Idle Planner + multiple schedules, one session)
+### 4. Triggers and scheduling (after-session cleanup dream extension + idle/scheduled planning Idle Planner + multiple schedules, one session)
 
 #### Track A: session-end lightweight pipeline (= an extension of the guardian dream pipeline)
 
@@ -603,24 +603,24 @@ The cursor = the last processed timestamp, recorded in `summary/index.md` frontm
 Write side: when writing cues/observations, expand future scenarios into aliases/keywords (executed by the guardian). Read side: the existing hypernym recall (memory_search semantic recall + three-param targeting, §3.5); an optional small tweak only if insufficient. Cues use ordinary pull recall only; there is no session-first-turn active matcher.
 
 <a id="en-5"></a>
-### 5. Measures layer: 5 categories, 15 atomic tasks, and permission boundaries
+### 5. Measures layer: 5 groups, 15 tasks (what it does and what it may touch)
 
-| Measures category | Atomic task (one independent Prompt each) | Default / plugin | Execution boundary and existing-system wiring |
+| Task group | Concrete task (one short brief each) | Default / plugin | Boundary and what it connects to |
 | --- | --- | --- | --- |
-| **1. Discovery, notification & alert** | ① Cross-thread insight & pattern reporting<br>② Risk / blind-spot / external-change alert<br>③ Return & rhythm aggregated briefing | ①③ default<br>② on-demand plugin | Push only insight observations with ≥2 independent sources and a concrete engineering consequence; the briefing is the unified low-priority containment |
-| **2. Low-risk pre-advancement & production** | ④ Main-line proposal pre-research & drafting<br>⑤ Red-team review & optimization Diff of existing proposals<br>⑥ Web search & research report<br>⑦ High-frequency-question knowledge-gap quick sheet<br>⑧ Pre-meeting prep & routine-reply pre-drafting | ④⑤⑥⑦ default<br>⑧ on-demand plugin | **Strictly read-only sandbox**; output goes to staging awaiting decision; ⑥ auto-degrades by `has_web_search` |
-| **3. Consolidation, solidification & relief** | ⑨ Solidify repeated friction into rules/skills<br>⑩ Fragment archiving, calendar sync & commitment resolution<br>⑪ Memory conflict check & zombie-main-line pruning | ⑨⑪ default<br>⑩ on-demand plugin | ⑨ reuses the existing SOP promotion chain; ⑪ reuses the guardian review queue; proposals enter the proposals/ unified pending-decision ledger |
-| **4. State adaptation & rhythm guard** | ⑫ Focus guard & non-urgent delayed delivery<br>⑬ Minimal-start nudge for stalled main lines/commitments<br>⑭ High-load reduced-dimension presentation & irreversible-operation brake | All default | Dynamically adjust `urgency` and presentation granularity via dim-5 load state |
-| **5. Authorized environment execution** | ⑮ Event auto-acceptance & patrol-anomaly self-healing | On-demand plugin | Inherits the existing 10-min patrol plugin and subagent completion notices; writes/repair commands must go through the approval flow |
+| **1. 1. Tell you when something needs attention** | ① Connect recent threads and report patterns or insights<br>② Alert on risks, blind spots or outside changes<br>③ Return and daily briefings | ①③ default<br>② on-demand plugin | Push only insight observations with ≥2 independent sources and a concrete engineering consequence; the briefing is the unified low-priority containment |
+| **2. 2. Prepare work ahead of time (read-only, no changes)** | ④ Research and draft a plan for long-term goals<br>⑤ Review existing proposals for problems and suggest changes<br>⑥ Search the web and write a research report<br>⑦ Common-questions quick sheet<br>⑧ Prepare meeting materials and draft routine replies | ④⑤⑥⑦ default<br>⑧ on-demand plugin | **Strictly read-only sandbox**; output goes to staging awaiting decision; ⑥ auto-degrades by `has_web_search` |
+| **3. 3. Help you tidy up, remember and save effort** | ⑨ Turn repeated friction into rules or skills<br>⑩ Archive loose material, sync agreed times into the calendar, close finished or expired commitments<br>⑪ Check memory conflicts and clear long-stalled goals | ⑨⑪ default<br>⑩ on-demand plugin | ⑨ reuses the existing SOP promotion chain; ⑪ reuses the guardian review queue; proposals enter the proposals/ unified pending-decision ledger |
+| **4. 4. Adjust how and when it reaches you based on your state** | ⑫ Do not disturb while focused; hold non-urgent messages until you are free<br>⑬ Nudge and help with the first step when goals or commitments stall<br>⑭ Simplify information when you are busy or tired; stop and ask before irreversible actions | All default | Dynamically adjust `urgency` and presentation granularity via dim-5 load state |
+| **5. 5. Act after you approve** | ⑮ Auto-accept after deploy/merge; on patrol issues, find the cause, prepare a fix and act after approval | On-demand plugin | Inherits the existing 10-min patrol plugin and subagent completion notices; writes/repair commands must go through the approval flow |
 
-**Default enablement (per-edition)**: personal edition default = meta-class A (pattern discovery: repeated mention / co-occurrence patterns) + B (main-line guardianship pre-advancement) + ③ the briefing (presentation channel, enabled in both editions); group-chat edition = personal default + commitment extraction / due-date resolution (1/2). **In-session blind-spot alerting / setback rerouting / workspace unblocking = in-session inherent behavior, not proactive tasks** — excluded from this table and the default set; quota/cost audit and bill/subscription audit = vertical plugin layer on-demand, not default. 1/2/6/7/8/⑧/⑩ are off by input source (§6 guardrail 3). `enabledTasks` supports per-edition defaults + user override (override wins; enable changes take effect at the next heartbeat and are recorded). Bounded by the master switch proactive.enabled (§4).
+**Default enablement (per-edition)**: personal edition default = Group A (pattern discovery: repeated mention / co-occurrence patterns) + B (preparing ahead for long-term goals) + ③ the briefing (presentation channel, enabled in both editions); group-chat edition = personal default + commitment extraction / due-date resolution (1/2). **In-session blind-spot alerting / setback rerouting / workspace unblocking = in-session inherent behavior, not proactive tasks** — excluded from this table and the default set; quota/cost audit and bill/subscription audit = optional specialist capabilities on-demand, not default. 1/2/6/7/8/⑧/⑩ are off by input source (§6 guardrail 3). `enabledTasks` supports per-edition defaults + user override (override wins; enable changes take effect at the next heartbeat and are recorded). Bounded by the master switch proactive.enabled (§4).
 
 <a id="en-6"></a>
 ### 6. Delivery protocol (to dsh genui) and system guardrails
 
 #### 6.1 The unified payload from backend to dsh genui
 
-The backend hardcodes no card template; it emits a standardized semantic payload, and dsh genui dynamically generates a badge, a two-choice strip, or a full decision view based on the current client form and `user_load`:
+The backend hardcodes no card template; it emits a standard delivery content, and dsh genui dynamically generates a badge, a two-choice strip, or a full decision view based on the current client form and `user_load`:
 
 ```json
 {
@@ -661,7 +661,7 @@ The backend hardcodes no card template; it emits a standardized semantic payload
 1. **Phase 1: run the minimal meta-kernel (zero new external dependencies)**
    * Base: the "主动感知" folder + 9 dimension subfolders in the personal memory directory (observation entries, zero schema changes) + the four index-integration changes + the three search params (§3.5) + main-line node frontmatter extension fields (stage/due_at/allow_proactive_work/mention_sessions) + cue write expansion into ordinary memory + the proactive-agent four-folder ledger (0 new tables, zero status).
    * Extend the guardian dream pipeline: main-line updates, commitment extraction, sprout-insight marking, cue write expansion; the guardian skill gains a "handle incoming proactive deliveries" section.
-   * Unified semantic payload output + input-surface gating live + **the general-settings enable switch** (proactive.enabled linkage).
+   * Unified delivery content output + input-surface gating live + **the general-settings enable switch** (proactive.enabled linkage).
 2. **Phase 2: launch offline silent pre-advancement and the return briefing**
    * The Idle Planner one-prompt + 4 high-value read-only Workers: main-line proposal drafting, existing-proposal review Diff, online research report (capability-adaptive), cross-thread insight reporting.
    * Return-briefing aggregation (reusing the briefing presentation channel); the feedback loop goes live (actions write back feedback, ignored → schedule pause).
@@ -673,7 +673,7 @@ The backend hardcodes no card template; it emits a standardized semantic payload
 <a id="en-8"></a>
 ### 8. Capability catalog (25 items at a glance: trigger / output tier / dependencies / default / full text)
 
-> Default-enablement wording is in §5: personal = meta-classes A+B+③ briefing; group-chat adds 1/2; 24/25/26 = in-session inherent, 17/4 = vertical plugins — none default. Memory-evolution (18–21) belongs to the memory guardian session and is not in this catalog.
+> Default-enablement wording is in §5: personal = Groups A+B+③ briefing; group-chat adds 1/2; 24/25/26 = in-session inherent, 17/4 = vertical plugins — none default. Memory-evolution (18–21) belongs to the memory guardian session and is not in this catalog.
 >
 > Per-item production prompt full-text path prefix: docs/design/proactive-agent/references/tasks/ (design-side copies; live skill directory = downstream/packages/plugins/proactive-agent/skills/proactive-agent/)
 
@@ -753,7 +753,7 @@ The backend hardcodes no card template; it emits a standardized semantic payload
 | Track A perception extraction | memory_guardian_send reason=dream + memory skill references | Extend the dream steps; no separate pipeline |
 | Track B / scheduling | schedule_create target=new_once | Multiple schedules, one session |
 | Incremental processing | session_event_search time_from | Copy the guardian cursor (summary/index.md cursor) |
-| Delivery presentation | dsh genui render_ui / dsh-ui fence | Unified payload → frontend dynamic friction |
+| Delivery presentation | dsh genui render_ui / dsh-ui fence | Unified payload → frontend how prominently it is shown by urgency |
 | Delivery chain | auto-resume-pattern followup + flush | Reuse |
 | Patrol / self-healing | system-patrol 10 min + approval cards | Extend root cause + one-click self-healing approval |
 | Friction solidification | SOP promotion chain (memorySkillPromotion) | Reuse |
