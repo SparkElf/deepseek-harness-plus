@@ -546,6 +546,16 @@ class Hook4Bridge:
                 for username, name in self.contacts.items()
                 if username.endswith("@chatroom")
             ]
+            try:
+                members = {}
+                for room_username, member_username, member_name in conn.execute(
+                    "SELECT r.username, c.username, COALESCE(NULLIF(c.remark,''), NULLIF(c.nick_name,''), c.alias, c.username) "
+                    "FROM chatroom_member m JOIN contact r ON r.id = m.room_id JOIN contact c ON c.id = m.member_id"
+                ):
+                    members.setdefault(room_username, []).append({"wxid": member_username, "name": member_name or member_username})
+                self._room_members = members
+            except Exception:  # noqa: BLE001 - members are best-effort enrichment
+                self._room_members = {}
         finally:
             conn.close()
 
@@ -677,6 +687,38 @@ class Hook4Bridge:
 
     def groups(self):
         return [] if not self.ready else self.group_rows
+
+    def members(self, room_id):
+        if not getattr(self, "ready", False):
+            return []
+        return list(getattr(self, "_room_members", {}).get(room_id, []))
+
+    def messages(self, room_id, limit=50):
+        """Recent messages of a conversation, read straight from the SQLCipher message shards."""
+        if not getattr(self, "ready", False) or not room_id:
+            return []
+        limit = max(1, min(500, int(limit or 50)))
+        table = "Msg_" + _hashlib.md5(room_id.encode("utf-8")).hexdigest()
+        rows_out = []
+        for index, (conn, name2id) in enumerate(self._shards):
+            try:
+                rows = conn.execute(
+                    'SELECT local_id, create_time, real_sender_id, message_content FROM "%s" ORDER BY local_id DESC LIMIT ?' % table,
+                    (limit,),
+                ).fetchall()
+            except Exception:  # noqa: BLE001 - table missing in this shard
+                continue
+            for local_id, create_time, real_sender_id, raw in rows:
+                sender = name2id.get(real_sender_id, "")
+                rows_out.append({
+                    "localId": local_id,
+                    "ts": int(create_time or 0),
+                    "senderWxid": sender,
+                    "senderName": self.contacts.get(sender, ""),
+                    "text": _hook4_decode_content(raw)[:4000],
+                })
+        rows_out.sort(key=lambda row: row["ts"], reverse=True)
+        return rows_out[:limit]
 
     def qr_base64(self):
         raise RuntimeError("hook4 mode has no QR login; sign in with the WeChat client")
@@ -1075,6 +1117,13 @@ def make_handler(bridge):
                     self.reply(200, bridge.groups())
                 elif parsed.path == "/login/qr":
                     self.reply(200, {"qrBase64": bridge.qr_base64()})
+                elif parsed.path == "/members":
+                    room_id = query.get("roomId", [""])[0]
+                    self.reply(200, {"members": bridge.members(room_id)})
+                elif parsed.path == "/messages":
+                    room_id = query.get("roomId", [""])[0]
+                    limit = int(query.get("limit", ["50"])[0] or "50")
+                    self.reply(200, {"messages": bridge.messages(room_id, limit)})
                 elif parsed.path == "/events":
                     cursor = int(query.get("cursor", ["0"])[0] or "0")
                     timeout = min(60.0, float(query.get("timeout", ["25000"])[0]) / 1000.0)
