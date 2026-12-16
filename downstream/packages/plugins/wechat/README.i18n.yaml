@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write downstream/packages/plugins/wechat/README.md
 /sparkelf-dsh-wechat:
-  en: f9ac814c1f743df1
-  zh: 3a29bd4ba25d7f00
+  en: a28355bfc2a8a29c
+  zh: db9eba9560cfc5d8
 /sparkelf-dsh-wechat/install:
   en: 7dcda0a362f8ec72
   zh: 2d5b26a2cb7883a9
@@ -21,5 +21,5 @@
   en: 47103ec729c55d99
   zh: 8e522bdc054a3f82
 /sparkelf-dsh-wechat/known-limitations:
-  en: dc7516f919c8b337
-  zh: 2f93d5da50a98fc9
+  en: e63f7f6792724eda
+  zh: 97ab3e793d3b5428

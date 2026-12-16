@@ -9,6 +9,7 @@ the WeChatFerry SDK (v39.5.2). Exposes the HTTP contract the DSH plugin dials:
     GET  /login/qr    -> {qrBase64}
     GET  /events?cursor=&timeout=  -> long-poll {events,nextCursor}
     POST /send {roomId,text,atWxids?} -> {ok,msgId?,error?}
+    POST /revoke {roomId} -> {ok,clicked?,error?}   (hook4: UI-automated recall of newest own message; chat must be open)
     POST /kill {enabled} -> {ok}
 
 Every route requires `Authorization: Bearer <token>`. The token is generated on
@@ -257,6 +258,7 @@ class Bridge:
         except Exception as error:  # noqa: BLE001
             return {"ok": False, "error": str(error)}
 
+
     def set_kill(self, enabled):
         self.kill_switch = bool(enabled)
         if self.wx is not None:
@@ -281,6 +283,1158 @@ class Bridge:
             "killSwitch": self.kill_switch,
             **({"error": self.wx_error} if self.wx_error else {}),
         }
+
+
+# ---- hook4 mode: WeChat 4.2 client (SQLCipher database receive) ----
+
+import hashlib as _hashlib
+
+HOOK4_ZSTD_MAGIC = b"\x28\xb5\x2f\xfd"
+
+
+def _hook4_derived_key(path, passphrase_hex):
+    """Per-file SQLCipher key: PBKDF2-HMAC-SHA512(passphrase, file salt) + salt."""
+    with open(path, "rb") as handle:
+        salt = handle.read(16)
+    if len(salt) != 16:
+        raise ValueError("database has no SQLCipher salt")
+    derived = _hashlib.pbkdf2_hmac("sha512", bytes.fromhex(passphrase_hex), salt, 256000, 32).hex()
+    return derived + salt.hex()
+
+
+def _hook4_open(path, passphrase_hex):
+    """Open one SQLCipher database; raises when the key is rejected."""
+    from sqlcipher3 import dbapi2
+    conn = dbapi2.connect(path, check_same_thread=False)
+    conn.execute('PRAGMA key = "x\'%s\'";' % _hook4_derived_key(path, passphrase_hex))
+    conn.execute("SELECT count(*) FROM sqlite_master").fetchone()
+    return conn
+
+
+
+
+def _hook4_weixin_main_pid():
+    """Pid of the Weixin.exe process that owns a visible top-level window (or None)."""
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    candidates = []
+    cb_type = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
+
+    def collect(hwnd, _lp):
+        pid = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        if user32.IsWindowVisible(hwnd) and user32.GetWindowTextLengthW(hwnd) > 0:
+            buf = ctypes.create_unicode_buffer(64)
+            user32.GetWindowTextW(hwnd, buf, 64)
+            if buf.value in ("微信", "Weixin"):
+                candidates.append(pid.value)
+        return True
+
+    user32.EnumWindows(cb_type(collect), 0)
+    if candidates:
+        return candidates[0]
+    try:
+        import subprocess
+        out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq Weixin.exe", "/FO", "CSV", "/NH"], capture_output=True, text=True, timeout=10)
+        for line in out.stdout.splitlines():
+            parts = [x.strip('"') for x in line.split('","')]
+            if len(parts) >= 2 and parts[0].lower() == "weixin.exe":
+                return int(parts[1])
+    except Exception:  # noqa: BLE001 - best effort lookup
+        pass
+    return None
+
+
+def _hook4_inject_dll(pid, dll_path):
+    """CreateRemoteThread(LoadLibraryW) into pid. Returns True when the thread was queued."""
+    import ctypes
+    from ctypes import wintypes
+
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.OpenProcess.restype = wintypes.HANDLE
+    k.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    k.VirtualAllocEx.restype = wintypes.LPVOID
+    k.VirtualAllocEx.argtypes = [wintypes.HANDLE, wintypes.LPVOID, ctypes.c_size_t, wintypes.DWORD, wintypes.DWORD]
+    k.WriteProcessMemory.argtypes = [wintypes.HANDLE, wintypes.LPVOID, wintypes.LPCVOID, ctypes.c_size_t, ctypes.POINTER(ctypes.c_size_t)]
+    k.GetModuleHandleW.restype = wintypes.HMODULE
+    k.GetModuleHandleW.argtypes = [wintypes.LPCWSTR]
+    k.GetProcAddress.restype = wintypes.LPVOID
+    k.GetProcAddress.argtypes = [wintypes.HMODULE, wintypes.LPCSTR]
+    k.CreateRemoteThread.restype = wintypes.HANDLE
+    k.CreateRemoteThread.argtypes = [wintypes.HANDLE, wintypes.LPVOID, ctypes.c_size_t, wintypes.LPVOID, wintypes.LPVOID, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD)]
+
+    handle = k.OpenProcess(0x1F0FFF, False, int(pid))
+    if not handle:
+        return False
+    try:
+        payload = dll_path.encode("utf-16le") + b"\x00\x00"
+        addr = k.VirtualAllocEx(handle, None, len(payload), 0x1000, 0x04)
+        if not addr:
+            return False
+        written = ctypes.c_size_t(0)
+        if not k.WriteProcessMemory(handle, addr, payload, len(payload), ctypes.byref(written)):
+            return False
+        loader = k.GetProcAddress(k.GetModuleHandleW("kernel32.dll"), b"LoadLibraryW")
+        if not loader:
+            return False
+        tid = wintypes.DWORD(0)
+        thread = k.CreateRemoteThread(handle, None, 0, loader, addr, 0, ctypes.byref(tid))
+        if not thread:
+            return False
+        k.WaitForSingleObject(thread, 5000)
+        k.CloseHandle(thread)
+        return True
+    finally:
+        k.CloseHandle(handle)
+
+
+_HOOK4_MSG_TYPES = {
+    1: "text", 3: "image", 34: "voice", 42: "card", 43: "video", 47: "emoji",
+    48: "location", 49: "appmsg", 10000: "sysmsg",
+}
+_HOOK4_MSG_TYPE_LABEL = {
+    "image": "[图片]", "voice": "[语音]", "video": "[视频]", "emoji": "[表情]",
+    "card": "[名片]", "location": "[位置]", "appmsg": "[链接/文件]", "sysmsg": "[系统消息]",
+}
+
+
+
+
+def _hook4_weixin_hwnd(pid):
+    """Visible top-level window handle of the given Weixin process, or None."""
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    found = []
+    cb_type = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
+
+    def collect(hwnd, _lp):
+        owner = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+        if owner.value == pid and user32.IsWindowVisible(hwnd) and user32.GetWindowTextLengthW(hwnd) > 0:
+            found.append(hwnd)
+        return True
+
+    user32.EnumWindows(cb_type(collect), 0)
+    return found[0] if found else None
+
+
+def _hook4_decode_content(raw):
+    """message_content -> text; BLOB frames are zstd-compressed."""
+    if isinstance(raw, str):
+        return raw
+    if not raw:
+        return ""
+    data = bytes(raw)
+    if data[:4] == HOOK4_ZSTD_MAGIC:
+        try:
+            import zstandard
+            return zstandard.ZstdDecompressor().decompress(data).decode("utf-8", "ignore")
+        except Exception:  # noqa: BLE001 - an undecodable frame yields empty text
+            return ""
+    return data.decode("utf-8", "ignore")
+
+
+def _file_version(path):
+    """Read a PE file's FileVersion as dotted text."""
+    try:
+        size = ctypes.windll.version.GetFileVersionInfoSizeW(path, None)
+        if not size:
+            return ""
+        buffer = ctypes.create_string_buffer(size)
+        if not ctypes.windll.version.GetFileVersionInfoW(path, 0, size, buffer):
+            return ""
+        value = ctypes.c_void_p()
+        length = ctypes.c_uint()
+        if not ctypes.windll.version.VerQueryValueW(buffer, "\\", ctypes.byref(value), ctypes.byref(length)):
+            return ""
+
+        class VS_FIXEDFILEINFO(ctypes.Structure):
+            _fields_ = [
+                ("dwSignature", ctypes.c_uint32), ("dwStrucVersion", ctypes.c_uint32),
+                ("dwFileVersionMS", ctypes.c_uint32), ("dwFileVersionLS", ctypes.c_uint32),
+                ("dwProductVersionMS", ctypes.c_uint32), ("dwProductVersionLS", ctypes.c_uint32),
+                ("dwFileFlagsMask", ctypes.c_uint32), ("dwFileFlags", ctypes.c_uint32),
+                ("dwFileOS", ctypes.c_uint32), ("dwFileType", ctypes.c_uint32),
+                ("dwFileSubtype", ctypes.c_uint32), ("dwFileDateMS", ctypes.c_uint32),
+                ("dwFileDateLS", ctypes.c_uint32),
+            ]
+
+        info = ctypes.cast(value, ctypes.POINTER(VS_FIXEDFILEINFO)).contents
+        ms, ls = info.dwFileVersionMS, info.dwFileVersionLS
+        return f"{ms >> 16}.{ms & 0xFFFF}.{ls >> 16}.{ls & 0xFFFF}"
+    except OSError:
+        return ""
+
+
+def hook4_client_exe():
+    """Best-effort path of the Weixin.exe (WeChat 4.x) client."""
+    explicit = os.environ.get("WECHAT_HOOK4_EXE", "")
+    if explicit and os.path.exists(explicit):
+        return explicit
+    candidates = []
+    try:
+        import winreg
+        for sub in (r"Software\Tencent\Weixin",):
+            for hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+                try:
+                    with winreg.OpenKey(hive, sub) as key:
+                        install, _ = winreg.QueryValueEx(key, "InstallPath")
+                        candidates.append(os.path.join(install, "Weixin.exe"))
+                except OSError:
+                    pass
+    except OSError:
+        pass
+    candidates += [
+        os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "Tencent", "Weixin", "Weixin.exe"),
+        r"D:\software\wx\Weixin\Weixin.exe",
+    ]
+    for path in candidates:
+        if os.path.exists(path):
+            return path
+    return ""
+
+
+
+def _parse_room_ext(buffer):
+    """chat_room.ext_buffer -> {group display name: wxid} (group nicknames)."""
+    def varint(buf, i):
+        shift = 0
+        value = 0
+        while i < len(buf):
+            byte = buf[i]
+            i += 1
+            value |= (byte & 0x7F) << shift
+            if not byte & 0x80:
+                return value, i
+            shift += 7
+            if shift > 63:
+                break
+        return None, i
+
+    def fields(buf):
+        i = 0
+        while i < len(buf):
+            tag = buf[i]
+            i += 1
+            number, wire = tag >> 3, tag & 7
+            if wire == 0:
+                value, i = varint(buf, i)
+                if value is None:
+                    return
+                yield number, value
+            elif wire == 2:
+                length, i = varint(buf, i)
+                if length is None or i + length > len(buf):
+                    return
+                yield number, buf[i:i + length]
+                i += length
+            elif wire == 1:
+                i += 8
+            elif wire == 5:
+                i += 4
+            else:
+                return
+
+    shown = {}
+    for number, value in fields(buffer):
+        if number != 1 or not isinstance(value, bytes):
+            continue
+        wxid = name = ""
+        for inner, field in fields(value):
+            if inner == 1 and isinstance(field, bytes) and not wxid:
+                wxid = field.decode("utf-8", "ignore")
+            elif inner == 2 and isinstance(field, bytes) and not name:
+                name = field.decode("utf-8", "ignore")
+        if wxid and name:
+            shown[name] = wxid
+    return shown
+
+
+class Hook4Bridge:
+    """WeChat 4.2 (hook4) bridge: receive from the SQLCipher message databases.
+
+    Receive reads the per-conversation Msg_* tables of the local WeChat 4.2
+    database and emits inbox events through the same HTTP contract as wcf.
+    Sending needs the native hook DLL (not wired yet) and answers with a
+    clear error until that transport exists.
+    """
+
+    def __init__(self, key_file, ring_capacity=2000):
+        self.token = load_or_create_token()
+        self.key_file = key_file
+        self.kill_switch = False
+        self.self_wxid = ""
+        self.nickname = ""
+        self.lock = threading.Lock()
+        self.seq = 0
+        self.events = collections.deque(maxlen=ring_capacity)
+        self.new_event = threading.Condition(self.lock)
+        self.contacts = {}
+        self._name_to_wxid = {}
+        self._room_display = {}
+        self.group_rows = []
+        self.running = True
+        self.ready = False
+        self.error = ""
+        self._passphrase = ""
+        self._db_root = ""
+        self._shards = []
+        self._group_tables = {}
+        self._cursors = {}
+        self._db_lock = threading.Lock()
+        self._load()
+
+    def _find_db_root(self):
+        explicit = os.environ.get("WECHAT_HOOK4_DB_ROOT", "")
+        if explicit and os.path.isdir(explicit):
+            return explicit
+        base = os.path.join(os.path.expanduser("~"), "xwechat_files")
+        try:
+            names = sorted(os.listdir(base))
+        except OSError:
+            names = []
+        for name in names:
+            candidate = os.path.join(base, name, "db_storage")
+            if os.path.isdir(candidate):
+                return candidate
+        raise RuntimeError("xwechat_files db_storage not found")
+
+    def _load(self):
+        try:
+            with open(self.key_file, "r", encoding="utf-8") as handle:
+                self._passphrase = handle.read().strip()
+            if len(self._passphrase) != 64:
+                raise ValueError("key file is not a 64-hex database key")
+            self._db_root = self._find_db_root()
+            owner = os.path.basename(os.path.dirname(self._db_root))
+            parts = owner.split("_")
+            if len(parts) >= 2 and parts[0] == "wxid":
+                self.self_wxid = parts[0] + "_" + parts[1]
+            self._load_contacts()
+            self._load_message_shards()
+            self.ready = True
+        except Exception as error:  # noqa: BLE001 - surfaced through /status
+            self.error = str(error)
+
+    def _load_contacts(self):
+        contact_db = os.path.join(self._db_root, "contact", "contact.db")
+        conn = _hook4_open(contact_db, self._passphrase)
+        try:
+            rows = conn.execute(
+                "SELECT username, COALESCE(NULLIF(remark,''), NULLIF(nick_name,''), NULLIF(alias,''), username) FROM contact"
+            ).fetchall()
+            self.contacts = {username: name for username, name in rows if username}
+            names = {}
+            for username, name in self.contacts.items():
+                if name and name not in names:
+                    names[name] = username
+            self._name_to_wxid = names
+            if self.self_wxid:
+                row = conn.execute("SELECT nick_name FROM contact WHERE username = ?", (self.self_wxid,)).fetchone()
+                self.nickname = (row[0] if row and row[0] else self.contacts.get(self.self_wxid, ""))
+            counts = {}
+            try:
+                for username, count in conn.execute(
+                    "SELECT c.username, COUNT(*) FROM chatroom_member m JOIN contact c ON c.id = m.room_id GROUP BY m.room_id"
+                ):
+                    counts[username] = count
+            except Exception:  # noqa: BLE001 - member counts are cosmetic
+                counts = {}
+            try:
+                for room, ext in conn.execute("SELECT username, ext_buffer FROM chat_room"):
+                    if ext:
+                        parsed = _parse_room_ext(bytes(ext))
+                        if parsed:
+                            self._room_display[room] = parsed
+            except Exception:  # noqa: BLE001 - group nicknames are best-effort enrichment
+                self._room_display = {}
+            self.group_rows = [
+                {"roomId": username, "name": name, "memberCount": int(counts.get(username, 0))}
+                for username, name in self.contacts.items()
+                if username.endswith("@chatroom")
+            ]
+            try:
+                members = {}
+                for room_username, member_username, member_name in conn.execute(
+                    "SELECT r.username, c.username, COALESCE(NULLIF(c.remark,''), NULLIF(c.nick_name,''), c.alias, c.username) "
+                    "FROM chatroom_member m JOIN contact r ON r.id = m.room_id JOIN contact c ON c.id = m.member_id"
+                ):
+                    members.setdefault(room_username, []).append({"wxid": member_username, "name": member_name or member_username})
+                self._room_members = members
+            except Exception:  # noqa: BLE001 - members are best-effort enrichment
+                self._room_members = {}
+        finally:
+            conn.close()
+
+    def _load_message_shards(self):
+        msg_dir = os.path.join(self._db_root, "message")
+        try:
+            names = sorted(name for name in os.listdir(msg_dir) if name.startswith("message_") and name.endswith(".db"))
+        except OSError:
+            names = []
+        table_to_room = {
+            "Msg_" + _hashlib.md5(room.encode("utf-8")).hexdigest(): room
+            for room in self.contacts
+        }
+        for name in names:
+            path = os.path.join(msg_dir, name)
+            try:
+                conn = _hook4_open(path, self._passphrase)
+            except Exception:  # noqa: BLE001 - other shards stay usable
+                continue
+            try:
+                tables = {
+                    row[0] for row in conn.execute(
+                        "SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'Msg\\_%' ESCAPE '\\'"
+                    )
+                }
+                name2id = {}
+                try:
+                    for rowid, user_name in conn.execute("SELECT rowid, user_name FROM Name2Id"):
+                        name2id[rowid] = user_name
+                except Exception:  # noqa: BLE001 - sender names degrade to empty
+                    name2id = {}
+                index = len(self._shards)
+                self._shards.append((conn, name2id))
+                for table in tables & table_to_room.keys():
+                    self._group_tables[(index, table)] = table_to_room[table]
+                    try:
+                        max_id = conn.execute('SELECT COALESCE(MAX(local_id), 0) FROM "%s"' % table).fetchone()[0]
+                    except Exception:  # noqa: BLE001 - treat unreadable table as empty
+                        max_id = 0
+                    self._cursors[(index, table)] = int(max_id)
+            except Exception:  # noqa: BLE001 - keep the other shards
+                pass
+
+    def _mentions(self, text, room=None):
+        names = re.findall(r"@([^\u2005]{1,80})\u2005", text)
+        at = []
+        room_names = self._room_display.get(room, {}) if room else {}
+        for name in names:
+            wxid = room_names.get(name) or self._name_to_wxid.get(name)
+            if wxid and wxid not in at:
+                at.append(wxid)
+        return names, at
+
+    def _poll_once(self):
+        with self._db_lock:
+            self._poll_once_locked()
+
+    def _poll_once_locked(self):
+        for (index, table), room in list(self._group_tables.items()):
+            if index >= len(self._shards):
+                continue
+            conn, name2id = self._shards[index]
+            cursor = self._cursors.get((index, table), 0)
+            try:
+                rows = conn.execute(
+                    'SELECT local_id, server_id, local_type, real_sender_id, create_time, message_content '
+                    'FROM "%s" WHERE local_id > ? ORDER BY local_id' % table,
+                    (cursor,),
+                ).fetchall()
+            except Exception:  # noqa: BLE001 - try again next tick
+                continue
+            for local_id, server_id, local_type, real_sender_id, created, raw in rows:
+                self._cursors[(index, table)] = int(local_id)
+                base_type = int(local_type) & 0xFFFFFFFF
+                type_name = _HOOK4_MSG_TYPES.get(base_type, "other")
+                text = _hook4_decode_content(raw)
+                if type_name != "text":
+                    label = _HOOK4_MSG_TYPE_LABEL.get(type_name, "[其他消息]")
+                    text = label
+                sender = name2id.get(real_sender_id, "")
+                if sender and sender == self.self_wxid and os.environ.get("WECHAT_HOOK4_SELF_EVENTS", "") != "1":
+                    continue
+                prefix = sender + ":\n" if sender else ""
+                if prefix and text.startswith(prefix):
+                    text = text[len(prefix):]
+                elif ":\\n" in text[:80]:
+                    candidate = text.split(":\n", 1)[0]
+                    if candidate and candidate in name2id.values():
+                        sender = candidate
+                        text = text.split(":\n", 1)[1]
+                names, at = self._mentions(text, room)
+                event = {
+                    "seq": None,
+                    "id": str(server_id or local_id),
+                    "ts": int(created),
+                    "roomId": room,
+                    "senderWxid": sender,
+                    "senderName": self.contacts.get(sender, sender),
+                    "type": type_name,
+                    "text": text,
+                    "atList": at,
+                    "isAtSelf": (self.nickname != "" and self.nickname in names) or (self.self_wxid in at) or any(self._room_display.get(room, {}).get(name) == self.self_wxid for name in names),
+                }
+                with self.new_event:
+                    self.seq += 1
+                    event["seq"] = self.seq
+                    self.events.append(event)
+                    self.new_event.notify_all()
+
+    def watcher(self):
+        last_anchor_check = 0.0
+        while self.running:
+            if self.ready:
+                try:
+                    self._poll_once()
+                except Exception as error:  # noqa: BLE001 - keep polling
+                    print(f"[wechat-bridge] hook4 poll error: {error}", file=sys.stderr)
+                if time.monotonic() - last_anchor_check > 15.0:
+                    last_anchor_check = time.monotonic()
+                    try:
+                        self.ensure_sender_anchor()
+                    except Exception:  # noqa: BLE001 - anchor recovery is best effort
+                        pass
+            time.sleep(1.5)
+
+    def status(self):
+        exe = hook4_client_exe()
+        return {
+            "service": "wechat-bridge",
+            "mode": "hook4",
+            "wechatVersion": _file_version(exe) if exe else "",
+            "wcfVersion": "",
+            "loggedIn": bool(self.ready),
+            "wxid": self.self_wxid,
+            "nickname": self.nickname,
+            "killSwitch": self.kill_switch,
+            **({"error": self.error} if self.error else {}),
+        }
+
+    def groups(self):
+        return [] if not self.ready else self.group_rows
+
+    def ensure_sender_anchor(self):
+        """If this.txt points at a dead Weixin process, inject thisprobe into the current one."""
+        this_file = os.environ.get("WECHAT_HOOK4_THIS_FILE", r"D:\tmp\wxbridge\this.txt")
+        pid = 0
+        try:
+            pid = int(open(this_file, "r", encoding="utf-8").read().split()[0])
+        except Exception:  # noqa: BLE001
+            pid = 0
+        alive = False
+        if pid:
+            try:
+                import ctypes as _ct
+                _k32 = _ct.WinDLL("kernel32", use_last_error=True)
+                _h = _k32.OpenProcess(0x400, False, pid)
+                if _h:
+                    alive = True
+                    _k32.CloseHandle(_h)
+            except Exception:  # noqa: BLE001
+                alive = False
+        if alive:
+            return {"ok": True, "action": "none", "pid": pid}
+        new_pid = _hook4_weixin_main_pid()
+        if not new_pid:
+            return {"ok": False, "error": "Weixin main window not found"}
+        dll = os.environ.get("WECHAT_HOOK4_THISPROBE", os.path.join(os.path.dirname(os.path.abspath(__file__)), "thisprobe.dll"))
+        if not os.path.isfile(dll):
+            return {"ok": False, "error": "thisprobe.dll not found: %s" % dll}
+        injected = _hook4_inject_dll(new_pid, dll)
+        bootstrapped = False
+        if injected:
+            # Only auto-trigger the anchor capture when the most recent session is a one-to-one chat.
+            # A group would receive an unintended visible message, so groups wait for a manual send.
+            safe = False
+            try:
+                session_path = os.path.join(self._db_root, "session", "session.db")
+                conn = _hook4_open(session_path, self._passphrase)
+                try:
+                    row = conn.execute("SELECT username FROM SessionTable ORDER BY sort_timestamp DESC LIMIT 1").fetchone()
+                finally:
+                    conn.close()
+                safe = bool(row and row[0] and not str(row[0]).endswith("@chatroom"))
+            except Exception:  # noqa: BLE001 - unknown session: stay safe, no auto send
+                safe = False
+            if safe:
+                try:
+                    import ctypes
+                    from ctypes import wintypes
+                    user32 = ctypes.WinDLL("user32", use_last_error=True)
+                    hwnd = _hook4_weixin_hwnd(new_pid)
+                    if hwnd:
+                        text = os.environ.get("WECHAT_HOOK4_BOOTSTRAP_TEXT", "[wechat-hook4] auto reconnect")
+                        data = text.encode("utf-16-le")
+                        for i in range(0, len(data), 2):
+                            user32.PostMessageW(hwnd, 0x0102, int.from_bytes(data[i:i + 2], "little"), 0)
+                        time.sleep(0.05)
+                        user32.PostMessageW(hwnd, 0x0100, 0x0D, 0x001C0001)
+                        user32.PostMessageW(hwnd, 0x0101, 0x0D, 0xC01C0001)
+                        bootstrapped = True
+                        time.sleep(0.8)
+                except Exception:  # noqa: BLE001 - bootstrap is best effort
+                    bootstrapped = False
+        return {"ok": bool(injected), "pid": new_pid, "injected": bool(injected), "bootstrapped": bootstrapped,
+                "note": "this anchor is captured when the UI send path fires"}
+
+    def contacts_list(self):
+        if not getattr(self, "ready", False):
+            return []
+        return [{"wxid": wxid, "name": name} for wxid, name in self.contacts.items()]
+
+    def members(self, room_id):
+        if not getattr(self, "ready", False):
+            return []
+        return list(getattr(self, "_room_members", {}).get(room_id, []))
+
+    def messages(self, room_id, limit=50):
+        """Recent messages of a conversation, read straight from the SQLCipher message shards."""
+        if not getattr(self, "ready", False) or not room_id:
+            return []
+        limit = max(1, min(500, int(limit or 50)))
+        table = "Msg_" + _hashlib.md5(room_id.encode("utf-8")).hexdigest()
+        rows_out = []
+        for index, (conn, name2id) in enumerate(self._shards):
+            try:
+                rows = conn.execute(
+                    'SELECT local_id, create_time, real_sender_id, message_content FROM "%s" ORDER BY local_id DESC LIMIT ?' % table,
+                    (limit,),
+                ).fetchall()
+            except Exception:  # noqa: BLE001 - table missing in this shard
+                continue
+            for local_id, create_time, real_sender_id, raw in rows:
+                sender = name2id.get(real_sender_id, "")
+                rows_out.append({
+                    "localId": local_id,
+                    "ts": int(create_time or 0),
+                    "senderWxid": sender,
+                    "senderName": self.contacts.get(sender, ""),
+                    "text": _hook4_decode_content(raw)[:4000],
+                })
+        rows_out.sort(key=lambda row: row["ts"], reverse=True)
+        return rows_out[:limit]
+
+    def qr_base64(self):
+        raise RuntimeError("hook4 mode has no QR login; sign in with the WeChat client")
+
+    def poll(self, cursor, timeout):
+        deadline = time.monotonic() + max(0.0, timeout)
+        with self.new_event:
+            while True:
+                pending = [event for event in self.events if event["seq"] > cursor]
+                if pending or time.monotonic() >= deadline:
+                    return {"events": pending, "nextCursor": str(self.seq)}
+                self.new_event.wait(timeout=min(1.0, max(0.05, deadline - time.monotonic())))
+
+    def _ui_send_raw(self, room_id, text):
+        """Send text by temporarily pointing the client's current-chat wxid at room_id."""
+        import struct
+        from ctypes import wintypes
+
+        this_file = os.environ.get("WECHAT_HOOK4_THIS_FILE", r"D:\tmp\wxbridge\this.txt")
+        try:
+            with open(this_file, "r", encoding="utf-8") as handle:
+                parts = handle.read().split()
+            pid, this_ptr = int(parts[0]), int(parts[1], 16)
+        except Exception as error:  # noqa: BLE001
+            return {"ok": False, "error": "sender anchor missing: %s" % error}
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        k32.OpenProcess.restype = wintypes.HANDLE
+        handle = k32.OpenProcess(0x10 | 0x8 | 0x20 | 0x400, False, pid)
+        if not handle:
+            return {"ok": False, "error": "cannot open WeChat process"}
+
+        def rd(addr, n):
+            buf = ctypes.create_string_buffer(n)
+            got = ctypes.c_size_t(0)
+            if not k32.ReadProcessMemory(handle, ctypes.c_void_p(addr), buf, n, ctypes.byref(got)):
+                raise OSError("ReadProcessMemory failed")
+            return buf.raw[:got.value]
+
+        def wr(addr, data):
+            n = ctypes.c_size_t(0)
+            if not k32.WriteProcessMemory(handle, ctypes.c_void_p(addr), data, len(data), ctypes.byref(n)):
+                raise OSError("WriteProcessMemory failed")
+
+        base = this_ptr + 0x270
+        try:
+            raw = rd(base, 0x20)
+            ptr = struct.unpack_from("<Q", raw, 0)[0]
+            size = struct.unpack_from("<Q", raw, 0x10)[0]
+            cap = struct.unpack_from("<Q", raw, 0x18)[0]
+            buf = ptr if cap >= 16 else base
+            old = rd(buf, size) if size else b""
+            data = room_id.encode("utf-8")
+            if len(data) > cap:
+                return {"ok": False, "error": "room id exceeds target capacity"}
+            wr(buf, data + b"\x00")
+            wr(base + 0x10, struct.pack("<Q", len(data)))
+            try:
+                found = []
+                callback = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
+
+                def collect(hwnd, _lparam):
+                    owner = wintypes.DWORD()
+                    user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+                    if owner.value == pid and user32.IsWindowVisible(hwnd) and user32.GetWindowTextLengthW(hwnd) > 0:
+                        found.append(hwnd)
+                    return True
+
+                user32.EnumWindows(callback(collect), 0)
+                hwnd = found[0] if found else None
+                if not hwnd:
+                    return {"ok": False, "error": "WeChat window not found"}
+                rect = wintypes.RECT()
+                if user32.GetWindowRect(hwnd, ctypes.byref(rect)):
+                    width = rect.right - rect.left
+                    height = rect.bottom - rect.top
+                    px = int(width * 0.62)
+                    py = int(height * 0.84)
+                    point = (py << 16) | (px & 0xFFFF)
+                    user32.PostMessageW(hwnd, 0x0200, 0, point)
+                    user32.PostMessageW(hwnd, 0x0201, 1, point)
+                    user32.PostMessageW(hwnd, 0x0202, 0, point)
+                    time.sleep(0.15)
+                payload = text.encode("utf-16-le")
+                for i in range(0, len(payload), 2):
+                    user32.PostMessageW(hwnd, 0x0102, int.from_bytes(payload[i:i + 2], "little"), 0)
+                time.sleep(0.05)
+                user32.PostMessageW(hwnd, 0x0100, 0x0D, 0x001C0001)
+                user32.PostMessageW(hwnd, 0x0101, 0x0D, 0xC01C0001)
+                time.sleep(0.5)
+            finally:
+                try:
+                    wr(buf, (old + b"\x00") if old else b"\x00")
+                    wr(base + 0x10, struct.pack("<Q", size))
+                except Exception:  # noqa: BLE001
+                    pass
+        finally:
+            k32.CloseHandle(handle)
+        return {"ok": True}
+
+    def _table_snapshot(self, table):
+        with self._db_lock:
+            out = []
+            for conn, _name2id in self._shards:
+                try:
+                    row = conn.execute('SELECT COALESCE(MAX(local_id), 0) FROM "%s"' % table).fetchone()
+                    out.append(int(row[0]) if row else 0)
+                except Exception:  # noqa: BLE001
+                    out.append(-1)
+            return out
+
+    def _wait_sent(self, table, before, text, timeout=3.0):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            with self._db_lock:
+                for index, (conn, _name2id) in enumerate(self._shards):
+                    floor = before[index] if index < len(before) else 0
+                    try:
+                        rows = conn.execute(
+                            'SELECT local_id, server_id, message_content FROM "%s" WHERE local_id > ?' % table,
+                            (max(floor, 0),),
+                        ).fetchall()
+                    except Exception:  # noqa: BLE001
+                        continue
+                    for local_id, server_id, raw in rows:
+                        if _hook4_decode_content(raw) == text:
+                            return str(server_id or local_id)
+            time.sleep(0.1)
+        return None
+
+    def send(self, room_id, text, at_wxids):
+        if self.kill_switch:
+            return {"ok": False, "error": "service kill switch engaged"}
+        if not self.ready:
+            return {"ok": False, "error": "bridge is not ready"}
+        prefix = ""
+        for wxid in at_wxids or []:
+            name = self.contacts.get(wxid, "")
+            if name:
+                prefix += "@%s\u2005" % name
+        payload = prefix + text
+        table = "Msg_" + _hashlib.md5(room_id.encode("utf-8")).hexdigest()
+        before = self._table_snapshot(table)
+        result = self._ui_send_raw(room_id, payload)
+        if not result.get("ok"):
+            return result
+        msg_id = self._wait_sent(table, before, payload)
+        if msg_id is None:
+            return {"ok": False, "error": "sent but message not observed in database"}
+        if not hasattr(self, "_last_send"):
+            self._last_send = {}
+        self._last_send[room_id] = time.time()
+        return {"ok": True, "msgId": msg_id}
+
+
+    def send_image(self, room_id, image_path):
+        """Send an image file to room_id via clipboard (CF_DIB) + Ctrl+V UI paste."""
+        if self.kill_switch:
+            return {"ok": False, "error": "service kill switch engaged"}
+        if not self.ready:
+            return {"ok": False, "error": "bridge is not ready"}
+        if not image_path or not os.path.isfile(image_path):
+            return {"ok": False, "error": "image path not found: %r" % (image_path,)}
+        try:
+            import ctypes
+            import io
+            import struct
+            from ctypes import wintypes
+            from PIL import Image
+        except Exception as error:  # noqa: BLE001
+            return {"ok": False, "error": "send_image unavailable: %s" % error}
+        this_file = os.environ.get("WECHAT_HOOK4_THIS_FILE", r"D:\tmp\wxbridge\this.txt")
+        try:
+            parts = open(this_file).read().split()
+            pid, this_ptr = int(parts[0]), int(parts[1], 16)
+        except Exception as error:  # noqa: BLE001
+            return {"ok": False, "error": "sender anchor missing: %s" % error}
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        try:
+            user32.SetProcessDPIAware()
+        except Exception:  # noqa: BLE001
+            pass
+        k32.OpenProcess.restype = wintypes.HANDLE
+        hproc = k32.OpenProcess(0x10 | 0x8 | 0x20 | 0x400, False, pid)
+        if not hproc:
+            return {"ok": False, "error": "cannot open WeChat process"}
+
+        def rd(addr, n):
+            buf = ctypes.create_string_buffer(n)
+            got = ctypes.c_size_t(0)
+            if not k32.ReadProcessMemory(hproc, ctypes.c_void_p(addr), buf, n, ctypes.byref(got)):
+                raise OSError("ReadProcessMemory failed")
+            return buf.raw[:got.value]
+
+        def wr(addr, data):
+            n = ctypes.c_size_t(0)
+            if not k32.WriteProcessMemory(hproc, ctypes.c_void_p(addr), data, len(data), ctypes.byref(n)):
+                raise OSError("WriteProcessMemory failed")
+
+        base = this_ptr + 0x270
+        try:
+            raw = rd(base, 0x20)
+            ptr = struct.unpack_from("<Q", raw, 0)[0]
+            size = struct.unpack_from("<Q", raw, 0x10)[0]
+            cap = struct.unpack_from("<Q", raw, 0x18)[0]
+            buf = ptr if cap >= 16 else base
+            old = rd(buf, size) if size else b""
+            data = room_id.encode("utf-8")
+            if len(data) > cap:
+                return {"ok": False, "error": "room id exceeds target capacity"}
+            wr(buf, data + b"\x00")
+            wr(base + 0x10, struct.pack("<Q", len(data)))
+        finally:
+            k32.CloseHandle(hproc)
+
+        table = "Msg_" + _hashlib.md5(room_id.encode("utf-8")).hexdigest()
+        before = self._table_snapshot(table)
+        try:
+            try:
+                img = Image.open(image_path).convert("RGB")
+                buf2 = io.BytesIO()
+                img.save(buf2, "BMP")
+                dib = buf2.getvalue()[14:]
+            except Exception as error:  # noqa: BLE001
+                return {"ok": False, "error": "bad image: %s" % error}
+            k32.GlobalAlloc.restype = ctypes.c_void_p
+            k32.GlobalLock.restype = ctypes.c_void_p
+            k32.GlobalLock.argtypes = [ctypes.c_void_p]
+            k32.GlobalUnlock.argtypes = [ctypes.c_void_p]
+            if not user32.OpenClipboard(None):
+                return {"ok": False, "error": "OpenClipboard failed"}
+            try:
+                user32.EmptyClipboard()
+                handle = k32.GlobalAlloc(0x0002, len(dib))
+                ptr2 = k32.GlobalLock(handle)
+                ctypes.memmove(ptr2, dib, len(dib))
+                k32.GlobalUnlock(handle)
+                user32.SetClipboardData(8, ctypes.c_void_p(handle))
+            finally:
+                user32.CloseClipboard()
+            found = []
+            cb = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
+
+            def collect(hwnd, _lp):
+                owner = wintypes.DWORD()
+                user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+                if owner.value == pid and user32.IsWindowVisible(hwnd) and user32.GetWindowTextLengthW(hwnd) > 0:
+                    found.append(hwnd)
+                return True
+
+            user32.EnumWindows(cb(collect), 0)
+            if not found:
+                return {"ok": False, "error": "WeChat window not found"}
+            hwnd = None
+            rect = wintypes.RECT()
+            best_area = 0
+            for candidate in found:
+                r = wintypes.RECT()
+                if user32.GetWindowRect(candidate, ctypes.byref(r)):
+                    area = (r.right - r.left) * (r.bottom - r.top)
+                    if area > best_area:
+                        best_area = area
+                        hwnd = candidate
+                        rect = r
+            if hwnd is None:
+                return {"ok": False, "error": "GetWindowRect failed"}
+            user32.SetWindowPos.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint]
+            user32.ShowWindow.argtypes = [ctypes.c_void_p, ctypes.c_int]
+            user32.IsIconic.restype = ctypes.c_bool
+            if user32.IsIconic(hwnd) or rect.left < -1000 or (rect.right - rect.left) < 200:
+                user32.ShowWindow(hwnd, 9)
+                time.sleep(0.35)
+                r2 = wintypes.RECT()
+                if user32.GetWindowRect(hwnd, ctypes.byref(r2)):
+                    rect = r2
+            user32.SetWindowPos(hwnd, ctypes.c_void_p(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040)
+            time.sleep(0.3)
+            user32.SetCursorPos(rect.left + int((rect.right - rect.left) * 0.37), rect.top + 25)
+            user32.mouse_event(0x0002, 0, 0, 0, 0)
+            user32.mouse_event(0x0004, 0, 0, 0, 0)
+            time.sleep(0.25)
+            user32.SetCursorPos(rect.left + int((rect.right - rect.left) * 0.62), rect.top + int((rect.bottom - rect.top) * 0.84))
+            user32.mouse_event(0x0002, 0, 0, 0, 0)
+            user32.mouse_event(0x0004, 0, 0, 0, 0)
+            time.sleep(0.35)
+            user32.keybd_event(0x11, 0, 0, 0)
+            time.sleep(0.05)
+            user32.keybd_event(0x56, 0, 0, 0)
+            time.sleep(0.05)
+            user32.keybd_event(0x56, 0, 2, 0)
+            user32.keybd_event(0x11, 0, 2, 0)
+            time.sleep(0.9)
+            user32.keybd_event(0x0D, 0, 0, 0)
+            user32.keybd_event(0x0D, 0, 2, 0)
+            time.sleep(1.2)
+            user32.SetWindowPos(hwnd, ctypes.c_void_p(-2), 0, 0, 0, 0, 0x0001 | 0x0002)
+        finally:
+            try:
+                hproc2 = k32.OpenProcess(0x10 | 0x8 | 0x20 | 0x400, False, pid)
+                if hproc2:
+                    n = ctypes.c_size_t(0)
+                    k32.WriteProcessMemory(hproc2, ctypes.c_void_p(buf), (old + b"\x00") if old else b"\x00", len(old) + 1, ctypes.byref(n))
+                    k32.WriteProcessMemory(hproc2, ctypes.c_void_p(base + 0x10), struct.pack("<Q", size), 8, ctypes.byref(n))
+                    k32.CloseHandle(hproc2)
+            except Exception:  # noqa: BLE001
+                pass
+        deadline = time.monotonic() + 3.0
+        while time.monotonic() < deadline:
+            with self._db_lock:
+                for index, (conn, _n2i) in enumerate(self._shards):
+                    floor = before[index] if index < len(before) else 0
+                    try:
+                        rows = conn.execute('SELECT local_type FROM "%s" WHERE local_id > ?' % table, (max(floor, 0),)).fetchall()
+                    except Exception:  # noqa: BLE001
+                        continue
+                    if any((int(r[0]) & 0xFFFFFFFF) == 3 for r in rows):
+                        return {"ok": True}
+            time.sleep(0.2)
+        return {"ok": False, "error": "image not observed in database"}
+
+    def revoke(self, room_id):
+        """Recall the newest own message in room_id via the chat context menu (UI automation)."""
+        if self.kill_switch:
+            return {"ok": False, "error": "service kill switch engaged"}
+        if not self.ready:
+            return {"ok": False, "error": "bridge is not ready"}
+        sent_at = getattr(self, "_last_send", {}).get(room_id, 0.0)
+        if time.time() - sent_at > 110.0:
+            return {"ok": False, "error": "no recent own message to revoke (call /send first within 2 minutes)"}
+        try:
+            import ctypes
+            from ctypes import wintypes
+            import struct
+            from PIL import ImageGrab
+        except Exception as error:  # noqa: BLE001
+            return {"ok": False, "error": "ui automation unavailable: %s" % error}
+        this_file = os.environ.get("WECHAT_HOOK4_THIS_FILE", r"D:\tmp\wxbridge\this.txt")
+        try:
+            parts = open(this_file).read().split()
+            pid, this_ptr = int(parts[0]), int(parts[1], 16)
+        except Exception as error:  # noqa: BLE001
+            return {"ok": False, "error": "sender anchor missing: %s" % error}
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        try:
+            user32.SetProcessDPIAware()
+        except Exception:  # noqa: BLE001
+            pass
+        k32.OpenProcess.restype = wintypes.HANDLE
+        hproc = k32.OpenProcess(0x10 | 0x8 | 0x20 | 0x400, False, pid)
+        if not hproc:
+            return {"ok": False, "error": "cannot open WeChat process"}
+
+        def rd(addr, n):
+            buf = ctypes.create_string_buffer(n)
+            got = ctypes.c_size_t(0)
+            if not k32.ReadProcessMemory(hproc, ctypes.c_void_p(addr), buf, n, ctypes.byref(got)):
+                raise OSError("ReadProcessMemory failed")
+            return buf.raw[:got.value]
+
+        try:
+            base = this_ptr + 0x270
+            raw = rd(base, 0x20)
+            ptr = struct.unpack_from("<Q", raw, 0)[0]
+            size = struct.unpack_from("<Q", raw, 0x10)[0]
+            cap = struct.unpack_from("<Q", raw, 0x18)[0]
+            buf = ptr if cap >= 16 else base
+            current = rd(buf, size).decode("utf-8", "ignore") if size else ""
+        finally:
+            k32.CloseHandle(hproc)
+        if current != room_id:
+            return {"ok": False, "error": "current chat is %r; open the room first" % current}
+
+        table = "Msg_" + _hashlib.md5(room_id.encode("utf-8")).hexdigest()
+        before = self._table_snapshot(table)
+
+        def is_green(r, g, b):
+            return abs(r - 53) < 45 and abs(g - 210) < 45 and abs(b - 141) < 45
+
+        def is_red(r, g, b):
+            return r > 150 and r > g + 40 and r > b + 40
+
+        user32.SetWindowPos.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint]
+        user32.ShowWindow.argtypes = [ctypes.c_void_p, ctypes.c_int]
+
+        last_error = "revoke was not observed in database"
+        for _attempt in range(2):
+            found = []
+            cb = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
+
+            def collect(hwnd, _lp):
+                owner = wintypes.DWORD()
+                user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+                if owner.value == pid and user32.IsWindowVisible(hwnd) and user32.GetWindowTextLengthW(hwnd) > 0:
+                    found.append(hwnd)
+                return True
+
+            user32.EnumWindows(cb(collect), 0)
+            if not found:
+                return {"ok": False, "error": "WeChat window not found"}
+            hwnd = None
+            rect = wintypes.RECT()
+            best_area = 0
+            for candidate in found:
+                r = wintypes.RECT()
+                if user32.GetWindowRect(candidate, ctypes.byref(r)):
+                    area = (r.right - r.left) * (r.bottom - r.top)
+                    if area > best_area:
+                        best_area = area
+                        hwnd = candidate
+                        rect = r
+            if hwnd is None:
+                return {"ok": False, "error": "GetWindowRect failed"}
+            user32.IsIconic.restype = ctypes.c_bool
+            if user32.IsIconic(hwnd) or rect.left < -1000 or (rect.right - rect.left) < 200:
+                user32.ShowWindow(hwnd, 9)
+                time.sleep(0.35)
+                r2 = wintypes.RECT()
+                if user32.GetWindowRect(hwnd, ctypes.byref(r2)):
+                    rect = r2
+            user32.SetWindowPos(hwnd, ctypes.c_void_p(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040)
+            time.sleep(0.5)
+
+            # bring the chat pane to the newest message: click the header for foreground focus,
+            # then click the "N条新消息" pill if it is visible.
+            user32.SetCursorPos(rect.left + int((rect.right - rect.left) * 0.37), rect.top + 25)
+            user32.mouse_event(0x0002, 0, 0, 0, 0)
+            user32.mouse_event(0x0004, 0, 0, 0, 0)
+            time.sleep(0.3)
+
+            probe_img = ImageGrab.grab()
+            probe_px = probe_img.load()
+            pill_pixels = 0
+            for yy in range(max(0, rect.top + 230), min(probe_img.size[1] - 1, rect.top + 300), 2):
+                for xx in range(max(0, rect.left + int((rect.right - rect.left) * 0.70)), min(probe_img.size[0] - 1, rect.right - 40), 2):
+                    r, g, b = probe_px[xx, yy][:3]
+                    if g > 80 and g > r + 30 and g > b:
+                        pill_pixels += 1
+            if pill_pixels > 30:
+                user32.SetCursorPos(rect.right - 170, rect.top + 260)
+                user32.mouse_event(0x0002, 0, 0, 0, 0)
+                user32.mouse_event(0x0004, 0, 0, 0, 0)
+                time.sleep(0.7)
+
+            img = ImageGrab.grab()
+            try: img.save(r"D:\\tmp\\wx4test\\revoke_pre.png")
+            except Exception: pass
+            px = img.load()
+            w = rect.right - rect.left
+            imgw, imgh = img.size
+            best = None
+            for y in range(min(imgh - 1, rect.bottom - 140), max(0, rect.top + 150), -3):
+                xs = []
+                for x in range(rect.left + int(w * 0.35), min(imgw - 1, rect.right - 4), 3):
+                    r, g, b = px[x, y][:3]
+                    if is_green(r, g, b):
+                        xs.append(x)
+                if xs:
+                    best = (min(xs), max(xs), y)
+                    break
+            if best is None:
+                last_error = "no own message bubble found"
+                continue
+            bx = (best[0] + best[1]) // 2
+            by = best[2] - 12
+            user32.SetCursorPos(bx, by)
+            time.sleep(0.05)
+            user32.mouse_event(0x0008, 0, 0, 0, 0)
+            user32.mouse_event(0x0010, 0, 0, 0, 0)
+            time.sleep(0.8)
+
+            img = ImageGrab.grab()
+            try: img.save(r"D:\\tmp\\wx4test\\revoke_menu.png")
+            except Exception: pass
+            px = img.load()
+            reds = []
+            for y in range(max(0, by), min(img.size[1] - 1, rect.bottom, by + 700)):
+                for x in range(max(0, bx - 60), min(img.size[0] - 1, rect.right, bx + 420)):
+                    r, g, b = px[x, y][:3]
+                    if is_red(r, g, b):
+                        reds.append((x, y))
+            if not reds:
+                last_error = "no recall menu item found"
+                continue
+            mx = sum(p[0] for p in reds) // len(reds)
+            my = sum(p[1] for p in reds) // len(reds)
+            user32.SetCursorPos(mx, my)
+            time.sleep(0.05)
+            user32.mouse_event(0x0002, 0, 0, 0, 0)
+            user32.mouse_event(0x0004, 0, 0, 0, 0)
+            time.sleep(1.0)
+            user32.SetWindowPos(hwnd, ctypes.c_void_p(-2), 0, 0, 0, 0, 0x0001 | 0x0002)
+
+            deadline = time.monotonic() + 4.0
+            msg_dir = os.path.join(self._db_root, "message")
+            while time.monotonic() < deadline:
+                try:
+                    names = [n for n in os.listdir(msg_dir) if n.startswith("message_") and n.endswith(".db")]
+                except OSError:
+                    names = []
+                for name in names:
+                    fresh = None
+                    try:
+                        fresh = _hook4_open(os.path.join(msg_dir, name), self._passphrase)
+                        rows = fresh.execute(
+                            'SELECT message_content FROM "%s" ORDER BY local_id DESC LIMIT 6' % table
+                        ).fetchall()
+                    except Exception:  # noqa: BLE001
+                        rows = []
+                    finally:
+                        if fresh is not None:
+                            try:
+                                fresh.close()
+                            except Exception:  # noqa: BLE001
+                                pass
+                    if any("revokemsg" in _hook4_decode_content(row[0]) for row in rows):
+                        return {"ok": True, "clicked": [mx, my]}
+                time.sleep(0.25)
+            last_error = "clicked but no revokemsg observed, retrying"
+        return {"ok": False, "error": last_error}
+
+    def set_kill(self, enabled):
+        self.kill_switch = bool(enabled)
+        return {"ok": True}
 
 
 def make_handler(bridge):
@@ -325,6 +1479,17 @@ def make_handler(bridge):
                     self.reply(200, bridge.groups())
                 elif parsed.path == "/login/qr":
                     self.reply(200, {"qrBase64": bridge.qr_base64()})
+                elif parsed.path == "/anchor/refresh":
+                    self.reply(200, bridge.ensure_sender_anchor())
+                elif parsed.path == "/contacts":
+                    self.reply(200, {"contacts": bridge.contacts_list()})
+                elif parsed.path == "/members":
+                    room_id = query.get("roomId", [""])[0]
+                    self.reply(200, {"members": bridge.members(room_id)})
+                elif parsed.path == "/messages":
+                    room_id = query.get("roomId", [""])[0]
+                    limit = int(query.get("limit", ["50"])[0] or "50")
+                    self.reply(200, {"messages": bridge.messages(room_id, limit)})
                 elif parsed.path == "/events":
                     cursor = int(query.get("cursor", ["0"])[0] or "0")
                     timeout = min(60.0, float(query.get("timeout", ["25000"])[0]) / 1000.0)
@@ -349,8 +1514,21 @@ def make_handler(bridge):
                         self.reply(400, {"error": "roomId and text are required"})
                         return
                     self.reply(200, bridge.send(room_id, text, at_wxids))
+                elif parsed.path == "/send_image":
+                    room_id = str(body.get("roomId", ""))
+                    path = str(body.get("path", ""))
+                    if not room_id or not path:
+                        self.reply(400, {"error": "roomId and path are required"})
+                        return
+                    self.reply(200, bridge.send_image(room_id, path))
                 elif parsed.path == "/kill":
                     self.reply(200, bridge.set_kill(body.get("enabled") is True))
+                elif parsed.path == "/revoke":
+                    room_id = str(body.get("roomId", ""))
+                    if not room_id:
+                        self.reply(400, {"error": "roomId is required"})
+                        return
+                    self.reply(200, bridge.revoke(room_id))
                 else:
                     self.reply(404, {"error": "unknown route"})
             except Exception as error:  # noqa: BLE001
@@ -365,14 +1543,20 @@ def main():
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--sdk-port", type=int, default=10086)
     parser.add_argument("--ring-capacity", type=int, default=2000)
-    parser.add_argument("--mode", default="wcf", choices=["wcf", "wxauto"])
+    parser.add_argument("--mode", default="wcf", choices=["wcf", "wxauto", "hook4"])
+    parser.add_argument("--key-file", default="", help="hook4: path to the 64-hex database key")
     args = parser.parse_args()
     if args.mode == "wxauto":
         print("wxauto adapter ships in a later release; for now follow the manual fallback runbook (windows/README.md).")
         sys.exit(2)
-    bridge = Bridge(args.sdk_port, args.ring_capacity)
-    bridge.start_wcf()
-    threading.Thread(target=bridge.watcher, daemon=True).start()
+    if args.mode == "hook4":
+        key_file = args.key_file or os.path.join(os.path.dirname(os.path.abspath(__file__)), "wechat-key.txt")
+        bridge = Hook4Bridge(key_file, args.ring_capacity)
+        threading.Thread(target=bridge.watcher, daemon=True).start()
+    else:
+        bridge = Bridge(args.sdk_port, args.ring_capacity)
+        bridge.start_wcf()
+        threading.Thread(target=bridge.watcher, daemon=True).start()
     server = ThreadingHTTPServer((args.host, args.port), make_handler(bridge))
     print(f"[wechat-bridge] listening on {args.host}:{args.port} (WeChat pin {PINNED_WECHAT}, WCF pin {PINNED_WCF})")
     try:

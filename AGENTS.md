@@ -83,6 +83,7 @@ Use [dsh-pre-push-checks](.agents/skills/dsh-pre-push-checks/SKILL.md) before pu
 - Treat an unexpectedly long test as a possible failure: identify the blocked phase and fix the cause instead of accepting the runtime as merely slow.
 - Do not repeat passing checks for commit or push. Run the full local suite only by request, for CI diagnosis, or for irreducibly repository-wide changes; CI owns exhaustive coverage and the platform matrix.
 - `test:coverage`, not `test`, is the CI coverage gate ([why](docs/testing.md)).
+- CI is a minimal, fast pull-request gate: [docs/ci-principles.md](docs/ci-principles.md). PR CI runs only `PR scope` + `Checks`; heavy tiers (build, replay, snapshots, coverage, benchmarks, real-API e2e) run locally or by request.
 
 ## Secrets / .env
 
