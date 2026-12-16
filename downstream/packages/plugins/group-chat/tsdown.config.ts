@@ -99,7 +99,7 @@ const node: UserConfig = {
   platform: 'node',
   target: 'es2024',
   fixedExtension: false,
-  dts: false,
+  dts: true,
   clean: false,
   // The Host bundle ships as a single file into a profile that carries the platform's own
   // modules but not this package's dependencies, so anything not provided by the platform
@@ -113,7 +113,7 @@ const client: UserConfig = {
   outDir: 'lib',
   format: 'cjs',
   platform: 'browser',
-  dts: false,
+  dts: true,
   sourcemap: true,
   clean: false,
   external: CLIENT_EXTERNALS,
