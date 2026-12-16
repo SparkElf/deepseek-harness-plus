@@ -114,8 +114,10 @@ export interface AdmissionRule {
  */
 export function admitEvent(event: InboundEvent, rule: AdmissionRule): boolean {
   if (!rule.enabled || rule.selfWxid === '') return false
-  if (!isGroupRoom(event.roomId) || !rule.whitelist.has(event.roomId)) return false
+  if (!rule.whitelist.has(event.roomId)) return false
   if (event.type !== 'text' || event.text.trim() === '') return false
+  // A whitelisted group needs an @-mention; a whitelisted one-to-one chat admits any text.
+  if (!isGroupRoom(event.roomId)) return true
   return event.isAtSelf || event.atList.includes(rule.selfWxid)
 }
 

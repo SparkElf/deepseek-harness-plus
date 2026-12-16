@@ -25,8 +25,12 @@ describe('admission (T5 logic)', () => {
   it('denies a non-whitelisted group', () => {
     expect(admitEvent(event({ roomId: 'other@chatroom' }), rule)).toBe(false)
   })
-  it('denies a private chat', () => {
+  it('denies a non-whitelisted private chat', () => {
     expect(admitEvent(event({ roomId: 'wxid_sender' }), rule)).toBe(false)
+  })
+  it('admits a whitelisted private chat text without an @', () => {
+    const privateRule = { ...rule, whitelist: new Set(['wxid_sender']) }
+    expect(admitEvent(event({ roomId: 'wxid_sender', isAtSelf: false, atList: [] }), privateRule)).toBe(true)
   })
   it('denies a group message without an @', () => {
     expect(admitEvent(event({ isAtSelf: false, atList: [] }), rule)).toBe(false)
