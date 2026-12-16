@@ -25,6 +25,7 @@ import argparse
 import base64
 import collections
 import ctypes
+import html
 import hmac
 import json
 import os
@@ -167,6 +168,8 @@ class Bridge:
                 return
             at_list = re.findall(r"<atuserlist>(.*?)</atuserlist>", msg.xml or "", re.S)
             at_ids = [part.strip() for part in (at_list[0].split(",") if at_list else []) if part.strip()]
+            msg_type = "text" if msg.is_text() else str(msg.type)
+            text, extras = _format_message_content(msg_type, msg.content or "")
             event = {
                 "seq": None,
                 "id": str(msg.id),
@@ -174,10 +177,11 @@ class Bridge:
                 "roomId": msg.roomid or "",
                 "senderWxid": msg.sender or "",
                 "senderName": self.contacts.get(msg.sender, msg.sender or ""),
-                "type": "text" if msg.is_text() else str(msg.type),
-                "text": msg.content or "",
+                "type": msg_type,
+                "text": text,
                 "atList": at_ids,
                 "isAtSelf": bool(self.self_wxid) and msg.is_at(self.self_wxid),
+                **extras,
             }
             with self.new_event:
                 self.seq += 1
@@ -441,6 +445,128 @@ _HOOK4_MSG_TYPE_LABEL = {
     "image": "[图片]", "voice": "[语音]", "video": "[视频]", "emoji": "[表情]",
     "card": "[名片]", "location": "[位置]", "appmsg": "[链接/文件]", "sysmsg": "[系统消息]",
 }
+
+
+def _decode_xml_text(value):
+    """Unwrap CDATA, strip nested tags, decode entities, and trim one XML text value."""
+    if not isinstance(value, str):
+        return ""
+    text = re.sub(r"<!\[CDATA\[([\s\S]*?)\]\]>", lambda match: match.group(1), value)
+    text = re.sub(r"<[^>]*>", "", text)
+    return html.unescape(text).strip()
+
+
+def _xml_tag_text(xml, tag):
+    """Extract one XML tag's unwrapped text; empty when the tag is absent."""
+    pattern = r"<%s(?:\s[^>]*)?>([\s\S]*?)</%s>" % (re.escape(tag), re.escape(tag))
+    match = re.search(pattern, xml, flags=re.I)
+    return _decode_xml_text(match.group(1)) if match is not None else ""
+
+
+def _parse_xml_attrs(attrs):
+    """Parse tag attributes into a lowercase name -> decoded value map."""
+    parsed = {}
+    pattern = r"""([A-Za-z_:][-A-Za-z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)')"""
+    for match in re.finditer(pattern, attrs, flags=re.S):
+        name = match.group(1).lower()
+        raw = match.group(2) if match.group(2) is not None else (match.group(3) or "")
+        if name and name not in parsed:
+            parsed[name] = html.unescape(raw).strip()
+    return parsed
+
+
+def _parse_image_xml(xml):
+    """Parse md5/size facts from an <img> element in image or appmsg XML."""
+    if not isinstance(xml, str) or "<" not in xml:
+        return None
+    match = re.search(r"<img\b([^>]*)>", xml, flags=re.I | re.S)
+    if match is None:
+        return None
+    attrs = _parse_xml_attrs(match.group(1))
+    info = {}
+    md5 = attrs.get("md5", "")
+    if md5:
+        info["md5"] = md5
+    raw_size = attrs.get("size") or attrs.get("length") or ""
+    if raw_size.isdigit():
+        info["size"] = int(raw_size)
+    return info or None
+
+
+def _parse_appmsg_xml(xml):
+    """Parse appmsg (type 49) XML into ({appmsg fields}, quote or None)."""
+    if not isinstance(xml, str) or "<" not in xml:
+        return {}, None
+    quote = None
+    refer_match = re.search(r"<refermsg(?:\s[^>]*)?>([\s\S]*?)</refermsg>", xml, flags=re.I)
+    if refer_match is not None:
+        refer = refer_match.group(1)
+        quote_title = _xml_tag_text(refer, "title") or _xml_tag_text(refer, "content")
+        quote_ref = _xml_tag_text(refer, "svrid") or _xml_tag_text(refer, "fromusr")
+        if quote_title or quote_ref:
+            quote = {"title": quote_title, "ref": quote_ref}
+    body = re.sub(r"<refermsg(?:\s[^>]*)?>[\s\S]*?</refermsg>", "", xml, count=1, flags=re.I)
+    appmsg = {"title": _xml_tag_text(body, "title")}
+    des = _xml_tag_text(body, "des")
+    url = _xml_tag_text(body, "url")
+    subtype_text = _xml_tag_text(body, "type")
+    if des:
+        appmsg["des"] = des
+    if url:
+        appmsg["url"] = url
+    if subtype_text.isdigit():
+        appmsg["subtype"] = int(subtype_text)
+    image = _parse_image_xml(body)
+    if image:
+        appmsg["image"] = image
+    return appmsg, quote
+
+
+def _canonical_msg_type(type_value):
+    """Map a numeric or named platform message type to the hook4 name."""
+    key = str(type_value or "").strip().lower()
+    if key.isdigit():
+        return _HOOK4_MSG_TYPES.get(int(key), "other")
+    return key or "other"
+
+
+def _format_message_content(type_value, content):
+    """Normalize one message content into (text, extras) for an event payload.
+
+    Appmsg XML becomes title/description/URL lines plus appmsg fields and any
+    refermsg quote; image XML keeps the [图片] placeholder and exposes md5/size
+    as `image`; sysmsg keeps its raw XML so the plugin can parse revokemsg;
+    other non-text types keep their placeholder label.
+    """
+    raw = content if isinstance(content, str) else ""
+    canonical = _canonical_msg_type(type_value)
+    if canonical == "text":
+        return raw, {}
+    if canonical == "appmsg":
+        if "<" not in raw:
+            return (raw.strip() or _HOOK4_MSG_TYPE_LABEL["appmsg"]), {}
+        appmsg, quote = _parse_appmsg_xml(raw)
+        title = appmsg.get("title", "")
+        des = appmsg.get("des", "")
+        url = appmsg.get("url", "")
+        lines = [title] if title else []
+        if des and des != title:
+            lines.append(des)
+        if url and url not in (title, des):
+            lines.append(url)
+        text = "\n".join(lines) if lines else _HOOK4_MSG_TYPE_LABEL["appmsg"]
+        extras = {}
+        if title or des or url or "subtype" in appmsg or "image" in appmsg:
+            extras["appmsg"] = appmsg
+        if quote is not None:
+            extras["quote"] = quote
+        return text, extras
+    if canonical == "image":
+        image = _parse_image_xml(raw)
+        return _HOOK4_MSG_TYPE_LABEL["image"], ({"image": image} if image else {})
+    if canonical == "sysmsg":
+        return (raw if raw.strip() else _HOOK4_MSG_TYPE_LABEL["sysmsg"]), {}
+    return _HOOK4_MSG_TYPE_LABEL.get(canonical, "[其他消息]"), {}
 
 
 
@@ -970,10 +1096,7 @@ class Hook4Bridge:
                 self._cursors[(index, table)] = int(local_id)
                 base_type = int(local_type) & 0xFFFFFFFF
                 type_name = _HOOK4_MSG_TYPES.get(base_type, "other")
-                text = _hook4_decode_content(raw)
-                if type_name != "text":
-                    label = _HOOK4_MSG_TYPE_LABEL.get(type_name, "[其他消息]")
-                    text = label
+                text, extras = _format_message_content(type_name, _hook4_decode_content(raw))
                 sender = name2id.get(real_sender_id, "")
                 if sender and sender == self.self_wxid and os.environ.get("WECHAT_HOOK4_SELF_EVENTS", "") != "1":
                     continue
@@ -997,6 +1120,7 @@ class Hook4Bridge:
                     "text": text,
                     "atList": at,
                     "isAtSelf": (self.nickname != "" and self.nickname in names) or (self.self_wxid in at) or any(self._room_display.get(room, {}).get(name) == self.self_wxid for name in names),
+                    **extras,
                 }
                 with self.new_event:
                     self.seq += 1

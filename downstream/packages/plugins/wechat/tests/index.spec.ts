@@ -445,6 +445,18 @@ describe('T1 end-to-end inbound loop', () => {
     })
     expect(service.sent.length).toBe(1)
   })
+  it('delivers appmsg description and URL lines from the XML payload', async () => {
+    const service = mockService()
+    const h = await boot(service, { enabled: true })
+    await h.call('POST', '/api/wechat/whitelist', { action: 'add', roomId: 'r1@chatroom', name: '测试群' })
+    await h.waitFor('the bridge to run', () => service.eventCalls > 0)
+    service.events.push(atEvent('a2', {
+      type: 'appmsg',
+      text: '<msg><appmsg><title>文章标题</title><des>文章摘要</des><url>https://example.com/a</url><type>5</type></appmsg></msg>',
+    }))
+    await h.waitFor('the reply send', () => service.sent.length > 0)
+    expect(h.controller.followups[0].text).toBe('[微信群 测试群] 张三: 文章标题\n文章摘要\nhttps://example.com/a')
+  })
   it('reports a small health summary', async () => {
     const service = mockService()
     const h = await boot(service)

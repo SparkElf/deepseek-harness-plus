@@ -152,5 +152,74 @@ class HealthPayloadTests(unittest.TestCase):
                 self.assertFalse(health["ok"])
 
 
+class NonTextContentTests(unittest.TestCase):
+    def test_parse_image_xml_md5_and_size(self):
+        self.assertEqual(
+            service._parse_image_xml('<msg><img md5="abc123" length="12345" /></msg>'),
+            {"md5": "abc123", "size": 12345},
+        )
+        self.assertEqual(service._parse_image_xml('<msg><img size="77"/></msg>'), {"size": 77})
+        self.assertEqual(service._parse_image_xml('<msg><img md5="abc"/></msg>'), {"md5": "abc"})
+        self.assertIsNone(service._parse_image_xml('<msg><img length="nope"/></msg>'))
+        self.assertIsNone(service._parse_image_xml("plain text"))
+        self.assertIsNone(service._parse_image_xml(None))
+
+    def test_parse_appmsg_xml_full_fields(self):
+        xml = (
+            '<msg><appmsg><title>文章 &amp; 标题</title><des><![CDATA[摘 &amp; 要]]></des>'
+            '<url>https://example.com/a?x=1&amp;y=2</url><type>5</type>'
+            '<img md5="abc123" length="4096" />'
+            '<refermsg><title>原话</title><svrid>88</svrid></refermsg></appmsg></msg>'
+        )
+        appmsg, quote = service._parse_appmsg_xml(xml)
+        self.assertEqual(appmsg, {
+            "title": "文章 & 标题",
+            "des": "摘 & 要",
+            "url": "https://example.com/a?x=1&y=2",
+            "subtype": 5,
+            "image": {"md5": "abc123", "size": 4096},
+        })
+        self.assertEqual(quote, {"title": "原话", "ref": "88"})
+
+    def test_parse_appmsg_xml_tolerates_empty_and_non_xml(self):
+        self.assertEqual(service._parse_appmsg_xml("<msg><appmsg></appmsg></msg>"), ({"title": ""}, None))
+        self.assertEqual(service._parse_appmsg_xml("[链接/文件]"), ({}, None))
+        self.assertEqual(service._parse_appmsg_xml(None), ({}, None))
+
+    def test_format_appmsg_content_lines_and_placeholder(self):
+        xml = (
+            '<msg><appmsg><title>标题</title><des>摘要</des>'
+            '<url>https://example.com/x</url><type>5</type>'
+            '<refermsg><content>被引用的话</content><svrid>42</svrid></refermsg></appmsg></msg>'
+        )
+        text, extras = service._format_message_content("49", xml)
+        self.assertEqual(text, "标题\n摘要\nhttps://example.com/x")
+        self.assertEqual(extras["appmsg"], {
+            "title": "标题", "des": "摘要", "url": "https://example.com/x", "subtype": 5,
+        })
+        self.assertEqual(extras["quote"], {"title": "被引用的话", "ref": "42"})
+        self.assertEqual(
+            service._format_message_content("appmsg", "<msg><appmsg></appmsg></msg>"),
+            ("[链接/文件]", {}),
+        )
+        self.assertEqual(service._format_message_content("49", "[链接/文件]"), ("[链接/文件]", {}))
+
+    def test_format_image_and_other_non_text_placeholders(self):
+        self.assertEqual(
+            service._format_message_content("3", '<msg><img md5="abc123" length="12345"/></msg>'),
+            ("[图片]", {"image": {"md5": "abc123", "size": 12345}}),
+        )
+        self.assertEqual(service._format_message_content("image", "<img/>"), ("[图片]", {}))
+        self.assertEqual(service._format_message_content("34", "<msg><voicemsg/></msg>"), ("[语音]", {}))
+        self.assertEqual(service._format_message_content("other", "anything"), ("[其他消息]", {}))
+
+    def test_format_sysmsg_and_text(self):
+        xml = '<sysmsg type="revokemsg"><revokemsg><replacemsg><![CDATA["张三" 撤回了一条消息]]></replacemsg></revokemsg></sysmsg>'
+        self.assertEqual(service._format_message_content("10000", xml), (xml, {}))
+        self.assertEqual(service._format_message_content("sysmsg", ""), ("[系统消息]", {}))
+        self.assertEqual(service._format_message_content("text", "你好"), ("你好", {}))
+        self.assertEqual(service._format_message_content("1", "你好"), ("你好", {}))
+
+
 if __name__ == "__main__":
     unittest.main()
