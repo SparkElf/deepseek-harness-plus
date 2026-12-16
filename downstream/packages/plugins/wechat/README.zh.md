@@ -10,7 +10,7 @@ DeepSeek Harness 的微信群聊连接器。一台 Windows 机器常登指定版
 dsh plugin --profile web add @sparkelf/dsh-wechat@0.1.0
 ```
 
-Connectors tab 的 Install 按钮从 npm 解析同一 pin 版本规格。包的 `dsh.bundle` 挂载 Host 插件，`dsh.client` 加载连接器页区块。Plus 个人版默认安装并启用本包（列在个人版 profile 的 bundles 与 packages 中；团队版、内网团队版、警官版不默认挂载）。总闸（`enabled`）仍默认关闭、空白名单拒绝所有群；未默认包含它的 profile 由用户显式安装。停用或移除 bundle 会一并收回 tools、路由、账号与槽位注册，并尽力置服务侧 kill switch。
+Connectors tab 的 Install 按钮从 npm 解析同一 pin 版本规格。包的 `dsh.bundle` 挂载 Host 插件，`dsh.client` 加载连接器页区块。Plus 个人版默认安装并启用本包（列在个人版 profile 的 bundles 与 packages 中；团队版、内网团队版、警官版不默认挂载）。总闸（`enabled`）仍默认关闭、空白名单拒绝所有群与私聊；未默认包含它的 profile 由用户显式安装。停用或移除 bundle 会一并收回 tools、路由、账号与槽位注册，并尽力置服务侧 kill switch。
 
 ### 配置
 
@@ -28,26 +28,28 @@ Connectors tab 的 Install 按钮从 npm 解析同一 pin 版本规格。包的 
 | `sendJitterMs` | 每次发送的随机额外延迟上限（ms）；默认 1500 |
 | `atSender` | 群回复是否 @ 提问者；默认 true |
 | `sessionCwd` | 新群会话默认工作目录；留空用部署默认 |
-| `sessionPreset` | 新群会话默认 agent 预设；留空用部署默认 |
+| `sessionAgentId` | 新群会话默认智能体 ID；设置后创建会话同时带 `agentId` 与 `agentPreset`；留空回落到旧版预设路径 |
+| `sessionPreset` | 旧版新群会话默认 agent 预设，仅在 `sessionAgentId` 留空时使用；留空用部署默认 |
 | `messageCachePerRoom` | 每群消息缓存上限；默认 200 |
 
 ### Windows 桥接服务
 
-`windows/` 提供服务脚本、pin 版本安装器（`install.ps1`，release 资产逐个 sha256 校验）与运行手册（`windows/README.md`）：版本 pin、防火墙限 WSL 子网、开机自启、封号应急预案、版本失效预案、wxauto 手动备选。服务在 `/status` 上报检测到的微信与 SDK 版本；插件对任何 pin 不匹配拒绝桥接（`version-mismatch`），并在连接器页持续显示该拒绝。插件本身不加载 DLL；只有 Windows 服务进程经 pin 版本的 `wcferry` 客户端加载。Windows 侧流程已对照上游客户端源码核验；真机验收待牺牲账号与 Windows 环境。
+`windows/` 提供服务脚本、pin 版本安装器（`install.ps1`，release 资产逐个 sha256 校验）与运行手册（`windows/README.md`）：版本 pin、防火墙限 WSL 子网、开机自启、封号应急预案、版本失效预案、wxauto 手动备选。服务在 `/status` 上报检测到的微信与 SDK 版本，并提供 `GET /health` 聚合服务、微信/登录与事件循环健康；插件对任何 pin 不匹配拒绝桥接（`version-mismatch`），并在连接器页持续显示该拒绝。插件本身不加载 DLL；只有 Windows 服务进程经 pin 版本的 `wcferry` 客户端加载。Windows 侧流程已对照上游客户端源码核验；真机验收待牺牲账号与 Windows 环境。
 
 ### 连接器页
 
-连接器页以风险告知开头，随后是桥接状态（阶段、账号昵称、版本、传输模式、白名单群数、失败原因）、endpoint/token 表单、总闸、fallback 选择器、每群会话默认值、未登录时的登录二维码，以及与服务实时群列表合并的群白名单。紧急停止按钮直接置服务侧 kill switch。向官方 `connectorAccounts` 注册表注册的账号 section 在 Plugins 与 Connectors 页显示同一状态，并驱动同一套 connect/disconnect 动作。
+连接器页以风险告知开头，随后是桥接状态（阶段、账号昵称、版本、传输模式、白名单会话数、失败原因）、endpoint/token 表单、总闸、fallback 选择器、每群会话默认值、未登录时的登录二维码，以及与服务实时群列表合并的群白名单。白名单卡片还提供个人 wxid 输入框与添加按钮用于私聊：白名单内的个人 wxid 私聊无需 @ 即放行文本。紧急停止按钮直接置服务侧 kill switch。向官方 `connectorAccounts` 注册表注册的账号 section 在 Plugins 与 Connectors 页显示同一状态，并驱动同一套 connect/disconnect 动作。
 
 ### 群路由与 tools
 
-每个白名单群一个持久 DSH 会话：首条放行消息创建会话（可配预设与工作目录，支持每群覆盖），把绑定存入 `wechat_bridge` storage 域，后续消息 resume 该会话；会话被删除时重新绑定新会话。入站投递复用 webhook source 归因（`provider: 'wechat'`），不涉及 session-format 改动。消息 id 经持久化轮询游标与有界 seen-id 集合跨重启去重。四个 tools 服务模型：`wechat_send_group_message`、`wechat_list_groups`、`wechat_read_group_messages`（有界桥接缓存，非完整微信历史）、`wechat_get_login_status`。桥接停用或未运行时发送被拒绝；手动发送与入站回复共享同一限速器。
+每个白名单群或个人 wxid 一个持久 DSH 会话：首条放行消息创建会话（可配智能体 ID、旧版预设兜底与工作目录，支持每群覆盖），把绑定存入 `wechat_bridge` storage 域，后续消息 resume 该会话；会话被删除时重新绑定新会话。入站投递复用 webhook source 归因（`provider: 'wechat'`），不涉及 session-format 改动。appmsg（类型 49）事件会解析 XML 标题并暴露 `refermsg` 引用信息；revokemsg sysmsg 事件以缓存类型 `revoke` 呈现且不启动回合。消息 id 经持久化轮询游标与有界 seen-id 集合跨重启去重。四个 tools 服务模型：`wechat_send_group_message`（`at_wxids` 支持多个 wxid 与 `@all`，另有 `at_all` 简写；条目交给桥接并把 `@all` 映射为该传输的 token）、`wechat_list_groups`、`wechat_read_group_messages`（有界桥接缓存，非完整微信历史）、`wechat_get_login_status`。`GET /api/wechat/health` 返回简要插件健康摘要。桥接停用或未运行时发送被拒绝；手动发送与入站回复共享同一限速器。
 
 ### 已知限制
 
 - 上游 WeChatFerry 已归档（最终 release v39.5.2，配套微信 3.9.12.51）；更新微信版本无上游修复可用。`hook4` 模式面向微信 4.2.1.53，发送依赖改会话目标 + 后台 UI 投递（见 `windows/HOOK4-README.zh.md`），尚未做真实群的端到端 @ 往返验证。
 - wxauto 备选以配置开关＋手动运行手册交付；完整第二适配器延后到后续版本。
 - `wechat_read_group_messages` 仅返回桥接运行期间观察到的消息，且每群有界。
+- 入站非文本消息以占位标签（`[图片]`、`[语音]`、`[视频]` 等）呈现，不下载媒体文件；语音/视频发送未实现。仅 hook4 模式提供实验性的 `/send_image` 与 `/send_file` 剪贴板路由。
 - 白名单群的每位成员共享该群会话上下文；群本身即隐私边界。
 - 卸载清理经安装期间的 `POST /api/wechat/purge`（或文档化的手动路径）；单纯停用保留白名单与绑定，群会话本体是用户数据，插件永不删除。
 - 共享同一 `$DSH_HOME` 的两个进程会同时轮询服务；每个部署只跑一个桥接。

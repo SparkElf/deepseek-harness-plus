@@ -9,7 +9,10 @@ const header: SessionHeader = { version: SESSION_FORMAT_VERSION, id: SessionId('
 describe('SQLite header decoding', () => {
   it('reads logical metadata and preserves optional parent metadata', () => {
     expect(decodeHeader(header)).toEqual({ ...header, delegationDepth: 0 })
-    const parent = { ...header, cwd: '/work', parentSession: SessionId('parent'), origin: 'subagent' as const, delegationDepth: 1, agentPreset: 'worker' }
+    const parent = {
+      ...header, cwd: '/work', parentSession: SessionId('parent'), origin: 'subagent' as const, delegationDepth: 1,
+      agentPreset: 'worker', agentId: 'bot-worker',
+    }
     expect(decodeHeader(parent)).toEqual(parent)
     const side = { ...header, isSeeded: true, origin: 'side' as const, delegationDepth: 0 }
     expect(decodeHeader(side)).toEqual(side)

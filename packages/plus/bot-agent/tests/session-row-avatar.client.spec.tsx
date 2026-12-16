@@ -43,4 +43,11 @@ describe('session-row avatar occupant', () => {
     const view = render(<SessionRowAvatar {...props({ agentPreset: 'bot-x', bots: [] })} />)
     expect(view.container.querySelector('svg')).toBeNull()
   })
+
+  it('prefers the Session agentId over the recorded preset', () => {
+    const view = render(<SessionRowAvatar {...props({
+      agentId: 'bot-bound', agentPreset: 'standard', bots: [bot('bot-bound', 'spark')],
+    })} />)
+    expect(view.container.querySelector('svg')).toBeTruthy()
+  })
 })

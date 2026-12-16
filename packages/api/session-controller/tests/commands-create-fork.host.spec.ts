@@ -45,7 +45,7 @@ function controllerAgents(
 function publishedSession(ctx: Context, sessionId: SessionId) {
   return async (request: ApiSessionCreateRequest): Promise<ApiSessionCreated> => {
     const session = await createLiveSession(ctx, { id: sessionId, meta: { cwd: request.cwd } })
-    return { agent: { id: session.id, session, status: 'idle', ctx } as Agent, agentPreset: undefined }
+    return { agent: { id: session.id, session, status: 'idle', ctx } as Agent, agentPreset: undefined, agentId: session.header.agentId }
   }
 }
 

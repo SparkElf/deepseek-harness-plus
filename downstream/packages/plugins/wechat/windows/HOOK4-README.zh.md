@@ -6,7 +6,7 @@
 
 | 部件 | 作用 |
 |---|---|
-| `wechat_bridge_service.py --mode hook4 --key-file <64位hex>` | HTTP 桥（/status /groups /events /send /kill），读库收消息 + UI 投递发消息 |
+| `wechat_bridge_service.py --mode hook4 --key-file <64位hex>` | HTTP 桥（/status /health /groups /events /send /kill），读库收消息 + UI 投递发消息 |
 | `thisprobe*.dll`（注入 Weixin 主进程，hook `0x1b56b80`） | 记录 `this` 指针到 `this.txt`（`<pid> <thishex>`）；`/send` 要用它 |
 | `wx_key.dll` + 登录期 watcher | 抓 SQLCipher 密钥（只在登录瞬间吐；退出→重新登录一次触发）→ 写 `key.txt` |
 | Python 3.13 runtime（WeChatAgent 打包版，含 sqlcipher3 + zstandard） | 读库用（系统 Python 3.12 没有 sqlcipher3 轮子） |
@@ -26,6 +26,7 @@
 - UI 发送时 `this+0x270` 的 std::string = 当前会话 wxid → 被拷进 `msg+0xb0`（发送目标）。
 - `/send` 的做法：临时把 `this+0x270` 写成目标 room wxid → PostMessage `WM_CHAR` 打字 + `VK_RETURN` → 睡 0.5s → 恢复原目标 → 按分片 local_id 快照查库确认落库。
 - `atWxids` 以 `@昵称\u2005` 文本前缀形式拼进正文（不是真正的微信 mention token）。
+- `atWxids` 支持多个 wxid 与 `@all`（`@all` 在 UI 过滤框按「所有人」查找）；群昵称优先取 `chat_room.ext_buffer`（兼容顶层 field 1/2 两种布局），缺失时回落到群成员列表的联系人名字。
 - 能力限制：目标 wxid 长度 ≤ 该 string 的 cap（通常 31）；超过会报错。当前依赖微信窗口存在并保持「输入框有焦点」（上一次切过会话/发过消息即可）。
 
 ## 已知要注意的坑

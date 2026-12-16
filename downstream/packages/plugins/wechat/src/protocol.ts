@@ -33,6 +33,14 @@ export interface GroupInfo {
   memberCount: number
 }
 
+/** Quoted-message facts exposed on an inbound appmsg when its XML carries a refermsg. */
+export interface QuoteInfo {
+  /** Title or text of the referenced message. */
+  title: string
+  /** Reference id (refermsg svrid, or the referenced sender when no svrid is present). */
+  ref: string
+}
+
 /** One inbound message event the service queues for the bridge. */
 export interface InboundEvent {
   /** Platform message id; the dedup key. */
@@ -50,6 +58,8 @@ export interface InboundEvent {
   atList: string[]
   /** Whether the message @-mentioned the logged-in account (not @all). */
   isAtSelf: boolean
+  /** Quoted-message facts parsed from an appmsg refermsg; absent when none. */
+  quote?: QuoteInfo
 }
 
 /** One long-poll page of queued events. */
@@ -98,6 +108,92 @@ export function isGroupRoom(roomId: string): boolean {
   return roomId.endsWith('@chatroom')
 }
 
+/**
+ * Resolve the optional at_wxids list and the at_all shorthand into the
+ * bridge's atWxids entries. Entries are trimmed and deduplicated in order;
+ * unknown entries stay verbatim so '@all' and other bridge-side tokens pass
+ * through unchanged.
+ */
+export function resolveAtWxids(atWxids?: readonly string[], atAll?: boolean): string[] {
+  const resolved: string[] = []
+  for (const value of atWxids ?? []) {
+    const trimmed = typeof value === 'string' ? value.trim() : ''
+    if (trimmed !== '' && !resolved.includes(trimmed)) resolved.push(trimmed)
+  }
+  if (atAll === true && !resolved.includes('@all')) resolved.push('@all')
+  return resolved
+}
+
+/** Decode XML entities after CDATA unwrapping; unknown entities stay verbatim. */
+function decodeXmlEntities(value: string): string {
+  const named: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }
+  return value.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/giu, (entity, body: string) => {
+    if (body.startsWith('#x') || body.startsWith('#X')) {
+      const code = Number.parseInt(body.slice(2), 16)
+      return Number.isInteger(code) && code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : entity
+    }
+    if (body.startsWith('#')) {
+      const code = Number.parseInt(body.slice(1), 10)
+      return Number.isInteger(code) && code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : entity
+    }
+    return named[body.toLowerCase()] ?? entity
+  })
+}
+
+/** Extract one XML tag's unwrapped text; returns empty when the tag is absent. */
+function extractXmlTag(xml: string, tag: string): string {
+  const pattern = new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</${tag}>`, 'iu')
+  const match = pattern.exec(xml)
+  if (match === null) return ''
+  const inner = (match[1] ?? '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/gu, '$1')
+  return decodeXmlEntities(inner.replace(/<[^>]*>/gu, '')).trim()
+}
+
+/** Extract the quote facts of one refermsg body. */
+function extractReferQuote(refer: string): QuoteInfo | undefined {
+  const title = extractXmlTag(refer, 'title') || extractXmlTag(refer, 'content')
+  const ref = extractXmlTag(refer, 'svrid') || extractXmlTag(refer, 'fromusr')
+  if (title === '' && ref === '') return undefined
+  return { title, ref }
+}
+
+/**
+ * Parse an appmsg (type 49) content XML into its display title and optional
+ * quoted-message facts.
+ * @param xml - raw appmsg content.
+ * @returns the title (empty when unparseable) and quote facts when a refermsg is present.
+ */
+export function parseAppmsgXml(xml: string): { title: string; quote?: QuoteInfo } {
+  if (!xml.includes('<')) return { title: '' }
+  const referMatch = /<refermsg(?:\s[^>]*)?>([\s\S]*?)<\/refermsg>/iu.exec(xml)
+  const quote = referMatch === null ? undefined : extractReferQuote(referMatch[1] ?? '')
+  const withoutRefer = xml.replace(/<refermsg(?:\s[^>]*)?>[\s\S]*?<\/refermsg>/iu, '')
+  const title = extractXmlTag(withoutRefer, 'title')
+  return { title, ...(quote === undefined ? {} : { quote }) }
+}
+
+/**
+ * Normalize one bridge event: appmsg (type 49) text becomes its XML title when
+ * parseable, its refermsg becomes `quote`, and a revokemsg sysmsg becomes type
+ * `revoke`. Other events pass through unchanged.
+ * @param event - one inbound event as the bridge queued it.
+ * @returns the normalized event.
+ */
+export function normalizeInboundEvent(event: InboundEvent): InboundEvent {
+  if (event.type === 'revoke') return event
+  if (event.type === 'sysmsg' || event.type === '10000') {
+    if (!/revokemsg/iu.test(event.text)) return event
+    const replace = extractXmlTag(event.text, 'replacemsg')
+    return { ...event, type: 'revoke', text: replace !== '' ? replace : event.text }
+  }
+  if (event.type !== 'appmsg' && event.type !== '49') return event
+  const parsed = parseAppmsgXml(event.text)
+  const looksLikeXml = /^\s*</u.test(event.text)
+  const text = parsed.title !== '' ? parsed.title : looksLikeXml ? '' : event.text
+  const quote = event.quote ?? parsed.quote
+  return { ...event, text, ...(quote === undefined ? {} : { quote }) }
+}
+
 /** The admission inputs one inbound event is judged against. */
 export interface AdmissionRule {
   /** The master kill switch; false admits nothing. */
@@ -115,7 +211,11 @@ export interface AdmissionRule {
 export function admitEvent(event: InboundEvent, rule: AdmissionRule): boolean {
   if (!rule.enabled || rule.selfWxid === '') return false
   if (!rule.whitelist.has(event.roomId)) return false
-  if (event.type !== 'text' || event.text.trim() === '') return false
+  // Revoke notices are admitted in whitelisted rooms only so the router can
+  // cache them as type `revoke`; they never enter a session or get a reply.
+  if (event.type === 'revoke') return true
+  if (event.type !== 'text' && event.type !== 'appmsg' && event.type !== '49') return false
+  if (event.text.trim() === '') return false
   // A whitelisted group needs an @-mention; a whitelisted one-to-one chat admits any text.
   if (!isGroupRoom(event.roomId)) return true
   return event.isAtSelf || event.atList.includes(rule.selfWxid)

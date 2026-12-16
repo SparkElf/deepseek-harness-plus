@@ -21,6 +21,8 @@ export interface SubagentRowAvatarOwnerProps {
   readonly sessionId: SessionId
   /** Preset the child runs (summary projection), or undefined when unknown. */
   readonly agentPreset?: string | undefined
+  /** Agent (bot) id the child binds (summary projection), or undefined when unknown or unbound. */
+  readonly agentId?: string | undefined
 }
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
@@ -398,6 +400,9 @@ function CatalogRows({
                 {renderSlot !== undefined && 'sourceToolCallId' in entry && entry.sourceToolCallId !== undefined && renderSlot('subagent.catalog.row.avatar', {
                   sessionId: entry.id,
                   agentPreset: summary?.projectionValues?.agentPreset ?? undefined,
+                  ...(typeof summary?.projectionValues?.agentId === 'string'
+                    ? { agentId: summary.projectionValues.agentId }
+                    : {}),
                 })}
                 <span className={css.rowStatus} data-status={dotState}><StateDot state={dotState} /></span>
               </span>

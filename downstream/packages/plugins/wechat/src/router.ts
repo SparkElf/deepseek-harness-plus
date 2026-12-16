@@ -8,7 +8,7 @@
  * @module @sparkelf/dsh-wechat/router
  */
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
-import { RateLimiter, type SendResult } from './protocol.ts'
+import { RateLimiter, type QuoteInfo, type SendResult } from './protocol.ts'
 import type { GroupRecord, StoredMessage } from './storage.ts'
 
 /** The live-agent facts delivery needs (structural, proactive precedent). */
@@ -22,7 +22,7 @@ export interface RouterAgentRef {
 export interface RouterSessionFace {
   withoutInitiator<T>(operation: () => T): T
   resolveAgent(sessionId: string): Promise<{ agent?: RouterAgentRef; error?: unknown }>
-  create(request: { sessionId?: string; cwd?: string; agentPreset?: string }): Promise<{ sessionId: string }>
+  create(request: { sessionId?: string; cwd?: string; agentId?: string; agentPreset?: string }): Promise<{ sessionId: string }>
   flush(session: unknown): Promise<boolean>
 }
 
@@ -56,6 +56,7 @@ export interface RouterConfig {
   replyTimeoutMs: number
   atSender: boolean
   sessionCwd: string
+  sessionAgentId: string
   sessionPreset: string
   sendMinIntervalMs: number
   sendJitterMs: number
@@ -78,6 +79,18 @@ export interface RouterOptions {
 
 /** The outcome of one routed event. */
 export type RouteOutcome = 'delivered' | 'ignored' | 'failed'
+
+/** One event-shaped message the router accepts from the poll loop. */
+export interface RoutedEvent {
+  id: string
+  ts: number
+  roomId: string
+  senderWxid: string
+  senderName: string
+  text: string
+  type: string
+  quote?: QuoteInfo
+}
 
 interface ReplyWatcher {
   readonly deliveryId: string
@@ -114,14 +127,14 @@ export class BridgeRouter {
   }
 
   /** Route one admitted event; same-room events serialize on a promise chain. */
-  handleEvent(event: { id: string; ts: number; roomId: string; senderWxid: string; senderName: string; text: string; type: string }): Promise<RouteOutcome> {
+  handleEvent(event: RoutedEvent): Promise<RouteOutcome> {
     const previous = this.roomChains.get(event.roomId) ?? Promise.resolve()
     const next = previous.then(() => this.processEvent(event)).catch((): RouteOutcome => 'failed')
     this.roomChains.set(event.roomId, next.then(() => undefined))
     return next
   }
 
-  private async processEvent(event: { id: string; ts: number; roomId: string; senderWxid: string; senderName: string; text: string; type: string }): Promise<RouteOutcome> {
+  private async processEvent(event: RoutedEvent): Promise<RouteOutcome> {
     if (this.disposed) return 'ignored'
     const store = this.options.store
     if (store.seenId(event.id)) return 'ignored'
@@ -139,6 +152,8 @@ export class BridgeRouter {
       direction: 'in',
       type: event.type,
     })
+    // Revoke notices are cached for observability only; they never start a turn.
+    if (event.type === 'revoke') return 'ignored'
     try {
       const sessionId = await this.ensureSession(group)
       const reply = await this.deliverAndAwaitReply(sessionId, group, event)
@@ -181,10 +196,18 @@ export class BridgeRouter {
       const resolved = await this.options.sessions.resolveAgent(group.sessionId)
       if (resolved.agent !== undefined) return group.sessionId
     }
-    const created = await this.options.sessions.create({
-      ...group.cwd !== '' || config.sessionCwd !== '' ? { cwd: group.cwd !== '' ? group.cwd : config.sessionCwd } : {},
-      ...group.preset !== '' || config.sessionPreset !== '' ? { agentPreset: group.preset !== '' ? group.preset : config.sessionPreset } : {},
-    })
+    const request: { cwd?: string; agentId?: string; agentPreset?: string } = {}
+    if (group.cwd !== '' || config.sessionCwd !== '') request.cwd = group.cwd !== '' ? group.cwd : config.sessionCwd
+    const agentId = group.agentId !== '' ? group.agentId : config.sessionAgentId
+    if (agentId !== '') {
+      // A bot preset id equals its bot id; bind the session to both fields.
+      request.agentId = agentId
+      request.agentPreset = agentId
+    } else if (group.preset !== '' || config.sessionPreset !== '') {
+      // Legacy per-group/config preset path for rows written before agentId.
+      request.agentPreset = group.preset !== '' ? group.preset : config.sessionPreset
+    }
+    const created = await this.options.sessions.create(request)
     await this.options.store.putGroup({ ...group, sessionId: created.sessionId })
     return created.sessionId
   }
@@ -193,7 +216,7 @@ export class BridgeRouter {
   private async deliverAndAwaitReply(
     sessionId: string,
     group: GroupRecord,
-    event: { id: string; roomId: string; senderWxid: string; senderName: string; text: string },
+    event: RoutedEvent,
   ): Promise<{ ok: boolean; text: string }> {
     const resolved = await this.options.sessions.resolveAgent(sessionId)
     const agent = resolved.agent
@@ -216,9 +239,13 @@ export class BridgeRouter {
       this.watchers.set(sessionId, queue)
     })
     const groupName = group.name === '' ? event.senderName : group.name
+    const quoteTitle = event.quote?.title ?? ''
+    const quoteRef = event.quote?.ref ?? ''
+    const quoteText = quoteTitle !== '' ? quoteTitle : quoteRef
+    const quoted = quoteText === '' ? '' : `\n[引用] ${quoteText}`
     await this.options.sessions.withoutInitiator(async () => {
       agent.followup(createUserMessage({
-        content: [{ type: 'text', text: `[微信群 ${groupName}] ${event.senderName}: ${event.text}` }],
+        content: [{ type: 'text', text: `[微信群 ${groupName}] ${event.senderName}: ${event.text}${quoted}` }],
         source: {
           kind: 'webhook',
           form: 'notice',

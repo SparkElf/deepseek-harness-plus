@@ -13,7 +13,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-connector-account'
 import type { Domain } from '@deepseek-ai/dsh-storage-domain'
 import type SettingsForms from '@deepseek-ai/dsh-settings'
 import { WeChatServiceClient, ServiceError } from './service-client.ts'
-import { admitEvent, checkVersionPin, nextBackoffMs, RateLimiter, type GroupInfo, type ServiceStatus } from './protocol.ts'
+import { admitEvent, checkVersionPin, nextBackoffMs, normalizeInboundEvent, RateLimiter, resolveAtWxids, type GroupInfo, type ServiceStatus } from './protocol.ts'
 import { BridgeRouter, type RouterSessionFace } from './router.ts'
 import { DomainStore, wechatDomain, type GroupRecord } from './storage.ts'
 import { WechatAccount, COPY, NOTICES, present, type WechatAccountState } from './account.ts'
@@ -47,6 +47,8 @@ export interface WechatConfig {
   atSender: Volatile<boolean>
   /** Default working directory for new group sessions; empty uses the deployment default. */
   sessionCwd: Volatile<string>
+  /** Default bot/agent id for new group sessions; empty falls back to the legacy preset path. */
+  sessionAgentId: Volatile<string>
   /** Default agent preset for new group sessions; empty uses the deployment default. */
   sessionPreset: Volatile<string>
   messageCachePerRoom: Volatile<number>
@@ -66,6 +68,7 @@ export interface ResolvedWechatConfig {
   sendJitterMs: number
   atSender: boolean
   sessionCwd: string
+  sessionAgentId: string
   sessionPreset: string
   messageCachePerRoom: number
 }
@@ -84,6 +87,7 @@ export const Config = z.object({
   sendJitterMs: z.number().step(1).min(0).max(30000).default(1500).volatile(),
   atSender: z.boolean().default(true).volatile(),
   sessionCwd: z.string().default('').volatile(),
+  sessionAgentId: z.string().default('').volatile(),
   sessionPreset: z.string().default('').volatile(),
   messageCachePerRoom: z.number().step(1).min(10).max(2000).default(200).volatile(),
 })
@@ -96,7 +100,7 @@ type BridgePhase = WechatAccountState['phase']
 
 /** Structural session-controller face (proactive precedent; no private imports). */
 interface SessionControllerFace {
-  create(request: { sessionId?: string; cwd?: string; agentPreset?: string }): Promise<{ sessionId: string }>
+  create(request: { sessionId?: string; cwd?: string; agentId?: string; agentPreset?: string }): Promise<{ sessionId: string }>
   resolveAgent(sessionId: string): Promise<{ agent?: { status?: string; followup(message: unknown): void; session?: unknown }; error?: unknown }>
 }
 
@@ -188,6 +192,7 @@ export function apply(ctx: Context, config: WechatConfig): void {
     sendJitterMs: config.sendJitterMs.get(),
     atSender: config.atSender.get(),
     sessionCwd: config.sessionCwd.get(),
+    sessionAgentId: config.sessionAgentId.get(),
     sessionPreset: config.sessionPreset.get(),
     messageCachePerRoom: config.messageCachePerRoom.get(),
   })
@@ -242,6 +247,20 @@ export function apply(ctx: Context, config: WechatConfig): void {
 
   const enabledWhitelist = (): Set<string> =>
     new Set((store?.listGroups() ?? []).filter(group => group.enabled).map(group => group.roomId))
+
+  const healthSummary = (): Record<string, string | number | boolean> => {
+    const status = state.status
+    return {
+      ok: state.phase === 'running' && current().enabled,
+      phase: state.phase,
+      enabled: current().enabled,
+      serviceAvailable: status !== undefined,
+      loggedIn: status?.loggedIn ?? false,
+      mode: status?.mode ?? '',
+      groupCount: enabledWhitelist().size,
+      reason: state.reason,
+    }
+  }
 
   const accountState = (): WechatAccountState => ({
     phase: state.phase,
@@ -303,6 +322,7 @@ export function apply(ctx: Context, config: WechatConfig): void {
             replyTimeoutMs: current().replyTimeoutMs,
             atSender: current().atSender,
             sessionCwd: current().sessionCwd,
+            sessionAgentId: current().sessionAgentId,
             sessionPreset: current().sessionPreset,
             sendMinIntervalMs: current().sendMinIntervalMs,
             sendJitterMs: current().sendJitterMs,
@@ -314,7 +334,8 @@ export function apply(ctx: Context, config: WechatConfig): void {
         const page = await client.pollEvents(store.getCursor(), current().pollTimeoutMs, signal)
         if (disposed || generation !== loopGeneration) return
         const rule = { enabled: current().enabled, selfWxid: status.wxid, whitelist: enabledWhitelist() }
-        for (const event of page.events) {
+        for (const raw of page.events) {
+          const event = normalizeInboundEvent(raw)
           if (admitEvent(event, rule)) await router.handleEvent(event)
         }
         await store.setCursor(page.nextCursor)
@@ -436,23 +457,25 @@ export function apply(ctx: Context, config: WechatConfig): void {
     const registrations: Array<() => void> = []
     registrations.push(scope.tools.register(defineTool({
       name: 'wechat_send_group_message',
-      description: 'Send one text message to a whitelisted WeChat group through the Windows bridge service. Refused while the bridge is disabled or not running. Rate-limited; use only for replies the user asked for.',
+      description: 'Send one text message to a whitelisted WeChat group through the Windows bridge service. Optionally @ one member or several via at_wxids, or @all via at_all (or the @all entry in at_wxids). Refused while the bridge is disabled or not running. Rate-limited; use only for replies the user asked for.',
       parameters: {
         room_id: { type: 'string', required: true, description: 'The group room id (…@chatroom) from wechat_list_groups.' },
         text: { type: 'string', required: true, description: 'The message text.' },
-        at_wxids: { type: 'array', items: { type: 'string' }, description: 'Optional wxids to @-mention.' },
+        at_wxids: { type: 'array', items: { type: 'string' }, description: "Optional wxids to @-mention; pass several entries to @ multiple members. The '@all' entry is passed through to the bridge unchanged." },
+        at_all: { type: 'boolean', description: "Optional shorthand to @all group members; equivalent to adding '@all' to at_wxids. Only works where the account and transport permit @all." },
       },
       output: {
         schema: { type: 'object', additionalProperties: false, properties: { ok: { type: 'boolean', required: true }, msg_id: { type: 'string' } } },
         render: (_args: unknown, value: { ok: boolean }) => [{ type: 'text', text: JSON.stringify(value) }],
       },
-      async execute(args: { room_id: string; text: string; at_wxids?: string[] }) {
+      async execute(args: { room_id: string; text: string; at_wxids?: string[]; at_all?: boolean }) {
         requireRunning()
         const group = store?.getGroup(args.room_id)
         if (group === undefined || !group.enabled) throw new Error('wechat: room is not in the enabled whitelist')
         const wait = limiter.reserve()
         if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait))
-        const result = await client.send({ roomId: args.room_id, text: args.text, ...args.at_wxids === undefined ? {} : { atWxids: args.at_wxids } })
+        const atWxids = resolveAtWxids(args.at_wxids, args.at_all)
+        const result = await client.send({ roomId: args.room_id, text: args.text, ...atWxids.length === 0 ? {} : { atWxids } })
         if (result.ok && store !== undefined) {
           await store.putMessage({
             key: `${args.room_id}:out:${result.msgId ?? String(Date.now())}`,
@@ -528,6 +551,10 @@ export function apply(ctx: Context, config: WechatConfig): void {
             sendJson(res, 200, { ...accountState(), serviceAvailable: state.status !== undefined })
             return
           }
+          if (method === 'GET' && route === '/api/wechat/health') {
+            sendJson(res, 200, healthSummary())
+            return
+          }
           if (method === 'GET' && route === '/api/wechat/config') {
             const { token, ...rest } = current()
             sendJson(res, 200, { ...rest, tokenSet: token !== '' })
@@ -536,7 +563,7 @@ export function apply(ctx: Context, config: WechatConfig): void {
           if (method === 'POST' && route === '/api/wechat/config') {
             const body = await readBody(req)
             const patch: Partial<ResolvedWechatConfig> = {}
-            for (const key of ['endpoint', 'token', 'enabled', 'fallback', 'pinnedWechatVersion', 'pinnedWcfVersion', 'atSender', 'sessionCwd', 'sessionPreset'] as const) {
+            for (const key of ['endpoint', 'token', 'enabled', 'fallback', 'pinnedWechatVersion', 'pinnedWcfVersion', 'atSender', 'sessionCwd', 'sessionAgentId', 'sessionPreset'] as const) {
               if (key in body) (patch as Record<string, unknown>)[key] = body[key]
             }
             for (const key of ['pollTimeoutMs', 'replyTimeoutMs', 'sendMinIntervalMs', 'sendJitterMs', 'messageCachePerRoom'] as const) {
@@ -583,6 +610,7 @@ export function apply(ctx: Context, config: WechatConfig): void {
                 name: typeof body.name === 'string' ? body.name : existing?.name ?? '',
                 sessionId: existing?.sessionId ?? '',
                 enabled: existing?.enabled ?? true,
+                agentId: typeof body.agentId === 'string' ? body.agentId : existing?.agentId ?? '',
                 preset: existing?.preset ?? '',
                 cwd: existing?.cwd ?? '',
                 addedAt: existing?.addedAt ?? Math.floor(Date.now() / 1000),
@@ -665,17 +693,18 @@ export function apply(ctx: Context, config: WechatConfig): void {
 }
 
 /** Merge the service's live group list with the stored whitelist bindings. */
-function mergeGroups(serviceGroups: readonly GroupInfo[], stored: readonly GroupRecord[]): Array<GroupInfo & { whitelisted: boolean; enabled: boolean; sessionId: string }> {
+function mergeGroups(serviceGroups: readonly GroupInfo[], stored: readonly GroupRecord[]): Array<GroupInfo & { whitelisted: boolean; enabled: boolean; sessionId: string; agentId: string }> {
   const byRoom = new Map(stored.map(record => [record.roomId, record]))
   const merged = serviceGroups.map(group => ({
     ...group,
     whitelisted: byRoom.has(group.roomId),
     enabled: byRoom.get(group.roomId)?.enabled ?? false,
     sessionId: byRoom.get(group.roomId)?.sessionId ?? '',
+    agentId: byRoom.get(group.roomId)?.agentId ?? '',
   }))
   for (const record of stored) {
     if (!serviceGroups.some(group => group.roomId === record.roomId)) {
-      merged.push({ roomId: record.roomId, name: record.name, memberCount: 0, whitelisted: true, enabled: record.enabled, sessionId: record.sessionId })
+      merged.push({ roomId: record.roomId, name: record.name, memberCount: 0, whitelisted: true, enabled: record.enabled, sessionId: record.sessionId, agentId: record.agentId })
     }
   }
   return merged

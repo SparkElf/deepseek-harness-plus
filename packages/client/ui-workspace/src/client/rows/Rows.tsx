@@ -659,7 +659,11 @@ export function SessionNodeItem({
       <span className={css.slot}>
         {!row.archived && !row.blank && (
           <>
-            {renderSlot('sidebar.session.row.avatar', { sessionId: node.id, agentPreset: node.agentPreset })}
+            {renderSlot('sidebar.session.row.avatar', {
+              sessionId: node.id,
+              agentPreset: node.agentPreset,
+              ...(node.agentId === undefined ? {} : { agentId: node.agentId }),
+            })}
             {showStatus
               ? <span className={css.rowStatus} data-status={primaryStatus.state}><SessionStatusDots statuses={statuses} /></span>
               : <span className={css.rowLeading}>{renderSlot('sidebar.session.row.leading', { sessionId: node.id })}</span>}

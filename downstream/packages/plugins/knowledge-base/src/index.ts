@@ -136,6 +136,12 @@ import { createMemoryGuardianTools, type MemoryGuardianToolHost } from './memory
 import { installMemoryTriggers } from './memoryTriggers.ts'
 import { SCENE_CONTENT_CLIP, clusterMemoryScenes, sceneSpecFromCluster } from './memoryScenes.ts'
 import { createMemoryRecordTools, type MemoryRecordToolHost } from './memoryRecordTool.ts'
+import {
+  agentScopeRoot,
+  canWriteAgentMemory as writeGrantedByMemoryAccess,
+  readAgentMemoryAccess,
+  resolveMemoryAccessTargets,
+} from './memoryAgentScope.ts'
 import { createMemoryGovernanceTools, type MemoryGovernanceToolHost } from './memoryGovernanceTool.ts'
 import { ruleDimensions } from './memoryPolicy.ts'
 import type { GovernanceRuleRef } from './ruleGovernance.ts'
@@ -8069,24 +8075,28 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
       }
     },
   })
-  const personalScopeRootFor = (userId: string): string => {
+  const personalUserScopeFor = (userId: string): string => {
     if (!isSafeUserId(userId)) throw new KnowledgeToolError('forbidden', 'unsafe caller id')
     return join(localConfig(config).actualRoot, 'personal', userId)
   }
-  const graphWriterFor = (userId: string): MemoryGraphWriter =>
+  const personalScopeRootFor = (userId: string, agentId?: string): string =>
+    agentScopeRoot(personalUserScopeFor(userId), agentId)
+  const graphWriterFor = (userId: string, agentId?: string): MemoryGraphWriter =>
     new MemoryGraphWriter({
-      scopeRoot: personalScopeRootFor(userId),
+      scopeRoot: personalScopeRootFor(userId, agentId),
       // 图谱节点显示缓存与记忆页同源：kb_memory_meta 的 display_title + 一句话摘要。
-      displayMeta: () => memoryMetaFor(userId).listDisplayByRootRelPath(),
+      displayMeta: () => memoryMetaFor(userId, agentId).listDisplayByRootRelPath(),
     })
   // md 降噪后的元信息权威 seam：把记忆根相对路径映射到知识索引库 kb_memory_meta。
   // 注入后 MemoryStore 写零 frontmatter 干净 md + populate SQLite，读取面以 SQLite 为权威。
-  const memoryMetaFor = (userId: string): SqliteMemoryMetaStore => new SqliteMemoryMetaStore({
+  const memoryMetaAt = (userId: string, memoryRoot: string): SqliteMemoryMetaStore => new SqliteMemoryMetaStore({
     indexPath: knowledgeIndexPath(),
     ownerId: userId,
     actualRoot: localConfig(config).actualRoot,
-    memoryRoot: join(personalScopeRootFor(userId), PERSONAL_MEMORY_FOLDER),
+    memoryRoot,
   })
+  const memoryMetaFor = (userId: string, agentId?: string): SqliteMemoryMetaStore =>
+    memoryMetaAt(userId, join(personalScopeRootFor(userId, agentId), PERSONAL_MEMORY_FOLDER))
   // Sources 人读投影的语言跟随 DSH 设置语言：locale 插件把用户选择存在
   // user-settings 文档的 `locale.preference`（volatile Config）。settings 是可选
   // 服务，按结构契约尽力读；读不到（无服务/无条目/无显式偏好）一律默认 zh。
@@ -8106,9 +8116,9 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
     }
     return 'zh'
   }
-  const memoryStoreFor = (userId: string): MemoryStore => new MemoryStore(
-    join(personalScopeRootFor(userId), PERSONAL_MEMORY_FOLDER),
-    { meta: memoryMetaFor(userId), locale: hostSourcesLocale() },
+  const memoryStoreFor = (userId: string, agentId?: string): MemoryStore => new MemoryStore(
+    join(personalScopeRootFor(userId, agentId), PERSONAL_MEMORY_FOLDER),
+    { meta: memoryMetaFor(userId, agentId), locale: hostSourcesLocale() },
   )
   /**
    * Hand a memory storage failure to the guardian session. The guardian is an agent,
@@ -8167,7 +8177,7 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
     return typeof value === 'boolean' ? value : true
   }
   const memoryToolHost: MemoryToolHost = {
-    resolveCaller: async () => {
+    resolveCaller: async agentId => {
       const caller = await managementHost.context()
       const department = caller.departmentCode ?? undefined
       const visible = [...new Set([
@@ -8184,15 +8194,24 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
           ...caller.dataScope.departmentCodes,
           ...caller.review.departments,
         ])],
+        ...(agentId === undefined ? {} : { agentId }),
       }
     },
     usersRoot: memoryUsersRoot,
     // The caller's own MemoryStore tree. `memory_record` writes here without a
     // binding, so `memory_context` must read it directly to see new memories.
     personalMemoryRoot: viewer => join(
-      personalScopeRootFor(viewer.userId),
+      personalScopeRootFor(viewer.userId, viewer.agentId),
       PERSONAL_MEMORY_FOLDER,
     ),
+    // Explicit per-agent grants from memory-access.json: read/shared roots the
+    // caller may also read (own root excluded).
+    extraMemoryRoots: async viewer => {
+      if (viewer.agentId === undefined) return []
+      const userScope = personalUserScopeFor(viewer.userId)
+      const grants = await readAgentMemoryAccess(userScope, viewer.agentId)
+      return resolveMemoryAccessTargets(userScope, viewer.agentId, grants)
+    },
     loadGraphs: async () => {
       const caller = await fetchCaller(host, config)
       if (!isSafeUserId(caller.userId)) throw new KnowledgeToolError('forbidden', 'unsafe caller id')
@@ -8215,18 +8234,26 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
       const caller = await managementHost.context()
       const prefix = relative(localConfig(config).actualRoot, memoryRoot).split(sep).join('/')
       const prefixGlob = (glob: string): string => `${prefix}/${glob}`
+      // Always constrain to the addressed memory root: multiple agents share one
+      // owner id in the index, so omitting a path filter would search every
+      // agent's entries.
+      const includeGlobs = filters?.includeGlobs !== undefined && filters.includeGlobs.length > 0
+        ? filters.includeGlobs.map(prefixGlob)
+        : [`${prefix}/**`]
       const result = await searchMemoryIndex({
         indexPath: knowledgeIndexPath(),
         query,
         ownerId: caller.userId,
         topK: 200,
-        ...(filters?.includeGlobs === undefined || filters.includeGlobs.length === 0 ? {} : { includeGlobs: filters.includeGlobs.map(prefixGlob) }),
+        includeGlobs,
         ...(filters?.excludeGlobs === undefined || filters.excludeGlobs.length === 0 ? {} : { excludeGlobs: filters.excludeGlobs.map(prefixGlob) }),
       })
       return result.hits.map(hit => hit.entryId)
     },
     // 元信息权威 seam：读取面以 SQLite kb_memory_meta 为权威 join 干净 md 正文。
-    memoryMeta: viewer => memoryMetaFor(viewer.userId),
+    memoryMeta: (viewer, memoryRoot) => memoryRoot === undefined
+      ? memoryMetaFor(viewer.userId, viewer.agentId)
+      : memoryMetaAt(viewer.userId, memoryRoot),
     // 治理计数权威：读 SQLite kb_rule_governance，rule-governance.json 仅兼容回退。
     governanceIndexPath: knowledgeIndexPath(),
   }
@@ -8505,15 +8532,22 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
     isEnabled: async userId => memorySettings.isEnabled(userId),
   }
   const memoryRecordHost: MemoryRecordToolHost = {
-    resolveCaller: async () => {
+    resolveCaller: async agentId => {
       const caller = await fetchCaller(host, config)
-      return { userId: caller.userId }
+      return { userId: caller.userId, ...(agentId === undefined ? {} : { agentId }) }
     },
     isGuardianSession: async sessionId => sessionId === undefined
       ? false
       : guardianSessions.isGuardianSession(sessionId),
-    storeFor: async userId => memoryStoreFor(userId),
-    graphWriterFor,
+    storeFor: async (userId, agentId) => memoryStoreFor(userId, agentId),
+    graphWriterFor: (userId, agentId) => graphWriterFor(userId, agentId),
+    canWriteAgentMemory: async (caller, targetAgentId) => {
+      if (targetAgentId === caller.agentId) return true
+      if (caller.agentId === undefined) return false
+      const userScope = personalUserScopeFor(caller.userId)
+      const grants = await readAgentMemoryAccess(userScope, caller.agentId)
+      return writeGrantedByMemoryAccess(caller.agentId, targetAgentId, grants)
+    },
     skillsRootFor: async () => memorySkillsRoot,
     isEnabled: async userId => memorySettings.isEnabled(userId),
     isProactiveEnabled: () => proactiveEnabled(),
@@ -8944,6 +8978,30 @@ export { installMemoryTriggers, IDLE_DEBOUNCE_MS } from './memoryTriggers.ts'
 export type { MemoryTriggerHost, MemoryTriggerSession, MemoryTriggerEvent, MemoryTriggerTimers } from './memoryTriggers.ts'
 export { createMemoryRecordTools } from './memoryRecordTool.ts'
 export type { MemoryRecordToolHost } from './memoryRecordTool.ts'
+export {
+  MEMORY_ACCESS_FILENAME,
+  MEMORY_AGENTS_DIR,
+  agentIdFromExecContext,
+  agentScopeRoot,
+  canWriteAgentMemory,
+  isSafeAgentId,
+  memoryAccessConfigPath,
+  parseMemoryAccessConfig,
+  personalMemoryRootFor,
+  readAgentMemoryAccess,
+  resolveMemoryAccessTargets,
+} from './memoryAgentScope.ts'
+export type {
+  MemoryAccessGrant,
+  MemoryAccessMode,
+  MemoryAccessTarget,
+} from './memoryAgentScope.ts'
+export { migrateLegacyPersonalMemoryToAgent } from './memoryAgentMigration.ts'
+export type {
+  LegacyMemoryMigrationOptions,
+  LegacyMemoryMigrationResult,
+  MemoryMigrationMove,
+} from './memoryAgentMigration.ts'
 export { createMemoryGovernanceTools } from './memoryGovernanceTool.ts'
 export type { MemoryGovernanceToolHost } from './memoryGovernanceTool.ts'
 export { promoteSopToSkill, deleteSopAfterPromotion } from './memorySkillPromotion.ts'

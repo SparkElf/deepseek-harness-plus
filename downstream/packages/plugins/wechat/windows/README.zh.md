@@ -42,10 +42,11 @@ C:\wechat-bridge\venv\Scripts\python.exe C:\wechat-bridge\wechat_bridge_service.
 | 路由 | 语义 |
 |---|---|
 | `GET /status` | `{service, mode, wechatVersion, wcfVersion, loggedIn, wxid, nickname, killSwitch}` |
+| `GET /health` | 聚合运维健康：`{ok, service, mode, time, uptimeSec, wechat:{version,wcfVersion}, login:{loggedIn,wxid,nickname}, killSwitch, events:{watcherAlive,receiving,lastPollAt,lastEventAt,queued,seq,error}}`；仅当已登录、watcher 存活、kill switch 关闭且无错误时 `ok` 为 true |
 | `GET /groups` | `[{roomId, name, memberCount}]`（登录后可用） |
 | `GET /login/qr` | `{qrBase64}`（未登录时；来自微信客户端） |
 | `GET /events?cursor=&timeout=` | 长轮询 `{events:[{seq,id,ts,roomId,senderWxid,senderName,type,text,atList,isAtSelf}], nextCursor}`；服务端环形缓冲 2000 条 |
-| `POST /send` | `{roomId, text, atWxids?}` → `{ok, msgId?, error?}` |
+| `POST /send` | `{roomId, text, atWxids?, atNames?}` → `{ok, msgId?, error?}`；`atWxids` 支持多个 wxid 及 `@all`（WeChatFerry 映射为 `notify@all`，hook4 映射为 `所有人`） |
 | `POST /kill` | `{enabled}` → 服务侧硬停（收＋发） |
 
 入站方向＝插件拨出（长轮询）；不要求 Windows→WSL 可达。插件持久化游标、重启续读；插件侧 msgId 去重集合防止重复回复。

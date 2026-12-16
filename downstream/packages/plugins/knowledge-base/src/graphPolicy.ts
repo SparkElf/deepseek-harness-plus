@@ -29,6 +29,11 @@ export interface GraphViewer {
   visibleDepartmentCodes: string[]
   /** Department subtree the caller may manage; empty for ordinary members. */
   manageableDepartmentCodes?: string[]
+  /**
+   * Agent id of the calling session (`SessionHeader.agentId`). Scopes the
+   * caller's personal memory namespace; absent means the legacy user-wide tree.
+   */
+  agentId?: string
 }
 
 /** The scope a graph lives in, as resolved from its manifest. */

@@ -13,7 +13,16 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { valid } from 'semver'
 import { newerVersion, publishedVersions } from './registry-versions.ts'
+import {
+  baselineFromDistribution,
+  detectProfileEdition,
+  planDistributionUpgrade,
+  readPlusBaseline,
+  writeDistributionUpgrade,
+  writePlusBaseline,
+} from './baseline.ts'
 import {
   projectEdition,
   readDistributionFacts,
@@ -487,19 +496,47 @@ function status(): number {
 async function update(argv: readonly string[]): Promise<number> {
   const checkOnly = argv.includes('--check')
   const assumeYes = argv.includes('--yes')
+  let requestedVersion: string | undefined
+  for (let index = 0; index < argv.length; index += 1) {
+    const token = argv[index] as string
+    if (token === '--check' || token === '--yes') continue
+    if (token === '--to') {
+      const value = argv[index + 1]
+      if (value === undefined || value === '') throw new Error('--to requires a version')
+      requestedVersion = value
+      index += 1
+      continue
+    }
+    if (token.startsWith('--to=')) {
+      requestedVersion = token.slice('--to='.length)
+      if (requestedVersion === '') throw new Error('--to requires a version')
+      continue
+    }
+    if (token.startsWith('-')) throw new Error('unknown option: ' + token)
+    if (requestedVersion !== undefined) throw new Error('unexpected argument: ' + token)
+    requestedVersion = token
+  }
   const anchor = installationAnchor()
   const paths = resolvePaths(anchor)
   const distribution = readDistributionProfile(paths.distributionDirectory)
   const installed = distribution.version
-  const newer = newerVersion(distribution.name, installed)
-  if (newer === undefined) {
-    console.log('Plus ' + installed + ' is the newest published release.')
-    return 0
+  let targetVersion = requestedVersion
+  if (targetVersion === undefined) {
+    const newer = newerVersion(distribution.name, installed)
+    if (newer === undefined) {
+      console.log('Plus ' + installed + ' is the newest published release.')
+      return 0
+    }
+    console.log('Installed: ' + installed)
+    console.log('Available: ' + newer.version + (newer.publishedAt === undefined ? '' : ' (' + newer.publishedAt + ')'))
+    targetVersion = newer.version
+  } else {
+    if (valid(targetVersion) === null) throw new Error('target version is not a semantic version: ' + targetVersion)
+    console.log('Installed: ' + installed)
+    console.log('Target: ' + targetVersion)
   }
-  console.log('Installed: ' + installed)
-  console.log('Available: ' + newer.version + (newer.publishedAt === undefined ? '' : ' (' + newer.publishedAt + ')'))
   if (checkOnly) return 0
-  if (!assumeYes && !(await confirm('Install ' + newer.version + '?'))) {
+  if (!assumeYes && !(await confirm('Install ' + targetVersion + '?'))) {
     console.log('Nothing changed.')
     return 0
   }
@@ -509,19 +546,102 @@ async function update(argv: readonly string[]): Promise<number> {
   if (dependencies === null || typeof dependencies !== 'object' || Array.isArray(dependencies)) {
     throw new Error('the profile manifest has no dependencies to update')
   }
-  ;(dependencies as Record<string, string>)['@sparkelf/dsh-plus'] = newer.version
+  const specs = dependencies as Record<string, string>
+  const originalManifest = readFileSync(profilePath, 'utf8')
+  const installedCarrier = join(paths.profileDirectory, 'node_modules', '@sparkelf', 'dsh-plus')
+  const oldDistributionDirectory = existsSync(join(installedCarrier, 'package.json'))
+    ? installedCarrier
+    : paths.distributionDirectory
+  let detectedEdition: string | undefined
+  try {
+    detectedEdition = detectProfileEdition(oldDistributionDirectory, specs)
+  } catch {
+    detectedEdition = undefined
+  }
+  let previousBaseline = readPlusBaseline(paths.profileDirectory)
+  if (previousBaseline === undefined) {
+    try {
+      previousBaseline = baselineFromDistribution(oldDistributionDirectory, detectedEdition)
+    } catch {
+      // Without a readable old distribution, treat the current manifest as the baseline snapshot.
+      const snapshot: Record<string, string> = { ...specs }
+      delete snapshot['@sparkelf/dsh-plus']
+      previousBaseline = {
+        plusVersion: installed,
+        sourceBase: '',
+        patchSetDigest: '',
+        dependencies: snapshot,
+      }
+    }
+  }
+  specs['@sparkelf/dsh-plus'] = targetVersion
   writeFileSync(profilePath, JSON.stringify(profile, null, 2) + '\n')
-  console.log('Updated the profile to ' + newer.version + '; installing...')
-  const result = spawnSync('npm', ['install', '--no-audit', '--no-fund'], {
+  console.log('Installing @sparkelf/dsh-plus@' + targetVersion + '...')
+  const env = { ...process.env, DSH_HOME: paths.home }
+  const install = spawnSync('pnpm', ['install', '--lockfile-only'], {
     cwd: paths.profileDirectory,
     stdio: 'inherit',
-    env: { ...process.env, DSH_HOME: paths.home },
+    env,
   })
-  if (result.status !== 0) {
-    console.error('The install failed; the profile still requests ' + newer.version + '.')
+  if (install.status !== 0) {
+    writeFileSync(profilePath, originalManifest)
+    console.error('The install failed; the profile manifest was restored.')
     return 1
   }
-  console.log('Plus is now ' + newer.version + '.')
+  const frozenInstall = spawnSync('pnpm', ['install', '--frozen-lockfile'], {
+    cwd: paths.profileDirectory,
+    stdio: 'inherit',
+    env,
+  })
+  if (frozenInstall.status !== 0) {
+    writeFileSync(profilePath, originalManifest)
+    console.error('The install failed; the profile manifest was restored.')
+    return 1
+  }
+  const newDistributionDirectory = join(paths.profileDirectory, 'node_modules', '@sparkelf', 'dsh-plus')
+  const newVersion = JSON.parse(readFileSync(join(newDistributionDirectory, 'package.json'), 'utf8')) as { version?: unknown }
+  if (newVersion.version !== targetVersion) {
+    throw new Error('installed @sparkelf/dsh-plus version ' + String(newVersion.version) + ' != ' + targetVersion)
+  }
+  const plan = planDistributionUpgrade(paths.profileDirectory, newDistributionDirectory, {
+    ...(previousBaseline === undefined ? {} : { previousBaseline }),
+    ...(detectedEdition === undefined ? {} : { editionId: detectedEdition }),
+  })
+  plan.dependencies['@sparkelf/dsh-plus'] = targetVersion
+  writeDistributionUpgrade(paths.profileDirectory, plan, { writeBaseline: false })
+  if (plan.dependenciesChanged || plan.bundlesChanged) {
+    const lockRefresh = spawnSync('pnpm', ['install', '--lockfile-only'], { cwd: paths.profileDirectory, stdio: 'inherit', env })
+    if (lockRefresh.status !== 0) {
+      console.error('The profile lockfile refresh failed; the profile still requests ' + targetVersion + '.')
+      return 1
+    }
+    const mergedInstall = spawnSync('pnpm', ['install', '--frozen-lockfile'], { cwd: paths.profileDirectory, stdio: 'inherit', env })
+    if (mergedInstall.status !== 0) {
+      console.error('The profile install failed; the profile still requests ' + targetVersion + '.')
+      return 1
+    }
+  }
+  if (plan.needsApply) {
+    console.log('Official source patches changed; running apply...')
+    const applyPaths = { ...paths, distributionDirectory: newDistributionDirectory }
+    const dshRoot = resolveOrPrepareSourceCheckout(applyPaths, {
+      dshRoot: undefined,
+      sourceDir: undefined,
+      sourceRepo: undefined,
+      skipBuild: false,
+    })
+    runApply([
+      'apply',
+      '--dsh-root',
+      dshRoot,
+      '--profile',
+      paths.profileDirectory,
+      ...(detectedEdition === undefined ? [] : ['--edition', detectedEdition]),
+    ])
+  } else {
+    writePlusBaseline(paths.profileDirectory, plan.baseline)
+  }
+  console.log('Plus is now ' + targetVersion + '.')
   const running = readState(paths.home)
   if (running !== undefined) {
     console.log('The running server still serves ' + installed + '; run dsh-plus restart to load the new release.')
@@ -1225,6 +1345,7 @@ const USAGE = [
   'update options:',
   '  --check        report the available release without installing it',
   '  --yes          install without asking',
+  '  --to <version> upgrade to this exact version instead of the newest published',
   '',
   'plugin update options:',
   '  dsh-plus plugin update <name>[@<specifier>] [--profile <name>]',

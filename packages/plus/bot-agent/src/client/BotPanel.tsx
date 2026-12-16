@@ -32,7 +32,7 @@ export interface BotPanelInjected {
   createBot: (draft: BotDraftWire) => Promise<BotWire>
   updateBot: (id: string, draft: BotDraftWire) => Promise<BotWire>
   removeBot: (id: string) => Promise<void>
-  startSession: (presetId: string) => void
+  startSession: (botId: string) => void
   /** Resolve a bilingual template string to the active locale. */
   resolveText: (text: TemplateText) => string
   /** Copy a marketplace template into a new bot and refresh the store. */

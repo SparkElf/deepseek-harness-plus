@@ -23,9 +23,10 @@ let routes: WebRoute[]
 beforeEach(async () => { ({ ctx, routes } = await harness()) })
 afterEach(async () => { await ctx.fiber.dispose() })
 
-async function agentOn(id: string, presetId: string) {
+async function agentOn(id: string, presetId: string, meta?: { agentId?: string }) {
   const handle = await ctx.agents.create({
     sessionId: brandString<SessionId>(id),
+    ...meta === undefined ? {} : { meta },
     setup: async (agentCtx: Context) => { await ctx.agentPresets.mount(agentCtx, presetId) },
   })
   return handle.agent
@@ -55,6 +56,12 @@ describe('bot_self_profile_get', () => {
     const result = await exec(agent, 'bot_self_profile_get')
     expect(result.isError).toBe(true)
     expect(result.error?.info?.code).toBe('TOOL_CONTEXT_UNAVAILABLE')
+  })
+
+  it('resolves the bot from the Session header agentId even when the composed preset differs', async () => {
+    const agent = await agentOn('profile-header-bound-session', 'base', { agentId: BUILTIN_BOT_ID })
+    const result = await exec(agent, 'bot_self_profile_get')
+    expect(result).toMatchObject({ isError: false, value: { botId: BUILTIN_BOT_ID, name: '超级助手' } })
   })
 })
 

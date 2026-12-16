@@ -40,6 +40,8 @@ export interface DistributionFacts {
   readonly omissionSpec: string
   readonly bundles: readonly string[]
   readonly dependencies: Readonly<Record<string, string>>
+  /** The bundle package's own `dependencies`, including the personal-edition plugins as ranges. */
+  readonly packageDependencies: Readonly<Record<string, string>>
   /**
    * Exact `package@version` grants the generated profile records in `compatibility.json`.
    *
@@ -140,6 +142,26 @@ function stringMap(value: unknown, label: string): Record<string, string> {
   return result
 }
 
+/** The exact reviewed version a dependency specifier pins, directly or as a caret range. */
+function reviewedVersionOf(spec: string | undefined): string | undefined {
+  if (spec === undefined) return undefined
+  const alias = /^npm:(?:@[^/]+\/)?[^@]+@(.+)$/u.exec(spec)
+  const range = alias?.[1] ?? spec
+  if (valid(range) !== null) return range
+  if (range.startsWith('^') && valid(range.slice(1)) !== null) return range.slice(1)
+  return undefined
+}
+
+/** The key that installs one package from a distribution dependency table. */
+function installedDependencyKey(dependencies: Readonly<Record<string, string>>, name: string): string | undefined {
+  if (dependencies[name] !== undefined) return name
+  for (const [key, spec] of Object.entries(dependencies)) {
+    const alias = /^npm:(@[^/]+\/[^@]+)@/u.exec(spec)
+    if (alias?.[1] === name) return key
+  }
+  return undefined
+}
+
 /** Read and validate the facts one installed distribution declares. */
 export function readDistributionFacts(directory: string): DistributionFacts {
   const manifest = record(JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8')) as unknown, 'distribution manifest')
@@ -164,6 +186,9 @@ export function readDistributionFacts(directory: string): DistributionFacts {
   const rawEntries = patchSet.entries
   if (!Array.isArray(rawEntries) || rawEntries.length === 0) throw new Error('dshPlus.patchSet.entries must be a non-empty array')
   const dependencies = stringMap(profile.dependencies, 'dshPlus.profile.dependencies')
+  const packageDependencies = manifest.dependencies === undefined
+    ? {}
+    : stringMap(manifest.dependencies, 'dependencies')
   const compatibilityExemptions = profile.compatibility === undefined
     ? []
     : stringArray(profile.compatibility, 'dshPlus.profile.compatibility')
@@ -174,7 +199,9 @@ export function readDistributionFacts(directory: string): DistributionFacts {
     if (separator <= 0 || valid(version) === null) {
       throw new Error('dshPlus.profile.compatibility entry must be an exact package@version, got: ' + entry)
     }
-    if (dependencies[name] !== version) {
+    const key = installedDependencyKey(dependencies, name) ?? installedDependencyKey(packageDependencies, name) ?? name
+    const reviewed = reviewedVersionOf(dependencies[key]) ?? reviewedVersionOf(packageDependencies[key])
+    if (reviewed !== version) {
       throw new Error('dshPlus.profile.compatibility names ' + entry + ', which dshPlus.profile.dependencies does not pin')
     }
   }
@@ -196,26 +223,26 @@ export function readDistributionFacts(directory: string): DistributionFacts {
       : Object.keys(record(rawPackages, 'dshPlus.editions.' + id + '.packages'))
     for (const name of names) {
       if (name.startsWith(OFFICIAL_PREFIX)) continue
-      if (dependencyKey(dependencies, name) === undefined) {
+      if (dependencyKey(dependencies, name) === undefined && dependencyKey(packageDependencies, name) === undefined) {
         throw new Error('edition "' + id + '" installs ' + name + ', which dshPlus.profile.dependencies does not pin')
       }
     }
     const omit = stringArray(edition.omit ?? [], 'dshPlus.editions.' + id + '.omit')
     for (const name of omit) {
       if (name.startsWith(OFFICIAL_PREFIX)) continue
-      if (dependencies[name] === undefined && (manifest.dependencies as Record<string, string> | undefined)?.[name] === undefined) {
+      if (dependencies[name] === undefined && packageDependencies[name] === undefined) {
         throw new Error('edition "' + id + '" omits ' + name + ', which the distribution does not declare')
       }
     }
     const excludePackages = stringArray(edition.excludePackages ?? [], 'dshPlus.editions.' + id + '.excludePackages')
     for (const name of excludePackages) {
-      if (dependencies[name] === undefined && !names.includes(name) && !stringArray(edition.bundles ?? [], 'x').includes(name)) {
+      if (dependencies[name] === undefined && packageDependencies[name] === undefined && !names.includes(name) && !stringArray(edition.bundles ?? [], 'x').includes(name)) {
         throw new Error('edition "' + id + '" excludes ' + name + ', which it does not install or mount')
       }
       if (omit.includes(name)) throw new Error('edition "' + id + '" both excludes and omits ' + name)
       // A hard dependency would keep the package in the tree through another spec, so the
       // exclusion would look applied while the install still fetched it.
-      for (const [other, spec] of Object.entries(dependencies)) {
+      for (const [other, spec] of Object.entries({ ...dependencies, ...packageDependencies })) {
         if (/^npm:/u.test(spec) && spec.includes(name + '@')) {
           throw new Error('edition "' + id + '" excludes ' + name + ' but ' + other + ' aliases it')
         }
@@ -279,6 +306,7 @@ export function readDistributionFacts(directory: string): DistributionFacts {
     omissionSpec: 'npm:' + omissionPackage + '@' + omissionVersion,
     bundles: stringArray(profile.bundles, 'dshPlus.profile.bundles'),
     dependencies,
+    packageDependencies,
     compatibilityExemptions,
     allowBuilds,
     editions,
@@ -345,11 +373,16 @@ export function projectEdition(facts: DistributionFacts, editionId?: string, ext
   // Official @deepseek-ai/* packages come from the patched + built DSH checkout linked during
   // `dsh-plus apply`; the profile installs only the downstream @sparkelf/* and third-party plugins.
   const packageNames = edition === undefined
-    ? Object.keys(facts.dependencies)
+    ? [...new Set([...Object.keys(facts.dependencies), ...Object.keys(facts.packageDependencies)])]
     : edition.packages
   for (const name of packageNames) {
     if (omittedNames.has(name) || excludedNames.has(name)) continue
     if (name.startsWith(OFFICIAL_PREFIX)) continue
+    const packageKey = dependencyKey(facts.packageDependencies, name)
+    if (packageKey !== undefined) {
+      dependencies[packageKey] = facts.packageDependencies[packageKey] as string
+      continue
+    }
     const key = dependencyKey(facts.dependencies, name) ?? name
     const spec = facts.dependencies[key]
     if (spec === undefined) throw new Error(name + ' is not a reviewed package')
@@ -369,7 +402,8 @@ export function projectEdition(facts: DistributionFacts, editionId?: string, ext
   // alias), so a bundle an edition names by its real package must spell that install key to resolve
   // from the profile tree. Follow the same alias the dependency projection uses; an edition that
   // already spells the install key is left unchanged.
-  const bundles = [...new Set(namedBundles.map(name => dependencyKey(facts.dependencies, name) ?? name))]
+  const bundles = [...new Set(namedBundles.map(name =>
+    dependencyKey(facts.packageDependencies, name) ?? dependencyKey(facts.dependencies, name) ?? name))]
   // File-source rows (police private checkout) project as file: dependencies; the
   // police build machine resolves them, public CI never installs this projection.
   for (const [name, spec] of Object.entries(edition?.sources ?? {})) {

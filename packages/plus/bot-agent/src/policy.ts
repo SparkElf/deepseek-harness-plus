@@ -85,16 +85,18 @@ export function kbScopeDenial(kbScope: BotKbScopeWire, toolName: string, args: u
 /**
  * Apply each bot's tool and knowledge policies to agents as they are created.
  *
- * The listener reads the agent's composed preset, looks up that bot, and applies
- * the mask and guard on the agent's own scope. Both registrations are owned by the
- * agent's context, so they lift when the agent disposes; nothing is tracked here.
+ * The listener reads the Session header's direct `agentId` binding and looks up
+ * that bot, falling back to the composed preset for Sessions created before the
+ * binding existed, then applies the mask and guard on the agent's own scope. Both
+ * registrations are owned by the agent's context, so they lift when the agent
+ * disposes; nothing is tracked here.
  * @param ctx - host context carrying the agent registry, tool registry, and preset registry.
  * @param lookupBot - resolves a preset id to its stored bot, or undefined.
  */
 export function installPolicyEnforcement(ctx: Context, lookupBot: (presetId: string) => Bot | undefined): void {
   ctx.on('agent/created', ({ agent }) => {
-    const presetId = ctx.agentPresets.composedPreset(agent.ctx)
-    const bot = presetId === undefined ? undefined : lookupBot(presetId)
+    const botId = agent.session.header.agentId ?? ctx.agentPresets.composedPreset(agent.ctx)
+    const bot = botId === undefined ? undefined : lookupBot(botId)
     if (bot === undefined) return
     const knownNames = new Set(ctx.tools.getAll(agent).map(tool => tool.name))
     const restriction = toolRestrictionFilter(bot.toolPolicy, knownNames)

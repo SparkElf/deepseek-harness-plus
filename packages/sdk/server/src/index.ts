@@ -26,6 +26,8 @@ export const inject = ['agents']
 export interface JsonRpcConfig {
   /** Report max-token turn/subagent termination as a successful SDK result. */
   maxTokensAsSuccess?: boolean
+  /** Agent (bot) id SDK-created Sessions bind in their headers; omitted leaves them unbound. */
+  agentId?: string
   /** Longest `initialize` wait, in milliseconds, for startup work that finishes after Loader settlement; `0` skips it. */
   startupWaitMs?: number
   /** Transport input override; production uses `process.stdin`. */
@@ -40,6 +42,7 @@ export interface JsonRpcConfig {
 
 export const Config: Schema<JsonRpcConfig> = Schema.object({
   maxTokensAsSuccess: Schema.boolean().default(false),
+  agentId: Schema.string(),
   startupWaitMs: Schema.natural().max(MAX_TIMER_DELAY_MS).default(0),
 })
 
@@ -67,6 +70,7 @@ export function apply(ctx: Context, config: JsonRpcConfig): void {
   const transport = new JsonRpcLineTransport(input, output)
   const server = new HarnessSdkJsonRpcServer(ctx, transport, {
     maxTokensAsSuccess: resolvedConfig.maxTokensAsSuccess,
+    ...config.agentId === undefined ? {} : { agentId: config.agentId },
     startupWaitMs: resolvedConfig.startupWaitMs,
     runtime: observeRuntime(ctx, rootFiber, processEvents, input),
   })

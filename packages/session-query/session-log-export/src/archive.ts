@@ -226,6 +226,7 @@ export function serializeSessionLog(
     ...header.origin !== undefined ? { origin: header.origin } : {},
     delegationDepth: header.delegationDepth ?? 0,
     ...header.agentPreset !== undefined ? { agentPreset: header.agentPreset } : {},
+    ...header.agentId !== undefined ? { agentId: header.agentId } : {},
   })]
   /* jscpd:ignore-end */
   if (mode === 'brief') lines.push(JSON.stringify({ exportMode: 'brief' }))

@@ -37,19 +37,30 @@ import {
 } from './memoryContext.ts'
 import { runGuardianPass, type GuardianResult } from './memoryGuardian.ts'
 import { MEMORY_PERCEPTION_DIR, perceptionDimGlob, type MemoryMetaSeam } from './memoryStore.ts'
+import { agentIdFromExecContext, type MemoryAccessTarget } from './memoryAgentScope.ts'
 
 /** The Host operations the runtime memory tools compose. */
 export interface MemoryToolHost {
-  /** The authenticated caller, with the department/role projection already resolved. */
-  resolveCaller(): Promise<GraphViewer>
+  /**
+   * The authenticated caller, with the department/role projection already
+   * resolved. The calling session's `agentId` is threaded explicitly from
+   * `exec.agent.session.header.agentId`; never derived from a preset.
+   */
+  resolveCaller(agentId?: string): Promise<GraphViewer>
   /** Root of `<usersRoot>/<userId>/bindings`; supplied by plugin configuration. */
   usersRoot: string
   /**
    * Absolute root of the caller's own personal `MemoryStore`
-   * (`<actualRoot>/personal/<userId>/个人记忆图谱`). The Host builds it from the
-   * authenticated user id; omitting it keeps a bindings-only context.
+   * (`<actualRoot>/personal/<userId>[/agents/<agentId>]/个人记忆图谱`). The Host
+   * builds it from the authenticated user id and the calling session's agent
+   * id; omitting it keeps a bindings-only context.
    */
   personalMemoryRoot?(viewer: GraphViewer): string
+  /**
+   * Additional agent memory trees the caller may read through its
+   * `memory-access.json` grants (own tree excluded).
+   */
+  extraMemoryRoots?(viewer: GraphViewer): Promise<MemoryAccessTarget[]> | MemoryAccessTarget[]
   /** Every graph the caller may read. Implementations must not return a denied graph. */
   loadGraphs(viewer: GraphViewer): Promise<LoadedGraph[]>
   /**
@@ -76,7 +87,7 @@ export interface MemoryToolHost {
    */
   searchPersonalMemory?(memoryRoot: string, query: string, filters?: MemoryGlobFilters): Promise<string[]>
   /** 个人记忆元信息权威 seam（按调用者构造）；注入后读取面以 SQLite 为权威 join 干净 md。 */
-  memoryMeta?(viewer: GraphViewer): MemoryMetaSeam | undefined
+  memoryMeta?(viewer: GraphViewer, memoryRoot?: string): MemoryMetaSeam | undefined
   /** 治理计数权威索引库路径；注入后读 SQLite kb_rule_governance，JSON 仅兼容回退。 */
   governanceIndexPath?: string
 }
@@ -153,7 +164,9 @@ function createMemoryContextTool(host: MemoryToolHost, name = 'memory_search'): 
       + 'returned by default; pass includeUniversal=true to include them (redline entries stay marked nonOverridable '
       + 'for compatibility). Superseded/archived entries are filtered out (status=active only). '
       + 'Permission-denied graphs are omitted and other '
-      + 'users\' memory or other departments\' shared memory is never read. With a query, recall is two-stage: '
+      + 'users\' memory or other departments\' shared memory is never read. The caller reads its own agent memory '
+      + 'namespace, plus any other agent namespaces explicitly granted to it with memoryAccess mode read or shared. '
+      + 'With a query, recall is two-stage: '
       + 'hit scene summaries (id/title/cues/member count, ranked by cue relevance) plus keyword-hit entry snippets '
       + 'ranked by FTS/BM25 — scene member full text is never auto-expanded; read members in round 2 via '
       + 'memory_scenes(action=get, sceneId=...) or kg. Ordering is deterministic (universal must entries first when '
@@ -181,8 +194,14 @@ function createMemoryContextTool(host: MemoryToolHost, name = 'memory_search'): 
       },
     },
     output: textOutput,
-    execute: async (args: { query?: string; format?: string; maxChars?: number; limit?: number; offset?: number; includeUniversal?: boolean; include_globs?: unknown; exclude_globs?: unknown; dims?: unknown }) => run(async () => {
-      const viewer = await host.resolveCaller()
+    execute: async (args: { query?: string; format?: string; maxChars?: number; limit?: number; offset?: number; includeUniversal?: boolean; include_globs?: unknown; exclude_globs?: unknown; dims?: unknown }, exec?: unknown) => run(async () => {
+      const agentId = agentIdFromExecContext(exec)
+      const resolvedViewer = await host.resolveCaller(agentId)
+      // The calling agent id is explicit input from the session header; never
+      // let a host that omitted it silently fall back to the legacy user tree.
+      const viewer = agentId === undefined || resolvedViewer.agentId === agentId
+        ? resolvedViewer
+        : { ...resolvedViewer, agentId }
       const enabled = host.isMemoryEnabled === undefined ? true : await host.isMemoryEnabled(viewer)
       // 检索三参：dims 展开成 主动感知/0N-* 并入 include；exclude 优先。
       // 工具入参是真实边界：dims 越界/非整数即拒（明确合同），globs 只收非空字符串。
@@ -222,7 +241,17 @@ function createMemoryContextTool(host: MemoryToolHost, name = 'memory_search'): 
             ...sharedGraphs,
           ]
       const personalMemoryRoot = enabled ? host.personalMemoryRoot?.(viewer) : undefined
-      const memoryMeta = enabled ? host.memoryMeta?.(viewer) : undefined
+      const memoryMeta = enabled ? host.memoryMeta?.(viewer, personalMemoryRoot) : undefined
+      const extraMemoryRoots = enabled && host.extraMemoryRoots !== undefined
+        ? (await host.extraMemoryRoots(viewer)).map(target => {
+            const meta = host.memoryMeta?.(viewer, target.memoryRoot)
+            return {
+              agentId: target.agentId,
+              memoryRoot: target.memoryRoot,
+              ...(meta === undefined ? {} : { memoryMeta: meta }),
+            }
+          })
+        : []
       const context = await resolveMemoryContext({
         viewer,
         usersRoot: host.usersRoot,
@@ -230,6 +259,7 @@ function createMemoryContextTool(host: MemoryToolHost, name = 'memory_search'): 
         graphs,
         ...(enabled ? {} : { paused: true }),
         ...(personalMemoryRoot === undefined ? {} : { personalMemoryRoot }),
+        ...(extraMemoryRoots.length === 0 ? {} : { extraMemoryRoots }),
         ...(args.maxChars === undefined ? {} : { maxChars: args.maxChars }),
         ...(args.query === undefined ? {} : { query: args.query }),
         ...(host.searchPersonalMemory === undefined ? {} : { searchPersonalMemory: host.searchPersonalMemory }),
@@ -293,8 +323,12 @@ function createMemoryGuardianRunTool(host: MemoryToolHost): ToolDefinition {
       + 'the normal trigger, this tool is the manual operator path.',
     parameters: {},
     output: textOutput,
-    execute: async () => run(async () => {
-      const viewer = await host.resolveCaller()
+    execute: async (_args: {}, exec?: unknown) => run(async () => {
+      const agentId = agentIdFromExecContext(exec)
+      const resolvedViewer = await host.resolveCaller(agentId)
+      const viewer = agentId === undefined || resolvedViewer.agentId === agentId
+        ? resolvedViewer
+        : { ...resolvedViewer, agentId }
       if (viewer.userId.trim() === '') {
         throw new KnowledgeToolError('unauthorized', 'an authenticated caller is required')
       }

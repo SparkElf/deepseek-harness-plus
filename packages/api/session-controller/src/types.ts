@@ -19,6 +19,8 @@ declare module '@deepseek-ai/dsh-session-projection/types' {
   interface SessionProjectionMap {
     /** Eligible latest failed turn/end for an empty prompt, or null. */
     conversationContinuation: SessionSeq | null
+    /** Agent (bot) id the Session header binds, or null when the Session binds none. */
+    agentId: string | null
     /**
      * Image-intake limits enforced by the Session prompt endpoint. Boot
      * constant, excluded from Session summary payloads: every Session shares
@@ -217,6 +219,8 @@ export interface SessionCreateRequest {
   readonly sessionId?: SessionId
   /** Preset the Session runs, replacing a reused Session's recorded preset; the configured default when omitted. */
   readonly agentPreset?: string
+  /** Agent (bot) id the Session binds to, recorded on a newly created Session header. */
+  readonly agentId?: string
 }
 
 /** Session creation response value. */
@@ -225,6 +229,8 @@ export interface SessionCreateValue {
   readonly sessionId: SessionId
   /** Preset the Session runs, when the deployment composes a preset roster. */
   readonly agentPreset?: string
+  /** Agent (bot) id the Session binds to, when the request named one. */
+  readonly agentId?: string
 }
 
 /** Session model-selection request. */
@@ -372,6 +378,7 @@ export interface SessionWireHeader {
   readonly origin?: SessionOrigin
   readonly delegationDepth?: number
   readonly agentPreset?: string
+  readonly agentId?: string
 }
 
 /** Browser wire surface operation; replacement endpoints are earlier event seqs in surface order. */

@@ -34,6 +34,7 @@ function fakeHost(options: {
   workspaces?: Array<{ path: string; title: string; sessionIds: string[] }>
   defaultWorkspace?: { path: string }
   resolveByPath?: (path: string) => Promise<{ path: string } | undefined>
+  agentIds?: Record<string, string | undefined>
 } = {}) {
   const marker = { value: options.marker ?? EMPTY_SUPER_SESSION }
   let tasks = [...options.tasks ?? []]
@@ -104,6 +105,7 @@ function fakeHost(options: {
       },
     },
     sessionExists: async sessionId => existing.has(sessionId),
+    sessionAgentId: async sessionId => options.agentIds?.[sessionId],
     marker: {
       read: () => marker.value,
       write: async (value) => { marker.value = value },
@@ -144,7 +146,7 @@ describe('setupSuperSession creation', () => {
     expect(calls.created[0]).toMatchObject({
       title: '超级助手',
       timing: { kind: 'after' },
-      target: { kind: 'new_once', create: { cwd: '/workspace/default', agentPreset: 'bot-super' } },
+      target: { kind: 'new_once', create: { cwd: '/workspace/default', agentPreset: 'bot-super', agentId: 'bot-super' } },
     })
     expect(calls.created[0]!.timing.after_seconds).toBeGreaterThan(0)
     expect(calls.created[0]!.prompt).toContain('memory_search')
@@ -157,7 +159,11 @@ describe('setupSuperSession creation', () => {
 
   it('runs a leftover reserved task exactly once instead of creating another', async () => {
     const { host, calls, marker } = fakeHost({
-      tasks: [{ id: 'schedule-left', title: '超级助手', target: { kind: 'new_once', sessionId: 'session-reserved' } }],
+      tasks: [{
+        id: 'schedule-left',
+        title: '超级助手',
+        target: { kind: 'new_once', sessionId: 'session-reserved', create: { agentId: 'bot-super' } },
+      }],
     })
     const outcome = await setupSuperSession(host)
     expect(outcome).toEqual({ sessionId: 'session-reserved', created: true })
@@ -171,6 +177,7 @@ describe('setupSuperSession creation', () => {
     const { host, calls, marker } = fakeHost({
       tasks: [{ id: 'schedule-done', title: '超级助手', target: { kind: 'session', sessionId: 'session-adopted' } }],
       existing: ['session-adopted'],
+      agentIds: { 'session-adopted': 'bot-super' },
     })
     const outcome = await setupSuperSession(host)
     expect(outcome).toEqual({ sessionId: 'session-adopted', created: false })
@@ -448,7 +455,7 @@ describe('ensureSuperSession over the real composition', () => {
     expect(schedule.created).toHaveLength(1)
     expect(schedule.created[0]).toMatchObject({
       title: '超级助手',
-      target: { kind: 'new_once', create: { cwd: '/workspace/default', agentPreset: 'bot-super' } },
+      target: { kind: 'new_once', create: { cwd: '/workspace/default', agentPreset: 'bot-super', agentId: 'bot-super' } },
     })
     expect(schedule.created[0]!.prompt).toContain('memory_search')
     expect(schedule.run).toHaveLength(1)
@@ -495,6 +502,7 @@ describe('ensureSuperSession over the real composition', () => {
     expect(outcome?.created).toBe(true)
     expect(schedule.created).toHaveLength(1)
     expect(schedule.created[0]!.target.create.agentPreset).toBe('bot-super')
+    expect(schedule.created[0]!.target.create.agentId).toBe('bot-super')
   })
 
   it('refuses an archive of the marked session through the registry path with the protection code', async () => {

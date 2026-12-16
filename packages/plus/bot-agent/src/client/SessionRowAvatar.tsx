@@ -1,7 +1,8 @@
 /**
- * The session-row avatar seat occupant: draws the bot avatar for a session whose
- * recorded preset names a bot this plugin owns, and nothing otherwise. Reading
- * the shared bot store activates no session.
+ * The session-row avatar seat occupant: draws the bot avatar for a session bound
+ * to a bot this plugin owns, reading the direct `agentId` first and falling back
+ * to the recorded preset for older sessions, and nothing otherwise. Reading the
+ * shared bot store activates no session.
  *
  * @module @sparkelf/dsh-bot-agent/client/SessionRowAvatar
  */
@@ -17,14 +18,15 @@ export type BotStoreHandle = ReturnType<typeof createBotStore>
 export type SessionRowAvatarProps = PropsRuntime<'sidebar.session.row.avatar'> & PropsStore<BotStoreHandle>
 
 /**
- * Render the row's bot avatar, or nothing for a preset this plugin does not own.
- * @param props - the row's session identity and preset, plus the shared bot store.
+ * Render the row's bot avatar, or nothing for a bot this plugin does not own.
+ * @param props - the row's session identity, agent binding, and recorded preset, plus the shared bot store.
  * @returns the avatar element, or null.
  */
-export function SessionRowAvatar({ agentPreset, useStore }: SessionRowAvatarProps): ReactNode {
+export function SessionRowAvatar({ agentId, agentPreset, useStore }: SessionRowAvatarProps): ReactNode {
   const bots = useStore(state => state.bots)
-  if (agentPreset === undefined) return null
-  const bot = bots.find(candidate => candidate.id === agentPreset)
+  const botId = agentId ?? agentPreset
+  if (botId === undefined) return null
+  const bot = bots.find(candidate => candidate.id === botId)
   if (bot === undefined) return null
   return <BotAvatar avatar={bot.avatar} size={20} fill />
 }

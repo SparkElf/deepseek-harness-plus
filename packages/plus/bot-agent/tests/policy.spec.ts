@@ -21,9 +21,10 @@ let routes: WebRoute[]
 beforeEach(async () => { ({ ctx, routes } = await harness()) })
 afterEach(async () => { await ctx.fiber.dispose() })
 
-async function agentOn(id: string, presetId: string) {
+async function agentOn(id: string, presetId: string, meta?: { agentId?: string }) {
   const handle = await ctx.agents.create({
     sessionId: brandString<SessionId>(id),
+    ...meta === undefined ? {} : { meta },
     setup: async (agentCtx: Context) => { await ctx.agentPresets.mount(agentCtx, presetId) },
   })
   return handle.agent
@@ -87,6 +88,14 @@ describe('bot toolPolicy enforcement', () => {
     const builtin = await agentOn('super-session', BUILTIN_BOT_ID)
     expect(names(base)).toContain('base-tool')
     expect(names(builtin)).toContain('base-tool')
+  })
+
+  it('enforces the bot named by the Session header agentId even when the composed preset is another one', async () => {
+    const bot = await createBot({ toolPolicy: { mode: 'deny', list: ['base-tool'] } })
+    const agent = await agentOn('header-bound-session', 'base', { agentId: bot.id })
+    expect(names(agent)).toContain('extra-tool')
+    expect(names(agent)).not.toContain('base-tool')
+    expect((await exec(agent, 'base-tool')).error?.info?.code).toBe('UNKNOWN_TOOL')
   })
 })
 

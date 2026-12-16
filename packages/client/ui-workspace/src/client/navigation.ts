@@ -36,6 +36,8 @@ interface MainSelection {
 export interface StartSessionOptions extends DraftInitializationOptions {
   /** Agent preset the Session runs; the Host default when omitted. */
   readonly agentPreset?: string
+  /** Agent (bot) id the Session binds in its header; omitted leaves it unbound. */
+  readonly agentId?: string
 }
 
 /** Workspace archive and directory operations consumed by Client UI domains. */
@@ -58,7 +60,7 @@ export interface UiWorkspace {
   openWorkspace(
     workspaceId: WorkspaceId,
     beforeOpen?: (sessionId: SessionId) => void,
-    options?: Pick<StartSessionOptions, 'agentPreset'>,
+    options?: Pick<StartSessionOptions, 'agentPreset' | 'agentId'>,
   ): Promise<void>
   /**
    * Fork a Session without changing the current selection.
@@ -82,7 +84,10 @@ export interface UiWorkspace {
    * @param options - choices for the created or reused Session.
    * @returns a Session already addressable through the Session Controller.
    */
-  connectWorkspace(workspaceId: WorkspaceId, options?: Pick<StartSessionOptions, 'agentPreset'>): Promise<SessionId>
+  connectWorkspace(
+    workspaceId: WorkspaceId,
+    options?: Pick<StartSessionOptions, 'agentPreset' | 'agentId'>,
+  ): Promise<SessionId>
   /**
    * Open the Workspace blank `connectWorkspace` resolves, so New Session returns to that blank's
    * unsent draft. A creation the Host refuses is shown through the Workspace notice and leaves the
@@ -174,9 +179,10 @@ export class DirectoryBrowseError extends Error {
 
 /** Implements Workspace archive and directory UI operations. */
 class UiWorkspaceService extends Service implements UiWorkspace {
-  /** The latest in-flight connection per Workspace; a request joins it only when both name the same preset. */
+  /** The latest in-flight connection per Workspace; a request joins it only when both name the same preset and agent binding. */
   private readonly connecting = new Map<WorkspaceId, {
     readonly agentPreset: string | undefined
+    readonly agentId: string | undefined
     readonly attempt: Promise<SessionId>
   }>()
   private readonly lifetime = new AbortController()
@@ -222,16 +228,19 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     }, 'ui-workspace: Workspace navigation policy')
   }
 
-  connectWorkspace(workspaceId: WorkspaceId, options: Pick<StartSessionOptions, 'agentPreset'> = {}): Promise<SessionId> {
+  connectWorkspace(
+    workspaceId: WorkspaceId,
+    options: Pick<StartSessionOptions, 'agentPreset' | 'agentId'> = {},
+  ): Promise<SessionId> {
     return this.connectBlank(workspaceId, options)
   }
 
   /**
-   * @param reuse - preset for the reused or created blank.
+   * @param reuse - preset and agent binding for the reused or created blank.
    */
   private async connectBlank(
     workspaceId: WorkspaceId,
-    reuse: Pick<StartSessionOptions, 'agentPreset'>,
+    reuse: Pick<StartSessionOptions, 'agentPreset' | 'agentId'>,
   ): Promise<SessionId> {
     const workspace = this.workspaces.list.getSnapshot().items
       .find(item => item.workspaceId === workspaceId)
@@ -239,12 +248,13 @@ class UiWorkspaceService extends Service implements UiWorkspace {
       throw new Error(`uiWorkspace.connectWorkspace: unknown workspace ${workspaceId}`)
     }
     const inflight = this.connecting.get(workspaceId)
-    if (inflight !== undefined && inflight.agentPreset === reuse.agentPreset) return inflight.attempt
+    if (inflight !== undefined && inflight.agentPreset === reuse.agentPreset
+      && inflight.agentId === reuse.agentId) return inflight.attempt
 
     const attempt = this.createInWorkspace(workspace, reuse).finally(() => {
       if (this.connecting.get(workspaceId)?.attempt === attempt) this.connecting.delete(workspaceId)
     })
-    this.connecting.set(workspaceId, { agentPreset: reuse.agentPreset, attempt })
+    this.connecting.set(workspaceId, { agentPreset: reuse.agentPreset, agentId: reuse.agentId, attempt })
     return attempt
   }
 
@@ -254,20 +264,26 @@ class UiWorkspaceService extends Service implements UiWorkspace {
    * Host refuses an ordinary create that names them. A requested preset also skips blanks listing
    * another preset.
    */
-  private createInWorkspace(workspace: WorkspaceView, options: Pick<StartSessionOptions, 'agentPreset'>): Promise<SessionId> {
+  private createInWorkspace(
+    workspace: WorkspaceView,
+    options: Pick<StartSessionOptions, 'agentPreset' | 'agentId'>,
+  ): Promise<SessionId> {
     const archived = this.workspaces.list.getSnapshot().archivedSessionIds
     const sessions = this.sessions.list.getSnapshot()
     const blank = sessions.ids.find((id) => {
       const summary = sessions.byId[id]
       const listed = summary?.projectionValues?.agentPreset
+      const listedAgent = summary?.projectionValues?.agentId
       return summary !== undefined && summary.blank && summary.origin === undefined && summary.cwd === workspace.path
         && workspace.sessionIds.includes(id) && !archived.includes(id)
         && (options.agentPreset === undefined || typeof listed !== 'string' || listed === options.agentPreset)
+        && (options.agentId === undefined || typeof listedAgent !== 'string' || listedAgent === options.agentId)
     })
     return this.createNamed({
       workspaceId: workspace.workspaceId,
       ...(blank === undefined ? {} : { sessionId: blank }),
       ...(options.agentPreset === undefined ? {} : { agentPreset: options.agentPreset }),
+      ...(options.agentId === undefined ? {} : { agentId: options.agentId }),
     })
   }
 
@@ -280,6 +296,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     readonly workspaceId: WorkspaceId
     readonly sessionId?: SessionId
     readonly agentPreset?: string
+    readonly agentId?: string
   }): Promise<SessionId> {
     const sessionId = await this.sessions.create(request)
     const named = request.sessionId
@@ -301,14 +318,16 @@ class UiWorkspaceService extends Service implements UiWorkspace {
   private async restoreBlank(workspaceId: WorkspaceId, sessionId: SessionId): Promise<SessionId> {
     await this.sessions.refreshProjections(sessionId)
     const recorded = this.sessions.list.getSnapshot().byId[sessionId]?.projectionValues?.agentPreset
+    const recordedAgentId = this.sessions.list.getSnapshot().byId[sessionId]?.projectionValues?.agentId
     const request = { workspaceId, sessionId }
-    if (typeof recorded !== 'string') return this.createNamed(request)
+    const agentBinding = typeof recordedAgentId === 'string' ? { agentId: recordedAgentId } : {}
+    if (typeof recorded !== 'string') return this.createNamed({ ...request, ...agentBinding })
     try {
-      return await this.createNamed({ ...request, agentPreset: recorded })
+      return await this.createNamed({ ...request, agentPreset: recorded, ...agentBinding })
     } catch (error: unknown) {
       const code = sessionCreateErrorOf(error)?.rpcError.code
       if (code !== 'agent-preset/not-found' && code !== 'agent-preset/invalid') throw error
-      return this.createNamed(request)
+      return this.createNamed({ ...request, ...agentBinding })
     }
   }
 
@@ -319,7 +338,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
   openWorkspace(
     workspaceId: WorkspaceId,
     beforeOpen?: (sessionId: SessionId) => void,
-    options: Pick<StartSessionOptions, 'agentPreset'> = {},
+    options: Pick<StartSessionOptions, 'agentPreset' | 'agentId'> = {},
   ): Promise<void> {
     return this.openWorkspaceSession(workspaceId, beforeOpen, options)
   }
@@ -327,7 +346,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
   private async openWorkspaceSession(
     workspaceId: WorkspaceId,
     beforeOpen: ((sessionId: SessionId) => void) | undefined,
-    reuse: Pick<StartSessionOptions, 'agentPreset'>,
+    reuse: Pick<StartSessionOptions, 'agentPreset' | 'agentId'>,
   ): Promise<void> {
     const navigation = AbortSignal.any([this.ctx.layout.beginNavigation(), this.lifetime.signal])
     let sessionId: SessionId
@@ -377,7 +396,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
   }
 
   startSession(workspaceId?: WorkspaceId, options?: StartSessionOptions): void {
-    const { agentPreset, ...draft } = options ?? {}
+    const { agentPreset, agentId, ...draft } = options ?? {}
     const draftOptions = options === undefined ? undefined : draft
     const initializeDraft = draftOptions !== undefined && (draftOptions.prompt !== undefined
       || (draftOptions.whenDraftExists ?? (draftOptions.clearPreviousDraft === true ? 'replace' : 'keep')) === 'replace')
@@ -403,7 +422,10 @@ class UiWorkspaceService extends Service implements UiWorkspace {
       const binding = this.sessions.binding(id)
       if (binding === undefined) this.draftPreparationFailed()
       this.prepareDraft(binding, draftOptions)
-    } : undefined, agentPreset === undefined ? {} : { agentPreset })
+    } : undefined, {
+      ...(agentPreset === undefined ? {} : { agentPreset }),
+      ...(agentId === undefined ? {} : { agentId }),
+    })
     void opening.catch(
       (reason: unknown) => { console.warn('new session failed:', reason) },
     )

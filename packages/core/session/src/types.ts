@@ -144,6 +144,12 @@ export interface SessionHeader {
    * would replay history the model can no longer act on.
    */
   readonly agentPreset?: string
+  /**
+   * Id of the agent (bot) this session belongs to. Durable and direct: memory
+   * scope, policy enforcement, avatars, and self-profile read it instead of
+   * deriving an agent from `agentPreset`.
+   */
+  readonly agentId?: string
 }
 
 /**
@@ -167,6 +173,7 @@ export interface SessionHeaderMeta {
   readonly origin?: SessionOrigin
   readonly delegationDepth?: number
   readonly agentPreset?: string
+  readonly agentId?: string
 }
 
 /**

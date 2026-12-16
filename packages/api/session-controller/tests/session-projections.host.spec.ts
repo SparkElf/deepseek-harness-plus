@@ -549,7 +549,7 @@ describe('session.list projections column', () => {
     const row = response.value.items.find(item => item.sessionId === session.id)
     expect(row?.projections?.kind).toBe('sequenced')
     expect(Object.keys(row?.projections?.values ?? {})).toEqual([...ctx.sessionProjections.summaryKeys()])
-    expect(Object.keys(row?.projections?.values ?? {})).toEqual(['sessionListMetadata', 'conversationContinuation'])
+    expect(Object.keys(row?.projections?.values ?? {})).toEqual(['sessionListMetadata', 'conversationContinuation', 'agentId'])
     expect(row?.projections?.values.conversationContinuation).toBeNull()
   })
 
@@ -870,6 +870,7 @@ describe('Session control projection frames', () => {
           { key: 'test/last-user', val: { text: 'm0' } },
           { key: 'sessionListMetadata', val: { blank: true, lastPromptAt: 100 } },
           { key: 'conversationContinuation', val: null },
+          { key: 'agentId', val: null },
           { key: 'imageLimits', val: ctx.attachments.imageLimits },
         ],
       },
@@ -914,6 +915,7 @@ describe('Session control projection frames', () => {
           { key: 'test/last-user', val: { text: 'm0' } },
           { key: 'sessionListMetadata', val: { blank: true, lastPromptAt: 100 } },
           { key: 'conversationContinuation', val: null },
+          { key: 'agentId', val: null },
           { key: 'imageLimits', val: ctx.attachments.imageLimits },
         ],
       },

@@ -64,7 +64,7 @@ export async function prepareCatalogFacts(
     const header = restored.artifact.header
     if (header.id !== source.header.id || header.createdAt !== source.header.createdAt
       || header.parentSession !== parentId || header.origin !== 'subagent'
-      || ['cwd', 'isSeeded', 'delegationDepth', 'agentPreset'].some(key => header[key] !== source.header[key as keyof SessionHeader])) {
+      || ['cwd', 'isSeeded', 'delegationDepth', 'agentPreset', 'agentId'].some(key => header[key] !== source.header[key as keyof SessionHeader])) {
       throw new JsonlGenerationSourceChangedError(source.path)
     }
     let fact: SessionFormatJsonObject

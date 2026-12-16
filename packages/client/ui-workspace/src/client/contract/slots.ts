@@ -151,6 +151,8 @@ export interface SessionRowAvatarOwnerProps {
   readonly sessionId: SessionId
   /** Preset the Session runs (summary projection), or undefined when unknown. */
   readonly agentPreset?: string | undefined
+  /** Agent (bot) id the Session binds (summary projection), or undefined when unknown or unbound. */
+  readonly agentId?: string | undefined
 }
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {

@@ -3,9 +3,10 @@
  * accumulates about its user (address, reply style, detail, taboos, habits,
  * notes). The profile persists on the bot entity and injects into every new
  * session's persona prefix; a live session keeps the profile it composed from.
- * Both tools resolve the calling agent's bot, so they answer only inside a
- * session bound to a bot preset, and a bot's toolPolicy masks them like any
- * inherited tool.
+ * Both tools resolve the calling agent's bot from the Session header's direct
+ * `agentId` binding, falling back to the composed preset for older sessions, so
+ * they answer only inside a session bound to a bot, and a bot's toolPolicy masks
+ * them like any inherited tool.
  * @module @sparkelf/dsh-bot-agent/self-profile
  */
 import type { Context } from '@deepseek-ai/cordis'
@@ -36,8 +37,8 @@ function resolveBot(ctx: Context, lookupBot: SelfProfileDeps['lookupBot'], exec:
   if (exec.agent === undefined) {
     throw new ToolContextUnavailableError('the self-profile tools require an owning agent session')
   }
-  const presetId = ctx.agentPresets.composedPreset(exec.agent.ctx)
-  const bot = presetId === undefined ? undefined : lookupBot(presetId)
+  const botId = exec.agent.session.header.agentId ?? ctx.agentPresets.composedPreset(exec.agent.ctx)
+  const bot = botId === undefined ? undefined : lookupBot(botId)
   if (bot === undefined) {
     throw new ToolContextUnavailableError('this session is not bound to an agent (bot); only a bot has a self-profile')
   }

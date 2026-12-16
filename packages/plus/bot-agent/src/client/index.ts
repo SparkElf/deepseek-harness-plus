@@ -4,10 +4,10 @@
  * Contributes the official sidebar entry and the keyed main page it opens, plus
  * the session-row avatar seat occupant. One shared bot store feeds both the page
  * and every row, so a created or edited bot reaches the session list without a
- * second fetch. New sessions bind a bot through the existing preset navigation:
- * the bot's preset id is the durable session binding.
+ * second fetch. New sessions bind a bot through the preset navigation with both
+ * its preset and its direct `agentId` header binding.
  * An `@bot` mention dispatches inside the current session: the host spawns a
- * subagent running the bot's preset under the live parent agent, and the child's
+ * subagent running the bot's preset and agent binding under the live parent agent, and the child's
  * result reports back to that session. No new session is opened.
  *
  * @module @sparkelf/dsh-bot-agent/client
@@ -84,7 +84,9 @@ export function apply(ctx: Context): void {
   const createBot: BotPanelInjected['createBot'] = async (draft) => { const bot = await api.create(draft); await refresh(); return bot }
   const updateBot: BotPanelInjected['updateBot'] = async (id, draft) => { const bot = await api.update(id, draft); await refresh(); return bot }
   const removeBot: BotPanelInjected['removeBot'] = async (id) => { await api.remove(id); await refresh() }
-  const startSession: BotPanelInjected['startSession'] = (presetId) => { ctx.uiWorkspace.startSession(undefined, { agentPreset: presetId }) }
+  const startSession: BotPanelInjected['startSession'] = (botId) => {
+    ctx.uiWorkspace.startSession(undefined, { agentPreset: botId, agentId: botId })
+  }
   const resolveText: BotPanelInjected['resolveText'] = text => ctx.locale.resolveText(text)
   const addTemplate: BotPanelInjected['addTemplate'] = async (template) => { const bot = await api.create(templateToDraft(template, resolveText)); await refresh(); return bot }
   const injected = (): BotPanelInjected => ({ refresh, createBot, updateBot, removeBot, startSession, resolveText, addTemplate })

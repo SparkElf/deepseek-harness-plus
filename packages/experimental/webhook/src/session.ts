@@ -21,6 +21,7 @@ interface ResolvedWebhookSessionRequest {
   readonly title: string
   readonly prompt: string
   readonly agentPreset: string
+  readonly agentId: string | undefined
   readonly permissionPreset: string
   readonly agentOptions: AgentOptions
 }
@@ -48,6 +49,11 @@ function resolveRequest(ctx: Context, input: WebhookSessionRequest): ResolvedWeb
   const title = requiredString(record, 'title')
   const prompt = requiredString(record, 'prompt')
   const agentPreset = requiredString(record, 'agentPreset')
+  const rawAgentId = record['agentId']
+  if (rawAgentId !== undefined && (typeof rawAgentId !== 'string' || rawAgentId.trim() === '')) {
+    throw new TypeError('webhook Session request agentId must be a non-empty string when present')
+  }
+  const agentId = rawAgentId as string | undefined
   const permissionPreset = requiredString(record, 'permissionPreset')
   const model = record['model']
   if (model !== undefined && (model === null || typeof model !== 'object' || Array.isArray(model))) {
@@ -71,7 +77,7 @@ function resolveRequest(ctx: Context, input: WebhookSessionRequest): ResolvedWeb
       ...(maxTokens === undefined ? {} : { maxTokens }),
     }
   }
-  return { workspacePath, title, prompt, agentPreset, permissionPreset, agentOptions }
+  return { workspacePath, title, prompt, agentPreset, agentId, permissionPreset, agentOptions }
 }
 
 /** Log a rollback failure without replacing the operation's original failure. */
@@ -110,7 +116,11 @@ export async function createWebhookSession(
   const handle = await ctx.agents.create({
     sessionId,
     signal,
-    meta: { cwd: workspace.path, agentPreset: preset.id },
+    meta: {
+      cwd: workspace.path,
+      agentPreset: preset.id,
+      ...(resolved.agentId === undefined ? {} : { agentId: resolved.agentId }),
+    },
     agentOptions: resolved.agentOptions,
     setup: async (agentCtx) => {
       await ctx.agentPresets.mount(agentCtx, preset.id)

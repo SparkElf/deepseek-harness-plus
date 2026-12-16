@@ -5669,15 +5669,96 @@ importers:
 
   packages/bundle/plus:
     dependencies:
+      '@anysearch/anysearch-dsh':
+        specifier: ^0.1.8
+        version: 0.1.8(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-credentials@packages+credentials+credentials)(@deepseek-ai/dsh-system-prompt@packages+core+system-prompt)(@deepseek-ai/dsh-tool-web@packages+web+tool-web)(@deepseek-ai/dsh-tools@packages+core+tools)(@deepseek-ai/dsh-web@packages+web+web)
+      '@sparkelf/dsh-api-client':
+        specifier: ^0.5.5
+        version: link:../../../downstream/packages/plugins/api-client
+      '@sparkelf/dsh-better-sidebar':
+        specifier: ^0.35.2-sparkelf.1
+        version: link:../../../downstream/packages/forks/dsh-better-sidebar
+      '@sparkelf/dsh-bot-agent':
+        specifier: ^0.2.9-alpha.286
+        version: link:../../plus/bot-agent
+      '@sparkelf/dsh-client-ui-skill-center':
+        specifier: ^0.2.9-alpha.286
+        version: link:../../plus/ui-skill-center
+      '@sparkelf/dsh-cockpit-3d-generator':
+        specifier: ^0.1.4
+        version: link:../../../downstream/packages/plugins/cockpit-3d-generator
+      '@sparkelf/dsh-data-insight':
+        specifier: ^0.1.8
+        version: link:../../../downstream/packages/plugins/data-insight
+      '@sparkelf/dsh-dolphinscheduler':
+        specifier: ^0.1.1
+        version: link:../../../downstream/packages/plugins/dolphinscheduler
+      '@sparkelf/dsh-frontend-dev':
+        specifier: ^0.1.5
+        version: link:../../../downstream/packages/plugins/frontend-dev-skills
+      '@sparkelf/dsh-genui':
+        specifier: ^0.18.2-sparkelf.1
+        version: link:../../../downstream/packages/forks/dsh-genui
+      '@sparkelf/dsh-knowledge-base':
+        specifier: ^0.6.81
+        version: link:../../../downstream/packages/plugins/knowledge-base
+      '@sparkelf/dsh-mineru':
+        specifier: ^0.1.4
+        version: link:../../../downstream/packages/plugins/mineru
+      '@sparkelf/dsh-mobile-bridge':
+        specifier: ^0.2.25
+        version: link:../../../downstream/packages/plugins/mobile-bridge
+      '@sparkelf/dsh-office-viewer-fonts':
+        specifier: ^0.1.10
+        version: link:../../../downstream/packages/plugins/office-viewer-fonts
+      '@sparkelf/dsh-officecli':
+        specifier: ^0.3.5
+        version: link:../../../downstream/packages/plugins/officecli
       '@sparkelf/dsh-plugin-backup':
         specifier: workspace:>=0.2.9-alpha.286
         version: link:../../plus/backup
       '@sparkelf/dsh-plugin-mcp-credentials':
         specifier: workspace:>=0.2.9-alpha.286
         version: link:../../plus/mcp-credentials
+      '@sparkelf/dsh-plugin-supervisor':
+        specifier: ^0.1.24
+        version: link:../../../downstream/packages/plugins/supervisor
+      '@sparkelf/dsh-proactive-agent':
+        specifier: ^0.1.13
+        version: link:../../../downstream/packages/plugins/proactive-agent
+      '@sparkelf/dsh-proactive-toggle':
+        specifier: ^0.2.9-alpha.288
+        version: link:../../plus/proactive-toggle
+      '@sparkelf/dsh-right-bg-anim':
+        specifier: ^1.1.2
+        version: link:../../../downstream/packages/plugins/dsh-right-bg-anim
+      '@sparkelf/dsh-ssh-manager':
+        specifier: ^0.7.6
+        version: link:../../../downstream/packages/plugins/ssh-manager
+      '@sparkelf/dsh-system-patrol':
+        specifier: ^0.1.0
+        version: link:../../../downstream/packages/plugins/system-patrol
+      '@sparkelf/dsh-web-runtime-compat':
+        specifier: ^0.2.9-alpha.287
+        version: link:../../plus/web-runtime-compat
       '@sparkelf/dsh-web-search-mixed':
         specifier: workspace:>=0.2.9-alpha.286
         version: link:../../plus/web-search-mixed
+      '@sparkelf/dsh-wechat':
+        specifier: ^0.1.2
+        version: link:../../../downstream/packages/plugins/wechat
+      '@sparkelf/dsh-workbench-vault':
+        specifier: ^0.1.2
+        version: link:../../../downstream/packages/plugins/workbench-vault
+      dsh-sql-workbench:
+        specifier: npm:@sparkelf/dsh-sql-workbench@^0.6.0
+        version: link:../../../downstream/packages/plugins/sql-workbench
+      dsh-video-preview:
+        specifier: ^0.1.4
+        version: 0.1.4
+      dshmarket:
+        specifier: ^1.85.1
+        version: 1.85.1(@deepseek-ai/cordis@vendor+cordis)
       semver:
         specifier: '>=7.7.3'
         version: 7.8.5
@@ -5688,9 +5769,6 @@ importers:
       '@deepseek-ai/cordis':
         specifier: workspace:~
         version: link:../../../vendor/cordis
-      '@sparkelf/dsh-genui':
-        specifier: workspace:*
-        version: link:../../../downstream/packages/forks/dsh-genui
       '@types/semver':
         specifier: '>=7.7.1'
         version: 7.8.0

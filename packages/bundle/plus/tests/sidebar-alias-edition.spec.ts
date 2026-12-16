@@ -93,7 +93,7 @@ describe('shipped edition bundle spelling', () => {
     const { dependencies, bundles } = project(editionId)
     expect(bundles).toContain(SIDEBAR_REAL)
     expect(bundles).not.toContain(SIDEBAR_ALIAS)
-    expect(dependencies[SIDEBAR_REAL]).toBe('0.35.2-sparkelf.1')
+    expect(dependencies[SIDEBAR_REAL]).toBe('^0.35.2-sparkelf.1')
     expect(dependencies[SIDEBAR_ALIAS]).toBeUndefined()
   })
 
@@ -124,13 +124,13 @@ describe('shipped edition bundle spelling', () => {
       dependencies: Record<string, string>
     }
     expect(manifest.dependencies[SIDEBAR_ALIAS]).toBeUndefined()
-    expect(manifest.dependencies[SIDEBAR_REAL]).toBe('0.35.2-sparkelf.1')
+    expect(manifest.dependencies[SIDEBAR_REAL]).toBe('^0.35.2-sparkelf.1')
   })
 
   it('personal mounts the system patrol the guardian profile layer configures', () => {
     const { dependencies, bundles } = project('personal')
     expect(bundles).toContain(PATROL)
-    expect(dependencies[PATROL]).toBe('0.1.0')
+    expect(dependencies[PATROL]).toBe('^0.1.0')
   })
 })
 

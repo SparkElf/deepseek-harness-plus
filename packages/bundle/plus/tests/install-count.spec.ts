@@ -97,6 +97,7 @@ function buildFixture(opts: { lockfile: boolean; fooSpec: string; fooOnDisk: boo
   if (opts.lockfile) {
     writeFileSync(join(profile, 'pnpm-lock.yaml'), [
       "lockfileVersion: '9.0'", 'importers:', '  .:', '    dependencies:',
+      '      "@sparkelf/dsh-plus":', '        specifier: 0.2.9-alpha.280', '        version: 0.2.9-alpha.280',
       '      "@sparkelf/dsh-foo":', '        specifier: ' + opts.fooSpec, '        version: 1.0.0', '',
     ].join('\n'))
   }

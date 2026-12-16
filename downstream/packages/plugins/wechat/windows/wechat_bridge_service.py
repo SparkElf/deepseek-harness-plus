@@ -5,10 +5,12 @@ Runs on the Windows machine next to a pinned WeChat PC client (3.9.12.51) and
 the WeChatFerry SDK (v39.5.2). Exposes the HTTP contract the DSH plugin dials:
 
     GET  /status      -> service/mode/versions/login/killSwitch
+    GET  /health      -> aggregated service/wechat/login/events-loop health
     GET  /groups      -> [{roomId,name,memberCount}]
     GET  /login/qr    -> {qrBase64}
     GET  /events?cursor=&timeout=  -> long-poll {events,nextCursor}
-    POST /send {roomId,text,atWxids?} -> {ok,msgId?,error?}
+    POST /send {roomId,text,atWxids?,atNames?} -> {ok,msgId?,error?}
+        (atWxids accepts several wxids; '@all' maps to the transport's @all token)
     POST /revoke {roomId} -> {ok,clicked?,error?}   (hook4: UI-automated recall of newest own message; chat must be open)
     POST /kill {enabled} -> {ok}
 
@@ -123,6 +125,11 @@ class Bridge:
         self.contacts = {}
         self.member_counts = {}
         self.running = True
+        self.started_at = time.time()
+        self.receiving = False
+        self.watcher_last_tick = 0.0
+        self.last_poll_at = None
+        self.last_event_at = None
 
     def start_wcf(self):
         try:
@@ -176,6 +183,7 @@ class Bridge:
                 self.seq += 1
                 event["seq"] = self.seq
                 self.events.append(event)
+                self.last_event_at = time.time()
                 self.new_event.notify_all()
         except Exception as error:  # noqa: BLE001
             print(f"[wechat-bridge] message callback error: {error}", file=sys.stderr)
@@ -183,13 +191,16 @@ class Bridge:
     def enable_receiving(self):
         try:
             self.wx.enable_recv_msg(self.on_message)
+            self.receiving = True
         except Exception as error:  # noqa: BLE001
+            self.receiving = False
             print(f"[wechat-bridge] enable receiving failed: {error}", file=sys.stderr)
 
     def watcher(self):
         """Watch login state; enable receiving once logged in, re-enable after relogin."""
         receiving = False
         while self.running:
+            self.watcher_last_tick = time.time()
             if self.wx is None:
                 self.start_wcf()
                 time.sleep(5)
@@ -202,6 +213,7 @@ class Bridge:
                     receiving = True
             else:
                 receiving = False
+                self.receiving = False
             time.sleep(3)
 
     def groups(self):
@@ -238,6 +250,7 @@ class Bridge:
         raise RuntimeError("unexpected QR payload type")
 
     def poll(self, cursor, timeout):
+        self.last_poll_at = time.time()
         deadline = time.monotonic() + max(0.0, timeout)
         with self.new_event:
             while True:
@@ -246,13 +259,28 @@ class Bridge:
                     return {"events": pending, "nextCursor": str(self.seq)}
                 self.new_event.wait(timeout=min(1.0, max(0.05, deadline - time.monotonic())))
 
+    def _wcf_room_name(self, room_id, wxid):
+        name = ""
+        if self.wx is not None:
+            try:
+                name = self.wx.get_alias_in_chatroom(wxid, room_id) or ""
+            except Exception:  # noqa: BLE001 - alias lookup falls back to the contact cache
+                name = ""
+        return name or self.contacts.get(wxid, "") or ""
+
     def send(self, room_id, text, at_wxids, at_names=None):
         if self.kill_switch:
             return {"ok": False, "error": "service kill switch engaged"}
         if self.wx is None or not self.logged_in():
             return {"ok": False, "error": "not logged in"}
         try:
-            result = self.wx.send_text(text, room_id, ",".join(at_wxids or []))
+            overrides = at_names or {}
+            payload, tokens = _compose_wcf_at(
+                text,
+                at_wxids,
+                lambda wxid: overrides.get(wxid) or (AT_ALL_DISPLAY if wxid == "@all" else self._wcf_room_name(room_id, wxid)),
+            )
+            result = self.wx.send_text(payload, room_id, ",".join(tokens))
             ok = result == 0
             return {"ok": ok, "msgId": f"out-{int(time.time() * 1000)}", **({} if ok else {"error": f"send_text returned {result}"})}
         except Exception as error:  # noqa: BLE001
@@ -264,6 +292,7 @@ class Bridge:
         if self.wx is not None:
             try:
                 if self.kill_switch:
+                    self.receiving = False
                     self.wx.disable_recv_msg()
                 elif self.logged_in():
                     self.enable_receiving()
@@ -283,6 +312,19 @@ class Bridge:
             "killSwitch": self.kill_switch,
             **({"error": self.wx_error} if self.wx_error else {}),
         }
+
+    def health(self):
+        now = time.time()
+        return _health_payload(
+            self.status(),
+            watcher_alive=bool(self.watcher_last_tick) and now - self.watcher_last_tick <= 15.0,
+            receiving=self.receiving,
+            last_poll_at=self.last_poll_at,
+            last_event_at=self.last_event_at,
+            queued=len(self.events),
+            seq=self.seq,
+            started_at=self.started_at,
+        )
 
 
 # ---- hook4 mode: WeChat 4.2 client (SQLCipher database receive) ----
@@ -500,59 +542,227 @@ def hook4_client_exe():
 
 
 
+AT_ALL_DISPLAY = "所有人"
+AT_ALL_WCF_TOKEN = "notify@all"
+
+
+def _normalize_at_list(at_wxids):
+    """Normalize optional atWxids entries; any @all spelling becomes one '@all' entry."""
+    normalized = []
+    for value in at_wxids or []:
+        item = str(value or "").strip()
+        if not item:
+            continue
+        if item.lower() in ("@all", "notify@all"):
+            item = "@all"
+        if item not in normalized:
+            normalized.append(item)
+    return normalized
+
+
+def _compose_wcf_at(text, at_wxids, name_for):
+    """Build the WeChatFerry message text and aters list for atWxids.
+
+    WeChatFerry expects one '@' placeholder in the message text per aters entry
+    and uses the special token 'notify@all' for @all. Entries whose display name
+    cannot be resolved are omitted from both text and aters so the counts stay
+    aligned and the message still sends.
+    """
+    mentions = []
+    tokens = []
+    for wxid in _normalize_at_list(at_wxids):
+        if wxid == "@all":
+            token, name = AT_ALL_WCF_TOKEN, AT_ALL_DISPLAY
+        else:
+            token, name = wxid, (name_for(wxid) or "")
+        if not name or token in tokens:
+            continue
+        mentions.append("@" + name + "\u2005")
+        tokens.append(token)
+    return "".join(mentions) + text, tokens
+
+
+def _health_payload(status, *, watcher_alive, receiving, last_poll_at, last_event_at, queued, seq, started_at, poll_error=""):
+    """Aggregate service/wechat/login/events-loop state for GET /health."""
+    logged_in = bool(status.get("loggedIn"))
+    kill_switch = bool(status.get("killSwitch"))
+    status_error = str(status.get("error", "") or "")
+    poll_error = str(poll_error or "")
+    ok = bool(logged_in and watcher_alive and not kill_switch and not status_error and not poll_error)
+    now = time.time()
+    return {
+        "ok": ok,
+        "service": status.get("service", "wechat-bridge"),
+        "mode": status.get("mode", ""),
+        "time": round(now, 3),
+        "uptimeSec": round(max(0.0, now - started_at), 3) if started_at else 0.0,
+        "wechat": {
+            "version": status.get("wechatVersion", ""),
+            "wcfVersion": status.get("wcfVersion", ""),
+        },
+        "login": {
+            "loggedIn": logged_in,
+            "wxid": status.get("wxid", ""),
+            "nickname": status.get("nickname", ""),
+        },
+        "killSwitch": kill_switch,
+        "events": {
+            "watcherAlive": bool(watcher_alive),
+            "receiving": bool(receiving),
+            "lastPollAt": last_poll_at,
+            "lastEventAt": last_event_at,
+            "queued": int(queued),
+            "seq": int(seq),
+            "error": poll_error,
+        },
+        **({"error": status_error} if status_error else {}),
+    }
+
+
+def _pb_varint(buf, i):
+    shift = 0
+    value = 0
+    while i < len(buf):
+        byte = buf[i]
+        i += 1
+        value |= (byte & 0x7F) << shift
+        if not byte & 0x80:
+            return value, i
+        shift += 7
+        if shift > 63:
+            break
+    return None, i
+
+
+def _pb_fields(buf):
+    """Yield (field number, wire type, value) from protobuf bytes; stop safely on truncation."""
+    i = 0
+    end = len(buf)
+    while i < end:
+        tag = buf[i]
+        i += 1
+        number, wire = tag >> 3, tag & 7
+        if number == 0:
+            return
+        if wire == 0:
+            value, i = _pb_varint(buf, i)
+            if value is None:
+                return
+            yield number, wire, value
+        elif wire == 2:
+            length, i = _pb_varint(buf, i)
+            if length is None or length < 0 or i + length > end:
+                return
+            yield number, wire, buf[i:i + length]
+            i += length
+        elif wire == 1:
+            if i + 8 > end:
+                return
+            yield number, wire, buf[i:i + 8]
+            i += 8
+        elif wire == 5:
+            if i + 4 > end:
+                return
+            yield number, wire, buf[i:i + 4]
+            i += 4
+        else:
+            return
+
+
+def _decode_pb_text(raw):
+    return raw.decode("utf-8", "ignore").replace("\x00", "").strip()
+
+
+def _valid_member_text(value, limit):
+    return bool(value) and len(value) <= limit and not any(ord(ch) < 32 or ch == "\ufffd" for ch in value)
+
+
+def _parse_member_entry(entry):
+    """Parse one ChatRoomMember entry: field 1 = wxid, field 2 = room display name."""
+    wxid = name = ""
+    for number, wire, value in _pb_fields(entry):
+        if wire != 2:
+            continue
+        if number == 1 and not wxid:
+            wxid = _decode_pb_text(value)
+        elif number == 2 and not name:
+            name = _decode_pb_text(value)
+    if not _valid_member_text(wxid, 128) or wxid.endswith("@chatroom"):
+        return "", ""
+    if not _valid_member_text(name, 200):
+        name = ""
+    return wxid, name
+
+
+def _parse_room_ext_members(buffer):
+    """Extract [(wxid, group display name)] from chat_room.ext_buffer.
+
+    Top-level field 1 is the repeated ChatRoomMember list in WeChat 4.0 while
+    some 4.2 builds use top-level field 2; both carry field 1 = wxid and field 2
+    = room display name. A single wrapper level and unknown/truncated fields are
+    tolerated so one malformed entry never drops the rest of the members.
+    """
+    if not isinstance(buffer, (bytes, bytearray, memoryview)):
+        return []
+    data = bytes(buffer)
+    entries = []
+    seen = set()
+
+    def collect(buf, depth):
+        for number, wire, value in _pb_fields(buf):
+            if wire != 2 or number not in (1, 2):
+                continue
+            wxid, name = _parse_member_entry(value)
+            if wxid and name:
+                if wxid not in seen:
+                    seen.add(wxid)
+                    entries.append((wxid, name))
+                continue
+            if depth > 0:
+                before = len(entries)
+                collect(value, depth - 1)
+                if len(entries) == before and wxid and wxid not in seen:
+                    seen.add(wxid)
+                    entries.append((wxid, ""))
+            elif wxid and wxid not in seen:
+                seen.add(wxid)
+                entries.append((wxid, ""))
+
+    collect(data, 1)
+    return entries
+
+
 def _parse_room_ext(buffer):
     """chat_room.ext_buffer -> {group display name: wxid} (group nicknames)."""
-    def varint(buf, i):
-        shift = 0
-        value = 0
-        while i < len(buf):
-            byte = buf[i]
-            i += 1
-            value |= (byte & 0x7F) << shift
-            if not byte & 0x80:
-                return value, i
-            shift += 7
-            if shift > 63:
-                break
-        return None, i
-
-    def fields(buf):
-        i = 0
-        while i < len(buf):
-            tag = buf[i]
-            i += 1
-            number, wire = tag >> 3, tag & 7
-            if wire == 0:
-                value, i = varint(buf, i)
-                if value is None:
-                    return
-                yield number, value
-            elif wire == 2:
-                length, i = varint(buf, i)
-                if length is None or i + length > len(buf):
-                    return
-                yield number, buf[i:i + length]
-                i += length
-            elif wire == 1:
-                i += 8
-            elif wire == 5:
-                i += 4
-            else:
-                return
-
     shown = {}
-    for number, value in fields(buffer):
-        if number != 1 or not isinstance(value, bytes):
-            continue
-        wxid = name = ""
-        for inner, field in fields(value):
-            if inner == 1 and isinstance(field, bytes) and not wxid:
-                wxid = field.decode("utf-8", "ignore")
-            elif inner == 2 and isinstance(field, bytes) and not name:
-                name = field.decode("utf-8", "ignore")
+    for wxid, name in _parse_room_ext_members(buffer):
         if wxid and name:
-            shown[name] = wxid
+            shown.setdefault(name, wxid)
     return shown
+
+
+def _merge_room_display(group_nicknames, members):
+    """Merge group-specific nicknames with member-list names for one room.
+
+    Group nicknames from ext_buffer take priority; members without one fall back
+    to the member list display name (contact remark/nickname/alias), so newly
+    created groups without room nicknames still populate _room_display and
+    resolve @ mentions without atNames overrides.
+    """
+    merged = {}
+    seen_wxids = set()
+    for name, wxid in (group_nicknames or {}).items():
+        if name and wxid and name not in merged and wxid not in seen_wxids:
+            merged[name] = wxid
+            seen_wxids.add(wxid)
+    for member in members or []:
+        wxid = str((member or {}).get("wxid", "") or "")
+        name = str((member or {}).get("name", "") or "")
+        if not wxid or not name or wxid in seen_wxids or name in merged:
+            continue
+        merged[name] = wxid
+        seen_wxids.add(wxid)
+    return merged
 
 
 class Hook4Bridge:
@@ -577,10 +787,16 @@ class Hook4Bridge:
         self.contacts = {}
         self._name_to_wxid = {}
         self._room_display = {}
+        self._room_members = {}
         self.group_rows = []
         self.running = True
         self.ready = False
         self.error = ""
+        self.started_at = time.time()
+        self.watcher_last_tick = 0.0
+        self.last_poll_at = None
+        self.last_event_at = None
+        self.poll_error = ""
         self._passphrase = ""
         self._db_root = ""
         self._shards = []
@@ -645,29 +861,40 @@ class Hook4Bridge:
                     counts[username] = count
             except Exception:  # noqa: BLE001 - member counts are cosmetic
                 counts = {}
+            room_nicknames = {}
             try:
                 for room, ext in conn.execute("SELECT username, ext_buffer FROM chat_room"):
-                    if ext:
-                        parsed = _parse_room_ext(bytes(ext))
-                        if parsed:
-                            self._room_display[room] = parsed
+                    if not ext:
+                        continue
+                    parsed = {}
+                    for wxid, display in _parse_room_ext_members(bytes(ext)):
+                        name = display or self.contacts.get(wxid, "")
+                        if name:
+                            parsed.setdefault(name, wxid)
+                    if parsed:
+                        room_nicknames[room] = parsed
             except Exception:  # noqa: BLE001 - group nicknames are best-effort enrichment
-                self._room_display = {}
+                room_nicknames = {}
             self.group_rows = [
                 {"roomId": username, "name": name, "memberCount": int(counts.get(username, 0))}
                 for username, name in self.contacts.items()
                 if username.endswith("@chatroom")
             ]
+            members = {}
             try:
-                members = {}
                 for room_username, member_username, member_name in conn.execute(
                     "SELECT r.username, c.username, COALESCE(NULLIF(c.remark,''), NULLIF(c.nick_name,''), c.alias, c.username) "
                     "FROM chatroom_member m JOIN contact r ON r.id = m.room_id JOIN contact c ON c.id = m.member_id"
                 ):
                     members.setdefault(room_username, []).append({"wxid": member_username, "name": member_name or member_username})
-                self._room_members = members
             except Exception:  # noqa: BLE001 - members are best-effort enrichment
-                self._room_members = {}
+                members = {}
+            self._room_members = members
+            self._room_display = {}
+            for room in set(room_nicknames) | set(members):
+                merged = _merge_room_display(room_nicknames.get(room, {}), members.get(room, []))
+                if merged:
+                    self._room_display[room] = merged
         finally:
             conn.close()
 
@@ -775,15 +1002,20 @@ class Hook4Bridge:
                     self.seq += 1
                     event["seq"] = self.seq
                     self.events.append(event)
+                    self.last_event_at = time.time()
                     self.new_event.notify_all()
 
     def watcher(self):
         last_anchor_check = 0.0
         while self.running:
+            self.watcher_last_tick = time.time()
             if self.ready:
                 try:
                     self._poll_once()
+                    self.last_poll_at = time.time()
+                    self.poll_error = ""
                 except Exception as error:  # noqa: BLE001 - keep polling
+                    self.poll_error = str(error)
                     print(f"[wechat-bridge] hook4 poll error: {error}", file=sys.stderr)
                 if time.monotonic() - last_anchor_check > 15.0:
                     last_anchor_check = time.monotonic()
@@ -806,6 +1038,20 @@ class Hook4Bridge:
             "killSwitch": self.kill_switch,
             **({"error": self.error} if self.error else {}),
         }
+
+    def health(self):
+        now = time.time()
+        return _health_payload(
+            self.status(),
+            watcher_alive=bool(self.watcher_last_tick) and now - self.watcher_last_tick <= 15.0,
+            receiving=self.ready,
+            last_poll_at=self.last_poll_at,
+            last_event_at=self.last_event_at,
+            queued=len(self.events),
+            seq=self.seq,
+            started_at=self.started_at,
+            poll_error=self.poll_error,
+        )
 
     def groups(self):
         return [] if not self.ready else self.group_rows
@@ -927,6 +1173,8 @@ class Hook4Bridge:
         """Display name the mention picker filters on: override, group nickname, else contact name."""
         if overrides and overrides.get(wxid):
             return overrides[wxid]
+        if wxid == "@all":
+            return AT_ALL_DISPLAY
         for nick, member in (self._room_display.get(room, {}) or {}).items():
             if member == wxid and nick:
                 return nick
@@ -1076,8 +1324,9 @@ class Hook4Bridge:
             return {"ok": False, "error": "service kill switch engaged"}
         if not self.ready:
             return {"ok": False, "error": "bridge is not ready"}
+        at_wxids = _normalize_at_list(at_wxids)
         names = []
-        for wxid in at_wxids or []:
+        for wxid in at_wxids:
             name = self._room_nickname(room_id, wxid, at_names)
             if name:
                 names.append(name)
@@ -1672,6 +1921,8 @@ def make_handler(bridge):
             try:
                 if parsed.path == "/status":
                     self.reply(200, bridge.status())
+                elif parsed.path == "/health":
+                    self.reply(200, bridge.health())
                 elif parsed.path == "/groups":
                     self.reply(200, bridge.groups())
                 elif parsed.path == "/login/qr":

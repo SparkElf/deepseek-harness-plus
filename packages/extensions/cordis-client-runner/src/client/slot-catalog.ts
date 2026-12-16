@@ -139,7 +139,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     ],
     replaceRisk: 'none',
     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'agentPreset.seat.item.avatar\', () => ctx.slots.register(\n      { name: \'agentPreset.seat.item.avatar\', id: \'my-entry\', order: 100, label: \'My entry\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
-    source: 'packages/client/ui-agent-preset/src/client/index.ts:61',
+    source: 'packages/client/ui-agent-preset/src/client/index.ts:69',
   },
   {
     key: 'connectors.actions',
@@ -1776,7 +1776,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     ],
     replaceRisk: 'shadows-shipped-ui',
     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'conversation.hero.workspace.directoryFlow\', () => ctx.slots.register(\n      { name: \'conversation.hero.workspace.directoryFlow\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
-    source: 'packages/client/ui-workspace/src/client/contract/slots.ts:159',
+    source: 'packages/client/ui-workspace/src/client/contract/slots.ts:161',
   },
   {
     key: 'conversation.input.activity',
@@ -7711,7 +7711,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
       },
     ],
     ownerProps: [
-      '/**\n * Owner share of the Session-row avatar seat. The occupant draws the agent\n * avatar the Session\'s recorded preset names, or nothing for a preset it does\n * not own; rendering does not bind or retain the Session.\n */\nexport interface SessionRowAvatarOwnerProps {\n  /** Session this row shows. */\n  readonly sessionId: SessionId\n  /** Preset the Session runs (summary projection), or undefined when unknown. */\n  readonly agentPreset?: string | undefined\n}',
+      '/**\n * Owner share of the Session-row avatar seat. The occupant draws the agent\n * avatar the Session\'s recorded preset names, or nothing for a preset it does\n * not own; rendering does not bind or retain the Session.\n */\nexport interface SessionRowAvatarOwnerProps {\n  /** Session this row shows. */\n  readonly sessionId: SessionId\n  /** Preset the Session runs (summary projection), or undefined when unknown. */\n  readonly agentPreset?: string | undefined\n  /** Agent (bot) id the Session binds (summary projection), or undefined when unknown or unbound. */\n  readonly agentId?: string | undefined\n}',
     ],
     ownerPropsReferences: [
       'SessionId',
@@ -7742,7 +7742,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     ],
     replaceRisk: 'none',
     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'sidebar.session.row.avatar\', () => ctx.slots.register(\n      { name: \'sidebar.session.row.avatar\', id: \'my-entry\', order: 100, label: \'My entry\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
-    source: 'packages/client/ui-workspace/src/client/contract/slots.ts:188',
+    source: 'packages/client/ui-workspace/src/client/contract/slots.ts:194',
   },
   {
     key: 'sidebar.session.row.hover',
@@ -7803,14 +7803,14 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     ],
     replaceRisk: 'none',
     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'sidebar.session.row.hover\', () => ctx.slots.register(\n      { name: \'sidebar.session.row.hover\', id: \'my-entry\', order: 100, label: \'My entry\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
-    source: 'packages/client/ui-workspace/src/client/contract/slots.ts:202',
+    source: 'packages/client/ui-workspace/src/client/contract/slots.ts:208',
   },
   {
     key: 'sidebar.session.row.leading',
     kind: 'list',
     scope: 'root',
     summary: 'Leading decoration of one Session row, in the 16px cell before the title that the row\'s own state dot otherwise occupies.',
-    doc: 'Leading decoration of one Session row, in the 16px cell before the title\nthat the row\'s own state dot otherwise occupies. A higher-priority state\n(a pending interaction, a new message, live activity) replaces the seat\nwith that dot for the same row, so an occupant here never renders beside\na status dot and is mounted only by a row whose primary state is idle.\nAn archived row keeps that cell blank — neither its status dot nor this\nseat renders there, and its live status appears on the hover card only.',
+    doc: 'Leading decoration of one Session row, in the 16px cell before the title\nthat the row\'s own state dot otherwise occupies. A higher-priority state\n(a pending interaction, a new message, live activity) replaces the seat\nwith that dot for the same row, so an occupant here never renders beside\na status dot and is mounted only by a row whose primary state is idle.\nAn archived row keeps that cell blank — neither its status dot nor this\nseat renders there, and its live status appears on the hover card only.\nOn a row whose avatar seat rendered content, the row renders this seat in\nthe same bottom-right badge corner over the avatar as the live-status\nbadge, sharing its offsets and backing; without an avatar the seat stays\ncentered in the 16px cell.',
     registerOptions: [
       {
         name: 'id',
@@ -7864,7 +7864,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     ],
     replaceRisk: 'none',
     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'sidebar.session.row.leading\', () => ctx.slots.register(\n      { name: \'sidebar.session.row.leading\', id: \'my-entry\', order: 100, label: \'My entry\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
-    source: 'packages/client/ui-workspace/src/client/contract/slots.ts:179',
+    source: 'packages/client/ui-workspace/src/client/contract/slots.ts:185',
   },
   {
     key: 'sidebar.session.row.trailing',
@@ -7924,7 +7924,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     ],
     replaceRisk: 'none',
     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'sidebar.session.row.trailing\', () => ctx.slots.register(\n      { name: \'sidebar.session.row.trailing\', id: \'my-entry\', order: 100, label: \'My entry\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
-    source: 'packages/client/ui-workspace/src/client/contract/slots.ts:197',
+    source: 'packages/client/ui-workspace/src/client/contract/slots.ts:203',
   },
   {
     key: 'sidebar.settings',
@@ -8078,7 +8078,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     ],
     replaceRisk: 'shadows-shipped-ui',
     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'sidebar.workspaces.directoryFlow\', () => ctx.slots.register(\n      { name: \'sidebar.workspaces.directoryFlow\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
-    source: 'packages/client/ui-workspace/src/client/contract/slots.ts:161',
+    source: 'packages/client/ui-workspace/src/client/contract/slots.ts:163',
   },
   {
     key: 'sidebar.workspaces.session.menu.item',
@@ -8136,7 +8136,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     occupants: [],
     replaceRisk: 'none',
     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    const copyLabel = \'Copy session title\' // Localize in the contributing package.\n    ctx.slots.inject(\'sidebar.workspaces.session.menu.item\', () => ctx.slots.register(\n      { name: \'sidebar.workspaces.session.menu.item\', id: \'copy-session-title\', order: 500 },\n      ({ displayTitle, useMenuOpenState }) => {\n        const [, setMenuOpen] = useMenuOpenState()\n        return React.createElement(\n          \'button\',\n          {\n            type: \'button\', role: \'menuitem\',\n            onClick: () => { setMenuOpen(false); void navigator.clipboard.writeText(displayTitle) },\n          },\n          copyLabel,\n        )\n      },\n    ))\n  },\n}',
-    source: 'packages/client/ui-workspace/src/client/contract/slots.ts:232',
+    source: 'packages/client/ui-workspace/src/client/contract/slots.ts:238',
   },
   {
     key: 'sidebar.workspaces.session.row.action',
@@ -8197,7 +8197,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     ],
     replaceRisk: 'none',
     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'sidebar.workspaces.session.row.action\', () => ctx.slots.register(\n      { name: \'sidebar.workspaces.session.row.action\', id: \'my-entry\', order: 100, label: \'My entry\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
-    source: 'packages/client/ui-workspace/src/client/contract/slots.ts:251',
+    source: 'packages/client/ui-workspace/src/client/contract/slots.ts:257',
   },
   {
     key: 'sidechat.conversation',
@@ -8328,7 +8328,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
       },
     ],
     ownerProps: [
-      '/** Owner facts of one catalog-row avatar seat occurrence. */\nexport interface SubagentRowAvatarOwnerProps {\n  /** The child Session this row lists. */\n  readonly sessionId: SessionId\n  /** Preset the child runs (summary projection), or undefined when unknown. */\n  readonly agentPreset?: string | undefined\n}',
+      '/** Owner facts of one catalog-row avatar seat occurrence. */\nexport interface SubagentRowAvatarOwnerProps {\n  /** The child Session this row lists. */\n  readonly sessionId: SessionId\n  /** Preset the child runs (summary projection), or undefined when unknown. */\n  readonly agentPreset?: string | undefined\n  /** Agent (bot) id the child binds (summary projection), or undefined when unknown or unbound. */\n  readonly agentId?: string | undefined\n}',
     ],
     ownerPropsReferences: [
       'SessionId',
@@ -8353,13 +8353,13 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     keyDomain: '',
     hookContext: '',
     slotInject: '',
-    declaredBy: 'an entry in \'conversation.session.panel.section\' (client-ui-subagent), so it exists while that entry is mounted',
+    declaredBy: 'an entry in \'conversation.session.header.lineage\' (client-ui-subagent), so it exists while that entry is mounted',
     occupants: [
       '@sparkelf/dsh-bot-agent SessionRowAvatar id \'bot-agent\'',
     ],
     replaceRisk: 'none',
     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'subagent.catalog.row.avatar\', () => ctx.slots.register(\n      { name: \'subagent.catalog.row.avatar\', id: \'my-entry\', order: 100, label: \'My entry\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
-    source: 'packages/client/ui-subagent/src/client/SubagentCatalog.tsx:36',
+    source: 'packages/client/ui-subagent/src/client/SubagentCatalog.tsx:38',
   },
   {
     key: 'tool.call.images',
@@ -8639,7 +8639,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     ],
     replaceRisk: 'shadows-shipped-ui',
     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'workspace.picker.directoryFlow\', () => ctx.slots.register(\n      { name: \'workspace.picker.directoryFlow\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
-    source: 'packages/client/ui-workspace/src/client/contract/slots.ts:169',
+    source: 'packages/client/ui-workspace/src/client/contract/slots.ts:171',
   },
   {
     key: 'workspace.toast',

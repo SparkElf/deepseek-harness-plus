@@ -48,7 +48,12 @@ export class SqliteMemoryMetaStore implements MemoryMetaSeam {
   }
 
   async listEntries(): Promise<Map<string, AnyMemoryEntry>> {
-    return listMemoryEntryMeta(this.options.indexPath, this.options.ownerId)
+    const rootRel = relative(this.options.actualRoot, this.options.memoryRoot).split(sep).join('/')
+    return listMemoryEntryMeta(
+      this.options.indexPath,
+      this.options.ownerId,
+      rootRel === '' ? undefined : `${rootRel}/`,
+    )
   }
 
   /**
