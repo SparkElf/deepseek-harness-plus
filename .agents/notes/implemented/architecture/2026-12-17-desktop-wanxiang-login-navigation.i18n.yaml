@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-17-desktop-wanxiang-login-navigation.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-17-desktop-wanxiang-login-navigation.md
+/agent-note-desktop-wanxiang-login-stays-in-the-main-window:
+  en: 9ddf84a9113d55a9
+  zh: 4ca2be16542bc9a8
+/agent-note-desktop-wanxiang-login-stays-in-the-main-window/problem:
+  en: 1e5e279202b897c4
+  zh: b46c97c4ef717ba7
+/agent-note-desktop-wanxiang-login-stays-in-the-main-window/decision:
+  en: 2453c8e82905afeb
+  zh: af7d2f735bbcdc15
+/agent-note-desktop-wanxiang-login-stays-in-the-main-window/alternatives-considered:
+  en: 78a3b9bcac8be17c
+  zh: 5e7a2fecbc95bb4c
+/agent-note-desktop-wanxiang-login-stays-in-the-main-window/consequences:
+  en: 48af8f0769c0c9ed
+  zh: aea9619ace956d0f

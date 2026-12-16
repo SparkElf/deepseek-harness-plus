@@ -5,24 +5,21 @@
 /desktop-dataops-login-and-connection:
   en: 6741ab8433943e09
   zh: 2112033c047cae6f
-/desktop-dataops-login-and-connection/current-web-flow:
-  en: 98d8018904b9976f
-  zh: 721a0db4721f2e77
-/desktop-dataops-login-and-connection/web-and-windows-desktop-differences:
-  en: 33be92d089ef5f91
-  zh: 678779194ffae21d
-/desktop-dataops-login-and-connection/proposed-desktop-flow:
-  en: 54df7c2dc076c7f4
-  zh: 79a165682b1a064c
-/desktop-dataops-login-and-connection/proposed-desktop-flow/options:
-  en: 3e0735e5327c6a2f
-  zh: e3f18d92adc9e040
-/desktop-dataops-login-and-connection/proposed-desktop-flow/recommendation:
-  en: 76095fd5d2ca2123
-  zh: fb27540b333c6501
-/desktop-dataops-login-and-connection/proposed-desktop-flow/what-the-installer-builder-must-set:
-  en: 40bea39e367d8b74
-  zh: b045ce907ff07b5d
-/desktop-dataops-login-and-connection/open-questions-and-risks:
-  en: ca31c528ef36c72d
-  zh: 0c1548a9afd78219
+/desktop-dataops-login-and-connection/context:
+  en: 0d710699ea16a27d
+  zh: c0bd13745bd4195e
+/desktop-dataops-login-and-connection/connection-architecture:
+  en: 39b0e158b6d8ccb5
+  zh: 57a15b727dab43d8
+/desktop-dataops-login-and-connection/desktop-startup-login-and-in-place-navigation:
+  en: eeab91a52e504cf8
+  zh: 07b648622f6bc931
+/desktop-dataops-login-and-connection/logo-and-dataops-web-pages:
+  en: 808c48eccadd88a7
+  zh: 1261af8af0ac7fb9
+/desktop-dataops-login-and-connection/installer-builder-fields:
+  en: b01bafa530f2eb4f
+  zh: 9aaa9c78556dae73
+/desktop-dataops-login-and-connection/remaining-risks-and-follow-ups:
+  en: 6d6a70bc74e00499
+  zh: e25d1eb720dfc656

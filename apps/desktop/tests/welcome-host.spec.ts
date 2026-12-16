@@ -125,3 +125,52 @@ describe('desktop welcome Web operations', () => {
     expect(JSON.parse(init!.body as string)).toMatchObject({ payload: { args: { event } } })
   })
 })
+
+describe('desktop Wanxiang Host operations', () => {
+  it('reads and validates the connection route with the explicit Host cookie', async () => {
+    const send = vi.fn<NonNullable<Parameters<typeof connectDesktopWelcome>[2]>>(async () => Response.json({
+      mode: 'standalone', baseUrl: 'https://wanxiang.example.test', webBaseUrl: 'https://portal.example.test',
+      connected: false, state: 'unknown', account: null,
+    }))
+    const backend = connectDesktopWelcome(url, cookie, send)
+    expect(await backend.readWanxiangConnection()).toEqual({
+      mode: 'standalone', baseUrl: 'https://wanxiang.example.test', webBaseUrl: 'https://portal.example.test',
+      connected: false, state: 'unknown',
+    })
+    expect(send).toHaveBeenCalledWith(`${url}integrations/dataops/connection`, { redirect: 'error', headers: { cookie } })
+  })
+
+  it('treats an absent connection route as an unavailable handshake', async () => {
+    const send = vi.fn<NonNullable<Parameters<typeof connectDesktopWelcome>[2]>>(async () => new Response(null, { status: 404 }))
+    expect(await connectDesktopWelcome(url, cookie, send).readWanxiangConnection()).toBeUndefined()
+  })
+
+  it('starts the PKCE transaction and accepts only an HTTP(S) authorization URL', async () => {
+    const send = vi.fn<NonNullable<Parameters<typeof connectDesktopWelcome>[2]>>(async () => Response.json({
+      authorizationUrl: 'https://wanxiang.example.test/api/auth/dsh/authorize?state=s&code_challenge_method=S256',
+    }))
+    const backend = connectDesktopWelcome(url, cookie, send)
+    expect(await backend.startWanxiangLogin()).toBe('https://wanxiang.example.test/api/auth/dsh/authorize?state=s&code_challenge_method=S256')
+    expect(send).toHaveBeenCalledWith(`${url}integrations/dataops/oauth/start`, {
+      method: 'POST', redirect: 'error', headers: { cookie, 'content-type': 'application/json' }, body: '{}',
+    })
+    send.mockResolvedValueOnce(Response.json({ authorizationUrl: 'javascript:alert(1)' }))
+    await expect(backend.startWanxiangLogin()).rejects.toThrow(/invalid Wanxiang authorization URL/u)
+    send.mockResolvedValueOnce(Response.json({ authorizationUrl: 'https://user:pass@wanxiang.example.test/auth' }))
+    await expect(backend.startWanxiangLogin()).rejects.toThrow(/invalid Wanxiang authorization URL/u)
+  })
+
+  it('checks the shared DataOps credential presence without reading its value', async () => {
+    const send = vi.fn<NonNullable<Parameters<typeof connectDesktopWelcome>[2]>>(async (_input, init) => {
+      const { rpcId, method, payload } = JSON.parse(init!.body as string) as {
+        rpcId: string
+        method: string
+        payload: { args: { refs: string[] } }
+      }
+      expect(method).toBe('credentials/describe')
+      expect(payload.args.refs).toEqual(['DATAOPS_ACCESS_TOKEN'])
+      return Response.json({ type: 'server-response', rpcId, result: { ok: true, value: { DATAOPS_ACCESS_TOKEN: { configured: true, writable: true } } } })
+    })
+    expect(await connectDesktopWelcome(url, cookie, send).readDataopsCredential()).toBe(true)
+  })
+})
