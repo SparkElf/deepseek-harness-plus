@@ -1,0 +1,28 @@
+# Bilingual-pair consistency record for desktop-wanxiang-login.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/design/desktop-wanxiang-login.md
+/desktop-dataops-login-and-connection:
+  en: 6741ab8433943e09
+  zh: 2112033c047cae6f
+/desktop-dataops-login-and-connection/current-web-flow:
+  en: 98d8018904b9976f
+  zh: 721a0db4721f2e77
+/desktop-dataops-login-and-connection/web-and-windows-desktop-differences:
+  en: 33be92d089ef5f91
+  zh: 678779194ffae21d
+/desktop-dataops-login-and-connection/proposed-desktop-flow:
+  en: 54df7c2dc076c7f4
+  zh: 79a165682b1a064c
+/desktop-dataops-login-and-connection/proposed-desktop-flow/options:
+  en: 3e0735e5327c6a2f
+  zh: e3f18d92adc9e040
+/desktop-dataops-login-and-connection/proposed-desktop-flow/recommendation:
+  en: 76095fd5d2ca2123
+  zh: fb27540b333c6501
+/desktop-dataops-login-and-connection/proposed-desktop-flow/what-the-installer-builder-must-set:
+  en: 40bea39e367d8b74
+  zh: b045ce907ff07b5d
+/desktop-dataops-login-and-connection/open-questions-and-risks:
+  en: ca31c528ef36c72d
+  zh: 0c1548a9afd78219
