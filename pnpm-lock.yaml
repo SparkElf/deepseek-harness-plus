@@ -5670,7 +5670,7 @@ importers:
   packages/bundle/plus:
     dependencies:
       '@anysearch/anysearch-dsh':
-        specifier: ^0.1.8
+        specifier: 0.1.8
         version: 0.1.8(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-credentials@packages+credentials+credentials)(@deepseek-ai/dsh-system-prompt@packages+core+system-prompt)(@deepseek-ai/dsh-tool-web@packages+web+tool-web)(@deepseek-ai/dsh-tools@packages+core+tools)(@deepseek-ai/dsh-web@packages+web+web)
       '@sparkelf/dsh-api-client':
         specifier: ^0.5.5
