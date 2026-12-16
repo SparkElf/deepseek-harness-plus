@@ -1,5 +1,5 @@
 # Start the hook4 bridge service and inject thisprobe into the running WeChat main process.
-param([string]$InstallDir = $PSScriptRoot)
+param([string]$InstallDir = $PSScriptRoot, [string]$DshUrl = "", [string]$DshToken = "")
 $ErrorActionPreference = "Stop"
 $cfg = Get-Content (Join-Path $InstallDir "hook4-config.json") -Raw | ConvertFrom-Json
 $python = Join-Path $cfg.runtime "python.exe"
@@ -22,3 +22,12 @@ if ($main) {
 $tokenFile = Join-Path $InstallDir "bridge-token.txt"
 if (Test-Path $tokenFile) { $token = (Get-Content $tokenFile -Raw).Trim() } else { $token = "<see bridge-token.txt>" }
 Write-Host "endpoint: http://<windows-host-ip>:$($cfg.port)   token: $token"
+if ($DshUrl) {
+  try {
+    $headers = @{ }
+    if ($DshToken) { $headers["Authorization"] = "Bearer $DshToken" }
+    $body = @{ endpoint = "http://127.0.0.1:$($cfg.port)"; token = $token; enabled = $true } | ConvertTo-Json
+    $r = Invoke-RestMethod -Uri "$($DshUrl.TrimEnd('/'))/api/wechat/config" -Method Post -Headers $headers -Body $body -ContentType "application/json"
+    Write-Host "DSH wechat config updated: endpoint=$($r.endpoint) tokenSet=$($r.tokenSet) enabled=$($r.enabled)"
+  } catch { Write-Host "auto-config failed: $($_.Exception.Message)" }
+}
