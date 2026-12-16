@@ -385,6 +385,62 @@ def hook4_client_exe():
     return ""
 
 
+
+def _parse_room_ext(buffer):
+    """chat_room.ext_buffer -> {group display name: wxid} (group nicknames)."""
+    def varint(buf, i):
+        shift = 0
+        value = 0
+        while i < len(buf):
+            byte = buf[i]
+            i += 1
+            value |= (byte & 0x7F) << shift
+            if not byte & 0x80:
+                return value, i
+            shift += 7
+            if shift > 63:
+                break
+        return None, i
+
+    def fields(buf):
+        i = 0
+        while i < len(buf):
+            tag = buf[i]
+            i += 1
+            number, wire = tag >> 3, tag & 7
+            if wire == 0:
+                value, i = varint(buf, i)
+                if value is None:
+                    return
+                yield number, value
+            elif wire == 2:
+                length, i = varint(buf, i)
+                if length is None or i + length > len(buf):
+                    return
+                yield number, buf[i:i + length]
+                i += length
+            elif wire == 1:
+                i += 8
+            elif wire == 5:
+                i += 4
+            else:
+                return
+
+    shown = {}
+    for number, value in fields(buffer):
+        if number != 1 or not isinstance(value, bytes):
+            continue
+        wxid = name = ""
+        for inner, field in fields(value):
+            if inner == 1 and isinstance(field, bytes) and not wxid:
+                wxid = field.decode("utf-8", "ignore")
+            elif inner == 2 and isinstance(field, bytes) and not name:
+                name = field.decode("utf-8", "ignore")
+        if wxid and name:
+            shown[name] = wxid
+    return shown
+
+
 class Hook4Bridge:
     """WeChat 4.2 (hook4) bridge: receive from the SQLCipher message databases.
 
@@ -406,6 +462,7 @@ class Hook4Bridge:
         self.new_event = threading.Condition(self.lock)
         self.contacts = {}
         self._name_to_wxid = {}
+        self._room_display = {}
         self.group_rows = []
         self.running = True
         self.ready = False
@@ -474,6 +531,14 @@ class Hook4Bridge:
                     counts[username] = count
             except Exception:  # noqa: BLE001 - member counts are cosmetic
                 counts = {}
+            try:
+                for room, ext in conn.execute("SELECT username, ext_buffer FROM chat_room"):
+                    if ext:
+                        parsed = _parse_room_ext(bytes(ext))
+                        if parsed:
+                            self._room_display[room] = parsed
+            except Exception:  # noqa: BLE001 - group nicknames are best-effort enrichment
+                self._room_display = {}
             self.group_rows = [
                 {"roomId": username, "name": name, "memberCount": int(counts.get(username, 0))}
                 for username, name in self.contacts.items()
@@ -522,11 +587,12 @@ class Hook4Bridge:
             except Exception:  # noqa: BLE001 - keep the other shards
                 pass
 
-    def _mentions(self, text):
+    def _mentions(self, text, room=None):
         names = re.findall(r"@([^\u2005]{1,80})\u2005", text)
         at = []
+        room_names = self._room_display.get(room, {}) if room else {}
         for name in names:
-            wxid = self._name_to_wxid.get(name)
+            wxid = room_names.get(name) or self._name_to_wxid.get(name)
             if wxid and wxid not in at:
                 at.append(wxid)
         return names, at
@@ -563,7 +629,7 @@ class Hook4Bridge:
                     if candidate and candidate in name2id.values():
                         sender = candidate
                         text = text.split(":\n", 1)[1]
-                names, at = self._mentions(text)
+                names, at = self._mentions(text, room)
                 event = {
                     "seq": None,
                     "id": str(server_id or local_id),
@@ -574,7 +640,7 @@ class Hook4Bridge:
                     "type": "text",
                     "text": text,
                     "atList": at,
-                    "isAtSelf": (self.nickname != "" and self.nickname in names) or (self.self_wxid in at),
+                    "isAtSelf": (self.nickname != "" and self.nickname in names) or (self.self_wxid in at) or any(self._room_display.get(room, {}).get(name) == self.self_wxid for name in names),
                 }
                 with self.new_event:
                     self.seq += 1
