@@ -3,5 +3,5 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/ci-principles.md
 /ci-principles:
-  en: ef73d54ba2311bf8
-  zh: 750f759ff848615b
+  en: e03fabb8b0efb3c5
+  zh: a42dfb84b5f5d2a9
