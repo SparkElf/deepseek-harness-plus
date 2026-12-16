@@ -139,6 +139,7 @@ import { createMemoryRecordTools, type MemoryRecordToolHost } from './memoryReco
 import {
   agentScopeRoot,
   canWriteAgentMemory as writeGrantedByMemoryAccess,
+  isSafeAgentId,
   readAgentMemoryAccess,
   resolveMemoryAccessTargets,
 } from './memoryAgentScope.ts'
@@ -3933,7 +3934,8 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
     kind: 'prefix',
     path: '/knowledge-base/api',
     handler: async (req, res) => {
-      const method = new URL(req.url ?? '/', 'http://dsh.internal').pathname.slice('/knowledge-base/api/'.length)
+      const requestUrl = new URL(req.url ?? '/', 'http://dsh.internal')
+      const method = requestUrl.pathname.slice('/knowledge-base/api/'.length)
       try {
         // The operator's saved choices sit on top of the deployment config, and an
         // instance of the plugin is a long-lived closure: without this re-read, a save
@@ -6517,8 +6519,15 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
             if (!isSafeUserId(caller.userId)) {
               return writeJson(res, 400, { error: 'unsafe caller id; memory is scoped to the authenticated user' })
             }
+            const requestedAgentId = requestUrl.searchParams.get('agentId')
+            const agentId = requestedAgentId === null || requestedAgentId.trim() === ''
+              ? undefined
+              : requestedAgentId.trim()
+            if (agentId !== undefined && !isSafeAgentId(agentId)) {
+              return writeJson(res, 400, { error: 'unsafe agent id; agentId must be a single path segment' })
+            }
             const body = await readJsonBody(req)
-            const personalScope = personalScopeRootFor(caller.userId)
+            const personalScope = personalScopeRootFor(caller.userId, agentId)
             // First-read default for the administrator: use the existing DataOps
             // permission projection already resolved for this request. No role
             // name is hard-coded here, and an explicit setting in the user's
@@ -6530,12 +6539,12 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
                 method,
                 body,
                 caller: { userId: caller.userId, ...(caller.label === undefined ? {} : { label: caller.label }) },
-                store: memoryStoreFor(caller.userId),
+                store: memoryStoreFor(caller.userId, agentId),
                 settings: new MemorySettingsStore(memoryUsersRoot),
                 defaultEnabled,
                 graphWriter: new MemoryGraphWriter({
                   scopeRoot: personalScope,
-                  displayMeta: () => memoryMetaFor(caller.userId).listDisplayByRootRelPath(),
+                  displayMeta: () => memoryMetaFor(caller.userId, agentId).listDisplayByRootRelPath(),
                 }),
                 // List-row neutral fallbacks follow the same settings language as
                 // the Sources projection (历史会话 ↔ History).
@@ -6556,6 +6565,13 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
             const caller = await fetchCaller(host, config)
             if (!isSafeUserId(caller.userId)) {
               return writeJson(res, 400, { error: 'unsafe caller id; memory is scoped to the authenticated user' })
+            }
+            const requestedAgentId = requestUrl.searchParams.get('agentId')
+            const agentId = requestedAgentId === null || requestedAgentId.trim() === ''
+              ? undefined
+              : requestedAgentId.trim()
+            if (agentId !== undefined && !isSafeAgentId(agentId)) {
+              return writeJson(res, 400, { error: 'unsafe agent id; agentId must be a single path segment' })
             }
             let reviewContext: Awaited<ReturnType<typeof managementHost.context>> | undefined
             if (isTeamDeployment(config)) {
@@ -6594,13 +6610,12 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
                   visibleDepartmentCodes: [...reviewContext.dataScope.departmentCodes],
                 }
             const body = await readJsonBody(req)
-            const personalScope = personalScopeRootFor(caller.userId)
             const result = await handleMemoryPromotionRoute({
               method,
               body,
               actor: { id: caller.userId, name: caller.label ?? caller.userId },
               reviewer,
-              store: memoryStoreFor(caller.userId),
+              store: memoryStoreFor(caller.userId, agentId),
               queuePath: promotionStorePath(memoryUsersRoot),
               actualRoot: localConfig(config).actualRoot,
               canWrite: relPath => canWritePath(host, config, relPath),
@@ -8642,18 +8657,22 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
       resolveUserId: async () => (await fetchCaller(host, config)).userId,
       isGuardianSession: sessionId => guardianSessions.isGuardianSession(sessionId),
       onSessionEvent: listener => (ctx as unknown as {
-        on(event: 'session/event', handler: (session: { id: string }, event: { type: string; data?: unknown }) => void): () => void
-      }).on('session/event', (session, event) => listener({ id: session.id }, event)),
+        on(event: 'session/event', handler: (session: { id: string; header?: { agentId?: unknown } }, event: { type: string; data?: unknown }) => void): () => void
+      }).on('session/event', (session, event) => {
+        const rawAgentId = session.header?.agentId
+        const agentId = typeof rawAgentId === 'string' && rawAgentId.trim() !== '' ? rawAgentId.trim() : undefined
+        listener({ id: session.id, ...(agentId === undefined ? {} : { agentId }) }, event)
+      }),
       guardian: guardianSessionHost,
       isEnabled: async userId => memorySettings.isEnabled(userId),
       idleMs: Math.max(1, config.memoryIdleMinutes ?? 30) * 60_000,
       log: message => host.logger?.warn?.('knowledge-base: ' + message),
       // Dream builds the scene graph host-side after each guardian turn, so
       // scenes exist even when the model skips the memory_scenes(sync) call.
-      onGuardianTurnEnd: async () => {
+      onGuardianTurnEnd: async (_sessionId, agentId) => {
         const userId = (await fetchCaller(host, config)).userId
-        const writer = graphWriterFor(userId)
-        const listed = await memoryStoreFor(userId).listEntries()
+        const writer = graphWriterFor(userId, agentId)
+        const listed = await memoryStoreFor(userId, agentId).listEntries()
         // Curated members already have a semantic home: derived drafts cluster
         // only the uncurated remainder, never re-list curated documents.
         // 主动感知观察不挂 scene 不进聚类（设计 §5.1），聚类输入先排除。

@@ -30,6 +30,21 @@ export function sourceLabelKey(level: string): SkillCenterLocaleKey {
   return 'detail.sourceCustom'
 }
 
+/**
+ * The discovery-root path hint shown beside a group title so two user roots
+ * (and the two project roots) stay distinguishable. Absent for bundled/runtime.
+ * @param level - the group key / source level.
+ * @returns the locale key for the path hint, or undefined when the group has no path.
+ */
+export function sourcePathKey(level: string): SkillCenterLocaleKey | undefined {
+  if (level === 'user-dsh') return 'group.pathUserDsh'
+  if (level === 'user-agents') return 'group.pathUserAgents'
+  if (level === 'project-dsh') return 'group.pathProjectDsh'
+  if (level === 'project-agents') return 'group.pathProjectAgents'
+  if (level === 'custom') return 'group.pathCustom'
+  return undefined
+}
+
 /** The market categories, each owning a hue and a glyph in the color table. */
 export type SkillCategory =
   | 'ai' | 'coding' | 'git' | 'devops' | 'search'

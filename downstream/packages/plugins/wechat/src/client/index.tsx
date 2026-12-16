@@ -35,14 +35,22 @@ export const inject = ['slots', 'locale']
 /** Register all browser contributions owned by the WeChat connector. */
 export function apply(ctx: Context): void {
   ctx.effect(() => ctx.locale.register(LOCALE_NS, { zh, en }), 'dsh-wechat: dictionaries')
+  const t = ctx.locale.bind(LOCALE_NS)
 
   const face: WechatFace = {
     loadStatus: () => readJson<StatusView>('/api/wechat/status'),
     loadConfig: () => readJson<ConfigView>('/api/wechat/config'),
     saveConfig: patch => readJson<ConfigView>('/api/wechat/config', { method: 'POST', body: patch }),
     loadGroups: () => readJson<{ serviceAvailable: boolean; groups: GroupRow[] }>('/api/wechat/groups'),
-    whitelist: async (action, roomId, name) => {
-      await readJson<{ ok: boolean }>('/api/wechat/whitelist', { method: 'POST', body: { action, roomId, ...name === undefined ? {} : { name } } })
+    whitelist: async (action, roomId, patch) => {
+      await readJson<{ ok: boolean }>('/api/wechat/whitelist', { method: 'POST', body: { action, roomId, ...patch } })
+    },
+    openSession: async (sessionId) => {
+      const sessions = ctx.get('sessions') as { refresh?: () => Promise<void> } | undefined
+      await sessions?.refresh?.().catch(() => { /* catalog refresh is best-effort; navigation reports an unknown id itself */ })
+      const navigation = ctx.get('uiWorkspace') as { openSession?: (sessionId: string) => void } | undefined
+      if (navigation?.openSession === undefined) throw new Error(t('openSessionUnavailable'))
+      navigation.openSession(sessionId)
     },
     loadQr: () => readJson<{ qrBase64: string }>('/api/wechat/qr'),
     kill: async enabled => {

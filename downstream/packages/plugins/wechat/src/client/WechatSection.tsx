@@ -47,6 +47,16 @@ export interface GroupRow {
   whitelisted: boolean
   enabled: boolean
   sessionId: string
+  agentId: string
+}
+
+/** Whitelist mutations the section can issue. */
+export type WhitelistAction = 'add' | 'remove' | 'enable' | 'disable' | 'reset' | 'setAgent'
+
+/** Optional fields a whitelist mutation carries. */
+export interface WhitelistPatch {
+  name?: string
+  agentId?: string
 }
 
 /** The Host operations the browser entry injects. */
@@ -55,7 +65,8 @@ export interface WechatFace {
   loadConfig: () => Promise<ConfigView>
   saveConfig: (patch: Record<string, unknown>) => Promise<ConfigView>
   loadGroups: () => Promise<{ serviceAvailable: boolean; groups: GroupRow[] }>
-  whitelist: (action: 'add' | 'remove' | 'enable' | 'disable', roomId: string, name?: string) => Promise<void>
+  whitelist: (action: WhitelistAction, roomId: string, patch?: WhitelistPatch) => Promise<void>
+  openSession: (sessionId: string) => Promise<void>
   loadQr: () => Promise<{ qrBase64: string }>
   kill: (enabled: boolean) => Promise<void>
 }
@@ -89,7 +100,9 @@ export function WechatSection(props: Props): ReactNode {
   const [token, setToken] = useState('')
   const [qr, setQr] = useState<string | undefined>()
   const [notice, setNotice] = useState('')
+  const [groupNotice, setGroupNotice] = useState('')
   const [dmWxid, setDmWxid] = useState('')
+  const [agentDrafts, setAgentDrafts] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const [loadError, setLoadError] = useState('')
   const mounted = useRef(true)
@@ -146,14 +159,15 @@ export function WechatSection(props: Props): ReactNode {
     }
   }
 
-  const editWhitelist = async (action: 'add' | 'remove' | 'enable' | 'disable', roomId: string, name?: string): Promise<boolean> => {
+  const editWhitelist = async (action: WhitelistAction, roomId: string, patch?: WhitelistPatch): Promise<boolean> => {
     setBusy(true)
+    setGroupNotice('')
     try {
-      await props.whitelist(action, roomId, name)
+      await props.whitelist(action, roomId, patch)
       await refresh()
       return true
     } catch (error) {
-      if (mounted.current) setNotice(error instanceof Error ? error.message : String(error))
+      if (mounted.current) setGroupNotice(error instanceof Error ? error.message : String(error))
       return false
     } finally {
       if (mounted.current) setBusy(false)
@@ -162,6 +176,30 @@ export function WechatSection(props: Props): ReactNode {
 
   const set = (patch: Record<string, unknown>): void => {
     setConfig(previous => previous === undefined ? previous : { ...previous, ...patch } as ConfigView)
+  }
+
+  const agentDraftOf = (group: GroupRow): string => agentDrafts[group.roomId] ?? group.agentId
+
+  const clearAgentDraft = (roomId: string): void => {
+    setAgentDrafts(previous => {
+      if (!(roomId in previous)) return previous
+      const next = { ...previous }
+      delete next[roomId]
+      return next
+    })
+  }
+
+  const saveAgent = async (group: GroupRow): Promise<void> => {
+    const agentId = agentDraftOf(group).trim()
+    const ok = await editWhitelist('setAgent', group.roomId, { agentId })
+    if (ok) clearAgentDraft(group.roomId)
+  }
+
+  const openRoomSession = (sessionId: string): void => {
+    setGroupNotice('')
+    void props.openSession(sessionId).catch((error: unknown) => {
+      if (mounted.current) setGroupNotice(`${t('openFailed')}: ${error instanceof Error ? error.message : String(error)}`)
+    })
   }
 
   return (
@@ -329,40 +367,96 @@ export function WechatSection(props: Props): ReactNode {
             disabled={busy || dmWxid.trim() === ''}
             onClick={() => {
               const wxid = dmWxid.trim()
-              void editWhitelist('add', wxid, wxid).then(ok => { if (ok) setDmWxid('') })
+              void editWhitelist('add', wxid, { name: wxid }).then(ok => { if (ok) setDmWxid('') })
             }}
           >
             {t('dmAdd')}
           </Button>
         </div>
         <span className={css.hint}>{t('dmWxidHint')}</span>
+        {groupNotice !== '' && <span className={css.reason} role="status">{groupNotice}</span>}
         {groups !== undefined && !groups.serviceAvailable && <span className={css.hint}>{t('serviceUnavailable')}</span>}
         <div className={css.groupTable}>
           {(groups?.groups ?? []).length === 0 && <span className={css.hint}>{t('whitelistEmpty')}</span>}
           {(groups?.groups ?? []).map(group => (
             <div className={css.groupRow} key={group.roomId} data-wechat-group={group.roomId}>
-              <span className={css.groupName} title={group.roomId}>{group.name === '' ? group.roomId : group.name}</span>
-              <span className={css.groupMeta}>{group.memberCount > 0 ? `${String(group.memberCount)} ${t('membersSuffix')}` : ''}</span>
-              {group.whitelisted
-                ? (
-                    <>
-                      <Switch
-                        checked={group.enabled}
-                        disabled={busy}
-                        label={t('groupEnabled')}
-                        onChange={next => { void editWhitelist(next ? 'enable' : 'disable', group.roomId) }}
-                      />
-                      <span className={css.groupMeta}>{t('groupSession')}: {group.sessionId === '' ? t('groupNoSession') : group.sessionId}</span>
-                      <Button variant="outline" size="sm" disabled={busy} onClick={() => { void editWhitelist('remove', group.roomId) }}>
-                        {t('groupRemove')}
+              <div className={css.groupHead}>
+                <span className={css.groupName} title={group.roomId}>{group.name === '' ? group.roomId : group.name}</span>
+                <span className={css.groupMeta}>{group.memberCount > 0 ? `${String(group.memberCount)} ${t('membersSuffix')}` : ''}</span>
+                {group.whitelisted
+                  ? (
+                      <>
+                        <Switch
+                          checked={group.enabled}
+                          disabled={busy}
+                          label={t('groupEnabled')}
+                          onChange={next => { void editWhitelist(next ? 'enable' : 'disable', group.roomId) }}
+                        />
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={busy}
+                          onClick={() => {
+                            void editWhitelist('remove', group.roomId).then(ok => { if (ok) clearAgentDraft(group.roomId) })
+                          }}
+                        >
+                          {t('groupRemove')}
+                        </Button>
+                      </>
+                    )
+                  : (
+                      <Button variant="outline" size="sm" disabled={busy} onClick={() => { void editWhitelist('add', group.roomId, { name: group.name }) }}>
+                        {t('groupAdd')}
                       </Button>
-                    </>
-                  )
-                : (
-                    <Button variant="outline" size="sm" disabled={busy} onClick={() => { void editWhitelist('add', group.roomId, group.name) }}>
-                      {t('groupAdd')}
+                    )}
+              </div>
+              {group.whitelisted && (
+                <div className={css.groupDetails}>
+                  <div className={css.groupLine}>
+                    <span className={css.groupMeta}>{t('groupSession')}: {group.sessionId === '' ? t('groupNoSession') : group.sessionId}</span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={busy || group.sessionId === ''}
+                      onClick={() => { openRoomSession(group.sessionId) }}
+                    >
+                      {t('groupOpenSession')}
                     </Button>
-                  )}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={busy || group.sessionId === ''}
+                      title={t('groupResetSessionHint')}
+                      onClick={() => { void editWhitelist('reset', group.roomId) }}
+                    >
+                      {t('groupResetSession')}
+                    </Button>
+                  </div>
+                  <div className={css.groupLine}>
+                    <label className={css.groupAgentLabel} htmlFor={`dsh-wechat-group-agent-${group.roomId}`}>{t('groupAgentId')}</label>
+                    <Input
+                      id={`dsh-wechat-group-agent-${group.roomId}`}
+                      className={`${css.control} ${css.groupAgentInput}`}
+                      value={agentDraftOf(group)}
+                      placeholder={t('groupAgentIdPlaceholder')}
+                      title={t('groupAgentIdHint')}
+                      onChange={event => {
+                        const value = event.currentTarget.value
+                        setAgentDrafts(previous => ({ ...previous, [group.roomId]: value }))
+                      }}
+                    />
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={busy || agentDraftOf(group).trim() === group.agentId}
+                      onClick={() => { void saveAgent(group) }}
+                    >
+                      {t('groupAgentSave')}
+                    </Button>
+                  </div>
+                  <span className={css.hint}>{t('groupAgentIdHint')}</span>
+                </div>
+              )}
             </div>
           ))}
         </div>

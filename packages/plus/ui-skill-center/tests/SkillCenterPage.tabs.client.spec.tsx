@@ -61,7 +61,7 @@ function mount(overrides: Partial<ComponentProps<typeof SkillCenterPage>> = {}):
 }
 
 describe('group headers', () => {
-  it('show reader-facing source names instead of discovery root paths', async () => {
+  it('show reader-facing source names with their discovery root path hint', async () => {
     stubFetch()
     mount()
     await waitFor(() => expect(document.querySelector('[data-skill-name="bundled-alpha"]')).not.toBeNull())
@@ -72,8 +72,10 @@ describe('group headers', () => {
     const personalHeaders = [...document.querySelectorAll('[class*="groupTitle"]')].map(node => node.textContent ?? '')
     expect(personalHeaders.some(text => text.startsWith('个人'))).toBe(true)
     expect(personalHeaders.some(text => text.startsWith('项目'))).toBe(true)
-    expect(personalHeaders.join('')).not.toContain('.dsh/skills')
-    expect(personalHeaders.join('')).not.toContain('~')
+    // The source name stays first and the discovery root path is shown beside it
+    // so two user roots (and the two project roots) stay distinguishable.
+    expect(personalHeaders.some(text => text.includes('~/.dsh/skills'))).toBe(true)
+    expect(personalHeaders.some(text => text.includes('.dsh/skills'))).toBe(true)
   })
 })
 
