@@ -37,7 +37,7 @@ python/      Python SDK/runtime (see python/README.md)
 native/      @deepseek-ai/node-addon-system source of record (see native/README.md)
 benchmarks/  performance gates
 .agents/     Agent workflows and Agent Notes (`notes/`)
-docs/        architecture, generated catalogs, postmortems, cookbook (see docs/AGENTS.md)
+docs/        architecture, generated catalogs, postmortems, cookbook, design & audit reports in docs/design/ (see docs/AGENTS.md)
 scripts/     gates and generators
 website/     VitePress projection of selected bilingual docs/ sources
 ```
