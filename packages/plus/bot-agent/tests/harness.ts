@@ -17,6 +17,7 @@ import ToolRuntime from '@deepseek-ai/dsh-tools'
 import AgentRegistry from '@deepseek-ai/dsh-agent'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
 import AgentPresets from '@deepseek-ai/dsh-agent-preset-registry'
+import SkillRegistry from '@deepseek-ai/dsh-skill'
 import Storage from '@deepseek-ai/dsh-storage'
 import { DomainFacility } from '@deepseek-ai/dsh-storage-domain'
 import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
@@ -57,6 +58,7 @@ export async function harness(
   await ctx.plugin(ToolRuntime)
   await ctx.plugin(NativeToolRegistry)
   await ctx.plugin(AgentRegistry)
+  await ctx.plugin(SkillRegistry)
   await ctx.plugin(AgentLoop, {})
   await ctx.plugin(Storage)
   const pool = new MemoryMediaPool()

@@ -50,7 +50,8 @@
     "lib/index.js",
     "lib/client.js",
     "lib/types/**/*.d.ts",
-    "locale/*.json"
+    "locale/*.json",
+    "skills/**"
   ],
   "license": "MIT",
   "dependencies": {

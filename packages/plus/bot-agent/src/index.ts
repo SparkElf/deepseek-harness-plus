@@ -50,6 +50,7 @@ import {
 } from './memory-guardian.ts'
 import { catalogEntries, policyView } from './composition.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
+import { createSkillProviders } from './skills.ts'
 // Type-only: pull the `subagent/preset-proposal` waterfall event merge this
 // package answers to route a delegation to a bot preset.
 import type {} from '@deepseek-ai/dsh-tool-subagent'
@@ -58,7 +59,7 @@ import type {} from '@deepseek-ai/dsh-tool-subagent'
 export const name = 'bot-agent'
 
 /** Services required before the domain, routes, presets, and policy enforcement can mount. */
-export const inject = ['storageDomain', 'webServer', 'agentPresets', 'agents', 'tools']
+export const inject = ['storageDomain', 'webServer', 'agentPresets', 'agents', 'tools', 'skills']
 
 /** Plugin configuration. */
 export interface Config {
@@ -548,6 +549,9 @@ export function apply(ctx: Context, config: Config = {}): void {
       await domain.close()
     }
   }, 'bot-agent: domain, routes, presets, routing')
+  // The bundled agent-authoring skill travels with this package; the registry
+  // owns disposal through the calling context's layer effect.
+  for (const provider of createSkillProviders()) ctx.skills.registerProvider(() => provider)
 }
 
 export {
