@@ -103,6 +103,10 @@ function isSelectedNpmPatch(patch: SelectedPatch): patch is SelectedNpmPatch {
   return patch.target.kind === 'npm'
 }
 
+function isSelectedSourcePatch(patch: SelectedPatch): patch is SelectedSourcePatch {
+  return patch.target.kind === 'dsh-source'
+}
+
 interface MaterializedPatches {
   patches: readonly SelectedPatch[]
   npmPatchFiles: ReadonlyMap<string, string>
@@ -230,6 +234,9 @@ function parseVariant(value: unknown, index: number, patchPackage: InstalledPack
       target: {
         kind,
         baseRevision: requireString(target.baseRevision, label + '.target.baseRevision'),
+        packages: target.packages === undefined
+          ? []
+          : (Array.isArray(target.packages) ? target.packages : []).map((entry, i) => requireString(entry, label + '.target.packages[' + String(i) + ']')),
       },
     }
   }
@@ -1229,7 +1236,7 @@ function applySourcePatchesAndBuild(
   // Docker/overlay copy会使内容未变的文件stat失效；先刷新clean index项，脏文件仍由git apply判冲突。
   if (sourceFiles.length > 0) git(dshRoot, ['update-index', '--refresh'], true)
   for (const file of sourceFiles) git(dshRoot, ['apply', '--3way', file])
-  const affected = patchAffectedPackages(patches.filter(patch => patch.target.kind === 'dsh-source'))
+  const affected = patchAffectedPackages(patches.filter(isSelectedSourcePatch))
   if (affected.length > 0) console.log('[dsh-plus] patch affected packages: ' + affected.join(', '))
   if (patches.some(patch => patch.target.kind === 'dsh-source')) {
     const manifestTouched = sourceFiles.some(file => patchTouchesManifest(readFileSync(file, 'utf8')))
