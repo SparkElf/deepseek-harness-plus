@@ -50,7 +50,7 @@ function sourcePatch(root: string, id: string, contents: string): SelectedPatch 
     patchPackage: { name: '@sparkelf/dsh-plus', version: '0.0.0' },
     file,
     absoluteFile: join(root, file),
-    target: { kind: 'dsh-source', baseRevision: 'base' },
+    target: { kind: 'dsh-source', baseRevision: 'base', packages: [] },
     alreadyApplied: true,
   }
 }
