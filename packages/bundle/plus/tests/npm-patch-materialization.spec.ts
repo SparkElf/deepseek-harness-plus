@@ -88,4 +88,39 @@ describe('materializeProfileNpmPatches (lockfile generation parity with apply)',
     expect(materializeProfileNpmPatches(dir, empty, runtimeVersion, { '@anysearch/anysearch-dsh': '0.1.8' })).toBe(false)
     expect(patchedDependencies(dir)).toEqual({})
   })
+
+  it.skipIf(npmPatch === undefined)('resolves a range dependency spec before selecting the npm patch variant', () => {
+    const target = npmPatch!.target
+    const version = target.range.replace(/^[^\d]*/, '')
+    const dir = profile(target.name, '^' + version)
+    const calls: Array<[string, string]> = []
+    const changed = materializeProfileNpmPatches(
+      dir,
+      consumer(),
+      runtimeVersion,
+      { [target.name]: '^' + version },
+      (name, spec) => {
+        calls.push([name, spec])
+        return version
+      },
+    )
+    expect(changed).toBe(true)
+    expect(calls).toEqual([[target.name, '^' + version]])
+    expect(patchedDependencies(dir)[target.name + '@' + version]).toBeDefined()
+  })
+
+  it.skipIf(npmPatch === undefined)('skips the variant when the resolved range version does not satisfy the patch target range', () => {
+    const target = npmPatch!.target
+    const version = target.range.replace(/^[^\d]*/, '')
+    const dir = profile(target.name, '^' + version)
+    const changed = materializeProfileNpmPatches(
+      dir,
+      consumer(),
+      runtimeVersion,
+      { [target.name]: '^' + version },
+      () => '99.0.0',
+    )
+    expect(changed).toBe(false)
+    expect(patchedDependencies(dir)).toEqual({})
+  })
 })
