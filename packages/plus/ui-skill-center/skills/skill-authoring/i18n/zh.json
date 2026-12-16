@@ -1,9 +1,9 @@
 {
   "_meta": {
-    "sourceHash": "b843af45d3e5143ab5a9c5267d6a28af8cc52733",
+    "sourceHash": "df84e0b236aaf11c43259ece0859fd9ba492e823",
     "model": "manual-zh",
-    "translatedAt": "2026-12-10T16:40:00+08:00"
+    "translatedAt": "2026-12-17T02:55:00+08:00"
   },
-  "title": "技能生成",
-  "description": "标准 DSH 技能生成元技能：新建/编写/评审/重构技能（SKILL.md + references），定触发词、sections 工具绑定、icon.svg 图标，排查技能不被发现或发布漏装，随包发行 bundled 技能的载体接线与 bump/publish/pin 流程。"
+  "title": "技能编写",
+  "description": "教你怎么新建、检查或改写 DSH 技能：SKILL.md 入口和 references 怎么组织，frontmatter 写什么，icon.svg 怎么画，技能放在哪些目录才会被技能中心发现，以及随 npm 包发布时怎么注册和验证。"
 }

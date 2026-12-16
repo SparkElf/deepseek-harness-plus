@@ -1,47 +1,47 @@
-# 协作规范：跨技能引用与单一权威
+# 多个技能怎么配合
 
-本参考回答「技能之间怎么协作、怎么不互相复制」。单技能内部的拆分见 [authoring.md](authoring.md)，目录与 sections 机制见 [structure.md](structure.md)。
+这份参考回答「技能之间怎么配合、怎么不互相抄来抄去」。单个技能内部怎么拆见 [authoring.md](authoring.md)，目录和 sections 机制见 [structure.md](structure.md)。
 
-## 跨技能引用 = 技能名 + ref 路径
+## 引用别的技能：写技能名 + 参考路径
 
-引用另一个技能的规则时，指向它的技能名与参考路径，不复制内容：
+需要另一个技能的规则时，指向它的技能名和参考路径，不复制内容：
 
-- 正文写法：`knowledge-base` 技能的 `references/graph.md`（技能名 + skill 相对 ref 路径），读者用 `skill({ name: "knowledge-base", ref: "references/graph.md" })` 加载。
-- 同仓库/同包内可以直接相对链接：`[图谱流程](../knowledge-base/references/graph.md)`；链接必须可达（md-links 校验）。
-- 跨包引用只写技能名 + ref 路径（运行时经注册表解析），不写死另一个包的磁盘路径——用户环境里包的安装位置不同。
-- 入口的「相关技能」节列出协作技能与各自负责什么（exemplar：memory 的相关技能节指 knowledge-base 的 graph.md）。
+- 正文写法：`knowledge-base` 技能的 `references/graph.md`（技能名 + 技能内的相对路径），读的人用 `skill({ name: "knowledge-base", ref: "references/graph.md" })` 加载。
+- 在同一个仓库或同一个包里，可以直接用相对链接：`[图谱流程](../knowledge-base/references/graph.md)`；链接必须能打开（会被 md-links 检查）。
+- 跨包引用只写技能名 + 参考路径（运行时从技能注册表里找），不要写死另一个包在磁盘上的路径——用户机器上包安装的位置不一样。
+- 入口的「相关技能」一节列出配合的技能，以及各自负责什么（例子：memory 的相关技能一节指向 knowledge-base 的 graph.md）。
 
-## 单一权威 owner：不造第二权威
+## 一条规则只由一方写，不要重复写第二份
 
-**一个事实只有一个家。**每条规则、判据、命令、阈值都有 owning 技能/参考；其他位置只放薄参考（一句话说明 + 链接），不放副本。
+**一件事只在一处写。**每条规则、判断方法、命令、阈值都有负责维护它的技能或参考；别的地方只写一句说明加链接，不抄内容。
 
-- 为什么：副本必然漂移。A 改了规则，B 的副本还是旧的，模型读到两份矛盾指令——这是已发生过的事故形态（技能中心摘要曾出现 frontmatter / catalog / i18n 三处不一致，修复方式就是确立单一来源）。
-- 判定 owner：谁的任务用这条规则做决策，谁就是 owner。图标规范 owner 是画稿/渲染链的技能与代码；文档文风 owner 是 dsh-doc；技能编写规范 owner 是本技能。
-- 薄参考的写法：「X 规则见 `<技能名>` 的 `references/y.md`」+ 一句话说明何时需要它。**不复述规则内容**，哪怕只复述一半。
-- 需要引用对方规则做本地决策时，链接 + 本地增量（只写本技能特有的部分），不整段搬运。
+- 原因：复制总会变旧。A 改了规则，B 里的副本还是旧的，模型就会读到两份互相矛盾的说明——这是真的发生过的事（技能中心的简介曾经在 frontmatter、注册目录和 i18n 三处不一致，最后靠「只留一个来源」修好）。
+- 谁负责：谁的任务要用这条规则做决定，就由谁写。图标规范由画图标和渲染链路的技能与代码维护；文档文风由 dsh-doc 维护；技能编写规范由本技能维护。
+- 只留说明和链接时这样写：「X 规则见 `<技能名>` 的 `references/y.md`」+ 一句话说明什么时候需要它。**不要复述规则内容**，一半也不要。
+- 本技能需要根据对方的规则做决定时，链接过去 + 只写本技能特有的补充部分，不要整段搬过来。
 
-## 工具组归属：sections 由 owning 技能声明
+## 工具组归谁：sections 写在拥有它的技能里
 
-- 工具组的 sections 绑定写在**拥有该工具组的技能**里；借用工具的技能链接到 owner 的参考，不重新声明对方的 tools。
-- 读 owner 参考即解锁其绑定组（`skill/reference-read` 事件按技能×参考对解锁）；这正是跨技能协作的正确姿势：要用对方的门控工具，走对方的 ref。
-- 不要为了「方便」把别人的工具组抄进自己的 sections——那会造出第二个解锁权威，owner 改绑定时你的副本失效。
+- 工具组的 sections 绑定写在**拥有这个工具组的技能**里；借用这个工具的技能链接到对方的参考，不要重新声明对方的 tools。
+- 读对方的参考就会解锁对方绑定的工具组（`skill/reference-read` 事件按「技能 × 参考」解锁）；这正是跨技能协作该用的方式：要用对方受限制的工具，就读对方的参考。
+- 不要为了「方便」把别人的工具组抄进自己的 sections——那就多了一份解锁规则，拥有方以后改了绑定，你这边的副本就失效了。
 
-## 包内共享层：`_shared/`
+## 同一个包里共用的文件：`_shared/`
 
-同一包内多个技能共用的规则放一份共享层，各技能链接（exemplar：officecli `skills/_shared/` 的 chinese-typography / delivery-gate / officecli-cli / validation-gate，word/excel/pptx 三载体都引用它）：
+同一个包里多个技能都用到的规则，放在一份共用目录里，各技能链接过去（例子：officecli 的 `skills/_shared/` 里有 chinese-typography、delivery-gate、officecli-cli、validation-gate，word / excel / pptx 三个技能都引用它）：
 
-- 共享层不是独立技能（不出现在 catalog），是包内参考目录；
-- 载体技能正文写「三格式共享规则在 `../_shared/`」，按需 read；
-- 共享规则改动只改一处，三个载体同时生效——这就是单一权威在包内的形态。
+- 共用目录不是独立技能（不会出现在技能列表里），只是包里的一个参考目录；
+- 使用它的技能正文写「三种格式共用的规则在 `../_shared/`」，需要时再读；
+- 共用规则只改一处，三个技能同时生效——这就是「规则只写一处」在包内的做法。
 
-## 技能间边界与交接
+## 技能之间的边界和交接
 
-- 兄弟技能在 description 里互相指认不触发边界（见 [authoring.md](authoring.md) 触发词工程），路由冲突在目录层就消解，不留到加载后。
-- 职责不同的技能不合并：编写技能文件（本技能）与给部门/用户分配已有技能（平台管理侧 skill-provisioning 类）是两条链路、两个 owner；个人版没有平台管理后端时，本技能不引用其工具。
-- 一个技能退役/合并时保留旧入口的解析（exemplar：officecli 把退役体裁映射到载体参考 `GENRE_REFERENCES`，旧命令名仍解析到新位置），不静默消失。
+- 兄弟技能在 description 里互相写清什么时候不用（见 [authoring.md](authoring.md)），在目录层就把路由冲突分清楚，不要留到加载后才发现。
+- 职责不同的技能不要合并：写技能文件（本技能）和给部门或用户分配已有技能（平台管理侧的 skill-provisioning 类技能）是两条链路、两个负责人；个人版没有平台管理后台时，本技能不引用它的工具。
+- 技能退役或被合并时，保留旧名字还能找到新位置的入口（例子：officecli 把退役的体裁映射到技能参考 `GENRE_REFERENCES`，旧命令名仍然能找到新位置），不要让旧的调用方式无声消失。
 
-## 与仓库规范技能的关系
+## 和仓库里规范类技能的关系
 
-- 本技能管**技能形态**（目录、frontmatter、拆分、协作、发行）；句级文风、文档双语配对、README 规范归 `dsh-doc` / `dsh-prose-standard`。
-- 技能落哪个包、随哪个 edition 发行归 `dsh-plugin-ownership-and-distribution`；技能中心扫描根与可见性排查归 `dsh-skill-discovery-links`。
-- 这些技能在仓库 `.agents/skills/` 与运行时技能目录都存在；引用它们用技能名，不复制其规则正文。
+- 本技能管**技能文件的形态**（目录、frontmatter、怎么拆、怎么配合、怎么发布）；句子层面的文风、文档双语配对、README 规范归 `dsh-doc` / `dsh-prose-standard`。
+- 技能放在哪个包、跟哪个 edition 发布归 `dsh-plugin-ownership-and-distribution`；技能中心扫描哪些目录、技能为什么看不见归 `dsh-skill-discovery-links`。
+- 这些技能在仓库的 `.agents/skills/` 和运行时技能目录里都有；引用它们时写技能名，不要复制它们的规则内容。
