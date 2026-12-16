@@ -66,6 +66,7 @@ interface NpmTarget {
 interface SourceTarget {
   kind: 'dsh-source'
   baseRevision: string
+  packages: readonly string[]
 }
 
 interface ParsedVariant {
@@ -91,7 +92,7 @@ export interface SelectedSourcePatch {
   patchPackage: { name: string; version: string }
   file: string
   absoluteFile: string
-  target: { kind: 'dsh-source'; baseRevision: string }
+  target: { kind: 'dsh-source'; baseRevision: string; packages: readonly string[] }
   alreadyApplied: boolean
 }
 
@@ -400,7 +401,7 @@ function patchSetVariants(distribution: InstalledPackage): ParsedVariant[] {
     patchPackage: distribution,
     target: entry.target.kind === 'npm'
       ? { kind: 'npm', name: entry.target.name, range: entry.target.range }
-      : { kind: 'dsh-source', baseRevision: entry.target.baseRevision },
+      : { kind: 'dsh-source', baseRevision: entry.target.baseRevision, packages: [...entry.target.packages] },
   }))
 }
 
@@ -729,7 +730,7 @@ function prepareSelection(
           patchPackage: { name: variant.patchPackage.name, version: variant.patchPackage.version },
           file: file.relativeFile,
           absoluteFile: file.absoluteFile,
-          target: { kind: 'dsh-source', baseRevision },
+          target: { kind: 'dsh-source', baseRevision, packages: [...variant.target.packages] },
           alreadyApplied: skipBuild || sourceStates.get(file.absoluteFile) === 'applied',
         }]
       }
@@ -1203,6 +1204,22 @@ export function patchTouchesManifest(patchContent: string): boolean {
   return MANIFEST_DIFF_HEADER.test(patchContent)
 }
 
+/**
+ * Official packages the given source patches touch.
+ *
+ * Each patchSet entry names the packages it modifies; the union is the impact scope a
+ * scoped rebuild would cover. Empty means the patch set declares no package (root or
+ * documentation patches).
+ *
+ * @param patches - selected source patches.
+ * @returns sorted unique package names.
+ */
+export function patchAffectedPackages(patches: readonly SelectedSourcePatch[]): string[] {
+  const names = new Set<string>()
+  for (const patch of patches) for (const name of patch.target.packages) names.add(name)
+  return [...names].sort()
+}
+
 function applySourcePatchesAndBuild(
   dshRoot: string,
   patches: readonly SelectedPatch[],
@@ -1212,6 +1229,8 @@ function applySourcePatchesAndBuild(
   // Docker/overlay copy会使内容未变的文件stat失效；先刷新clean index项，脏文件仍由git apply判冲突。
   if (sourceFiles.length > 0) git(dshRoot, ['update-index', '--refresh'], true)
   for (const file of sourceFiles) git(dshRoot, ['apply', '--3way', file])
+  const affected = patchAffectedPackages(patches.filter(patch => patch.target.kind === 'dsh-source'))
+  if (affected.length > 0) console.log('[dsh-plus] patch affected packages: ' + affected.join(', '))
   if (patches.some(patch => patch.target.kind === 'dsh-source')) {
     const manifestTouched = sourceFiles.some(file => patchTouchesManifest(readFileSync(file, 'utf8')))
     if (!existsSync(resolve(dshRoot, 'node_modules')) || manifestTouched) {
@@ -1510,7 +1529,7 @@ function runSourceOnlyApply(distributionDirectory: string, dshRoot: string): voi
         patchPackage: { name: variant.patchPackage.name, version: variant.patchPackage.version },
         file: file.relativeFile,
         absoluteFile: file.absoluteFile,
-        target: { kind: 'dsh-source', baseRevision },
+        target: { kind: 'dsh-source', baseRevision, packages: [...variant.target.packages] },
         alreadyApplied: sourceStates.get(file.absoluteFile) === 'applied',
       }]
     })
