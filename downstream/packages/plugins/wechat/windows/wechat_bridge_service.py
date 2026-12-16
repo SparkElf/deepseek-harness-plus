@@ -621,6 +621,8 @@ class Hook4Bridge:
                     continue
                 text = _hook4_decode_content(raw)
                 sender = name2id.get(real_sender_id, "")
+                if sender and sender == self.self_wxid:
+                    continue
                 prefix = sender + ":\n" if sender else ""
                 if prefix and text.startswith(prefix):
                     text = text[len(prefix):]
@@ -745,6 +747,17 @@ class Hook4Bridge:
                 hwnd = found[0] if found else None
                 if not hwnd:
                     return {"ok": False, "error": "WeChat window not found"}
+                rect = wintypes.RECT()
+                if user32.GetWindowRect(hwnd, ctypes.byref(rect)):
+                    width = rect.right - rect.left
+                    height = rect.bottom - rect.top
+                    px = int(width * 0.62)
+                    py = int(height * 0.84)
+                    point = (py << 16) | (px & 0xFFFF)
+                    user32.PostMessageW(hwnd, 0x0200, 0, point)
+                    user32.PostMessageW(hwnd, 0x0201, 1, point)
+                    user32.PostMessageW(hwnd, 0x0202, 0, point)
+                    time.sleep(0.15)
                 payload = text.encode("utf-16-le")
                 for i in range(0, len(payload), 2):
                     user32.PostMessageW(hwnd, 0x0102, int.from_bytes(payload[i:i + 2], "little"), 0)
