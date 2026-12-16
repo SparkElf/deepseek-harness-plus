@@ -995,22 +995,33 @@ class Hook4Bridge:
                     height = rect.bottom - rect.top
                     px = int(width * 0.62)
                     py = int(height * 0.84)
-                    point = (py << 16) | (px & 0xFFFF)
-                    user32.PostMessageW(hwnd, 0x0200, 0, point)
-                    user32.PostMessageW(hwnd, 0x0201, 1, point)
-                    user32.PostMessageW(hwnd, 0x0202, 0, point)
-                    time.sleep(0.15)
+                    if at_wxids:
+                        # The @ member picker only appears after a real foreground click on the
+                        # input box; a posted mouse message types text but raises no picker.
+                        user32.SetForegroundWindow(hwnd)
+                        user32.SetCursorPos(rect.left + px, rect.top + py)
+                        user32.mouse_event(0x0002, 0, 0, 0, 0)
+                        user32.mouse_event(0x0004, 0, 0, 0, 0)
+                        time.sleep(0.3)
+                    else:
+                        point = (py << 16) | (px & 0xFFFF)
+                        user32.PostMessageW(hwnd, 0x0200, 0, point)
+                        user32.PostMessageW(hwnd, 0x0201, 1, point)
+                        user32.PostMessageW(hwnd, 0x0202, 0, point)
+                        time.sleep(0.15)
                 for wxid in at_wxids or []:
                     nick = self._room_nickname(room_id, wxid)
                     if not nick:
                         continue
-                    at_text = ("@" + nick).encode("utf-16-le")
-                    for i in range(0, len(at_text), 2):
-                        user32.PostMessageW(hwnd, 0x0102, int.from_bytes(at_text[i:i + 2], "little"), 0)
-                    time.sleep(0.5)
+                    user32.PostMessageW(hwnd, 0x0102, ord("@"), 0)
+                    time.sleep(0.35)
+                    for ch in nick:
+                        user32.PostMessageW(hwnd, 0x0102, ord(ch), 0)
+                        time.sleep(0.07)
+                    time.sleep(0.9)
                     user32.PostMessageW(hwnd, 0x0100, 0x0D, 0x001C0001)
                     user32.PostMessageW(hwnd, 0x0101, 0x0D, 0xC01C0001)
-                    time.sleep(0.5)
+                    time.sleep(0.7)
                 payload = text.encode("utf-16-le")
                 for i in range(0, len(payload), 2):
                     user32.PostMessageW(hwnd, 0x0102, int.from_bytes(payload[i:i + 2], "little"), 0)
