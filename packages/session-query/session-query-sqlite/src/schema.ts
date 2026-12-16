@@ -5,7 +5,7 @@ import { mkdir, open } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 
 /** Current derived-index schema version. Incompatible versions reset in place. */
-export const SESSION_QUERY_SQLITE_SCHEMA_VERSION = 10
+export const SESSION_QUERY_SQLITE_SCHEMA_VERSION = 11
 
 /** SQLite application id protecting unrelated databases from derived resets. */
 export const SESSION_QUERY_SQLITE_APPLICATION_ID = 0x44534851
@@ -112,10 +112,15 @@ function resetDerivedSchema(db: DatabaseSync, userTables: readonly string[]): vo
 function migrateDerivedSchema(db: DatabaseSync, from: number): boolean {
   // 9 -> 10 adds the folded-title column; existing rows keep their docs and backfill
   // titles lazily on read, so a schema bump does not re-parse the whole corpus.
-  if (from === 9) {
+  if (from === 9 || from === 10) {
     const columns = db.prepare('PRAGMA table_info(persisted_sessions)').all() as Array<{ name: string }>
-    if (!columns.some(column => column.name === 'title')) {
+    if (from === 9 && !columns.some(column => column.name === 'title')) {
       db.exec('ALTER TABLE persisted_sessions ADD COLUMN title TEXT')
+    }
+    // 10 -> 11 adds the Agent binding column; existing sessions predate the
+    // header field, so their rows stay NULL until a later reindex.
+    if (!columns.some(column => column.name === 'agent_id')) {
+      db.exec('ALTER TABLE persisted_sessions ADD COLUMN agent_id TEXT')
     }
     return true
   }
@@ -141,6 +146,7 @@ function ensurePersistentSchema(db: DatabaseSync): void {
       seed_length    INTEGER,
       delegation_depth INTEGER,
       agent_preset  TEXT,
+      agent_id      TEXT,
       title          TEXT,
       revision       TEXT NOT NULL,
       generation     INTEGER NOT NULL
@@ -172,6 +178,7 @@ function ensureTemporarySchema(db: DatabaseSync): void {
       seed_length    INTEGER,
       delegation_depth INTEGER,
       agent_preset  TEXT,
+      agent_id      TEXT,
       title          TEXT,
       fingerprint    TEXT NOT NULL,
       persisted      INTEGER NOT NULL CHECK (persisted IN (0, 1)),

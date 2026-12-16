@@ -159,6 +159,11 @@ export interface SubagentStartRequest {
    * selected preset to the child's forward composition.
    */
   readonly agentPreset?: string
+  /**
+   * Independent Agent (bot) binding; omission inherits the parent's binding.
+   * Requires a provider with `capabilities.agentPreset`.
+   */
+  readonly agentId?: string
   /** Optional short display label persisted with a session-backed child. */
   readonly label?: string
   /**

@@ -513,6 +513,7 @@ export class ScheduleRuntime {
       sessionId,
       ...(create.cwd === undefined ? {} : { cwd: create.cwd }),
       ...(create.agentPreset === undefined ? {} : { agentPreset: create.agentPreset }),
+      ...(create.agentId === undefined ? {} : { agentId: create.agentId }),
     })
     return this.activate(sessionId)
   }

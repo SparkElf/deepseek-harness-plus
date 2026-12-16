@@ -8,7 +8,7 @@
  * deployment predating the protection), and boot self-heals it instead of
  * leaving the deployment without its assistant. The creation vehicle is a
  * schedule `new_once` task: the schedule service natively creates the session
- * with the bot's agent preset, joins it to the workspace registered at the
+ * bound to the bot through its `agentId` and agent preset, joins it to the workspace registered at the
  * creation cwd, names it after the task title, and delivers the greeting
  * prompt as a logged user message. The task is removed right after delivery —
  * the durable marker in the agents domain's global slot is the identity, so
@@ -95,8 +95,8 @@ export interface SuperSessionTask {
   readonly title: string
   readonly target:
     | { readonly kind: 'session'; readonly sessionId: string }
-    | { readonly kind: 'new_once'; readonly sessionId: string }
-    | { readonly kind: 'new' }
+    | { readonly kind: 'new_once'; readonly sessionId: string; readonly create?: { readonly agentId?: string } }
+    | { readonly kind: 'new'; readonly create?: { readonly agentId?: string } }
 }
 
 /** The schedule management surface this module uses. */
@@ -106,7 +106,7 @@ export interface SuperSessionScheduleFace {
     title: string
     prompt: string
     timing: { kind: 'after'; after_seconds: number }
-    target: { kind: 'new_once'; create: { cwd: string; agentPreset: string } }
+    target: { kind: 'new_once'; create: { cwd: string; agentPreset: string; agentId: string } }
   }): Promise<SuperSessionTask>
   run(request: { id: string }): Promise<{ code?: string }>
   edit(request: { id: string; action: 'delete' }): Promise<unknown>
@@ -133,6 +133,8 @@ export interface SuperSessionHost {
   registry: SuperSessionRegistryFace
   /** Whether the session is live or stored; a storage fault propagates to the setup retry. */
   sessionExists(sessionId: string): Promise<boolean>
+  /** The agent id a Session header binds, when the Session is live or stored; absent otherwise. */
+  sessionAgentId(sessionId: string): Promise<string | undefined>
   /** The durable marker in the agents domain's global slot. */
   marker: {
     read(): SuperSessionMarker
@@ -170,7 +172,7 @@ export async function setupSuperSession(host: SuperSessionHost): Promise<SuperSe
   const misHomed = marker.sessionId !== '' && !archived && roomOwns(host.registry, marker.sessionId)
   if (marker.sessionId !== '' && !archived && !misHomed && await host.sessionExists(marker.sessionId)) {
     const leftover = (await host.schedule.list({ limit: 200 })).items.find(item =>
-      item.title === title && item.target.kind !== 'new' && item.target.sessionId === marker.sessionId)
+      item.target.kind !== 'new' && item.target.sessionId === marker.sessionId)
     if (leftover !== undefined) await deleteTask(host, leftover.id)
     await ensurePinned(host, marker.sessionId)
     return { sessionId: marker.sessionId, created: false }
@@ -186,12 +188,16 @@ export async function setupSuperSession(host: SuperSessionHost): Promise<SuperSe
   // A task targeting the dead marker id is a leftover of the deleted session;
   // remove it so its timed occurrence never delivers into a missing session.
   const dead = marker.sessionId === '' ? undefined : items.find(item =>
-    item.title === title && item.target.kind !== 'new' && item.target.sessionId === marker.sessionId)
+    item.target.kind !== 'new' && item.target.sessionId === marker.sessionId)
   if (dead !== undefined) await deleteTask(host, dead.id)
-  const found = items.find(item =>
-    item.title === title
-    && (item.target.kind === 'session' || item.target.kind === 'new_once')
-    && item.target.sessionId !== marker.sessionId)
+  let found: SuperSessionTask | undefined
+  for (const item of items) {
+    if (item.target.kind === 'new' || item.target.sessionId === marker.sessionId) continue
+    const boundAgentId = item.target.kind === 'new_once'
+      ? item.target.create?.agentId
+      : await host.sessionAgentId(item.target.sessionId)
+    if (boundAgentId === host.bot.id) { found = item; break }
+  }
   let task: SuperSessionTask
   if (found !== undefined) {
     task = found
@@ -201,7 +207,7 @@ export async function setupSuperSession(host: SuperSessionHost): Promise<SuperSe
       title,
       prompt: superSessionGreetingPrompt(host.bot),
       timing: { kind: 'after', after_seconds: SUPER_VEHICLE_AFTER_SECONDS },
-      target: { kind: 'new_once', create: { cwd, agentPreset: host.bot.id } },
+      target: { kind: 'new_once', create: { cwd, agentPreset: host.bot.id, agentId: host.bot.id } },
     })
   }
   if (task.target.kind === 'new') throw new Error('bot-agent: the super session task carries an unexpected new target')
@@ -345,7 +351,9 @@ export function superSessionHost(
   if (schedule === undefined || registry === undefined) return undefined
   const bot = domain.table('bots').get(brandString<BotId>(BUILTIN_BOT_ID))
   if (bot === undefined) throw new Error('bot-agent: the built-in assistant is not seeded')
-  const persistence = ctx.get('sessionPersistence') as { stat(id: string): Promise<unknown> } | undefined
+  const persistence = ctx.get('sessionPersistence') as {
+    stat(id: string): Promise<{ readonly header: { readonly agentId?: string } } | undefined>
+  } | undefined
   return {
     bot,
     schedule,
@@ -354,6 +362,12 @@ export function superSessionHost(
       if (ctx.agents.get(brandString<SessionId>(sessionId)) !== undefined) return true
       if (persistence === undefined) return false
       return await persistence.stat(sessionId) !== undefined
+    },
+    sessionAgentId: async (sessionId) => {
+      const live = ctx.agents.get(brandString<SessionId>(sessionId))
+      if (live !== undefined) return live.session.header.agentId
+      if (persistence === undefined) return undefined
+      return (await persistence.stat(sessionId))?.header.agentId
     },
     marker: {
       read: () => domain.global.get(),

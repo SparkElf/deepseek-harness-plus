@@ -15,6 +15,8 @@ import { projectResult, projectTool } from './projection.ts'
 export interface ConnectionPolicy {
   /** Absolute working directory recorded on the connection's Session. */
   readonly cwd: string
+  /** Agent (bot) id the connection's Session binds in its header; omitted leaves it unbound. */
+  readonly agentId?: string
   /** Idle deadline after the last request; disposal cancels in-flight calls and waits for them to settle. */
   readonly idleTimeoutMs: number
   /** Debounce merging skill-unlock bursts into one list_changed notification. */
@@ -79,7 +81,11 @@ export async function createConnection(ctx: Context, policy: ConnectionPolicy, h
   const { id: agentPreset } = await ctx.agentPresets.resolve()
   const handle = await ctx.agents.create({
     sessionId: brandString<SessionId>(`mcp-${randomUUID()}`),
-    meta: { cwd: policy.cwd, agentPreset },
+    meta: {
+      cwd: policy.cwd,
+      agentPreset,
+      ...(policy.agentId === undefined ? {} : { agentId: policy.agentId }),
+    },
     setup: async (agentCtx) => {
       await ctx.agentPresets.mount(agentCtx, agentPreset)
       if (policy.allowlist !== undefined) agentCtx.tools.restrict({ allow: [...policy.allowlist] })

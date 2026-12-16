@@ -53,14 +53,14 @@ class StorageDomainStub extends Service {
 /** SessionController stub: create mints ids; resolveAgent serves known sessions with a replaying agent. */
 class SessionControllerStub extends Service {
   known = new Map<string, boolean>()
-  created: Array<{ cwd?: string; agentPreset?: string }> = []
+  created: Array<{ cwd?: string; agentId?: string; agentPreset?: string }> = []
   followups: Array<{ sessionId: string; text: string; deliveryId: string }> = []
   behavior: 'reply' | 'silent' = 'reply'
   private nextId = 0
   constructor(ctx: Context) {
     super(ctx, 'sessionController')
   }
-  async create(request: { cwd?: string; agentPreset?: string }) {
+  async create(request: { cwd?: string; agentId?: string; agentPreset?: string }) {
     this.created.push(request)
     this.nextId += 1
     const sessionId = `sess-${String(this.nextId)}`
@@ -114,11 +114,20 @@ class SessionsStub extends Service {
 
 /** Tools stub: captures definitions and their disposers. */
 class ToolsStub extends Service {
-  tools = new Map<string, { execute: (args: never) => Promise<unknown> }>()
+  tools = new Map<string, {
+    execute: (args: never) => Promise<unknown>
+    description?: string
+    parameters?: Record<string, unknown>
+  }>()
   constructor(ctx: Context) {
     super(ctx, 'tools')
   }
-  register(definition: { name: string; execute: (args: never) => Promise<unknown> }) {
+  register(definition: {
+    name: string
+    execute: (args: never) => Promise<unknown>
+    description?: string
+    parameters?: Record<string, unknown>
+  }) {
     this.tools.set(definition.name, definition)
     return () => { this.tools.delete(definition.name) }
   }
@@ -328,6 +337,11 @@ describe('T8 tool contracts', () => {
     expect([...h.tools.tools.keys()].sort()).toEqual([
       'wechat_get_login_status', 'wechat_list_groups', 'wechat_read_group_messages', 'wechat_send_group_message',
     ])
+    const sendTool = h.tools.tools.get('wechat_send_group_message')!
+    const properties = (sendTool.parameters as { properties?: Record<string, { type?: string }> }).properties
+    expect(properties?.at_wxids?.type).toBe('array')
+    expect(properties?.at_all?.type).toBe('boolean')
+    expect(sendTool.description).toContain('at_all')
     expect(h.accounts.registrations.some(entry => entry.packageName === '@sparkelf/dsh-wechat')).toBe(true)
     const status = await h.tools.tools.get('wechat_get_login_status')!.execute({} as never) as { status: { phase: string } }
     expect(status.status.phase).toBe('stopped')
@@ -338,6 +352,29 @@ describe('T8 tool contracts', () => {
     await h.call('POST', '/api/wechat/whitelist', { action: 'add', roomId: 'r1@chatroom', name: '测试群' })
     const result = await h.tools.tools.get('wechat_list_groups')!.execute({} as never) as { groups: Array<{ roomId: string; whitelisted: boolean }> }
     expect(result.groups[0]).toMatchObject({ roomId: 'r1@chatroom', whitelisted: true })
+  })
+  it('passes at_wxids including @all through unchanged', async () => {
+    const service = mockService()
+    const h = await boot(service, { enabled: true })
+    await h.call('POST', '/api/wechat/whitelist', { action: 'add', roomId: 'r1@chatroom', name: '测试群' })
+    await h.waitFor('the bridge to run', () => service.eventCalls > 0)
+    const result = await h.tools.tools.get('wechat_send_group_message')!.execute({
+      room_id: 'r1@chatroom', text: 'hi', at_wxids: ['@all', 'wxid_a'],
+    } as never)
+    expect(result).toEqual({ ok: true, msg_id: 'out-1' })
+    expect(service.sent[0]).toEqual({ roomId: 'r1@chatroom', text: 'hi', atWxids: ['@all', 'wxid_a'] })
+  })
+  it('supports multiple wxids and the at_all shorthand', async () => {
+    const service = mockService()
+    const h = await boot(service, { enabled: true })
+    await h.call('POST', '/api/wechat/whitelist', { action: 'add', roomId: 'r1@chatroom', name: '测试群' })
+    await h.waitFor('the bridge to run', () => service.eventCalls > 0)
+    await h.tools.tools.get('wechat_send_group_message')!.execute({
+      room_id: 'r1@chatroom', text: 'hi all', at_wxids: ['wxid_a', 'wxid_b'], at_all: true,
+    } as never)
+    expect(service.sent[0]).toEqual({
+      roomId: 'r1@chatroom', text: 'hi all', atWxids: ['wxid_a', 'wxid_b', '@all'],
+    })
   })
 })
 
@@ -377,5 +414,60 @@ describe('T1 end-to-end inbound loop', () => {
     service.events.push(atEvent('m1'))
     await new Promise(resolve => setTimeout(resolve, 120))
     expect(service.sent.length).toBe(1)
+  })
+  it('binds the configured agent id to the new group session', async () => {
+    const service = mockService()
+    const h = await boot(service, { enabled: true, sessionAgentId: 'bot-a' })
+    await h.call('POST', '/api/wechat/whitelist', { action: 'add', roomId: 'r1@chatroom', name: '测试群' })
+    await h.waitFor('the bridge to run', () => service.eventCalls > 0)
+    service.events.push(atEvent('m1'))
+    await h.waitFor('the reply send', () => service.sent.length > 0)
+    expect(h.controller.created[0]).toEqual({ agentId: 'bot-a', agentPreset: 'bot-a' })
+  })
+  it('delivers a parsed appmsg title with its quote and caches revoke notices', async () => {
+    const service = mockService()
+    const h = await boot(service, { enabled: true })
+    await h.call('POST', '/api/wechat/whitelist', { action: 'add', roomId: 'r1@chatroom', name: '测试群' })
+    await h.waitFor('the bridge to run', () => service.eventCalls > 0)
+    service.events.push(atEvent('a1', {
+      type: 'appmsg',
+      text: '<msg><appmsg><title>引用回复</title><refermsg><content>原消息</content><svrid>99</svrid></refermsg></appmsg></msg>',
+    }))
+    await h.waitFor('the reply send', () => service.sent.length > 0)
+    expect(h.controller.followups[0].text).toBe('[微信群 测试群] 张三: 引用回复\n[引用] 原消息')
+    service.events.push(atEvent('rv1', {
+      type: 'sysmsg',
+      text: '<sysmsg type="revokemsg"><revokemsg><replacemsg><![CDATA["张三" 撤回了一条消息]]></replacemsg></revokemsg></sysmsg>',
+    }))
+    await h.waitFor('the revoke cache', async () => {
+      const cached = await h.call('GET', '/api/wechat/messages?room_id=r1@chatroom')
+      return (cached.json.messages as StoredMessage[]).some(message => message.type === 'revoke')
+    })
+    expect(service.sent.length).toBe(1)
+  })
+  it('reports a small health summary', async () => {
+    const service = mockService()
+    const h = await boot(service)
+    const stopped = await h.call('GET', '/api/wechat/health')
+    expect(stopped.json).toMatchObject({ ok: false, phase: 'stopped', enabled: false, loggedIn: false, serviceAvailable: false })
+    await h.call('POST', '/api/wechat/config', { enabled: true })
+    await h.waitFor('the bridge to run', () => service.eventCalls > 0)
+    const running = await h.call('GET', '/api/wechat/health')
+    expect(running.json).toMatchObject({ ok: true, phase: 'running', enabled: true, loggedIn: true, serviceAvailable: true })
+  })
+  it('stores and preserves the per-group agent id in the whitelist', async () => {
+    const h = await boot(mockService())
+    await h.call('POST', '/api/wechat/whitelist', { action: 'add', roomId: 'r1@chatroom', name: '测试群', agentId: 'bot-g' })
+    expect([...h.storage.domain.tables.groups.values()][0]).toMatchObject({ agentId: 'bot-g' })
+    await h.call('POST', '/api/wechat/whitelist', { action: 'add', roomId: 'r1@chatroom' })
+    expect([...h.storage.domain.tables.groups.values()][0]).toMatchObject({ agentId: 'bot-g' })
+  })
+  it('whitelists a personal wxid for one-to-one chats', async () => {
+    const h = await boot(mockService())
+    const added = await h.call('POST', '/api/wechat/whitelist', { action: 'add', roomId: 'wxid_friend', name: '张三' })
+    expect(added.json.ok).toBe(true)
+    const groups = await h.call('GET', '/api/wechat/groups')
+    const rows = groups.json.groups as Array<{ roomId: string; name: string; whitelisted: boolean; enabled: boolean }>
+    expect(rows.find(row => row.roomId === 'wxid_friend')).toMatchObject({ name: '张三', whitelisted: true, enabled: true })
   })
 })

@@ -14,23 +14,35 @@ import { assertReleasedV4Header } from './validation.ts'
 /** The origins V4 admits beyond the frozen V2 header codec's `subagent`. */
 type V4Origin = 'side' | 'rewind'
 
-/**
- * Split the V4-only `side` and `rewind` origins from a header, because the frozen V2 header codec admits only
- * `subagent`.
- * @param header - V4 header object.
- * @returns the header for the V2 codec and the origin fields to restore on its result.
- */
-function splitV4Origin(
-  header: Readonly<Record<string, unknown>>,
-): readonly [Readonly<Record<string, unknown>>, { readonly origin?: V4Origin }] {
-  const { origin, ...rest } = header
-  return origin === 'side' || origin === 'rewind' ? [rest, { origin }] : [header, {}]
+/** V4 header fields the frozen V2 header codec does not admit. */
+interface V4HeaderExtras {
+  readonly origin?: V4Origin
+  readonly agentId?: string
 }
 
-function physicalV2(value: unknown): readonly [SessionFormatHeader, { readonly origin?: V4Origin }] {
+/**
+ * Split the V4-only `side`/`rewind` origins and the `agentId` binding from a header, because the frozen
+ * V2 header codec admits only `subagent` origins and no `agentId`.
+ * @param header - V4 header object.
+ * @returns the header for the V2 codec and the V4 fields to restore on its result.
+ */
+function splitV4Extras(
+  header: Readonly<Record<string, unknown>>,
+): readonly [Readonly<Record<string, unknown>>, V4HeaderExtras] {
+  const { origin, agentId, ...rest } = header
+  const extras: { -readonly [K in keyof V4HeaderExtras]: V4HeaderExtras[K] } = {}
+  if (origin === 'side' || origin === 'rewind') extras.origin = origin
+  if (typeof agentId === 'string') extras.agentId = agentId
+  if (Object.keys(extras).length === 0) return [header, {}]
+  const base: Record<string, unknown> = { ...rest }
+  if (origin !== undefined && extras.origin === undefined) base['origin'] = origin
+  return [base, extras]
+}
+
+function physicalV2(value: unknown): readonly [SessionFormatHeader, V4HeaderExtras] {
   if (!isSessionFormatJsonObject(value) || value['version'] !== 4) throw new SessionFormatError('expected format v4 physical header')
-  const [header, side] = splitV4Origin(value)
-  return [{ ...header, version: 2 } as SessionFormatHeader, side]
+  const [header, extras] = splitV4Extras(value)
+  return [{ ...header, version: 2 } as SessionFormatHeader, extras]
 }
 
 /**
@@ -40,15 +52,15 @@ function physicalV2(value: unknown): readonly [SessionFormatHeader, { readonly o
 export const releasedV4SessionFormatCodec = Object.freeze({
   version: 4,
   decodeHeader(value: unknown) {
-    const [header, side] = physicalV2(value)
-    return { ...releasedV2SessionFormatCodec.decodeHeader(header), ...side, version: 4 }
+    const [header, extras] = physicalV2(value)
+    return { ...releasedV2SessionFormatCodec.decodeHeader(header), ...extras, version: 4 }
   },
   createDecoder(value, recovery) {
-    const [header, side] = physicalV2(value)
+    const [header, extras] = physicalV2(value)
     const decoder = releasedV2SessionFormatCodec.createDecoder(header, recovery)
     return {
       ...decoder,
-      header: { ...decoder.header, ...side, version: 4 },
+      header: { ...decoder.header, ...extras, version: 4 },
       decodeRow(row, context) {
         assertV4RowAdmission(row)
         decoder.decodeRow(row, {
@@ -60,9 +72,9 @@ export const releasedV4SessionFormatCodec = Object.freeze({
   },
   encodeHeader(header, inheritedEventCount) {
     assertReleasedV4Header(header)
-    const [v2, side] = splitV4Origin(header)
+    const [v2, extras] = splitV4Extras(header)
     const physical = releasedV2SessionFormatCodec.encodeHeader({ ...v2, version: 2 } as SessionFormatHeader, inheritedEventCount)
-    return { ...physical, ...side, version: 4 }
+    return { ...physical, ...extras, version: 4 }
   },
   encodeEvent(event: SessionFormatEvent) {
     if (event.type === 'developer/message' && event['ignorable'] === true) {

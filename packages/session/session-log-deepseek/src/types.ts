@@ -30,6 +30,7 @@ export interface DeepSeekSessionLogWireHeader {
   readonly origin?: 'subagent' | 'side' | 'rewind'
   readonly delegationDepth?: number
   readonly agentPreset?: string
+  readonly agentId?: string
 }
 
 /** Raw-number surface mutation serialized on the external request wire. */

@@ -1,0 +1,21 @@
+{
+  "formatVersion": 2,
+  "roots": [
+    {"key":"SessionHeader","kind":"header","digest":"2cf48e3954e21476deea0bd9e9b6789485230960df88eb1ca889cafc920206bb"},
+    {"key":"JsonlHeaderLine","kind":"header","digest":"a61ccf4d6ac454a8886fd73a62175d93b00d4504e165bae7ae0642225a1fc933"}
+  ],
+  "types": [],
+  "nodes": {
+    "0657d3ca5ac4e7bf": {"kind":"primitive","type":"number"},
+    "2cf48e3954e21476": {"kind":"object","properties":[{"name":"agentId","type":"4cd48f3e5108bd6e","optional":true},{"name":"agentPreset","type":"4cd48f3e5108bd6e","optional":true},{"name":"createdAt","type":"0657d3ca5ac4e7bf","optional":false},{"name":"cwd","type":"4cd48f3e5108bd6e","optional":true},{"name":"delegationDepth","type":"0657d3ca5ac4e7bf","optional":true},{"name":"id","type":"4cd48f3e5108bd6e","optional":false},{"name":"isSeeded","type":"aa93010d0e521ad7","optional":false},{"name":"origin","type":"be75ae801bb73baf","optional":true},{"name":"parentSession","type":"4cd48f3e5108bd6e","optional":true},{"name":"version","type":"af6e173f7be819bc","optional":false}],"indices":[]},
+    "4cd48f3e5108bd6e": {"kind":"primitive","type":"string"},
+    "a61ccf4d6ac454a8": {"kind":"object","properties":[{"name":"agentId","type":"4cd48f3e5108bd6e","optional":true},{"name":"agentPreset","type":"4cd48f3e5108bd6e","optional":true},{"name":"createdAt","type":"0657d3ca5ac4e7bf","optional":false},{"name":"cwd","type":"4cd48f3e5108bd6e","optional":true},{"name":"delegationDepth","type":"0657d3ca5ac4e7bf","optional":false},{"name":"id","type":"4cd48f3e5108bd6e","optional":false},{"name":"isSeeded","type":"aa93010d0e521ad7","optional":false},{"name":"origin","type":"be75ae801bb73baf","optional":true},{"name":"parentSession","type":"4cd48f3e5108bd6e","optional":true},{"name":"type","type":"e41bdebe246abe17","optional":false},{"name":"version","type":"0657d3ca5ac4e7bf","optional":false}],"indices":[]},
+    "aa93010d0e521ad7": {"kind":"primitive","type":"boolean"},
+    "aacda84a69739238": {"kind":"literal","value":"subagent"},
+    "af6e173f7be819bc": {"kind":"literal","value":4},
+    "be75ae801bb73baf": {"kind":"union","types":["aacda84a69739238","d3d39989f351add2","d92b33ac49087d60"]},
+    "d3d39989f351add2": {"kind":"literal","value":"side"},
+    "d92b33ac49087d60": {"kind":"literal","value":"rewind"},
+    "e41bdebe246abe17": {"kind":"literal","value":"session"}
+  }
+}

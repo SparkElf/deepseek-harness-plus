@@ -6,7 +6,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-agent-preset-registry'
 import type { ImageAttachmentLimits } from '@deepseek-ai/dsh-attachment'
 import type { Session, SessionHeader, SessionId, SessionOrigin } from '@deepseek-ai/dsh-session'
-import type { ProjectionSnapshot } from '@deepseek-ai/dsh-session-projection'
+import type { ProjectionDefinition, ProjectionSnapshot } from '@deepseek-ai/dsh-session-projection'
 import { SessionQueryError, type SessionRecord, type SessionSearchCursor } from '@deepseek-ai/dsh-session-query'
 import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
 import { z } from 'zod'
@@ -31,6 +31,18 @@ const imageLimitsSchema = z.object({
   maxImageDimension: z.number().int().positive(),
   mediaTypes: z.array(z.string()),
 }) as unknown as z.ZodType<ImageAttachmentLimits>
+
+const agentIdSchema = z.union([z.string(), z.null()])
+
+/** Current Session agent binding, read once from the immutable header. */
+export const agentIdProjectionDefinition = {
+  key: 'agentId',
+  stateSchema: agentIdSchema,
+  init: header => header.agentId ?? null,
+  apply: state => state,
+  wire: { viewSchema: agentIdSchema, view: state => state },
+  stateVersion: 1,
+} satisfies ProjectionDefinition<'agentId', string | null>
 
 /**
  * Return the longest prefix containing at most `maximum` Unicode code points.
@@ -62,6 +74,7 @@ export class ApiSessionList {
    * @returns when all required registrations are ready.
    */
   async initialize(): Promise<void> {
+    await this.ctx.sessionProjections.register(agentIdProjectionDefinition)
     await this.ctx.sessionProjections.register<'imageLimits', null>({
       key: 'imageLimits',
       stateSchema: z.null(),

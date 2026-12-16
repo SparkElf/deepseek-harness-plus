@@ -20,6 +20,8 @@ export interface MessageSubmissionState {
   readonly newSession: boolean
   /** Agent preset id the Session records, when known. */
   readonly agentPreset?: string
+  /** Agent (bot) id the Session header binds, when known. */
+  readonly agentId?: string
 }
 
 /** Immutable occurrence and delivery intent carried by one composer attempt. */

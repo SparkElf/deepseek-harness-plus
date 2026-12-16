@@ -16,7 +16,9 @@ export const groupSchema = z.object({
   /** The bound session id; empty until the first admitted message creates it. */
   sessionId: z.string().default(''),
   enabled: z.boolean().default(true),
-  /** Per-group preset override; empty uses the deployment/config default. */
+  /** Per-group bot/agent id; empty uses the config default (or the legacy preset fallback). */
+  agentId: z.string().default(''),
+  /** Legacy per-group preset override; used only when agentId and the config agent id are both empty. */
   preset: z.string().default(''),
   /** Per-group working directory override; empty uses the config default. */
   cwd: z.string().default(''),

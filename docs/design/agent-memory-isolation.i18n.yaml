@@ -1,0 +1,28 @@
+# Bilingual-pair consistency record for agent-memory-isolation.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/design/agent-memory-isolation.md
+/agent-memory-isolation-and-agent-bound-sessions:
+  en: 5fc9714dba0b184b
+  zh: 5bd6b13b80061e68
+/agent-memory-isolation-and-agent-bound-sessions/problem:
+  en: bb1497e2c2a0b370
+  zh: 0874825a0fe7155a
+/agent-memory-isolation-and-agent-bound-sessions/design:
+  en: 37a2fe5182e11d8f
+  zh: 5eeb5c270d28f1b7
+/agent-memory-isolation-and-agent-bound-sessions/design/memory-namespace-per-agent:
+  en: 49081e07e0ff9e83
+  zh: 83d85fb1285601c9
+/agent-memory-isolation-and-agent-bound-sessions/design/additional-access-to-other-agents-memory:
+  en: 7bef608c10ae3409
+  zh: 2c7b8a9f04793b1e
+/agent-memory-isolation-and-agent-bound-sessions/design/memory-guardian-automation-task-per-agent:
+  en: e9cb11663bebe3f8
+  zh: ef001a3a69264ba0
+/agent-memory-isolation-and-agent-bound-sessions/design/agent-bound-connector-sessions:
+  en: 64d217e6b7deb237
+  zh: b601c1a878f4925e
+/agent-memory-isolation-and-agent-bound-sessions/non-goals:
+  en: 9779821a77b97af6
+  zh: 2c8a81ecfc4b52f7

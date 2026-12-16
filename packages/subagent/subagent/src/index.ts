@@ -697,6 +697,12 @@ export class SubagentRuntime extends TypertRemoteService {
         'UNSUPPORTED_CAPABILITY',
       )
     }
+    if (request.agentId !== undefined && !provider.capabilities.agentPreset) {
+      throw new SubagentError(
+        `subagent provider "${provider.name}" does not support independent agent selection`,
+        'UNSUPPORTED_CAPABILITY',
+      )
+    }
     const needs: { when: boolean; cap: keyof SubagentCapabilities }[] = [
       { when: request.agentOptions !== undefined, cap: 'agentOptions' },
       { when: request.outputSchema !== undefined, cap: 'outputSchema' },

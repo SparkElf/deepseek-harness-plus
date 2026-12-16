@@ -11,18 +11,18 @@ import type { SendResult } from '../src/protocol.ts'
 const ROOM = 'r1@chatroom'
 
 function group(overrides: Partial<GroupRecord> = {}): GroupRecord {
-  return { roomId: ROOM, name: '测试群', sessionId: '', enabled: true, preset: '', cwd: '', addedAt: 0, ...overrides }
+  return { roomId: ROOM, name: '测试群', sessionId: '', enabled: true, agentId: '', preset: '', cwd: '', addedAt: 0, ...overrides }
 }
 
 const inbound = { id: 'm1', ts: 1700000000, roomId: ROOM, senderWxid: 'wxid_sender', senderName: '张三', text: '你好', type: 'text' }
 
-function harness(options: { replyTimeoutMs?: number; agentBehavior?: 'reply' | 'silent' | 'empty' } = {}) {
+function harness(options: { replyTimeoutMs?: number; agentBehavior?: 'reply' | 'silent' | 'empty'; sessionAgentId?: string; sessionPreset?: string } = {}) {
   const groups = new Map<string, GroupRecord>([[ROOM, group()]])
   const messages: StoredMessage[] = []
   const seen = new Set<string>()
   const sent: Array<{ roomId: string; text: string; atWxids?: string[] }> = []
   const followups: Array<{ sessionId: string; message: { content: Array<{ text: string }>; source: { deliveryId: string } } }> = []
-  const created: Array<{ cwd?: string; agentPreset?: string }> = []
+  const created: Array<{ cwd?: string; agentId?: string; agentPreset?: string }> = []
   const listeners = new Set<(session: SessionLike, event: SessionEventLike) => void>()
   let nextSession = 0
   const known = new Map<string, { id: string }>()
@@ -89,7 +89,8 @@ function harness(options: { replyTimeoutMs?: number; agentBehavior?: 'reply' | '
       replyTimeoutMs: options.replyTimeoutMs ?? 5000,
       atSender: true,
       sessionCwd: '/ws/demo',
-      sessionPreset: 'preset-x',
+      sessionAgentId: options.sessionAgentId ?? '',
+      sessionPreset: options.sessionPreset ?? 'preset-x',
       sendMinIntervalMs: 0,
       sendJitterMs: 0,
     }),
@@ -172,6 +173,43 @@ describe('T9 session persistence', () => {
     h.groups.set(ROOM, group({ cwd: '/ws/other', preset: 'preset-y' }))
     await h.router.handleEvent(inbound)
     expect(h.created).toEqual([{ cwd: '/ws/other', agentPreset: 'preset-y' }])
+    h.router.dispose()
+  })
+  it('binds the configured agent id as both agentId and agentPreset', async () => {
+    const h = harness({ sessionAgentId: 'bot-a' })
+    h.groups.set(ROOM, group({ preset: 'legacy-preset' }))
+    expect(await h.router.handleEvent(inbound)).toBe('delivered')
+    expect(h.created).toEqual([{ cwd: '/ws/demo', agentId: 'bot-a', agentPreset: 'bot-a' }])
+    h.router.dispose()
+  })
+  it('lets a per-group agent id override the configured agent id', async () => {
+    const h = harness({ sessionAgentId: 'bot-a' })
+    h.groups.set(ROOM, group({ agentId: 'bot-b' }))
+    await h.router.handleEvent(inbound)
+    expect(h.created).toEqual([{ cwd: '/ws/demo', agentId: 'bot-b', agentPreset: 'bot-b' }])
+    h.router.dispose()
+  })
+})
+
+describe('quote and revoke events', () => {
+  it('includes quoted message info in the delivered prompt', async () => {
+    const h = harness()
+    const outcome = await h.router.handleEvent({
+      ...inbound, id: 'q1', type: 'appmsg', text: '我的回复', quote: { title: '原消息', ref: 'svrid-1' },
+    })
+    expect(outcome).toBe('delivered')
+    expect(h.followups[0].message.content[0].text).toBe('[微信群 测试群] 张三: 我的回复\n[引用] 原消息')
+    h.router.dispose()
+  })
+  it('caches a revoke notice without starting a turn', async () => {
+    const h = harness()
+    const outcome = await h.router.handleEvent({
+      ...inbound, id: 'r1', type: 'revoke', text: '"张三" 撤回了一条消息',
+    })
+    expect(outcome).toBe('ignored')
+    expect(h.followups.length).toBe(0)
+    expect(h.sent.length).toBe(0)
+    expect(h.messages.map(message => [message.type, message.text])).toEqual([['revoke', '"张三" 撤回了一条消息']])
     h.router.dispose()
   })
 })

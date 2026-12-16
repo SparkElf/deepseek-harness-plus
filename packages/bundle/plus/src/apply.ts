@@ -19,6 +19,7 @@ import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { readPatchSet, type PatchSetEntry } from './patch-set.ts'
 import { projectEdition, readDistributionFacts, writeProfileCompatibility, type ProfileEdition } from './manifest.ts'
+import { baselineFromDistribution, writePlusBaseline } from './baseline.ts'
 import { alignReplacedPackageNames, dropLegacySidebarAlias, repointCandidatesToPacks, seedEditionAuthenticationToken, staleDistributionDependencies } from './profile.ts'
 import { writeProfilePnpmfile } from './profile-pnpmfile.ts'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
@@ -412,9 +413,11 @@ function patchSetVariants(distribution: InstalledPackage): ParsedVariant[] {
   }))
 }
 
-/** Exact semver pin carried directly or behind an `npm:@scope/pkg@version` alias. */
+/** Exact semver pin carried directly, behind an `npm:` alias, or with pnpm's peer suffix. */
 function pinnedVersionFromSpec(spec: string): string | undefined {
-  const version = /^npm:(?:@[^/]+\/)?[^@]+@(.+)$/u.exec(spec)?.[1] ?? spec
+  const stripped = spec.replace(/\(.*$/u, '')
+  const alias = /^(?:npm:)?(?:@[^/]+\/)?[^@]+@(.+)$/u.exec(stripped)
+  const version = alias?.[1] ?? stripped
   return valid(version) === null ? undefined : version
 }
 
@@ -436,6 +439,58 @@ function lockfileResolvedVersion(profileDirectory: string, name: string): string
   const version = document.getIn(['importers', '.', 'dependencies', name, 'version'])
   if (typeof version !== 'string') return undefined
   return pinnedVersionFromSpec(version)
+}
+
+/**
+ * Whether the profile's `pnpm-lock.yaml` importer agrees with its `package.json` dependencies.
+ *
+ * A profile manifest whose specifier differs from the lockfile importer (for example after
+ * `dsh-plus plugin update` or a manual edit) needs a lockfile refresh before a frozen install.
+ *
+ * @param profileDirectory - Profile root holding `package.json` and `pnpm-lock.yaml`.
+ * @returns true when both exist and every dependency specifier matches.
+ */
+export function profileLockfileMatchesManifest(profileDirectory: string): boolean {
+  const manifestPath = resolve(profileDirectory, 'package.json')
+  const lockPath = resolve(profileDirectory, 'pnpm-lock.yaml')
+  if (!existsSync(manifestPath) || !existsSync(lockPath)) return false
+  const manifest = readJsonObject(manifestPath, 'DSH profile manifest')
+  const declared = manifest.dependencies
+  if (declared === null || typeof declared !== 'object' || Array.isArray(declared)) return false
+  const manifestDeps = declared as Record<string, unknown>
+  const document = parseDocument(readFileSync(lockPath, 'utf8'))
+  if (document.errors.length > 0) return false
+  const parsed = document.toJS() as unknown
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return false
+  const importers = (parsed as Record<string, unknown>).importers
+  if (importers === null || typeof importers !== 'object' || Array.isArray(importers)) return false
+  const root = (importers as Record<string, unknown>)['.']
+  if (root === null || typeof root !== 'object' || Array.isArray(root)) return false
+  const importerDeps = (root as Record<string, unknown>).dependencies
+  const lockDeps = importerDeps !== null && typeof importerDeps === 'object' && !Array.isArray(importerDeps)
+    ? importerDeps as Record<string, unknown>
+    : {}
+  const manifestNames = Object.keys(manifestDeps)
+  if (manifestNames.length !== Object.keys(lockDeps).length) return false
+  return manifestNames.every((name) => {
+    const declaredSpec = manifestDeps[name]
+    if (typeof declaredSpec !== 'string') return false
+    const locked = lockDeps[name]
+    return locked !== null && typeof locked === 'object' && !Array.isArray(locked)
+      && (locked as Record<string, unknown>).specifier === declaredSpec
+  })
+}
+
+/**
+ * Refresh a profile lockfile whose importer no longer matches the profile manifest.
+ *
+ * @param profileDirectory - Profile root whose lockfile may be stale.
+ */
+function refreshStaleProfileLockfile(profileDirectory: string): void {
+  if (!existsSync(resolve(profileDirectory, 'pnpm-lock.yaml'))) return
+  if (profileLockfileMatchesManifest(profileDirectory)) return
+  console.log('[dsh-plus] profile manifest differs from pnpm-lock.yaml; refreshing the profile lockfile')
+  runPnpm(profileDirectory, ['install', '--lockfile-only'], 'pnpm install --lockfile-only in Plus profile')
 }
 
 function tryResolveTargetVersion(
@@ -574,14 +629,16 @@ function prepareSelection(
     allowBuilds = { ...projection.allowBuilds }
     omittedPackages = { ...projection.omittedPackages }
     compatibilityExemptions = facts.compatibilityExemptions
-    for (const entry of compatibilityExemptions) {
-      const separator = entry.lastIndexOf('@')
-      const name = entry.slice(0, separator)
-      const version = entry.slice(separator + 1)
-      if (facts.dependencies[name] !== version) {
-        throw new Error('dshPlus.profile.compatibility names ' + entry + ', which dshPlus.profile.dependencies does not pin')
-      }
+  for (const entry of compatibilityExemptions) {
+    const separator = entry.lastIndexOf('@')
+    const name = entry.slice(0, separator)
+    const version = entry.slice(separator + 1)
+    if (facts.dependencies[name] !== version
+      && facts.packageDependencies[name] !== version
+      && facts.packageDependencies[name] !== '^' + version) {
+      throw new Error('dshPlus.profile.compatibility names ' + entry + ', which dshPlus.profile.dependencies does not pin')
     }
+  }
   } else {
     bundles = requireStringArray(profile.bundles, 'dshPlus.profile.bundles')
     const rawProfileDependencySpecs = requireObject(profile.dependencies, 'dshPlus.profile.dependencies')
@@ -648,7 +705,9 @@ function prepareSelection(
   seedEditionAuthenticationToken(profileDirectory, selectedEdition)
 
   const runtimeDependencySpecs = Object.entries(dependencies)
-    .filter(([name]) => !patchPackageNames.includes(name) && !name.startsWith('@deepseek-ai/'))
+    .filter(([name]) => !patchPackageNames.includes(name)
+      && !name.startsWith('@deepseek-ai/')
+      && profileDependencySpecs[name] === undefined)
     .map(([name, raw]) => [name, requireString(raw, 'distribution.dependencies.' + name)] as const)
   const runtimeDependencySpecMap: Record<string, string> = Object.fromEntries(runtimeDependencySpecs)
 
@@ -673,6 +732,8 @@ function prepareSelection(
     runtimePackagesPre,
     { ...runtimeDependencySpecMap, ...profileDependencySpecs },
   )
+  const lockfileStale = existsSync(resolve(profileDirectory, 'pnpm-lock.yaml'))
+    && !profileLockfileMatchesManifest(profileDirectory)
 
   // Only pre-install before patch selection when an npm patch target or distribution dependency
   // lacks an exact pin and is not yet present on disk; pinned plugins resolve in a single install pass.
@@ -698,7 +759,12 @@ function prepareSelection(
   let ranPreinstall = false
   if (!canResolveWithoutPreinstall) {
     repointProfilePacks(profileDirectory)
-    runPnpm(profileDirectory, profileInstallArgs(profileDirectory), 'pnpm install Plus profile dependencies')
+    refreshStaleProfileLockfile(profileDirectory)
+    const installArgs = profileInstallArgs(profileDirectory)
+    if (installArgs.includes('--frozen-lockfile')) {
+      runPnpm(profileDirectory, ['fetch', '--config.node-linker=isolated', '--config.minimumReleaseAge=0'], 'pnpm fetch Plus profile store')
+    }
+    runPnpm(profileDirectory, installArgs, 'pnpm install Plus profile dependencies')
     ranPreinstall = true
   }
 
@@ -712,7 +778,9 @@ function prepareSelection(
     return { name, version }
   })
   const runtimePackages = [
-    ...Object.keys(dependencies).filter(name => !patchPackageNames.includes(name) && !name.startsWith('@deepseek-ai/')).sort().map((name) => {
+    ...Object.keys(dependencies).filter(name => !patchPackageNames.includes(name)
+      && !name.startsWith('@deepseek-ai/')
+      && profileDependencySpecs[name] === undefined).sort().map((name) => {
       const version = existsSync(resolve(distributionDirectory, 'node_modules', name, 'package.json'))
         || existsSync(resolve(distributionDirectory, '..', '..', name, 'package.json'))
         ? resolveInstalledPackage(distributionDirectory, name).version
@@ -767,7 +835,7 @@ function prepareSelection(
     allowBuilds,
     omittedPackages,
     officialPackages,
-    needsProfileInstall: !ranPreinstall && (requirementsChanged || missingInstalled || compositionChanged),
+    needsProfileInstall: !ranPreinstall && (requirementsChanged || missingInstalled || compositionChanged || lockfileStale),
     sourceRevision: checkoutRevision,
     lock: {
       formatVersion: FORMAT_VERSION,
@@ -955,10 +1023,11 @@ function writeProfileRequirements(
     }
   }
   for (const [name, spec] of Object.entries(dependencySpecs)) {
-    if (dependencies[name] !== spec) {
-      dependencies[name] = spec
-      manifestChanged = true
-    }
+    // The profile owns plugin specifiers after creation: the edition supplies the baseline only,
+    // so a specifier written by `dsh-plus plugin update` survives apply.
+    if (dependencies[name] !== undefined) continue
+    dependencies[name] = spec
+    manifestChanged = true
   }
   const workspacePath = resolve(profileDirectory, 'pnpm-workspace.yaml')
   const document = parseDocument(readFileSync(workspacePath, 'utf8'))
@@ -1263,6 +1332,7 @@ function applySelectedPatches(
   if (workspace.changed) writeFileSync(workspacePath, workspace.text)
   if (profileChanged || workspace.changed) {
     repointProfilePacks(profileDirectory)
+    refreshStaleProfileLockfile(profileDirectory)
     const installArgs = profileInstallArgs(profileDirectory)
     // A frozen/offline install reads the store, so populate it first. The fetch must run after the
     // npm patches are materialized: the shipped lockfile records patchedDependencies, and pnpm
@@ -1618,5 +1688,6 @@ export function runApply(argv: readonly string[]): void {
     allowBuilds: selection.allowBuilds,
   }
   const lock = writeLock(profileDirectory, selection.lock)
+  writePlusBaseline(profileDirectory, baselineFromDistribution(distributionDirectory, edition))
   process.stdout.write('[dsh-plus] applied ' + String(selection.patches.length) + ' patches; lock ' + lock + '\n')
 }

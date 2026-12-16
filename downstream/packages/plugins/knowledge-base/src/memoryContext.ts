@@ -128,6 +128,11 @@ export interface MemoryContextEntry {
   to?: string
   /** Personal-memory privacy label; absent on graph bindings. */
   privacy?: Privacy
+  /**
+   * Source agent when the entry was read through a cross-agent `memoryAccess`
+   * grant; absent when the entry came from the caller's own tree or bindings.
+   */
+  agentId?: string
   /** `global` or `department:<code>` for a shared-memory document. */
   scope?: string
   /** Last update of a personal entry; absent on graph bindings. */
@@ -190,6 +195,14 @@ export interface MemoryContextResult {
   includeUniversal?: boolean
 }
 
+/** One additional agent memory tree the caller may read. */
+export interface MemoryContextExtraRoot {
+  agentId: string
+  memoryRoot: string
+  /** Metadata authority for this root; falls back to the own-root seam when omitted. */
+  memoryMeta?: MemoryMetaSeam
+}
+
 /** Resolver input. All roots and graphs are injected; no global config is read. */
 export interface MemoryContextInput {
   viewer: GraphViewer
@@ -207,6 +220,12 @@ export interface MemoryContextInput {
    * example a paused memory setting).
    */
   personalMemoryRoot?: string
+  /**
+   * Additional agent memory trees the caller may read through its
+   * `memory-access.json` grants (read/shared). Their entries are attributed to
+   * the source `agentId` and deduplicated against the caller's own entries.
+   */
+  extraMemoryRoots?: readonly MemoryContextExtraRoot[]
   /**
    * Personal memory is paused for this caller.
    *
@@ -378,6 +397,23 @@ export async function resolveMemoryContext(input: MemoryContextInput): Promise<M
     }
   }
 
+  for (const extra of input.extraMemoryRoots ?? []) {
+    const extraEntries = await resolvePersonalMemoryEntries(
+      extra.memoryRoot, bindingIds, bindingContent, input.query, input.searchPersonalMemory,
+      extra.memoryMeta ?? input.memoryMeta,
+      { includeGlobs: input.includeGlobs, excludeGlobs: input.excludeGlobs },
+    )
+    const seenIds = new Set(entries.map(entry => entry.sourceId))
+    const seenContent = new Set(entries.map(entry => contentFingerprint(entry.title, entry.body)))
+    for (const entry of extraEntries) {
+      const fingerprint = contentFingerprint(entry.title, entry.body)
+      if (seenIds.has(entry.sourceId) || seenContent.has(fingerprint)) continue
+      seenIds.add(entry.sourceId)
+      seenContent.add(fingerprint)
+      entries.push({ ...entry, agentId: extra.agentId })
+    }
+  }
+
   const queryActive = (input.query?.trim() ?? '') !== ''
   entries.sort((left, right) => compareEntries(left, right, queryActive))
   // No custom size truncation: return every entry in priority order (redline
@@ -452,6 +488,7 @@ export function renderMemoryContextMarkdown(result: MemoryContextResult): string
       // A personal entry has no binding, graph authority or source version. Show
       // only what the model needs to weigh it: type, privacy, and its document.
       lines.push(`- mode: personal; type: ${entry.type}; privacy: ${entry.privacy ?? 'private'}`)
+      if (entry.agentId !== undefined) lines.push(`- agent: ${entry.agentId}`)
       if (entry.snippet === true) {
         lines.push('- snippet only (query recall); full text: browse without query, or memory_scenes(action=get) for scene members')
       }

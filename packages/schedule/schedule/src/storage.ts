@@ -47,6 +47,7 @@ const deliveryHistorySchema = z.object({
 const createSpecSchema = z.object({
   cwd: z.string().min(1).exactOptional(),
   agentPreset: z.string().min(1).exactOptional(),
+  agentId: z.string().min(1).exactOptional(),
 }).strict()
 
 const targetSchema = z.discriminatedUnion('kind', [

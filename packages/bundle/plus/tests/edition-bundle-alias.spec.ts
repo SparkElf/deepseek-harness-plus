@@ -14,6 +14,7 @@ import { describe, expect, it } from 'vitest'
  * alias key the install actually creates.
  */
 const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
+  dependencies: Record<string, string>
   dshPlus: {
     profile: { bundles: string[]; dependencies: Record<string, string> }
     editions: Record<string, { bundles: string[] }>
@@ -33,7 +34,8 @@ function aliasTargets(dependencies: Record<string, string>): Map<string, string>
 }
 
 describe('edition bundle rows use the installed dependency spelling', () => {
-  const targets = aliasTargets(manifest.dshPlus.profile.dependencies)
+  const declared = { ...manifest.dshPlus.profile.dependencies, ...manifest.dependencies }
+  const targets = aliasTargets(declared)
   const lists: Array<[string, string[]]> = [
     ['default profile', manifest.dshPlus.profile.bundles],
     ...Object.entries(manifest.dshPlus.editions).map(([id, edition]) => [`edition ${id}`, edition.bundles] as [string, string[]]),
@@ -43,7 +45,7 @@ describe('edition bundle rows use the installed dependency spelling', () => {
     // A row resolves when the install creates that exact key. An alias target
     // spelled as a row only resolves if the target is ALSO a direct dependency
     // key; otherwise the loader skips the whole plugin (better-sidebar did).
-    const offenders = bundles.filter(row => targets.has(row) && !(row in manifest.dshPlus.profile.dependencies))
+    const offenders = bundles.filter(row => targets.has(row) && !(row in declared))
     expect(offenders).toEqual([])
   })
 })

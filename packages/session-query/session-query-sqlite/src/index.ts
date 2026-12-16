@@ -106,7 +106,7 @@ const MAX_RECONCILE_BUDGET_MS = 2_147_483_647
  * only a bounded snippet window crosses into JavaScript, so a matched
  * multi-hundred-MB document never materializes on the heap.
  */
-const SEARCH_ROW_COLUMNS = 'session_id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, live, persisted, seq, type, time, surface, snippet_text, match_count, document_length'
+const SEARCH_ROW_COLUMNS = 'session_id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, agent_id, live, persisted, seq, type, time, surface, snippet_text, match_count, document_length'
 
 // One transient source change gets a retry; repeated churn fails rather than monopolizing the queue.
 // A configured reconcile budget instead accepts the last observation after the retry (see Config.reconcileBudgetMs).
@@ -238,6 +238,7 @@ interface SessionHeaderRow {
   seed_length: number | null
   delegation_depth: number | null
   agent_preset: string | null
+  agent_id: string | null
 }
 
 interface SearchRow extends SessionHeaderRow {
@@ -785,8 +786,8 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
       this._deleteSession('persisted', entry.header.id)
       db.prepare(`
         INSERT INTO persisted_sessions
-          (id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, title, revision, generation)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          (id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, agent_id, title, revision, generation)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         ...headerBindings(loaded.header, loaded.inheritedEventCount, loaded.title),
         entry.revision,
@@ -887,8 +888,8 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
     const db = this._requireDb()
     db.prepare(`
       INSERT INTO temp.live_sessions
-        (id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, title, fingerprint, persisted, generation)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        (id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, agent_id, title, fingerprint, persisted, generation)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       ...headerBindings(entry.header, entry.inheritedEventCount, entry.title),
       entry.fingerprint,
@@ -979,7 +980,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
     signal?.throwIfAborted()
     if (this._db === undefined) return super.readTitleSnapshots(sessionIds, signal)
     const db = this._db
-    const columns = 'id AS session_id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, title'
+    const columns = 'id AS session_id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, agent_id, title'
     const liveStmt = db.prepare(`SELECT ${columns} FROM temp.live_sessions WHERE id = ?`)
     const persistedStmt = db.prepare(`SELECT ${columns} FROM persisted_sessions WHERE id = ?`)
     const byId = new Map<SessionId, SessionTitleObservationResult>()
@@ -1026,7 +1027,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
     const db = this._requireDb()
     const live = db.prepare(
       `SELECT
-        id AS session_id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, generation
+        id AS session_id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, agent_id, generation
       FROM temp.live_sessions
       WHERE id = ?`,
     ).get(sessionId) as (SessionHeaderRow & { generation: number }) | undefined
@@ -1036,7 +1037,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
     if (persistenceBinding.service !== undefined) {
       const persisted = db.prepare(
         `SELECT
-          id AS session_id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, generation
+          id AS session_id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, agent_id, generation
         FROM persisted_sessions
         WHERE id = ?`,
       ).get(sessionId) as (SessionHeaderRow & { generation: number }) | undefined
@@ -1120,6 +1121,7 @@ function headerBindings(
     header.isSeeded ? inheritedEventCount : null,
     header.delegationDepth ?? null,
     header.agentPreset ?? null,
+    header.agentId ?? null,
     title === undefined ? 'null' : JSON.stringify(title),
   ]
 }
@@ -1136,6 +1138,7 @@ function selectedDocumentsSql(): { sql: string } {
         ps.seed_length AS seed_length,
         ps.delegation_depth AS delegation_depth,
         ps.agent_preset AS agent_preset,
+        ps.agent_id AS agent_id,
         0 AS live,
         1 AS persisted,
         CAST(pd.seq AS INTEGER) AS seq,
@@ -1159,6 +1162,7 @@ function selectedDocumentsSql(): { sql: string } {
         ls.seed_length AS seed_length,
         ls.delegation_depth AS delegation_depth,
         ls.agent_preset AS agent_preset,
+        ls.agent_id AS agent_id,
         1 AS live,
         CASE WHEN ? = 1 THEN ls.persisted ELSE 0 END AS persisted,
         CAST(ld.seq AS INTEGER) AS seq,
@@ -1297,6 +1301,7 @@ function sameHeader(a: SessionHeader, b: SessionHeader): boolean {
     && a.isSeeded === b.isSeeded
     && (a.delegationDepth ?? 0) === (b.delegationDepth ?? 0)
     && a.agentPreset === b.agentPreset
+    && a.agentId === b.agentId
 }
 
 function rowHeader(row: SessionHeaderRow): SessionHeader {
@@ -1309,6 +1314,7 @@ function rowHeader(row: SessionHeaderRow): SessionHeader {
     isSeeded: row.seed_length !== null,
     ...row.delegation_depth === null ? {} : { delegationDepth: row.delegation_depth },
     ...row.agent_preset === null ? {} : { agentPreset: row.agent_preset },
+    ...row.agent_id === null ? {} : { agentId: row.agent_id },
   }
 }
 

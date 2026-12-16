@@ -624,6 +624,9 @@ export function ensureProfile(
       }
     }
     for (const [name, spec] of Object.entries(ownedDependencies)) {
+      // The distribution self-pin is the release identity and follows the installed
+      // distribution; every other dependency specifier belongs to the profile after creation.
+      if (name !== distribution.name && dependencies[name] !== undefined) continue
       if (dependencies[name] !== spec) {
         dependencies[name] = spec
         pinsChanged = true

@@ -161,6 +161,7 @@ export class InputHub implements SessionInputResolver {
         const plan = session.projections.faceOf('plan').getSnapshot() as PlanProjection | undefined
         const goal = session.projections.faceOf('goal').getSnapshot() as GoalProjection | null | undefined
         const agentPreset = session.projections.faceOf('agentPreset').getSnapshot()
+        const agentId = session.projections.faceOf('agentId').getSnapshot()
         const selection = model?.next ?? model?.lastUsed
         return Object.freeze({
           ...state.blank ? {} : { sessionId: state.sessionId },
@@ -172,6 +173,7 @@ export class InputHub implements SessionInputResolver {
           running: state.running,
           newSession: state.blank,
           ...typeof agentPreset === 'string' ? { agentPreset } : {},
+          ...typeof agentId === 'string' ? { agentId } : {},
         })
       },
       messageSubmitted: (submission) => { reportMessageSubmission(this.rootCtx, submission) },

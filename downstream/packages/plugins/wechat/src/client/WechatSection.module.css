@@ -115,6 +115,18 @@
   gap: 6px;
 }
 
+.dmForm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dmInput {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
 .groupRow {
   display: flex;
   align-items: center;

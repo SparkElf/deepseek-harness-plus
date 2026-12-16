@@ -965,6 +965,22 @@ describe('UiWorkspaceService', () => {
     ])
   })
 
+  it('reuses a blank only when its agentId binding matches the request', async () => {
+    const b = bench({
+      sessions: sessionState([
+        summary('bound-a', { blank: true, cwd: '/w/a', projectionValues: { agentPreset: 'bot-a', agentId: 'bot-a' } }),
+        summary('bound-b', { blank: true, cwd: '/w/a', projectionValues: { agentPreset: 'bot-b', agentId: 'bot-b' } }),
+      ], 'pending'),
+      workspaces: workspaceState([workspace('a', [sid('bound-a'), sid('bound-b')])]),
+    })
+    await expect(b.uiWorkspace.connectWorkspace(wid('a'), { agentPreset: 'bot-b', agentId: 'bot-b' })).resolves.toBe(sid('bound-b'))
+    await expect(b.uiWorkspace.connectWorkspace(wid('a'), { agentPreset: 'bot-b', agentId: 'bot-c' })).resolves.toBe(sid('created-a'))
+    expect(b.sessions.create.mock.calls).toEqual([
+      [{ workspaceId: wid('a'), sessionId: sid('bound-b'), agentPreset: 'bot-b', agentId: 'bot-b' }],
+      [{ workspaceId: wid('a'), agentPreset: 'bot-b', agentId: 'bot-c' }],
+    ])
+  })
+
   it('reports a refused explicit Session creation through the Workspace notice', async () => {
     const b = bench({ workspaces: workspaceState([workspace('a')]), sessions: sessionState() })
     // Startup restoration creates its own Session first and stays quiet on failure (pinned above).
@@ -1486,6 +1502,20 @@ describe('UiWorkspaceService', () => {
       expect(b.sessions.retain).toHaveBeenCalledExactlyOnceWith(sid('blank'), { source: 'mainView', facets: { conversation: true } })
     })
     expect(b.sessions.create).toHaveBeenCalledExactlyOnceWith({ workspaceId: wid('a'), sessionId: sid('blank'), agentPreset: 'ptc' })
+  })
+
+  it('forwards the agent binding to the Host when starting a New Session', async () => {
+    const b = bench({
+      sessions: sessionState([summary('blank', { blank: true, cwd: '/w/a', projectionValues: { agentPreset: 'bot-x', agentId: 'bot-x' } })], 'pending'),
+      workspaces: workspaceState([workspace('a', [sid('blank')])]),
+    })
+    b.uiWorkspace.startSession(wid('a'), { agentPreset: 'bot-x', agentId: 'bot-x' })
+    await vi.waitFor(() => {
+      expect(b.sessions.retain).toHaveBeenCalledExactlyOnceWith(sid('blank'), { source: 'mainView', facets: { conversation: true } })
+    })
+    expect(b.sessions.create).toHaveBeenCalledExactlyOnceWith({
+      workspaceId: wid('a'), sessionId: sid('blank'), agentPreset: 'bot-x', agentId: 'bot-x',
+    })
   })
 
   it('coalesces only Workspace connections that request the same preset', async () => {

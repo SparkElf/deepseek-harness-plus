@@ -1531,6 +1531,15 @@ describe('session row decoration seats', () => {
     expect(renderSlot).toHaveBeenCalledWith('sidebar.session.row.avatar', { sessionId: idle.id, agentPreset: undefined })
   })
 
+  it('offers the row agentId to the avatar seat when the row binds one', () => {
+    const renderSlot = seatSpy()
+    const node: SessionNode = { ...idle, agentPreset: 'bot-super', agentId: 'bot-super' }
+    renderRow(node, renderSlot)
+    expect(renderSlot).toHaveBeenCalledWith('sidebar.session.row.avatar', {
+      sessionId: idle.id, agentPreset: 'bot-super', agentId: 'bot-super',
+    })
+  })
+
   it.each<[string, SessionNode]>([
     ['an archived row', { ...idle, archived: true, agentPreset: 'bot-super' }],
     ['a provisional blank row', { ...idle, blank: true, agentPreset: 'bot-super' }],

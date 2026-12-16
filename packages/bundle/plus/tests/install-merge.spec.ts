@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { profileInstallArgs } from '../src/apply.ts'
+import { profileInstallArgs, profileLockfileMatchesManifest } from '../src/apply.ts'
 import { repointCandidatesToPacks } from '../src/profile.ts'
 import { readOfficialRoster, writeProfilePnpmfile } from '../src/profile-pnpmfile.ts'
 import { createHash } from 'node:crypto'
@@ -28,6 +28,17 @@ function fixture(): string {
 }
 
 describe('(c) profile install mode follows the profile lockfile', () => {
+  it('detects a profile lockfile whose importer specifiers disagree with the manifest', () => {
+    const profile = fixture()
+    writeFileSync(join(profile, 'package.json'), JSON.stringify({
+      name: 'manifest-proof', private: true, version: '0.0.0', dependencies: { '@sparkelf/dsh-wechat': '^0.1.3' },
+    }, null, 2) + '\n')
+    writeFileSync(join(profile, 'pnpm-lock.yaml'), "lockfileVersion: '9.0'\nimporters:\n  .:\n    dependencies:\n      '@sparkelf/dsh-wechat':\n        specifier: 0.1.2\n        version: 0.1.2\n")
+    expect(profileLockfileMatchesManifest(profile)).toBe(false)
+    writeFileSync(join(profile, 'pnpm-lock.yaml'), "lockfileVersion: '9.0'\nimporters:\n  .:\n    dependencies:\n      '@sparkelf/dsh-wechat':\n        specifier: ^0.1.3\n        version: 0.1.3\n")
+    expect(profileLockfileMatchesManifest(profile)).toBe(true)
+  })
+
   it('passes frozen and offline on the CLI when a profile lockfile exists', () => {
     const profile = fixture()
     writeFileSync(join(profile, 'pnpm-lock.yaml'), 'lockfileVersion: \'9.0\'\n')
@@ -175,7 +186,7 @@ describe('(a) install-count reduction guards', () => {
 
   it('skips the pre-install when every dependency and npm patch target resolves without it', () => {
     expect(applySource).toContain('if (!canResolveWithoutPreinstall)')
-    expect(applySource).toContain('needsProfileInstall: !ranPreinstall && (requirementsChanged || missingInstalled || compositionChanged)')
+    expect(applySource).toContain('needsProfileInstall: !ranPreinstall && (requirementsChanged || missingInstalled || compositionChanged || lockfileStale)')
   })
 
   it('runs the profile install only when composition or patch configuration changed', () => {
@@ -229,9 +240,10 @@ describe('(d) frozen install fetch runs after npm-patch materialization', () => 
   const applySource = readFileSync(fileURLToPath(new URL('../src/apply.ts', import.meta.url)), 'utf8')
 
   it('apply fetches the store after materializing patches and before the frozen install', () => {
-    const materialize = applySource.indexOf('const materialized = materializePatchFiles(profileDirectory, patches)')
-    const fetch = applySource.indexOf("runPnpm(profileDirectory, ['fetch', '--config.node-linker=isolated', '--config.minimumReleaseAge=0'], 'pnpm fetch Plus profile store')")
-    const install = applySource.indexOf("runPnpm(profileDirectory, installArgs, 'pnpm install in Plus profile')")
+    const applyBlock = applySource.slice(applySource.indexOf('function applySelectedPatches'))
+    const materialize = applyBlock.indexOf('const materialized = materializePatchFiles(profileDirectory, patches)')
+    const fetch = applyBlock.indexOf("runPnpm(profileDirectory, ['fetch', '--config.node-linker=isolated', '--config.minimumReleaseAge=0'], 'pnpm fetch Plus profile store')")
+    const install = applyBlock.indexOf("runPnpm(profileDirectory, installArgs, 'pnpm install in Plus profile')")
     expect(materialize).toBeGreaterThan(-1)
     expect(fetch).toBeGreaterThan(materialize)
     expect(install).toBeGreaterThan(fetch)

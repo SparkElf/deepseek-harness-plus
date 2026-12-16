@@ -64,3 +64,37 @@ profile 创建之后，插件 specifier 归 profile 拥有；edition 只是基�
 
 1. `dsh-plus plugin update` + `writeProfileComposition` 保留 profile 自有 specifier（本次改动）。
 2. patch 分类审计：配置层补丁挪到 `cordis.patch.yml`，能独立插件化的做成独立包，其余补上游链接。
+
+## 对齐原生（最终方向，2026-12-17）
+
+DSH 原生已有：`npx dsh` 装的包其依赖就是 bundle 包；profile 就是 `package.json`（`dependencies` + `dsh.profile.bundles`）加 `pnpm-lock.yaml`；`dsh plugin --profile <name> add <pkg>` 在 profile 里跑 pnpm 并把 bundle 追加进 bundles；升级插件 = 改 specifier + pnpm。
+
+最终方向是让 Plus 的插件层照这个模型走：
+
+- `@sparkelf/dsh-plus` 变成标准 bundle 包（`dsh.bundle.patch` → `cordis.patch.yml`），其 `dependencies` 是 personal 版插件（范围）。
+- Plus profile 是标准 DSH profile，在 `dsh.profile.bundles` 里列出 `@sparkelf/dsh-plus`（及其 bundles）。
+- 安装 = `dsh plugin --profile plus add @sparkelf/dsh-plus`（或预列 bundle）；pnpm 装插件闭包。
+- 升级插件 = `dsh plugin --profile plus add @sparkelf/dsh-wechat@<version>`（pnpm）；不需要发 Plus 发行版。
+- Plus 只保留 DSH 没有的那块：官方源码补丁（`patchSet`、`sourceBase`），由 `apply` 在安装/基座升级时打补丁并构建。
+- 插件层退役：作为权威的 edition 包投影、随包 frozen `profile-lockfile` 焊死插件版本；`dsh-plus plugin update` 可留作 pnpm 路径的薄封装。
+
+当前实现：`@sparkelf/dsh-plus` 在 `dependencies` 里用 `^` 范围声明个人版插件；新 profile 的依赖 specifier 取自这张表以及 bundle 的运行时依赖。`apply` 保留 profile 已有 specifier，在 profile 清单与 lockfile importer 不一致时先刷新 lockfile 再做 frozen 安装，并写入 `.dsh-plus-baseline.json`。`dsh-plus update` 用 pnpm 安装目标版本、合并新基线依赖（specifier 仍等于旧基线才跟随新基线，否则保留用户改动）、替换 `dsh.profile.bundles`、刷新 lockfile、写新基线，并且只在 `sourceBase` 或 patchSet 摘要变化时重跑 `apply`。随包的逐 edition `profile-lockfile` 仍作为发布闸门的基线；profile 清单改变时重解析而不是让 frozen 安装失败。从发布链里移除该随包 lockfile 与剩余 edition 包清单是后续工作。
+
+## 整体升级（dsh-plus 自身）
+
+`@sparkelf/dsh-plus` 的一个版本不只带插件版本：它的 bundle `dependencies`（插件范围）、`dsh.profile.bundles`、`cordis.patch.yml`，以及 `dshPlus.patchSet` + `dshPlus.sourceBase`（官方源码补丁）。整体升级与单个插件升级是两条流程。
+
+**已应用基线记录。** profile 里存 `.dsh-plus-baseline.json`：已应用的 plus 版本、`sourceBase`、已应用 `patchSet` 的摘要、基线依赖 specifier 快照。用它判断：(a) 官方补丁有没有变；(b) profile 里的 specifier 是还跟着基线，还是被用户改过。
+
+**情况 A — 只变清单/配置（patchSet 与 sourceBase 没变）。**
+1. 把新的 `@sparkelf/dsh-plus` 装进 profile（pnpm：`dsh plugin --profile plus add @sparkelf/dsh-plus@<new>` 或 `dsh-plus update`）。
+2. 把新 bundle 的依赖 merge 进 profile 的 `package.json`：新增的加；从基线删掉的移除（仅当其 specifier 仍等于旧基线）；已有包——若 profile specifier 仍等于旧基线则跟新基线，否则保留用户 override。
+3. 用新 bundle 的列表替换 `dsh.profile.bundles`；pnpm 刷新 `pnpm-lock.yaml`。
+4. 写新基线记录。无需重新 apply/构建；重启。
+
+**情况 B — 补丁变了（patchSet 或 sourceBase 变）。**
+做 A 的 1–4，然后对 `sourceBase` 再跑一次 `apply`：拉官方源码 → 打新 patchSet → build → 把官方包 relink 进 profile → 重写基线记录 → 重启。`sourceBase` 变化就是官方基座升级：需要新的官方 checkout，现有 apply 流程已经处理。
+
+**清单更新。** `package.json` 依赖和 `dsh.profile.bundles` 按上 merge；`pnpm-lock.yaml` 由 pnpm 刷新；用户自己的 `cordis.patch.yml` 层不动；bundle 层来自 `dsh.profile.bundles`。
+
+基线记录保存在 `.dsh-plus-baseline.json`，由 `apply` 和只改清单的 `update` 写入；`dsh-plus update --to <version>` 可指定升级目标版本。

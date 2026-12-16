@@ -34,17 +34,28 @@ import { SCENE_CONTENT_CLIP, clusterMemoryScenes, sceneSpecFromCluster } from '.
 import { collectStructuralReorgSignals } from './memoryReorg.ts'
 import { curateAgentsMdFile, readAgentsMdAutoSection, AgentsMdError } from './memoryAgentsMd.ts'
 import { join } from 'node:path'
+import { agentIdFromExecContext } from './memoryAgentScope.ts'
 
 /** The Host seam for the guardian write tools. */
 export interface MemoryRecordToolHost {
-  /** Authenticated caller plus the live session that is calling the tool. */
-  resolveCaller(): Promise<{ userId: string; sessionId?: string }>
+  /**
+   * Authenticated caller plus the live session that is calling the tool. The
+   * calling session's `agentId` is threaded explicitly from
+   * `exec.agent.session.header.agentId`; never derived from a preset.
+   */
+  resolveCaller(agentId?: string): Promise<{ userId: string; agentId?: string; sessionId?: string }>
   /** Whether this session is the user's guardian session (state-file lookup). */
   isGuardianSession(sessionId: string | undefined): Promise<boolean>
-  /** The store for one user's personal memory. */
-  storeFor(userId: string): Promise<MemoryStore>
-  /** The graph writer for the same user's personal-memory graph. */
-  graphWriterFor(userId: string): MemoryGraphWriter
+  /** The store for one user's personal memory, scoped to the agent namespace when given. */
+  storeFor(userId: string, agentId?: string): Promise<MemoryStore>
+  /** The graph writer for the same user's personal-memory graph, agent-scoped when given. */
+  graphWriterFor(userId: string, agentId?: string): MemoryGraphWriter
+  /**
+   * Whether the calling agent may write into `targetAgentId`'s namespace.
+   * Default own-only: another agent requires a `shared` grant in the caller's
+   * `memory-access.json`; implementations without this seam refuse cross-agent writes.
+   */
+  canWriteAgentMemory?(caller: { userId: string; agentId?: string }, targetAgentId: string): Promise<boolean> | boolean
   /** Root that holds one directory per DSH skill. */
   skillsRootFor(userId: string): Promise<string>
   /** Whether personal memory is enabled; paused refuses writes. */
@@ -143,19 +154,25 @@ function sopBody(sop: Sop): string {
 /** Require the live session to be the caller's guardian session. */
 async function requireGuardian(
   host: MemoryRecordToolHost,
-  sessionId?: string,
-): Promise<{ userId: string; sessionId?: string }> {
-  const caller = await host.resolveCaller()
+  exec: RecordExecContext,
+): Promise<{ userId: string; agentId?: string; sessionId?: string }> {
+  const agentId = agentIdFromExecContext(exec)
+  const caller = await host.resolveCaller(agentId)
   if (host.isEnabled !== undefined && !await host.isEnabled(caller.userId)) {
     throw new KnowledgeToolError('forbidden', 'memory is paused; enable it in Knowledge Base → Memory before writing')
   }
+  const sessionId = exec.agent?.id
   if (!await host.isGuardianSession(sessionId)) {
     throw new KnowledgeToolError(
       'forbidden',
       'memory writes are reserved for the memory guardian session; use memory_guardian_send from a normal session',
     )
   }
-  return { ...caller, ...(sessionId === undefined ? {} : { sessionId }) }
+  return {
+    ...caller,
+    ...(caller.agentId === undefined && agentId !== undefined ? { agentId } : {}),
+    ...(sessionId === undefined ? {} : { sessionId }),
+  }
 }
 
 /** Han characters (CJK unified ideographs, incl. extension A and compatibility). */
@@ -320,6 +337,7 @@ export function createMemoryRecordTools(host: MemoryRecordToolHost): ToolDefinit
     defineTool({
       name: 'memory_record',
       description: 'Write one personal-memory entry. Reserved for the memory guardian session. '
+        + 'The entry is written into the calling session\'s agent memory namespace by default; pass targetAgentId to write into another agent\'s namespace, which requires a shared memoryAccess grant. '
         + 'type is preference, lesson, episodic, fact or sop (legacy "pitfall" maps to lesson). Supply the type\'s content fields and optional tags; '
         + 'a lesson MUST carry aliases: bilingual zh+en synonym trigger words that raise BM25 recall. '
         + 'a fact/preference whose statement/value+body is monolingual MUST carry aliases covering the other language (zh↔en): '
@@ -373,13 +391,31 @@ export function createMemoryRecordTools(host: MemoryRecordToolHost): ToolDefinit
         credentialRef: { type: 'string', description: 'Credential reference for privacy=secret.' },
         supersedes: { type: 'string', description: 'Entry id this replaces.' },
         body: { type: 'string', description: 'Optional free body.' },
+        targetAgentId: { type: 'string', description: 'Optional target agent id whose memory namespace to write into (defaults to the calling session\'s agent). Writing into another agent\'s namespace requires a "shared" grant in the calling agent\'s memory-access.json.' },
       },
       output: jsonOutput,
       execute: async (args: Record<string, unknown>, exec: RecordExecContext) => {
         try {
-          const caller = await requireGuardian(host, exec.agent?.id)
-          const store = await host.storeFor(caller.userId)
-          const writer = await host.graphWriterFor(caller.userId)
+          const caller = await requireGuardian(host, exec)
+          const requestedTarget = typeof args.targetAgentId === 'string' ? args.targetAgentId.trim() : ''
+          let targetAgentId = caller.agentId
+          if (requestedTarget !== '' && requestedTarget !== caller.agentId) {
+            const allowed = host.canWriteAgentMemory === undefined
+              ? false
+              : await host.canWriteAgentMemory(
+                  { userId: caller.userId, ...(caller.agentId === undefined ? {} : { agentId: caller.agentId }) },
+                  requestedTarget,
+                )
+            if (!allowed) {
+              throw new KnowledgeToolError(
+                'forbidden',
+                `agent ${JSON.stringify(caller.agentId ?? '')} may not write into agent ${JSON.stringify(requestedTarget)}'s memory namespace (requires a shared grant in memory-access.json)`,
+              )
+            }
+            targetAgentId = requestedTarget
+          }
+          const store = await host.storeFor(caller.userId, targetAgentId)
+          const writer = await host.graphWriterFor(caller.userId, targetAgentId)
           const type = String(args.type ?? '')
           // 主动感知观察落盘（dim 1–9）：总开关 off 时停写；普通记忆写入不经此分支。
           if (args.dim !== undefined) {
@@ -473,11 +509,11 @@ export function createMemoryRecordTools(host: MemoryRecordToolHost): ToolDefinit
         slug: { type: 'string', required: true, description: 'SOP slug to promote.' },
       },
       output: jsonOutput,
-      execute: async (args: { slug?: string }, exec: { agent?: { id?: string } }) => {
+      execute: async (args: { slug?: string }, exec: RecordExecContext) => {
         try {
-          const caller = await requireGuardian(host, exec.agent?.id)
-          const store = await host.storeFor(caller.userId)
-          const writer = await host.graphWriterFor(caller.userId)
+          const caller = await requireGuardian(host, exec)
+          const store = await host.storeFor(caller.userId, caller.agentId)
+          const writer = await host.graphWriterFor(caller.userId, caller.agentId)
           const skillsRoot = await host.skillsRootFor(caller.userId)
           const slug = String(args.slug ?? '')
           const sops = await store.listSops()
@@ -516,10 +552,10 @@ export function createMemoryRecordTools(host: MemoryRecordToolHost): ToolDefinit
         rollback: { type: 'string', description: 'A previous backupDir (relative to the memory root) to restore instead of migrating.' },
       },
       output: jsonOutput,
-      execute: async (args: { rollback?: string }, exec: { agent?: { id?: string } }) => {
+      execute: async (args: { rollback?: string }, exec: RecordExecContext) => {
         try {
-          const caller = await requireGuardian(host, exec.agent?.id)
-          const store = await host.storeFor(caller.userId)
+          const caller = await requireGuardian(host, exec)
+          const store = await host.storeFor(caller.userId, caller.agentId)
           if (typeof args.rollback === 'string' && args.rollback.trim() !== '') {
             const result = await store.rollbackMigration(args.rollback.trim())
             return asJson({ ok: true, action: 'rollback', ...result })
@@ -589,17 +625,21 @@ export function createMemoryRecordTools(host: MemoryRecordToolHost): ToolDefinit
         },
       },
       output: jsonOutput,
-      execute: async (args: Record<string, unknown>, exec: { agent?: { id?: string } }) => {
+      execute: async (args: Record<string, unknown>, exec: RecordExecContext) => {
         try {
           const action = String(args.action ?? 'sync')
           // list/get are owner-scoped reads of the caller's own memory tree
           // (two-stage recall round 2); sync/update stay guardian-only writes.
           if (action === 'list' || action === 'get') {
-            const caller = await host.resolveCaller()
+            const execAgentId = agentIdFromExecContext(exec)
+            const resolvedCaller = await host.resolveCaller(execAgentId)
+            const caller = resolvedCaller.agentId === undefined && execAgentId !== undefined
+              ? { ...resolvedCaller, agentId: execAgentId }
+              : resolvedCaller
             if (host.isEnabled !== undefined && !await host.isEnabled(caller.userId)) {
               throw new KnowledgeToolError('forbidden', 'memory is paused; enable it in Knowledge Base → Memory before reading scenes')
             }
-            const writer = host.graphWriterFor(caller.userId)
+            const writer = host.graphWriterFor(caller.userId, caller.agentId)
             if (action === 'list') {
               return asJson({ ok: true, action, scenes: await writer.listScenes() })
             }
@@ -607,7 +647,7 @@ export function createMemoryRecordTools(host: MemoryRecordToolHost): ToolDefinit
             if (sceneId === '') throw new KnowledgeToolError('invalid', 'action=get requires sceneId')
             const scene = (await writer.listScenes()).find(candidate => candidate.id === sceneId)
             if (scene === undefined) throw new KnowledgeToolError('not-found', 'no scene with id ' + JSON.stringify(sceneId))
-            const store = await host.storeFor(caller.userId)
+            const store = await host.storeFor(caller.userId, caller.agentId)
             const memberPaths = new Set(scene.members)
             const members = (await store.listEntries())
               .filter(entry => memberPaths.has(entry.path))
@@ -642,9 +682,9 @@ export function createMemoryRecordTools(host: MemoryRecordToolHost): ToolDefinit
               members,
             })
           }
-          const caller = await requireGuardian(host, exec.agent?.id)
-          const store = await host.storeFor(caller.userId)
-          const writer = host.graphWriterFor(caller.userId)
+          const caller = await requireGuardian(host, exec)
+          const store = await host.storeFor(caller.userId, caller.agentId)
+          const writer = await host.graphWriterFor(caller.userId, caller.agentId)
           if (action === 'create') {
             const title = typeof args.title === 'string' ? args.title : ''
             const cues = typeof args.cues === 'string' ? args.cues : ''
@@ -771,9 +811,9 @@ export function createMemoryRecordTools(host: MemoryRecordToolHost): ToolDefinit
         explicitUserDirective: { type: 'boolean', description: 'True when the user explicitly gave a global hard directive; bypasses the sourceRef gate.' },
       },
       output: jsonOutput,
-      execute: async (args: Record<string, unknown>, exec: { agent?: { id?: string } }) => {
+      execute: async (args: Record<string, unknown>, exec: RecordExecContext) => {
         try {
-          const caller = await requireGuardian(host, exec.agent?.id)
+          const caller = await requireGuardian(host, exec)
           if (host.agentsMdPathFor === undefined) {
             throw new KnowledgeToolError('forbidden', 'AGENTS.md curation is wired for personal deployments only')
           }

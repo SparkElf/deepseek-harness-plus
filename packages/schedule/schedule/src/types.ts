@@ -386,6 +386,8 @@ export interface ScheduleSessionCreateSpec {
   readonly cwd?: string
   /** Agent preset of the created Session; omission uses the default preset. */
   readonly agentPreset?: string
+  /** Agent (bot) id the created Session binds to; omitted leaves the Session unbound. */
+  readonly agentId?: string
 }
 
 /** Stored delivery destination; it is independent of the Session that manages the task. */

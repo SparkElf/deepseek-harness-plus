@@ -145,7 +145,17 @@ export function bumpPlus(version, dryRun = false, opts = {}) {
   let rangesChanged = 0
   for (const name of Object.keys(distribution.dependencies ?? {})) {
     if (!changedNames.has(name)) continue
-    const spec = 'workspace:>=' + version
+    const current = distribution.dependencies[name]
+    // Plugin dependencies are caret ranges in the published bundle; workspace members keep
+    // their historical minimum range. Preserve whichever form the manifest already uses.
+    let spec = 'workspace:>=' + version
+    if (typeof current === 'string') {
+      if (current.startsWith('^')) spec = '^' + version
+      else if (current.startsWith('npm:')) {
+        const at = current.lastIndexOf('@')
+        if (at > 4) spec = current.slice(0, at + 1) + '^' + version
+      }
+    }
     if (distribution.dependencies[name] === spec) continue
     distribution.dependencies[name] = spec
     rangesChanged += 1

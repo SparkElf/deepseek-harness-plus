@@ -66,11 +66,18 @@ function main(): void {
   minimumRange(compatibility.dsh, 'dshPlus.compatibility.dsh')
   const dependencies = object(distribution.dependencies, 'distribution dependencies')
   for (const [name, range] of Object.entries(dependencies)) {
-    // Official packages are held to the exact runtime generation below, and the packages this
-    // repository publishes are exact by the rule below; the minimum-range rule applies to the
-    // third-party plugins that track their own version lines.
-    if (name.startsWith('@deepseek-ai/dsh') || name.startsWith('@sparkelf/')) continue
-    minimumRange(range, 'distribution dependencies.' + name)
+    // Official packages are held to the exact runtime generation below; plugin dependencies use
+    // caret or minimum ranges so a profile can re-resolve a newer compatible plugin.
+    if (name.startsWith('@deepseek-ai/dsh')) continue
+    const source = string(range, 'distribution dependencies.' + name)
+    let unwrapped = source.startsWith('workspace:') ? source.slice('workspace:'.length) : source
+    if (unwrapped.startsWith('npm:')) {
+      const at = unwrapped.lastIndexOf('@')
+      if (at > 4) unwrapped = unwrapped.slice(at + 1)
+    }
+    if (validRange(unwrapped) === null) {
+      throw new Error('distribution dependencies.' + name + ' must be a semantic-version range')
+    }
   }
   // Official @deepseek-ai/dsh-* packages come from the source checkout linked during apply;
   // keeping them out of the distribution's npm dependencies avoids republishing or stale pins.
@@ -192,7 +199,9 @@ function main(): void {
     if (separator <= 0 || valid(version) === null) {
       throw new Error('dshPlus.profile.compatibility[' + String(index) + '] must be an exact package@version, got ' + entry)
     }
-    if (profileDependencies[name] !== version) {
+    if (profileDependencies[name] !== version
+      && dependencies[name] !== version
+      && dependencies[name] !== '^' + version) {
       throw new Error('dshPlus.profile.compatibility names ' + entry + ', which dshPlus.profile.dependencies does not pin')
     }
   }

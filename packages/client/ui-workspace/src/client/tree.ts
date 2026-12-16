@@ -91,6 +91,8 @@ export interface SessionNode {
   cwd?: string
   /** Preset the Session runs (summary projection); absent when the Host reports none. Drives the row's agent avatar. */
   agentPreset?: string
+  /** Agent (bot) id the Session binds (summary projection); absent when the Host reports none. */
+  agentId?: string
 }
 
 /** Session order selected by the Workspace browser. */
@@ -448,6 +450,7 @@ function sessionNode(
     updatedAt: s.updatedAt,
     ...(root === undefined || root === '' ? {} : { cwd: root }),
     ...(typeof s.projectionValues?.agentPreset === 'string' ? { agentPreset: s.projectionValues.agentPreset } : {}),
+    ...(typeof s.projectionValues?.agentId === 'string' ? { agentId: s.projectionValues.agentId } : {}),
     ...(pendingInteraction === undefined ? {} : { pendingInteraction }),
   }
 }

@@ -212,6 +212,7 @@ export async function forkSideConversation(
         origin: 'side',
         parentSession: sessionId,
         ...(composition.agentPreset === undefined ? {} : { agentPreset: composition.agentPreset }),
+        ...(source.header.agentId === undefined ? {} : { agentId: source.header.agentId }),
       },
       agentOptions: {
         get provider() { return defaults.currentSelection().provider },

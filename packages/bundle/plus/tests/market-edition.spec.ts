@@ -43,7 +43,7 @@ describe('market edition composition', () => {
     expect(personal?.marketSidebarEntry).toBe(false)
     const projection = projectEdition(facts, 'personal')
     expect(projection.bundles).toContain('dshmarket')
-    expect(projection.dependencies.dshmarket).toBe('1.85.1')
+    expect(projection.dependencies.dshmarket).toBe('^1.85.1')
   })
 
   it('keeps the plugin market in the team edition on the market default', () => {

@@ -428,7 +428,7 @@ export class SubagentManager {
             parent,
             cwd,
             forkAsOf,
-            meta: childSessionMeta(parent, childDepth, spec.agentPreset),
+            meta: childSessionMeta(parent, childDepth, spec.agentPreset, spec.agentId),
             delegatedPolicies,
             descriptor,
             initialModel,

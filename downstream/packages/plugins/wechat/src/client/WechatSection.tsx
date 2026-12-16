@@ -35,6 +35,7 @@ export interface ConfigView {
   pinnedWcfVersion: string
   atSender: boolean
   sessionCwd: string
+  sessionAgentId: string
   sessionPreset: string
 }
 
@@ -88,6 +89,7 @@ export function WechatSection(props: Props): ReactNode {
   const [token, setToken] = useState('')
   const [qr, setQr] = useState<string | undefined>()
   const [notice, setNotice] = useState('')
+  const [dmWxid, setDmWxid] = useState('')
   const [busy, setBusy] = useState(false)
   const [loadError, setLoadError] = useState('')
   const mounted = useRef(true)
@@ -144,13 +146,15 @@ export function WechatSection(props: Props): ReactNode {
     }
   }
 
-  const editWhitelist = async (action: 'add' | 'remove' | 'enable' | 'disable', roomId: string, name?: string): Promise<void> => {
+  const editWhitelist = async (action: 'add' | 'remove' | 'enable' | 'disable', roomId: string, name?: string): Promise<boolean> => {
     setBusy(true)
     try {
       await props.whitelist(action, roomId, name)
       await refresh()
+      return true
     } catch (error) {
       if (mounted.current) setNotice(error instanceof Error ? error.message : String(error))
+      return false
     } finally {
       if (mounted.current) setBusy(false)
     }
@@ -275,6 +279,11 @@ export function WechatSection(props: Props): ReactNode {
             <span className={css.hint}>{t('sessionCwdHint')}</span>
             <Input id="dsh-wechat-cwd" className={css.control} value={config.sessionCwd} onChange={event => { set({ sessionCwd: event.currentTarget.value }) }} />
           </label>
+          <label className={css.field} htmlFor="dsh-wechat-agent">
+            <span className={css.fieldLabel}>{t('sessionAgentId')}</span>
+            <span className={css.hint}>{t('sessionAgentIdHint')}</span>
+            <Input id="dsh-wechat-agent" className={css.control} value={config.sessionAgentId} onChange={event => { set({ sessionAgentId: event.currentTarget.value }) }} />
+          </label>
           <label className={css.field} htmlFor="dsh-wechat-preset">
             <span className={css.fieldLabel}>{t('sessionPreset')}</span>
             <span className={css.hint}>{t('sessionPresetHint')}</span>
@@ -289,6 +298,7 @@ export function WechatSection(props: Props): ReactNode {
                 void save({
                   endpoint: config.endpoint,
                   sessionCwd: config.sessionCwd,
+                  sessionAgentId: config.sessionAgentId,
                   sessionPreset: config.sessionPreset,
                   ...token === '' ? {} : { token },
                 })
@@ -304,6 +314,28 @@ export function WechatSection(props: Props): ReactNode {
       <div className={css.card}>
         <span className={css.cardTitle}>{t('whitelistTitle')}</span>
         <span className={css.hint}>{t('whitelistHint')}</span>
+        <div className={css.dmForm}>
+          <label htmlFor="dsh-wechat-dm-wxid" className={css.fieldLabel}>{t('dmWxid')}</label>
+          <Input
+            id="dsh-wechat-dm-wxid"
+            className={`${css.control} ${css.dmInput}`}
+            value={dmWxid}
+            placeholder={t('dmWxidPlaceholder')}
+            onChange={event => { setDmWxid(event.currentTarget.value) }}
+          />
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={busy || dmWxid.trim() === ''}
+            onClick={() => {
+              const wxid = dmWxid.trim()
+              void editWhitelist('add', wxid, wxid).then(ok => { if (ok) setDmWxid('') })
+            }}
+          >
+            {t('dmAdd')}
+          </Button>
+        </div>
+        <span className={css.hint}>{t('dmWxidHint')}</span>
         {groups !== undefined && !groups.serviceAvailable && <span className={css.hint}>{t('serviceUnavailable')}</span>}
         <div className={css.groupTable}>
           {(groups?.groups ?? []).length === 0 && <span className={css.hint}>{t('whitelistEmpty')}</span>}

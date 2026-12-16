@@ -1295,6 +1295,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
     readonly origin?: SessionOrigin
     readonly delegationDepth: number
     readonly agentPreset?: string
+    readonly agentId?: string
   }): SessionHeader {
     /* v8 ignore next 3 -- readable catalog results are restored to its configured current version. */
     if (header.version !== SESSION_FORMAT_VERSION) {
@@ -1312,6 +1313,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
       ...(header.origin === undefined ? {} : { origin: header.origin }),
       delegationDepth: header.delegationDepth,
       ...(header.agentPreset === undefined ? {} : { agentPreset: header.agentPreset }),
+      ...(header.agentId === undefined ? {} : { agentId: header.agentId }),
     }
   }
 

@@ -46,6 +46,7 @@ const SESSION_CREATE_SCHEMA = {
   properties: {
     cwd: { type: 'string' },
     agentPreset: { type: 'string' },
+    agentId: { type: 'string' },
   },
 } as const
 
@@ -337,11 +338,13 @@ function targetFor(agent: Agent, target: typeof TARGET_CHOICES[number]): Schedul
   if (target === 'this_session') return { kind: 'session', sessionId: agent.session.id }
   const cwd = agent.session.header.cwd
   const agentPreset = agent.ctx.get('agentPresets')?.composedPreset(agent.ctx)
+  const agentId = agent.session.header.agentId
   return {
     kind: target,
     create: {
       ...(cwd === undefined ? {} : { cwd }),
       ...(agentPreset === undefined ? {} : { agentPreset }),
+      ...(agentId === undefined ? {} : { agentId }),
     },
   }
 }

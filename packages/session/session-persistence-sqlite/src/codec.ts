@@ -19,6 +19,7 @@ const header = z.object({
   origin: z.enum(['subagent', 'side', 'rewind']).optional(),
   delegationDepth: z.number().int().nonnegative().default(0),
   agentPreset: z.string().optional(),
+  agentId: z.string().optional(),
 }).strict()
 const event = z.object({
   type: z.string(),
@@ -38,12 +39,13 @@ const event = z.object({
  * @returns validated metadata with an explicit delegation depth.
  */
 export function decodeHeader(value: unknown): SessionHeader {
-  const { cwd, parentSession, origin, agentPreset, ...metadata } = header.parse(value)
+  const { cwd, parentSession, origin, agentPreset, agentId, ...metadata } = header.parse(value)
   return { ...metadata,
     ...cwd === undefined ? {} : { cwd },
     ...parentSession === undefined ? {} : { parentSession },
     ...origin === undefined ? {} : { origin },
     ...agentPreset === undefined ? {} : { agentPreset },
+    ...agentId === undefined ? {} : { agentId },
   }
 }
 

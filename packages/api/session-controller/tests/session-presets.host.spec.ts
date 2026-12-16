@@ -252,6 +252,29 @@ describe('session.create Agent preset identity', () => {
     expect(ctx.sessions.get(brandString<SessionId>('s1'))?.header.agentPreset).toBe('minimal')
   })
 
+  it('records the requested agentId on the Session header and returns it', async () => {
+    const { ctx, remote } = await harness({ presets: ['standard'] })
+
+    const created = await remote.create({ sessionId: brandString<SessionId>('agent-bound'), agentId: 'bot-x' })
+
+    expect(created).toMatchObject({ ok: true, value: { sessionId: 'agent-bound', agentId: 'bot-x' } })
+    expect(ctx.sessions.get(brandString<SessionId>('agent-bound'))?.header.agentId).toBe('bot-x')
+  })
+
+  it('does not reuse a blank Session bound to another agent', async () => {
+    const { ctx, remote } = await harness({ presets: ['standard'] })
+    await remote.create({ sessionId: brandString<SessionId>('bound-a'), agentId: 'bot-a' })
+
+    const created = await remote.create({ sessionId: brandString<SessionId>('bound-a'), agentId: 'bot-b' })
+
+    expect(created).toMatchObject({ ok: true, value: { agentId: 'bot-b' } })
+    const newId = created.ok ? created.value.sessionId : undefined
+    expect(newId).not.toBe('bound-a')
+    expect(ctx.sessions.get(brandString<SessionId>('bound-a'))?.header.agentId).toBe('bot-a')
+    if (newId === undefined) throw new Error('creation did not return a session id')
+    expect(ctx.sessions.get(newId)?.header.agentId).toBe('bot-b')
+  })
+
   it('records the roster default when the caller names no preset', async () => {
     const { ctx, remote } = await harness({ presets: ['standard', 'minimal'] })
 

@@ -146,7 +146,7 @@ export type SessionStateRegistrationResult<S> = (() => Promise<void>) & Promise<
  * seeded, stamps its creation time, and inherits the source cwd unless `cwd`
  * is provided here. Other fields are never inherited from the source.
  */
-export type SessionForkMeta = Pick<SessionHeaderMeta, 'cwd' | 'parentSession' | 'origin' | 'delegationDepth' | 'agentPreset'>
+export type SessionForkMeta = Pick<SessionHeaderMeta, 'cwd' | 'parentSession' | 'origin' | 'delegationDepth' | 'agentPreset' | 'agentId'>
 
 /** Inputs of {@link ReadonlySessionData.fork}. */
 export interface SessionForkOptions {

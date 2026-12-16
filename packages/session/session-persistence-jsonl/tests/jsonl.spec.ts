@@ -453,6 +453,7 @@ describe('JsonlSessionPersistence: format helpers', () => {
       origin: 'subagent',
       delegationDepth: 2,
       agentPreset: 'minimal',
+      agentId: 'bot-minimal',
     }
     const events = [
       ...Array.from({ length: 3 }, (_, seq) => ({

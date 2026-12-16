@@ -171,12 +171,13 @@ function activeSessionTasks(domain: Domain<typeof scheduleDomain>, sessionId: Se
  * @returns Creation values without absent members.
  */
 function createSpec(spec: ScheduleSessionCreateSpec | undefined): ScheduleSessionCreateSpec {
-  if (spec?.cwd === '' || spec?.agentPreset === '') {
-    throw new ScheduleInputError('invalid_rule', 'target create cwd and agentPreset must be non-empty when present.')
+  if (spec?.cwd === '' || spec?.agentPreset === '' || spec?.agentId === '') {
+    throw new ScheduleInputError('invalid_rule', 'target create cwd, agentPreset, and agentId must be non-empty when present.')
   }
   return {
     ...(spec?.cwd === undefined ? {} : { cwd: spec.cwd }),
     ...(spec?.agentPreset === undefined ? {} : { agentPreset: spec.agentPreset }),
+    ...(spec?.agentId === undefined ? {} : { agentId: spec.agentId }),
   }
 }
 

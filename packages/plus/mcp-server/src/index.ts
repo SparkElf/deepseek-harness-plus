@@ -26,6 +26,8 @@ export const inject = ['webServer', 'agents', 'agentPresets', 'tools']
 export interface Config {
   /** Absolute working directory of each connection's Agent; defaults to the process working directory. */
   cwd?: string
+  /** Agent (bot) id each connection's Session binds; omitted leaves it unbound. */
+  agentId?: string
   /** Idle deadline after the last request of a session, in milliseconds. */
   idleTimeoutMs: number
   /** Debounce merging tools/change bursts into one list_changed notification, in milliseconds. */
@@ -39,6 +41,7 @@ export interface Config {
 /** Validate the connection policy; a relative cwd fails at load. */
 export const Config: z<Config> = z.object({
   cwd: z.string().description('Absolute working directory of each connection Agent; defaults to the process cwd.'),
+  agentId: z.string().description('Agent (bot) id each connection Session binds; omitted leaves it unbound.'),
   idleTimeoutMs: z.number().step(1).min(1000).default(1_800_000),
   listChangedDebounceMs: z.number().step(1).min(0).default(100),
   maxConnections: z.number().step(1).min(1).default(8),
@@ -92,6 +95,7 @@ export function apply(ctx: Context, config: Config): void {
   if (!isAbsolute(cwd)) throw new Error(`mcp-server: cwd ${JSON.stringify(cwd)} is not an absolute directory path`)
   const policy: ConnectionPolicy = {
     cwd,
+    ...config.agentId === undefined ? {} : { agentId: config.agentId },
     idleTimeoutMs: config.idleTimeoutMs,
     listChangedDebounceMs: config.listChangedDebounceMs,
     ...config.allowlist.length === 0 ? {} : { allowlist: config.allowlist },

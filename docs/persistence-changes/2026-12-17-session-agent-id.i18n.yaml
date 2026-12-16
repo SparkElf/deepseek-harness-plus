@@ -1,0 +1,28 @@
+# Bilingual-pair consistency record for 2026-12-17-session-agent-id.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/persistence-changes/2026-12-17-session-agent-id.md
+/:
+  en: 3d5a424ae7d7e46b
+  zh: c22a8e4a62d8cc1a
+/2026-12-17-session-agent-id:
+  en: 8e453480015c8f4c
+  zh: c64b9737a6b66414
+/2026-12-17-session-agent-id/summary:
+  en: 431ca2e0978fbc61
+  zh: 89d18af31c83669d
+/2026-12-17-session-agent-id/table-of-contents:
+  en: 6cf314a069ceb451
+  zh: 9adff678e9ecab3b
+/2026-12-17-session-agent-id/declaration:
+  en: 6907136f28e48c90
+  zh: 02f8298485f3d8e7
+/2026-12-17-session-agent-id/compatibility:
+  en: 989afd85ef8f57d2
+  zh: 868a90fbb7e043b8
+/2026-12-17-session-agent-id/verification:
+  en: 7b9002fcf5f14b89
+  zh: e3b81ca6c77511f2
+/2026-12-17-session-agent-id/dev-note:
+  en: b75c8458928b72b9
+  zh: 003ba4e17b4b5269

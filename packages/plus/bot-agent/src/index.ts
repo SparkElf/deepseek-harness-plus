@@ -3,9 +3,9 @@
  *
  * Owns the durable `agents` domain, seeds the built-in super assistant, registers
  * one agent preset per bot (the base composition with the bot's persona), and
- * serves the CRUD routes the browser half calls. A session binds a bot by running
- * its preset: the durable `agentPreset` header records the bot id, so the binding
- * survives resume without a session-format change.
+ * serves the CRUD routes the browser half calls. A session binds a bot through
+ * the durable `agentId` header field; the bot's preset (also named by the header
+ * `agentPreset` at creation) supplies the composition and persona.
  *
  * @module @sparkelf/dsh-bot-agent
  */
@@ -337,6 +337,7 @@ function makeRoutes(
             prompt: [{ type: 'text', text }],
             parent,
             agentPreset: bot.id,
+            agentId: bot.id,
             ...maxDepth === undefined ? {} : { maxDepth },
             signal: new AbortController().signal,
             delivery: 'parent',

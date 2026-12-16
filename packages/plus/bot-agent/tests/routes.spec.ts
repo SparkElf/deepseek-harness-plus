@@ -202,6 +202,7 @@ describe('in-session dispatch', () => {
       expect(rest).toMatchObject({
         provider: 'spawn',
         agentPreset: BUILTIN_BOT_ID,
+        agentId: BUILTIN_BOT_ID,
         delivery: 'parent',
         label: '超级助手',
         prompt: [{ type: 'text', text: 'do the task' }],

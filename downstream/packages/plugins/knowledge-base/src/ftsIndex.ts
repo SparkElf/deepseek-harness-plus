@@ -52,6 +52,8 @@ const TEXT_EXTENSIONS = new Set([
 
 /** Directory names that are state, not documents. */
 const SKIP_DIRS = new Set(['.kb-pending', '.kb-trash', '.kb-audit', '.kb-settings', '.git', 'node_modules'])
+/** Per-agent access grants live beside memory trees; they are state, not knowledge documents. */
+const AGENT_MEMORY_ACCESS_CONFIG_PATH = /(?:^|\/)agents\/[^/]+\/memory-access\.json$/u
 
 /**
  * Whether a path's bytes are plain text the index can read directly.
@@ -1440,6 +1442,7 @@ async function walkTextFiles(root: string, prefix = ''): Promise<Array<{ relPath
   for (const entry of entries) {
     if (entry.name.startsWith('.') || SKIP_DIRS.has(entry.name)) continue
     const relPath = prefix === '' ? entry.name : prefix + '/' + entry.name
+    if (entry.isFile() && AGENT_MEMORY_ACCESS_CONFIG_PATH.test(relPath)) continue
     const absolute = join(root, relPath)
     if (entry.isDirectory()) {
       out.push(...await walkTextFiles(root, relPath))
@@ -2447,13 +2450,23 @@ export async function getMemoryEntryMeta(indexPath: string, entryId: string): Pr
   }))
 }
 
-/** 某 owner 的全部权威 entry（仅 entry_json 已落库的行），按 id 键控，供读取面 join。 */
-export async function listMemoryEntryMeta(indexPath: string, ownerId: string): Promise<Map<string, AnyMemoryEntry>> {
+/**
+ * 某 owner 的全部权威 entry（仅 entry_json 已落库的行），按 id 键控，供读取面 join。
+ * `pathPrefix` 以索引相对全路径前缀再限定到某个记忆根（多个智能体共享一个 owner 时隔离用）。
+ */
+export async function listMemoryEntryMeta(
+  indexPath: string,
+  ownerId: string,
+  pathPrefix?: string,
+): Promise<Map<string, AnyMemoryEntry>> {
   return withIndexLock(() => withBusyRetry(() => {
     const db = openIndexDb(indexPath)
     try {
       ensureSchema(db)
-      const rows = db.prepare('SELECT entry_id, entry_json FROM kb_memory_meta WHERE owner_id = ? AND entry_json IS NOT NULL').all(ownerId) as Array<{ entry_id: string; entry_json: string }>
+      const rows = (pathPrefix === undefined || pathPrefix === ''
+        ? db.prepare('SELECT entry_id, entry_json FROM kb_memory_meta WHERE owner_id = ? AND entry_json IS NOT NULL').all(ownerId)
+        : db.prepare('SELECT entry_id, entry_json FROM kb_memory_meta WHERE owner_id = ? AND entry_json IS NOT NULL AND substr(path, 1, ?) = ?')
+          .all(ownerId, pathPrefix.length, pathPrefix)) as Array<{ entry_id: string; entry_json: string }>
       const byId = new Map<string, AnyMemoryEntry>()
       for (const row of rows) {
         try {

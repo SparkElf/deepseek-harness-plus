@@ -64,3 +64,37 @@ Enhancements to the official base source are not owned by the profile model. The
 
 1. `dsh-plus plugin update` plus profile-owned specifier preservation in `writeProfileComposition` (this change).
 2. Patch classification audit: move configuration-layer patches to `cordis.patch.yml`, standalone-plugin candidates to their own packages, and file upstream links for the rest.
+
+## Native alignment (final direction, 2026-12-17)
+
+What DSH already does natively: `npx dsh` installs a package whose dependencies are bundle packages; a profile is `package.json` (`dependencies` + `dsh.profile.bundles`) plus `pnpm-lock.yaml`; `dsh plugin --profile <name> add <pkg>` runs pnpm in the profile and appends the bundle; a plugin upgrade is a specifier change plus pnpm.
+
+The final direction is to let the Plus plugin layer follow that model:
+
+- `@sparkelf/dsh-plus` becomes a standard bundle package (`dsh.bundle.patch` -> `cordis.patch.yml`) whose `dependencies` are the personal-edition plugins as ranges.
+- A Plus profile is a standard DSH profile; it lists `@sparkelf/dsh-plus` (and its bundles) in `dsh.profile.bundles`.
+- Installing is `dsh plugin --profile plus add @sparkelf/dsh-plus` (or a pre-listed bundle); pnpm installs the plugin closure.
+- Updating a plugin is `dsh plugin --profile plus add @sparkelf/dsh-wechat@<version>` (pnpm); no Plus distribution release.
+- Plus keeps only the piece DSH does not have: official-source patches (`patchSet`, `sourceBase`) applied and built by `apply` during install/base upgrades.
+- Retired for the plugin layer: the edition package projection as authority and the shipped frozen `profile-lockfile` that pins plugin versions; `dsh-plus plugin update` may remain as a thin convenience wrapper around the pnpm path.
+
+Current implementation: `@sparkelf/dsh-plus` declares the personal-edition plugins in its `dependencies` as caret ranges; a fresh profile takes its dependency specifiers from that table plus the bundle's runtime dependencies. `apply` preserves existing profile specifiers, refreshes a profile lockfile whose importer specifiers differ from the manifest before a frozen install, and records `.dsh-plus-baseline.json`. `dsh-plus update` installs the target version with pnpm, merges the new baseline dependencies (following the baseline unless the user changed the specifier), replaces `dsh.profile.bundles`, refreshes the lockfile, writes the baseline, and reruns `apply` only when `sourceBase` or the patch-set digest changed. The shipped per-edition `profile-lockfile` remains the release-gate baseline; a changed profile manifest is re-resolved instead of failing the frozen install. Removing that shipped lockfile and the remaining edition package lists from the release pipeline is the remaining follow-up.
+
+## Whole-distribution upgrade (dsh-plus itself)
+
+A `@sparkelf/dsh-plus` version carries more than plugin versions: its bundle `dependencies` (plugin ranges), its `dsh.profile.bundles`, its `cordis.patch.yml`, and `dshPlus.patchSet` + `dshPlus.sourceBase` (official source patches). Upgrading the distribution is a different flow from upgrading one plugin.
+
+**Applied-baseline record.** The profile stores `.dsh-plus-baseline.json`: the applied plus version, `sourceBase`, a digest of the applied `patchSet`, and a snapshot of the baseline dependency specifiers. It is what tells an upgrade (a) whether official patches changed, and (b) whether a profile specifier still follows the baseline or was changed by the user.
+
+**Case A — manifest/config-only upgrade (patchSet and sourceBase unchanged).**
+1. Install the new `@sparkelf/dsh-plus` into the profile (pnpm: `dsh plugin --profile plus add @sparkelf/dsh-plus@<new>` or `dsh-plus update`).
+2. Merge the new bundle dependencies into the profile `package.json`: add new packages; remove packages dropped from the baseline (only those whose specifier matched the old baseline); for an existing package, follow the new baseline specifier when the profile specifier still equals the old baseline specifier, otherwise keep the user's override.
+3. Replace `dsh.profile.bundles` with the new bundle's list; pnpm refreshes `pnpm-lock.yaml`.
+4. Write the new baseline record. No official source apply or build; restart.
+
+**Case B — patch upgrade (patchSet or sourceBase changed).**
+Do steps 1–4 of A, then run `apply` again against `sourceBase`: fetch the official source, apply the new patchSet, build, relink official packages into the profile, then rewrite the baseline record and restart. A `sourceBase` change is the official base upgrade: it needs the new official checkout the existing apply flow already handles.
+
+**Manifest updates.** `package.json` dependencies and `dsh.profile.bundles` are merged as above; `pnpm-lock.yaml` is refreshed by pnpm; the user's own `cordis.patch.yml` layer is untouched; the bundle layers come from `dsh.profile.bundles`.
+
+The profile baseline lives at `.dsh-plus-baseline.json` and is written by `apply` and by a manifest-only `update`; `dsh-plus update --to <version>` selects an explicit target for an upgrade test.

@@ -125,6 +125,8 @@ function promptTimeZone(requested: string | undefined): string | undefined {
 export interface HarnessSdkJsonRpcServerOptions {
   /** Report max-token termination as an accepted result instead of an infrastructure error. */
   maxTokensAsSuccess?: boolean
+  /** Agent (bot) id SDK-created Sessions bind in their headers; omitted leaves them unbound. */
+  agentId?: string
   /** Runtime state that a liveness failure reports; without it the failure makes no statement about the runtime. */
   runtime?: RuntimeObservation
   /** Longest `initialize` wait, in milliseconds, for startup work that finishes after Loader settlement; omission or `0` skips it. */
@@ -745,7 +747,12 @@ export class HarnessSdkJsonRpcServer {
     // The header records the canonical spelling of the configured directory; see SessionHeader.cwd.
     const fs = this.ctx.get('fs')
     const cwd = fs === undefined ? this.cwd : fs.processPath(await fs.resolve(this.cwd))
-    const meta = createdPreset === undefined ? { cwd } : { cwd, agentPreset: createdPreset }
+    const agentId = this.options.agentId
+    const meta = {
+      cwd,
+      ...(createdPreset === undefined ? {} : { agentPreset: createdPreset }),
+      ...(agentId === undefined ? {} : { agentId }),
+    }
     const handle = await (resume ? this.ctx.agents.resume({
       resumeSessionId: brandString<SessionId>(sessionId),
       agentOptions,

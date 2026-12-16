@@ -117,6 +117,7 @@ export function draftTarget(draft: TaskEditorDraft, original?: ScheduleCatalogEn
   const create = {
     ...(draft.cwd === '' ? {} : { cwd: draft.cwd }),
     ...((previous?.cwd ?? '') === draft.cwd && previous?.agentPreset !== undefined ? { agentPreset: previous.agentPreset } : {}),
+    ...((previous?.cwd ?? '') === draft.cwd && previous?.agentId !== undefined ? { agentId: previous.agentId } : {}),
   }
   return { kind: draft.target, create }
 }
