@@ -81,7 +81,7 @@ describe('side card preferences', () => {
         jobsAutoCollapse: true,
         mobileNoAutoOpen: true,
         mobileDefaultTree: true,
-        agentOpenTools: false,
+        agentOpenTools: true,
         editorExplorer: false,
         editorGitGutter: true,
         explorerExclude: ['.DS_Store', 'Thumbs.db'],
@@ -114,7 +114,7 @@ describe('side card preferences', () => {
         jobsAutoCollapse: true,
         mobileNoAutoOpen: true,
         mobileDefaultTree: true,
-        agentOpenTools: false,
+        agentOpenTools: true,
         editorExplorer: false,
         editorGitGutter: true,
         explorerExclude: ['.DS_Store', 'Thumbs.db'],
@@ -135,13 +135,13 @@ describe('side card preferences', () => {
       })
     expect((await loadPrefs(wire({ autoOpenSubagent: 1 }))).autoOpenSubagent)
       .toBe(true)
-    // The sidebar-open tool is OFF by default; only an explicit true turns it on.
+    // The sidebar-open tool is ON by default; only an explicit false turns it off.
     expect((await loadPrefs(wire({}))).agentOpenTools)
-      .toBe(false)
-    expect((await loadPrefs(wire({ agentOpenTools: 1 }))).agentOpenTools)
-      .toBe(false)
-    expect((await loadPrefs(wire({ agentOpenTools: true }))).agentOpenTools)
       .toBe(true)
+    expect((await loadPrefs(wire({ agentOpenTools: 1 }))).agentOpenTools)
+      .toBe(true)
+    expect((await loadPrefs(wire({ agentOpenTools: false }))).agentOpenTools)
+      .toBe(false)
     // The job auto-open is ON by default; only an explicit false turns it off.
     expect((await loadPrefs(wire({ autoOpenJobs: 1 }))).autoOpenJobs)
       .toBe(true)

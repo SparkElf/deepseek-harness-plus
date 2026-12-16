@@ -78,9 +78,9 @@ describe('dsh-better-sidebar plugin export shape', () => {
     expect(resolved.autoOpenSubagent).toBe(true)
     // A new background job auto-opens the Jobs page too.
     expect(resolved.autoOpenJobs).toBe(true)
-    // The sidebar-open tool defaults OFF (dormant until the user enables it
+    // The sidebar-open tool defaults ON (injected unless the user disables it
     // in the side card settings).
-    expect(resolved.agentOpenTools).toBe(false)
+    expect(resolved.agentOpenTools).toBe(true)
     // customCss (the user-space escape hatch) is declared WITHOUT a schema
     // default — the client's parsePrefs supplies '' — so a document that
     // never stored it resolves without the field.
