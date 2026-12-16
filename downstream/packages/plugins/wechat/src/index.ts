@@ -575,7 +575,7 @@ export function apply(ctx: Context, config: WechatConfig): void {
             const action = String(body.action ?? '')
             const roomId = String(body.roomId ?? '')
             if (store === undefined) throw new Error('wechat: storage unavailable')
-            if (!roomId.endsWith('@chatroom')) throw new Error('wechat: roomId must be a group room id (…@chatroom)')
+            if (roomId.trim() === '') throw new Error('wechat: roomId is required (a group …@chatroom or one-to-one wxid)')
             if (action === 'add') {
               const existing = store.getGroup(roomId)
               await store.putGroup({
