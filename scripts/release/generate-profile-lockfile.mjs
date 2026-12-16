@@ -233,7 +233,11 @@ export function generateEdition(opts) {
   try {
     materializeOfficialCheckout(root, revision, official, runGit)
     applyOfficialSourcePatches(official, distribution, runGit)
-    const projected = runCli(process.execPath, [bin, 'manifest', '--distribution', distribution, '--edition', edition, '--out', tmp, '--official-roster-from', official])
+    // The manifest step resolves range dependency specs to concrete versions from the same
+    // registry pnpm then resolves the lockfile against.
+    const projected = runCli(process.execPath, [bin, 'manifest', '--distribution', distribution, '--edition', edition, '--out', tmp, '--official-roster-from', official], {
+      env: { ...process.env, npm_config_registry: registry, PNPM_CONFIG_REGISTRY: registry },
+    })
     const carrierRemoved = excludeCarrierSelfPin(tmp, distribution, root)
     absolutizeFileSpecs(tmp, distribution)
     runPnpm('pnpm', ['install', '--lockfile-only', '--dir', tmp, '--config.minimumReleaseAge=0'], {

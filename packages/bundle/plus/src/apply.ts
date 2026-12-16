@@ -24,8 +24,9 @@ import { alignReplacedPackageNames, dropLegacySidebarAlias, repointCandidatesToP
 import { writeProfilePnpmfile } from './profile-pnpmfile.ts'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
-import { satisfies, valid, validRange } from 'semver'
+import { maxSatisfying, satisfies, valid, validRange } from 'semver'
 import { parseDocument } from 'yaml'
+import { publishedVersions } from './registry-versions.ts'
 
 const FORMAT_VERSION = 1
 
@@ -422,6 +423,55 @@ function pinnedVersionFromSpec(spec: string): string | undefined {
 }
 
 /**
+ * The registry package name and semver range a dependency specifier resolves.
+ *
+ * Unwraps an `npm:` alias and drops pnpm's peer suffix. Returns undefined for specifiers that
+ * are not registry version ranges (such as `file:` or `workspace:`).
+ *
+ * @param name - dependency key when the specifier names no other package.
+ * @param spec - profile dependency specifier.
+ * @returns the package to query and the range it must satisfy.
+ */
+function registryRangeTarget(name: string, spec: string): { name: string; range: string } | undefined {
+  const stripped = spec.replace(/\(.*$/u, '')
+  const alias = /^(?:npm:)?((?:@[^/]+\/)?[^@]+)@(.+)$/u.exec(stripped)
+  const range = alias?.[2] ?? stripped
+  if (validRange(range) === null) return undefined
+  return { name: alias?.[1] ?? name, range }
+}
+
+/**
+ * Resolve a dependency range to the concrete registry version pnpm will install.
+ *
+ * Lockfile generation projects a profile and materializes its npm patches before pnpm resolves
+ * the profile lockfile, so a range specifier has neither an installed manifest nor a lockfile
+ * entry yet. Querying the same registry pnpm reads yields the concrete version that decides
+ * whether a patch variant applies. Published versions are cached per package for one resolver.
+ *
+ * @param registry - npm registry URL to query.
+ * @returns a resolver accepting a dependency key and specifier.
+ */
+function registryRangeResolver(registry: string): (name: string, spec: string) => string | undefined {
+  const versions = new Map<string, readonly string[]>()
+  return (name, spec) => {
+    const target = registryRangeTarget(name, spec)
+    if (target === undefined) return undefined
+    let published = versions.get(target.name)
+    if (published === undefined) {
+      published = publishedVersions(target.name, registry).map(entry => entry.version)
+      versions.set(target.name, published)
+    }
+    return maxSatisfying(published, target.range) ?? undefined
+  }
+}
+
+/** Registry URL for lockfile-generation resolution: the one configured for pnpm/npm, else npmjs. */
+function configuredRegistry(): string {
+  const registry = process.env.npm_config_registry ?? process.env.PNPM_CONFIG_REGISTRY
+  return registry !== undefined && registry !== '' ? registry : 'https://registry.npmjs.org'
+}
+
+/**
  * The exact version the shipped profile lockfile resolved for one importer dependency.
  *
  * The host-generated lockfile travels inside the distribution tarball and pins every range, so a
@@ -498,6 +548,7 @@ function tryResolveTargetVersion(
   profileDirectory: string,
   targetName: string,
   profileDependencySpecs: Readonly<Record<string, string>>,
+  resolveRangeVersion?: (name: string, spec: string) => string | undefined,
 ): string | undefined {
   const manifestPath = resolve(targetDirectory, 'node_modules', targetName, 'package.json')
   if (existsSync(manifestPath)) {
@@ -505,7 +556,11 @@ function tryResolveTargetVersion(
   }
   if (targetDirectory === profileDirectory) {
     const spec = profileDependencySpecs[targetName]
-    if (spec !== undefined) return pinnedVersionFromSpec(spec) ?? lockfileResolvedVersion(profileDirectory, targetName)
+    if (spec !== undefined) {
+      return pinnedVersionFromSpec(spec)
+        ?? lockfileResolvedVersion(profileDirectory, targetName)
+        ?? resolveRangeVersion?.(targetName, spec)
+    }
   }
   return undefined
 }
@@ -868,13 +923,32 @@ function selectNpmPatchVariant(
   profileDirectory: string,
   distributionDirectory: string,
   profileDependencySpecs: Readonly<Record<string, string>>,
+  resolveRangeVersion?: (name: string, spec: string) => string | undefined,
 ): SelectedNpmPatch | undefined {
   if (variant.target.kind !== 'npm') return undefined
   if (!satisfies(dshVersion, variant.dsh, { includePrerelease: true })) return undefined
   const file = resolvePatchFile(variant.patchPackage.directory, variant.file)
   const targetDirectory = variant.target.name in profileDependencySpecs ? profileDirectory : distributionDirectory
-  const targetVersion = tryResolveTargetVersion(targetDirectory, profileDirectory, variant.target.name, profileDependencySpecs)
-    ?? resolveInstalledPackage(targetDirectory, variant.target.name).version
+  let targetVersion = tryResolveTargetVersion(
+    targetDirectory,
+    profileDirectory,
+    variant.target.name,
+    profileDependencySpecs,
+    resolveRangeVersion,
+  )
+  if (targetVersion === undefined) {
+    try {
+      targetVersion = resolveInstalledPackage(targetDirectory, variant.target.name).version
+    } catch (error) {
+      const spec = profileDependencySpecs[variant.target.name]
+      if (spec === undefined) throw error
+      throw new Error(
+        'cannot resolve a concrete version for npm patch target ' + variant.target.name
+        + ' from profile spec ' + spec + ': no installed manifest, lockfile entry, or matching registry version was found',
+        { cause: error },
+      )
+    }
+  }
   if (!satisfies(targetVersion, variant.target.range, { includePrerelease: true })) return undefined
   return {
     id,
@@ -895,6 +969,8 @@ function selectNpmPatchVariant(
  * @param distributionDirectory - installed Plus distribution declaring `thirdPartyPatches`.
  * @param dshVersion - runtime DSH version selecting the applicable patches.
  * @param profileDependencySpecs - profile dependency specifiers resolving each npm target version.
+ * @param resolveRangeVersion - resolves a profile dependency range to the concrete version it
+ *   installs; defaults to querying the configured npm registry.
  * @returns whether the profile workspace configuration changed.
  */
 export function materializeProfileNpmPatches(
@@ -902,6 +978,7 @@ export function materializeProfileNpmPatches(
   distributionDirectory: string,
   dshVersion: string,
   profileDependencySpecs: Readonly<Record<string, string>>,
+  resolveRangeVersion: (name: string, spec: string) => string | undefined = registryRangeResolver(configuredRegistry()),
 ): boolean {
   const distributionManifest = readJsonObject(resolve(distributionDirectory, 'package.json'), 'Plus distribution manifest')
   const distributionName = requireString(distributionManifest.name, 'Plus distribution name')
@@ -910,7 +987,15 @@ export function materializeProfileNpmPatches(
   const selected: SelectedNpmPatch[] = []
   for (const [id, groupVariants] of orderedGroups) {
     const candidates = groupVariants.flatMap((variant): SelectedNpmPatch[] => {
-      const npm = selectNpmPatchVariant(id, variant, dshVersion, profileDirectory, distributionDirectory, profileDependencySpecs)
+      const npm = selectNpmPatchVariant(
+        id,
+        variant,
+        dshVersion,
+        profileDirectory,
+        distributionDirectory,
+        profileDependencySpecs,
+        resolveRangeVersion,
+      )
       return npm === undefined ? [] : [npm]
     })
     const [candidate] = candidates
