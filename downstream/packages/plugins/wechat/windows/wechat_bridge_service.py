@@ -9,6 +9,7 @@ the WeChatFerry SDK (v39.5.2). Exposes the HTTP contract the DSH plugin dials:
     GET  /login/qr    -> {qrBase64}
     GET  /events?cursor=&timeout=  -> long-poll {events,nextCursor}
     POST /send {roomId,text,atWxids?} -> {ok,msgId?,error?}
+    POST /revoke {roomId} -> {ok,clicked?,error?}   (hook4: UI-automated recall of newest own message; chat must be open)
     POST /kill {enabled} -> {ok}
 
 Every route requires `Authorization: Bearer <token>`. The token is generated on
@@ -256,6 +257,7 @@ class Bridge:
             return {"ok": ok, "msgId": f"out-{int(time.time() * 1000)}", **({} if ok else {"error": f"send_text returned {result}"})}
         except Exception as error:  # noqa: BLE001
             return {"ok": False, "error": str(error)}
+
 
     def set_kill(self, enabled):
         self.kill_switch = bool(enabled)
@@ -826,6 +828,141 @@ class Hook4Bridge:
             return {"ok": False, "error": "sent but message not observed in database"}
         return {"ok": True, "msgId": msg_id}
 
+    def revoke(self, room_id):
+        """Recall the newest own message in room_id via the chat context menu (UI automation)."""
+        if self.kill_switch:
+            return {"ok": False, "error": "service kill switch engaged"}
+        if not self.ready:
+            return {"ok": False, "error": "bridge is not ready"}
+        try:
+            import ctypes
+            from ctypes import wintypes
+            import struct
+            from PIL import ImageGrab
+        except Exception as error:  # noqa: BLE001
+            return {"ok": False, "error": "ui automation unavailable: %s" % error}
+        this_file = os.environ.get("WECHAT_HOOK4_THIS_FILE", r"D:\tmp\wxbridge\this.txt")
+        try:
+            parts = open(this_file).read().split()
+            pid, this_ptr = int(parts[0]), int(parts[1], 16)
+        except Exception as error:  # noqa: BLE001
+            return {"ok": False, "error": "sender anchor missing: %s" % error}
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        try:
+            user32.SetProcessDPIAware()
+        except Exception:  # noqa: BLE001
+            pass
+        k32.OpenProcess.restype = wintypes.HANDLE
+        hproc = k32.OpenProcess(0x10 | 0x8 | 0x20 | 0x400, False, pid)
+        if not hproc:
+            return {"ok": False, "error": "cannot open WeChat process"}
+
+        def rd(addr, n):
+            buf = ctypes.create_string_buffer(n)
+            got = ctypes.c_size_t(0)
+            if not k32.ReadProcessMemory(hproc, ctypes.c_void_p(addr), buf, n, ctypes.byref(got)):
+                raise OSError("ReadProcessMemory failed")
+            return buf.raw[:got.value]
+
+        try:
+            base = this_ptr + 0x270
+            raw = rd(base, 0x20)
+            ptr = struct.unpack_from("<Q", raw, 0)[0]
+            size = struct.unpack_from("<Q", raw, 0x10)[0]
+            cap = struct.unpack_from("<Q", raw, 0x18)[0]
+            buf = ptr if cap >= 16 else base
+            current = rd(buf, size).decode("utf-8", "ignore") if size else ""
+        finally:
+            k32.CloseHandle(hproc)
+        if current != room_id:
+            return {"ok": False, "error": "current chat is %r; open the room first" % current}
+
+        found = []
+        cb = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
+
+        def collect(hwnd, _lp):
+            owner = wintypes.DWORD()
+            user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+            if owner.value == pid and user32.IsWindowVisible(hwnd) and user32.GetWindowTextLengthW(hwnd) > 0:
+                found.append(hwnd)
+            return True
+
+        user32.EnumWindows(cb(collect), 0)
+        if not found:
+            return {"ok": False, "error": "WeChat window not found"}
+        hwnd = None
+        rect = wintypes.RECT()
+        best_area = 0
+        for candidate in found:
+            r = wintypes.RECT()
+            if user32.GetWindowRect(candidate, ctypes.byref(r)):
+                area = (r.right - r.left) * (r.bottom - r.top)
+                if area > best_area:
+                    best_area = area
+                    hwnd = candidate
+                    rect = r
+        if hwnd is None:
+            return {"ok": False, "error": "GetWindowRect failed"}
+        user32.SetWindowPos.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint]
+        user32.ShowWindow.argtypes = [ctypes.c_void_p, ctypes.c_int]
+        user32.ShowWindow(hwnd, 9)
+        user32.SetWindowPos(hwnd, ctypes.c_void_p(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040)
+        time.sleep(0.35)
+
+        def is_green(r, g, b):
+            return abs(r - 53) < 45 and abs(g - 210) < 45 and abs(b - 141) < 45
+
+        def is_red(r, g, b):
+            return r > 150 and r > g + 40 and r > b + 40
+
+        img = ImageGrab.grab()
+        px = img.load()
+        w = rect.right - rect.left
+        imgw, imgh = img.size
+        # newest own message bubble: bottom-most green pixel cluster in the chat pane
+        best = None
+        gcount = 0
+        for y in range(min(imgh - 1, rect.bottom - 140), max(0, rect.top + 150), -3):
+            xs = []
+            for x in range(rect.left + int(w * 0.35), min(imgw - 1, rect.right - 4), 3):
+                r, g, b = px[x, y][:3]
+                if is_green(r, g, b):
+                    xs.append(x)
+                    gcount += 1
+            if xs:
+                best = (min(xs), max(xs), y)
+                break
+        if best is None:
+            return {"ok": False, "error": "no own message bubble found rect=%d,%d,%d,%d green=%d" % (rect.left, rect.top, rect.right, rect.bottom, gcount)}
+        bx = (best[0] + best[1]) // 2
+        by = best[2] - 12
+        user32.SetCursorPos(bx, by)
+        time.sleep(0.05)
+        user32.mouse_event(0x0008, 0, 0, 0, 0)
+        user32.mouse_event(0x0010, 0, 0, 0, 0)
+        time.sleep(0.6)
+
+        img = ImageGrab.grab()
+        px = img.load()
+        reds = []
+        for y in range(max(0, by), min(img.size[1] - 1, rect.bottom, by + 700)):
+            for x in range(max(0, bx - 60), min(img.size[0] - 1, rect.right, bx + 420)):
+                r, g, b = px[x, y][:3]
+                if is_red(r, g, b):
+                    reds.append((x, y))
+        if not reds:
+            return {"ok": False, "error": "no recall menu item found"}
+        mx = sum(p[0] for p in reds) // len(reds)
+        my = sum(p[1] for p in reds) // len(reds)
+        user32.SetCursorPos(mx, my)
+        time.sleep(0.05)
+        user32.mouse_event(0x0002, 0, 0, 0, 0)
+        user32.mouse_event(0x0004, 0, 0, 0, 0)
+        time.sleep(1.0)
+        user32.SetWindowPos(hwnd, ctypes.c_void_p(-2), 0, 0, 0, 0, 0x0001 | 0x0002)
+        return {"ok": True, "clicked": [mx, my]}
+
     def set_kill(self, enabled):
         self.kill_switch = bool(enabled)
         return {"ok": True}
@@ -899,6 +1036,12 @@ def make_handler(bridge):
                     self.reply(200, bridge.send(room_id, text, at_wxids))
                 elif parsed.path == "/kill":
                     self.reply(200, bridge.set_kill(body.get("enabled") is True))
+                elif parsed.path == "/revoke":
+                    room_id = str(body.get("roomId", ""))
+                    if not room_id:
+                        self.reply(400, {"error": "roomId is required"})
+                        return
+                    self.reply(200, bridge.revoke(room_id))
                 else:
                     self.reply(404, {"error": "unknown route"})
             except Exception as error:  # noqa: BLE001
