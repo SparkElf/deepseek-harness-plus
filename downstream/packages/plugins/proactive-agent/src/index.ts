@@ -66,10 +66,11 @@ export const inject = ['skills', 'tools']
 export const RESIDENT_SESSION_TITLE = '超级助手后台'
 
 /**
- * Agent preset the resident session binds to wear the super assistant's avatar.
- * A stable protocol id shared with bot-agent's `RESIDENT_BOT_ID` (the built-in
- * hidden resident bot, avatar `super`, background persona without memory writes).
- * Kept as a literal so this plugin needs no runtime dependency on bot-agent.
+ * Agent (bot) id and agent preset the resident session binds to wear the super
+ * assistant's avatar. A stable protocol id shared with bot-agent's
+ * `RESIDENT_BOT_ID` (the built-in hidden resident bot, avatar `super`,
+ * background persona without memory writes). Kept as a literal so this plugin
+ * needs no runtime dependency on bot-agent.
  */
 export const RESIDENT_PRESET = 'bot-proactive-resident'
 
@@ -129,6 +130,7 @@ interface SessionControllerFace {
     sessionId?: string
     cwd?: string
     agentPreset?: string
+    agentId?: string
   }): Promise<{ sessionId: string; agentPreset?: string }>
   resolveAgent(sessionId: string): Promise<{ agent?: DeliveryAgentRef; error?: unknown }>
 }
@@ -349,7 +351,12 @@ export function apply(ctx: Context, config: Config): void {
     const agentPreset = getPresets()?.composedPreset(ctx)
     const preset = agentPreset === undefined ? {} : { agentPreset }
     try {
-      const created = await controller.create({ ...(archived ? {} : { sessionId: requestedId }), cwd, ...preset })
+      // Bind the resident bot directly in the Session header; the resident
+      // preset is selected after creation by dressSession, so a deployment
+      // without that preset still creates the session and warns once.
+      const created = await controller.create({
+        ...(archived ? {} : { sessionId: requestedId }), cwd, agentId: RESIDENT_PRESET, ...preset,
+      })
       const effective = typeof created.sessionId === 'string' && created.sessionId !== '' ? created.sessionId : requestedId
       if (archived) {
         state.residentReplacement = { from: sessionId, to: effective }

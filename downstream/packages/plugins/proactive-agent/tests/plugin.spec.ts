@@ -46,7 +46,7 @@ function makeHost(settingsValue: { enabled: boolean }, options: { lazyServices?:
   const storedSessions = new Set<string>(['user-1', 'user-session'])
   const sessionCwds = new Map<string, string>([['user-1', '/workspace'], ['user-session', '/workspace']])
   const liveAgents = new Map<string, { status: string; session: { id: string }; followup: typeof followup }>()
-  const sessionCreate = vi.fn(async (request: { sessionId?: string; cwd?: string; agentPreset?: string }) => {
+  const sessionCreate = vi.fn(async (request: { sessionId?: string; cwd?: string; agentPreset?: string; agentId?: string }) => {
     const sessionId = request.sessionId ?? 'session-created'
     storedSessions.add(sessionId)
     sessionCwds.set(sessionId, request.cwd ?? process.cwd())
@@ -764,6 +764,7 @@ describe('resident preset binding (super avatar)', () => {
   it('binds the resident preset so the row wears the super assistant avatar', async () => {
     await mount()
     const sessionId = service(host).heartbeatSessionId()!
+    expect(host.sessionCreate).toHaveBeenCalledWith(expect.objectContaining({ agentId: RESIDENT_PRESET }))
     expect(host.selectPreset).toHaveBeenCalledWith(expect.objectContaining({ session: { id: sessionId } }), RESIDENT_PRESET)
     expect(host.presetState.get(sessionId)).toBe(RESIDENT_PRESET)
   })
