@@ -77,5 +77,4 @@ Link repository references with relative Markdown paths, never bare filenames or
 ## Where design and audit reports go
 
 - Design documents and analysis/audit reports live in `docs/design/<name>.md` with the paired `<name>.zh.md` and the `<name>.i18n.yaml` record (`pnpm run verify-translation-pairing --write`).
-- `/root/.dsh/evidence/` holds acceptance evidence only (screenshots, journeys); reports do not go there.
 - `.agents/` is upstream DSH's own area (agent workflows and Agent Notes); Plus design and audit reports do not go there.
