@@ -37,6 +37,8 @@ export interface ConfigView {
   sessionCwd: string
   sessionAgentId: string
   sessionPreset: string
+  auditLog: boolean
+  auditLogPath: string
 }
 
 /** One merged group row. */
@@ -312,6 +314,16 @@ export function WechatSection(props: Props): ReactNode {
             <span className={css.fieldLabel}>{t('atSender')}</span>
             <Switch checked={config.atSender} disabled={busy} label={t('atSender')} onChange={next => { void save({ atSender: next }) }} />
           </div>
+          <div className={css.switchRow}>
+            <span className={css.fieldLabel} title={t('auditLogHint')}>{t('auditLog')}</span>
+            <Switch checked={config.auditLog} disabled={busy} label={t('auditLog')} onChange={next => { void save({ auditLog: next }) }} />
+          </div>
+          <span className={css.hint}>{t('auditLogHint')}</span>
+          <label className={css.field} htmlFor="dsh-wechat-audit-path">
+            <span className={css.fieldLabel}>{t('auditLogPath')}</span>
+            <span className={css.hint}>{t('auditLogPathHint')}</span>
+            <Input id="dsh-wechat-audit-path" className={css.control} value={config.auditLogPath} onChange={event => { set({ auditLogPath: event.currentTarget.value }) }} />
+          </label>
           <label className={css.field} htmlFor="dsh-wechat-cwd">
             <span className={css.fieldLabel}>{t('sessionCwd')}</span>
             <span className={css.hint}>{t('sessionCwdHint')}</span>
@@ -338,6 +350,8 @@ export function WechatSection(props: Props): ReactNode {
                   sessionCwd: config.sessionCwd,
                   sessionAgentId: config.sessionAgentId,
                   sessionPreset: config.sessionPreset,
+                  auditLog: config.auditLog,
+                  auditLogPath: config.auditLogPath,
                   ...token === '' ? {} : { token },
                 })
               }}

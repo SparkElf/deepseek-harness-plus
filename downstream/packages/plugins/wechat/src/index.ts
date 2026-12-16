@@ -14,9 +14,10 @@ import type { Domain } from '@deepseek-ai/dsh-storage-domain'
 import type SettingsForms from '@deepseek-ai/dsh-settings'
 import { WeChatServiceClient, ServiceError } from './service-client.ts'
 import { admitEvent, checkVersionPin, nextBackoffMs, normalizeInboundEvent, RateLimiter, resolveAtWxids, type GroupInfo, type ServiceStatus } from './protocol.ts'
-import { BridgeRouter, type RouterSessionFace } from './router.ts'
+import { BridgeRouter, resolveRoomAgentId, type RouterSessionFace } from './router.ts'
 import { DomainStore, wechatDomain, type GroupRecord } from './storage.ts'
 import { WechatAccount, COPY, NOTICES, present, type WechatAccountState } from './account.ts'
+import { AuditLogger, type AuditAction } from './audit.ts'
 
 const PACKAGE_NAME = '@sparkelf/dsh-wechat'
 /** The profile entry id the settings service addresses this plugin's config by. */
@@ -52,6 +53,10 @@ export interface WechatConfig {
   /** Default agent preset for new group sessions; empty uses the deployment default. */
   sessionPreset: Volatile<string>
   messageCachePerRoom: Volatile<number>
+  /** Append one JSONL line per connector operation; off by default. */
+  auditLog: Volatile<boolean>
+  /** Audit JSONL path; empty uses `$DSH_HOME/wechat-audit.jsonl`. */
+  auditLogPath: Volatile<string>
 }
 
 /** One resolved snapshot of the config, read live per operation. */
@@ -71,6 +76,8 @@ export interface ResolvedWechatConfig {
   sessionAgentId: string
   sessionPreset: string
   messageCachePerRoom: number
+  auditLog: boolean
+  auditLogPath: string
 }
 
 /** Schema for the settings section; secrets render masked, editable fields are volatile. */
@@ -90,6 +97,8 @@ export const Config = z.object({
   sessionAgentId: z.string().default('').volatile(),
   sessionPreset: z.string().default('').volatile(),
   messageCachePerRoom: z.number().step(1).min(10).max(2000).default(200).volatile(),
+  auditLog: z.boolean().default(false).volatile(),
+  auditLogPath: z.string().default('').volatile(),
 })
 
 /** Cordis assembly must provide WebServer before the plugin registers its routes. */
@@ -195,9 +204,16 @@ export function apply(ctx: Context, config: WechatConfig): void {
     sessionAgentId: config.sessionAgentId.get(),
     sessionPreset: config.sessionPreset.get(),
     messageCachePerRoom: config.messageCachePerRoom.get(),
+    auditLog: config.auditLog.get(),
+    auditLogPath: config.auditLogPath.get(),
   })
   const current = (): ResolvedWechatConfig => ({ ...resolved(), ...overrides })
   const log = ctx.logger
+  const audit = new AuditLogger({
+    enabled: () => current().auditLog,
+    path: () => current().auditLogPath,
+    onError: error => { log.warn('wechat-bridge: audit write failed', error) },
+  })
 
   const state = {
     phase: 'stopped' as BridgePhase,
@@ -318,6 +334,7 @@ export function apply(ctx: Context, config: WechatConfig): void {
           feed,
           limiter,
           send: request => client.send(request),
+          audit: entry => { audit.record(entry) },
           config: () => ({
             replyTimeoutMs: current().replyTimeoutMs,
             atSender: current().atSender,
@@ -469,21 +486,45 @@ export function apply(ctx: Context, config: WechatConfig): void {
         render: (_args: unknown, value: { ok: boolean }) => [{ type: 'text', text: JSON.stringify(value) }],
       },
       async execute(args: { room_id: string; text: string; at_wxids?: string[]; at_all?: boolean }) {
-        requireRunning()
-        const group = store?.getGroup(args.room_id)
-        if (group === undefined || !group.enabled) throw new Error('wechat: room is not in the enabled whitelist')
-        const wait = limiter.reserve()
-        if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait))
         const atWxids = resolveAtWxids(args.at_wxids, args.at_all)
-        const result = await client.send({ roomId: args.room_id, text: args.text, ...atWxids.length === 0 ? {} : { atWxids } })
-        if (result.ok && store !== undefined) {
-          await store.putMessage({
-            key: `${args.room_id}:out:${result.msgId ?? String(Date.now())}`,
-            roomId: args.room_id, msgId: result.msgId ?? '', ts: Math.floor(Date.now() / 1000),
-            senderWxid: '', senderName: 'bot', text: args.text, direction: 'out', type: 'text',
+        let agentId = ''
+        let recorded = false
+        try {
+          requireRunning()
+          const group = store?.getGroup(args.room_id)
+          if (group === undefined || !group.enabled) throw new Error('wechat: room is not in the enabled whitelist')
+          agentId = resolveRoomAgentId(group, current())
+          const wait = limiter.reserve()
+          if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait))
+          const result = await client.send({ roomId: args.room_id, text: args.text, ...atWxids.length === 0 ? {} : { atWxids } })
+          const agentFields = agentId === '' ? {} : { agentId }
+          audit.record({
+            action: 'send', roomId: args.room_id, ...agentFields, text: args.text,
+            ...atWxids.length === 0 ? {} : { atWxids },
+            ok: result.ok,
+            ...result.msgId === undefined ? {} : { msgId: result.msgId },
+            ...result.ok ? {} : { error: result.error ?? 'send failed' },
           })
+          recorded = true
+          if (result.ok && store !== undefined) {
+            await store.putMessage({
+              key: `${args.room_id}:out:${result.msgId ?? String(Date.now())}`,
+              roomId: args.room_id, msgId: result.msgId ?? '', ts: Math.floor(Date.now() / 1000),
+              senderWxid: '', senderName: 'bot', text: args.text, direction: 'out', type: 'text',
+            })
+          }
+          return { ok: result.ok, ...result.msgId === undefined ? {} : { msg_id: result.msgId } }
+        } catch (error) {
+          if (!recorded) {
+            const agentFields = agentId === '' ? {} : { agentId }
+            audit.record({
+              action: 'send', roomId: args.room_id, ...agentFields, text: args.text,
+              ...atWxids.length === 0 ? {} : { atWxids },
+              ok: false, error: error instanceof Error ? error.message : String(error),
+            })
+          }
+          throw error
         }
-        return { ok: result.ok, ...result.msgId === undefined ? {} : { msg_id: result.msgId } }
       },
     })))
     registrations.push(scope.tools.register(defineTool({
@@ -563,14 +604,23 @@ export function apply(ctx: Context, config: WechatConfig): void {
           if (method === 'POST' && route === '/api/wechat/config') {
             const body = await readBody(req)
             const patch: Partial<ResolvedWechatConfig> = {}
-            for (const key of ['endpoint', 'token', 'enabled', 'fallback', 'pinnedWechatVersion', 'pinnedWcfVersion', 'atSender', 'sessionCwd', 'sessionAgentId', 'sessionPreset'] as const) {
+            for (const key of ['endpoint', 'token', 'enabled', 'fallback', 'pinnedWechatVersion', 'pinnedWcfVersion', 'atSender', 'sessionCwd', 'sessionAgentId', 'sessionPreset', 'auditLog', 'auditLogPath'] as const) {
               if (key in body) (patch as Record<string, unknown>)[key] = body[key]
             }
             for (const key of ['pollTimeoutMs', 'replyTimeoutMs', 'sendMinIntervalMs', 'sendJitterMs', 'messageCachePerRoom'] as const) {
               if (key in body && typeof body[key] === 'number') patch[key] = body[key] as number
             }
             const wasEnabled = current().enabled
-            await persistConfig(patch)
+            try {
+              await persistConfig(patch)
+            } catch (error) {
+              audit.record({
+                action: 'config.update', fields: Object.keys(patch), ok: false,
+                error: error instanceof Error ? error.message : String(error),
+              })
+              throw error
+            }
+            audit.record({ action: 'config.update', fields: Object.keys(patch), ok: true })
             if (current().enabled && !wasEnabled) startLoop()
             if (!current().enabled && wasEnabled) {
               // The handler already persisted enabled=false; stop and kill without a second settings write.
@@ -601,49 +651,84 @@ export function apply(ctx: Context, config: WechatConfig): void {
             const body = await readBody(req)
             const action = String(body.action ?? '')
             const roomId = String(body.roomId ?? '')
-            if (store === undefined) throw new Error('wechat: storage unavailable')
-            if (roomId.trim() === '') throw new Error('wechat: roomId is required (a group …@chatroom or one-to-one wxid)')
-            if (action === 'add') {
-              const existing = store.getGroup(roomId)
-              const agentId = typeof body.agentId === 'string' ? body.agentId.trim() : existing?.agentId ?? ''
-              await store.putGroup({
-                roomId,
-                name: typeof body.name === 'string' ? body.name : existing?.name ?? '',
-                // A session header binds its agent, so a changed room agent drops the old binding.
-                sessionId: existing !== undefined && existing.agentId !== agentId ? '' : existing?.sessionId ?? '',
-                enabled: existing?.enabled ?? true,
-                agentId,
-                preset: existing?.preset ?? '',
-                cwd: existing?.cwd ?? '',
-                addedAt: existing?.addedAt ?? Math.floor(Date.now() / 1000),
-              })
-            } else if (action === 'remove') {
-              await store.removeGroup(roomId)
-            } else if (action === 'enable' || action === 'disable') {
-              const existing = store.getGroup(roomId)
-              if (existing === undefined) throw new Error('wechat: room is not in the whitelist')
-              await store.putGroup({ ...existing, enabled: action === 'enable' })
-            } else if (action === 'reset') {
-              // Clear only the room-to-session binding; the old DSH session record stays as user data.
-              const existing = store.getGroup(roomId)
-              if (existing === undefined) throw new Error('wechat: room is not in the whitelist')
-              await store.putGroup({ ...existing, sessionId: '' })
-            } else if (action === 'setAgent') {
-              if (typeof body.agentId !== 'string') throw new Error('wechat: agentId must be a string')
-              const existing = store.getGroup(roomId)
-              if (existing === undefined) throw new Error('wechat: room is not in the whitelist')
-              const agentId = body.agentId.trim()
-              // A changed agent invalidates the room's current session binding; the next message creates a new session.
-              await store.putGroup({
-                ...existing,
-                agentId,
-                sessionId: existing.agentId === agentId ? existing.sessionId : '',
-              })
-            } else {
-              throw new Error('wechat: unknown whitelist action')
+            const auditAction: AuditAction | undefined = action === 'add'
+              ? 'whitelist.add'
+              : action === 'remove'
+                ? 'whitelist.remove'
+                : action === 'enable'
+                  ? 'whitelist.enable'
+                  : action === 'disable'
+                    ? 'whitelist.disable'
+                    : action === 'reset'
+                      ? 'whitelist.reset'
+                      : action === 'setAgent'
+                        ? 'whitelist.setAgent'
+                        : undefined
+            let agentId = ''
+            try {
+              if (store === undefined) throw new Error('wechat: storage unavailable')
+              if (roomId.trim() === '') throw new Error('wechat: roomId is required (a group …@chatroom or one-to-one wxid)')
+              if (action === 'add') {
+                const existing = store.getGroup(roomId)
+                agentId = typeof body.agentId === 'string' ? body.agentId.trim() : existing?.agentId ?? ''
+                await store.putGroup({
+                  roomId,
+                  name: typeof body.name === 'string' ? body.name : existing?.name ?? '',
+                  // A session header binds its agent, so a changed room agent drops the old binding.
+                  sessionId: existing !== undefined && existing.agentId !== agentId ? '' : existing?.sessionId ?? '',
+                  enabled: existing?.enabled ?? true,
+                  agentId,
+                  preset: existing?.preset ?? '',
+                  cwd: existing?.cwd ?? '',
+                  addedAt: existing?.addedAt ?? Math.floor(Date.now() / 1000),
+                })
+              } else if (action === 'remove') {
+                agentId = store.getGroup(roomId)?.agentId ?? ''
+                await store.removeGroup(roomId)
+              } else if (action === 'enable' || action === 'disable') {
+                const existing = store.getGroup(roomId)
+                if (existing === undefined) throw new Error('wechat: room is not in the whitelist')
+                agentId = existing.agentId
+                await store.putGroup({ ...existing, enabled: action === 'enable' })
+              } else if (action === 'reset') {
+                // Clear only the room-to-session binding; the old DSH session record stays as user data.
+                const existing = store.getGroup(roomId)
+                if (existing === undefined) throw new Error('wechat: room is not in the whitelist')
+                agentId = existing.agentId
+                await store.putGroup({ ...existing, sessionId: '' })
+              } else if (action === 'setAgent') {
+                if (typeof body.agentId !== 'string') throw new Error('wechat: agentId must be a string')
+                const existing = store.getGroup(roomId)
+                if (existing === undefined) throw new Error('wechat: room is not in the whitelist')
+                agentId = body.agentId.trim()
+                // A changed agent invalidates the room's current session binding; the next message creates a new session.
+                await store.putGroup({
+                  ...existing,
+                  agentId,
+                  sessionId: existing.agentId === agentId ? existing.sessionId : '',
+                })
+              } else {
+                throw new Error('wechat: unknown whitelist action')
+              }
+              notify()
+              if (auditAction !== undefined) {
+                audit.record({
+                  action: auditAction, roomId,
+                  ...agentId === '' ? {} : { agentId },
+                  ok: true,
+                })
+              }
+              sendJson(res, 200, { ok: true, groups: store.listGroups() })
+            } catch (error) {
+              if (auditAction !== undefined) {
+                audit.record({
+                  action: auditAction, roomId,
+                  ...agentId === '' ? {} : { agentId },
+                  ok: false, error: error instanceof Error ? error.message : String(error),
+                })
+              }
+              throw error
             }
-            notify()
-            sendJson(res, 200, { ok: true, groups: store.listGroups() })
             return
           }
           if (method === 'GET' && route === '/api/wechat/qr') {

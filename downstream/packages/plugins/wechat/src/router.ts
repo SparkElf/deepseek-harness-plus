@@ -10,6 +10,7 @@
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import { RateLimiter, type QuoteInfo, type SendResult } from './protocol.ts'
 import type { GroupRecord, StoredMessage } from './storage.ts'
+import type { AuditEntry } from './audit.ts'
 
 /** The live-agent facts delivery needs (structural, proactive precedent). */
 export interface RouterAgentRef {
@@ -68,6 +69,8 @@ export interface RouterOptions {
   store: RouterStoreFace
   feed: ReplyFeedFace
   send: (request: { roomId: string; text: string; atWxids?: string[] }) => Promise<SendResult>
+  /** Operation audit sink; called only when the plugin config enables auditing. */
+  audit?: (entry: AuditEntry) => void
   config: () => RouterConfig
   /** Shared send rate limiter; the plugin's manual sends reserve on the same one. */
   limiter?: RateLimiter
@@ -79,6 +82,17 @@ export interface RouterOptions {
 
 /** The outcome of one routed event. */
 export type RouteOutcome = 'delivered' | 'ignored' | 'failed'
+
+/** The effective agent id a room binds to: room override, config agent id, or legacy preset fallback. */
+export function resolveRoomAgentId(
+  group: Pick<GroupRecord, 'agentId' | 'preset'>,
+  config: { sessionAgentId: string; sessionPreset: string },
+): string {
+  if (group.agentId !== '') return group.agentId
+  if (config.sessionAgentId !== '') return config.sessionAgentId
+  if (group.preset !== '') return group.preset
+  return config.sessionPreset
+}
 
 /** One event-shaped message the router accepts from the poll loop. */
 export interface RoutedEvent {
@@ -152,20 +166,45 @@ export class BridgeRouter {
       direction: 'in',
       type: event.type,
     })
+    const config = this.options.config()
+    const agentId = resolveRoomAgentId(group, config)
+    const agentFields = agentId === '' ? {} : { agentId }
     // Revoke notices are cached for observability only; they never start a turn.
-    if (event.type === 'revoke') return 'ignored'
+    if (event.type === 'revoke') {
+      this.options.audit?.({ action: 'revoke', roomId: event.roomId, ...agentFields, text: event.text, ok: true, msgId: event.id })
+      return 'ignored'
+    }
+    this.options.audit?.({ action: 'inbound', roomId: event.roomId, ...agentFields, text: event.text, ok: true, msgId: event.id })
     try {
       const sessionId = await this.ensureSession(group)
       const reply = await this.deliverAndAwaitReply(sessionId, group, event)
       if (!reply.ok || reply.text.trim() === '') return 'failed'
-      const config = this.options.config()
       const wait = this.limiter.reserve()
       if (wait > 0) await this.sleep(wait)
       if (this.disposed) return 'ignored'
-      const result = await this.options.send({
+      const atWxids = config.atSender ? [event.senderWxid] : []
+      const request = {
         roomId: event.roomId,
         text: reply.text,
-        ...config.atSender ? { atWxids: [event.senderWxid] } : {},
+        ...atWxids.length === 0 ? {} : { atWxids },
+      }
+      let result: SendResult
+      try {
+        result = await this.options.send(request)
+      } catch (error) {
+        this.options.audit?.({
+          action: 'send', roomId: event.roomId, ...agentFields, text: reply.text,
+          ...atWxids.length === 0 ? {} : { atWxids },
+          ok: false, error: error instanceof Error ? error.message : String(error),
+        })
+        throw error
+      }
+      this.options.audit?.({
+        action: 'send', roomId: event.roomId, ...agentFields, text: reply.text,
+        ...atWxids.length === 0 ? {} : { atWxids },
+        ok: result.ok,
+        ...result.msgId === undefined ? {} : { msgId: result.msgId },
+        ...result.ok ? {} : { error: result.error ?? 'send failed' },
       })
       if (!result.ok) {
         this.options.logger?.warn('wechat-bridge: send failed', result.error)

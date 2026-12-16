@@ -9,17 +9,20 @@
   en: d1c4d1f9e8bcb151
   zh: 138ae06591a09aeb
 /sparkelf-dsh-wechat/configuration:
-  en: 32a33fbab3f538ad
-  zh: 67b330aee61cdc5a
+  en: 11bb94629ceb9935
+  zh: 1963be691a53addb
 /sparkelf-dsh-wechat/windows-bridge-service:
   en: 0ffac016b84f9c31
   zh: 364012f2d5795638
 /sparkelf-dsh-wechat/connect-page:
-  en: c0316c5bf20d3f6c
-  zh: 54d83f92a118cb78
+  en: 74e3579b114e91af
+  zh: 62c61e945b1e8b32
 /sparkelf-dsh-wechat/group-routing-and-tools:
   en: 8a789e7fbc02634c
   zh: 4504dd619fed2e7d
+/sparkelf-dsh-wechat/operation-audit:
+  en: 97ae59ab01748c59
+  zh: dcf91da4fe70b5a0
 /sparkelf-dsh-wechat/known-limitations:
   en: 2e8e525e6871ff25
   zh: e1c61bfa143d43f4

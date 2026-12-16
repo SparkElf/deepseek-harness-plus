@@ -31,6 +31,8 @@ Connectors tab 的 Install 按钮从 npm 解析同一 pin 版本规格。包的 
 | `sessionAgentId` | 新群会话默认智能体 ID；设置后创建会话同时带 `agentId` 与 `agentPreset`；留空回落到旧版预设路径 |
 | `sessionPreset` | 旧版新群会话默认 agent 预设，仅在 `sessionAgentId` 留空时使用；留空用部署默认 |
 | `messageCachePerRoom` | 每群消息缓存上限；默认 200 |
+| `auditLog` | 每次连接器操作追加一行 JSONL 审计日志；默认 false（关闭） |
+| `auditLogPath` | 审计 JSONL 文件路径；留空用 `$DSH_HOME/wechat-audit.jsonl`（未设 `DSH_HOME` 时为 `~/.dsh/wechat-audit.jsonl`） |
 
 ### Windows 桥接服务
 
@@ -38,11 +40,15 @@ Connectors tab 的 Install 按钮从 npm 解析同一 pin 版本规格。包的 
 
 ### 连接器页
 
-连接器页以风险告知开头，随后是桥接状态（阶段、账号昵称、版本、传输模式、白名单会话数、失败原因）、endpoint/token 表单、总闸、fallback 选择器、每群会话默认值、未登录时的登录二维码，以及与服务实时群列表合并的群白名单。白名单卡片还提供个人 wxid 输入框与添加按钮用于私聊：白名单内的个人 wxid 私聊无需 @ 即放行文本。每条白名单行显示绑定的会话 id 与「打开会话」（在页面中选中该会话）和「重置会话」（清除房间与会话绑定，下条消息新建会话，旧会话记录保留）按钮，并提供覆盖全局智能体设置的「本房间智能体」输入框；修改智能体后当前绑定会清除，下条消息绑定新智能体。紧急停止按钮直接置服务侧 kill switch。向官方 `connectorAccounts` 注册表注册的账号 section 在 Plugins 与 Connectors 页显示同一状态，并驱动同一套 connect/disconnect 动作。
+连接器页以风险告知开头，随后是桥接状态（阶段、账号昵称、版本、传输模式、白名单会话数、失败原因）、endpoint/token 表单、总闸、操作审计开关（默认关闭）与其日志路径输入框、fallback 选择器、每群会话默认值、未登录时的登录二维码，以及与服务实时群列表合并的群白名单。白名单卡片还提供个人 wxid 输入框与添加按钮用于私聊：白名单内的个人 wxid 私聊无需 @ 即放行文本。每条白名单行显示绑定的会话 id 与「打开会话」（在页面中选中该会话）和「重置会话」（清除房间与会话绑定，下条消息新建会话，旧会话记录保留）按钮，并提供覆盖全局智能体设置的「本房间智能体」输入框；修改智能体后当前绑定会清除，下条消息绑定新智能体。紧急停止按钮直接置服务侧 kill switch。向官方 `connectorAccounts` 注册表注册的账号 section 在 Plugins 与 Connectors 页显示同一状态，并驱动同一套 connect/disconnect 动作。
 
 ### 群路由与 tools
 
 每个白名单群或个人 wxid 一个持久 DSH 会话：首条放行消息创建会话（可配智能体 ID、旧版预设兜底与工作目录，支持每群覆盖），把绑定存入 `wechat_bridge` storage 域，后续消息 resume 该会话；会话被删除时重新绑定新会话。入站投递复用 webhook source 归因（`provider: 'wechat'`），不涉及 session-format 改动。appmsg（类型 49）事件会解析 XML 标题、描述、目标 URL、数字子类型与 `refermsg` 引用信息，并把标题/描述/URL 合并进投递文本；图片事件从 `<img>` 属性解析 `md5` 与字节大小，同时保留 `[图片]` 占位；其他非文本事件以占位标签呈现（`[语音]`、`[视频]`、`[表情]`、`[名片]`、`[位置]`）。revokemsg sysmsg 事件以缓存类型 `revoke` 呈现且不启动回合。消息 id 经持久化轮询游标与有界 seen-id 集合跨重启去重。四个 tools 服务模型：`wechat_send_group_message`（`at_wxids` 支持多个 wxid 与 `@all`，另有 `at_all` 简写；条目交给桥接并把 `@all` 映射为该传输的 token）、`wechat_list_groups`、`wechat_read_group_messages`（有界桥接缓存，非完整微信历史）、`wechat_get_login_status`。`GET /api/wechat/health` 返回简要插件健康摘要。桥接停用或未运行时发送被拒绝；手动发送与入站回复共享同一限速器。
+
+### 操作审计
+
+`auditLog` 默认 false，在连接器页或配置里开启前不会写任何文件。开启后，插件把每次操作追加为一行 JSON 到 `auditLogPath`（默认 `$DSH_HOME/wechat-audit.jsonl`，未设 DSH_HOME 时为 `~/.dsh/wechat-audit.jsonl`）。记录包含 `time`（ISO-8601）、`action`（`send`、`inbound`、入站撤回通知的 `revoke`、`whitelist.add`/`remove`/`enable`/`disable`/`reset`/`setAgent`、`config.update`），以及可选的 `roomId`、`agentId`、`text`（前 200 个字符）、`atWxids`、`msgId`、`fields`（`config.update` 改动的配置键）、`ok` 与失败时的 `error`。配置修改只记录改动的字段名，绝不记录服务令牌等值。写入按提交顺序异步尽力执行：文件或目录不可写只记一条警告，不会让发送、白名单修改或配置保存失败或等待。插件目前未暴露 `send_image`、`send_file` 与主动 `revoke` 操作，因此只记录插件实际执行的动作；桥接服务侧的操作不在审计范围内。
 
 ### 已知限制
 
