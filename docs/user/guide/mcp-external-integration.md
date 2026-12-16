@@ -9,7 +9,7 @@ Wanxiang (DataOps) exposes three unified MCP servers over Streamable HTTP: a rea
 - A Wanxiang account reachable through the unified auth center (certificate or QR login).
 - Your deployment's base URL (ask your administrator; examples use `https://wanxiang.example.com`).
 - An MCP client that speaks Streamable HTTP, or a stdio bridge such as mcp-remote.
-- For the workspace-tool server: a running workspace (open the AI workbench once) and the team, intranet-team, or police edition.
+- For the workspace-tool server: a running workspace (open the AI workbench once) and the team edition.
 
 ## Choose a credential (three options)
 

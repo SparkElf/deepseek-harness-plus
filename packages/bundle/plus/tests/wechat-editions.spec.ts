@@ -2,9 +2,9 @@
  * Bare-install projection of the shipped editions over the real distribution manifest.
  *
  * The WeChat connector must ship with the personal edition by default (the user asked for
- * default install there). Team, intranet-team and police editions do not mount it:
- * they install the connector explicitly through the Connectors tab. Asserting the
- * materialized profile manifest proves the personal projection lands that shape.
+ * default install there). The team edition does not mount it: it installs the connector
+ * explicitly through the Connectors tab. Asserting the materialized profile manifest
+ * proves the personal projection lands that shape.
  */
 
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -17,7 +17,7 @@ import { ensureProfile, readDistributionProfile, type StandalonePaths } from '..
 const DISTRIBUTION = fileURLToPath(new URL('..', import.meta.url))
 const WECHAT = '@sparkelf/dsh-wechat'
 const MOUNTED = ['personal'] as const
-const OTHER = ['team', 'intranet-team', 'police'] as const
+const OTHER = ['team'] as const
 
 const roots: string[] = []
 

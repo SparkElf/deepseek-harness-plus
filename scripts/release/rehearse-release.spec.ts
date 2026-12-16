@@ -120,39 +120,20 @@ describe('packFilename', () => {
 })
 
 describe('auditEditionManifest', () => {
-  const distributionDir = '/repo/packages/bundle/plus'
-
   it('flags a carrier self-pin that is not on the registry at lockfile-generation time', () => {
-    const findings = auditEditionManifest({ manifest: { dependencies: { [CARRIER]: '0.2.9' } }, carrierName: CARRIER, distributionDir })
+    const findings = auditEditionManifest({ manifest: { dependencies: { [CARRIER]: '0.2.9' } }, carrierName: CARRIER })
     expect(findings.map((f: Finding) => f.kind)).toContain('carrier-self-pin')
   })
 
-  it('flags a relative file: spec that would resolve from the install tmp dir', () => {
-    const findings = auditEditionManifest({
-      manifest: { dependencies: { '@sparkelf/dsh-cert-login': 'file:../../../deepseek-harness-plus-police/packages/cert-login' } },
-      carrierName: CARRIER, distributionDir,
-    })
-    expect(findings.map((f: Finding) => f.kind)).toContain('relative-file-spec')
-  })
-
-  it('flags a dangling absolute file: target (broken police symlink)', () => {
-    const findings = auditEditionManifest({
-      manifest: { dependencies: { '@sparkelf/dsh-cert-login': 'file:/nonexistent/police/packages/cert-login' } },
-      carrierName: CARRIER, distributionDir,
-    })
-    expect(findings.map((f: Finding) => f.kind)).toContain('dangling-file-target')
-  })
-
   it('flags an unexpanded workspace range in a shipped manifest', () => {
-    const findings = auditEditionManifest({ manifest: { dependencies: { '@deepseek-ai/cordis': 'workspace:*' } }, carrierName: CARRIER, distributionDir })
+    const findings = auditEditionManifest({ manifest: { dependencies: { '@deepseek-ai/cordis': 'workspace:*' } }, carrierName: CARRIER })
     expect(findings.map((f: Finding) => f.kind)).toContain('workspace-range')
   })
 
-  it('passes a clean manifest with an existing absolute file: target', () => {
-    const target = scratch()
+  it('passes a clean manifest', () => {
     const findings = auditEditionManifest({
-      manifest: { dependencies: { '@sparkelf/dsh-cert-login': 'file:' + target, semver: '^7.0.0' } },
-      carrierName: CARRIER, distributionDir,
+      manifest: { dependencies: { semver: '^7.0.0' } },
+      carrierName: CARRIER,
     })
     expect(findings).toEqual([])
   })

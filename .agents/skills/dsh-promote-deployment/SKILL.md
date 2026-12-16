@@ -15,7 +15,7 @@ Use this skill to move a running deployment onto a new release. The deployment i
 
 > **The distribution model changed after 0.2.9.** Source patches now live in
 > `packages/bundle/plus/patches/*.patch` and are applied by `dsh-plus apply` against an exact
-> official checkout. `dsh-plus manifest --distribution <dir> --edition personal|team|intranet-team` (or `dsh-plus install`) writes the profile
+> official checkout. `dsh-plus manifest --distribution <dir> --edition personal|team` (or `dsh-plus install`) writes the profile
 > manifest. There is no standalone package and no `scripts/standalone` generator; any step below
 > that names one describes the pre-0.2.9 mirror builder and must not be run. The current host release
 > build is automated by `/root/.dsh/build-personal-release.sh` (verify/prepare clean revision →

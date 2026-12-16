@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-17-plus-editions-personal-team-only.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/simplification/2026-12-17-plus-editions-personal-team-only.md
+/agent-note-the-plus-distribution-ships-only-the-personal-and-team-editions:
+  en: a83a3e7de7ba799f
+  zh: 4bcb6e4bf97c962e
+/agent-note-the-plus-distribution-ships-only-the-personal-and-team-editions/problem:
+  en: b73bfe2cb359b7a4
+  zh: 82b7e6f008c66e57
+/agent-note-the-plus-distribution-ships-only-the-personal-and-team-editions/decision:
+  en: 84725a654f7cb048
+  zh: 6a2a941cddbad50d
+/agent-note-the-plus-distribution-ships-only-the-personal-and-team-editions/alternatives-considered:
+  en: ed85559efaa5668b
+  zh: 1864e98c89976f87
+/agent-note-the-plus-distribution-ships-only-the-personal-and-team-editions/consequences:
+  en: d9efe43e15dac76a
+  zh: c0a0e69af3f89e89
+/agent-note-the-plus-distribution-ships-only-the-personal-and-team-editions/verification:
+  en: bbd4377b1c8c0e02
+  zh: a110abda4cb7b505
+/agent-note-the-plus-distribution-ships-only-the-personal-and-team-editions/related:
+  en: 63004586e31cbce0
+  zh: 506dd9c7d571677e

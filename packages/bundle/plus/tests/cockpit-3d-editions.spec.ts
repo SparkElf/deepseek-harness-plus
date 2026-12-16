@@ -1,12 +1,11 @@
 /**
  * Bare-install projection of the shipped editions over the real distribution manifest.
  *
- * The cockpit 3D/2.5D skill pack must reach the personal, team, and intranet-team
- * editions through its own carrier (one bundled skill the skill center lists under
- * "Built-in"). The police edition is deliberately not mounted (literal scope: the
- * user named personal + team only; deferred). Asserting the materialized profile
- * manifest (dry run, no dependency tree) proves an install from the registry lands
- * that shape, not just that the edition lists name the package.
+ * The cockpit 3D/2.5D skill pack must reach the personal and team editions through
+ * its own carrier (one bundled skill the skill center lists under "Built-in").
+ * Asserting the materialized profile manifest (dry run, no dependency tree) proves
+ * an install from the registry lands that shape, not just that the edition lists
+ * name the package.
  */
 
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -18,7 +17,7 @@ import { ensureProfile, readDistributionProfile, type StandalonePaths } from '..
 
 const DISTRIBUTION = fileURLToPath(new URL('..', import.meta.url))
 const COCKPIT = '@sparkelf/dsh-cockpit-3d-generator'
-const MOUNTED = ['personal', 'team', 'intranet-team'] as const
+const MOUNTED = ['personal', 'team'] as const
 
 const roots: string[] = []
 
@@ -66,12 +65,4 @@ describe('cockpit-3d-generator edition projection', () => {
     }
   })
 
-  it('does not mount the carrier in the police edition (deferred, literal scope)', () => {
-    const editions = readDistributionProfile(DISTRIBUTION).editions
-    expect(editions.police?.bundles ?? []).not.toContain(COCKPIT)
-    expect(editions.police?.packages ?? []).not.toContain(COCKPIT)
-    const { dependencies, bundles } = project('police')
-    expect(dependencies[COCKPIT]).toBeUndefined()
-    expect(bundles).not.toContain(COCKPIT)
-  })
 })

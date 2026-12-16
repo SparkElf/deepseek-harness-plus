@@ -95,15 +95,6 @@ export interface ProfileEdition {
    * explicit `authentication-token` row exists yet.
    */
   readonly authenticationToken?: EditionAuthenticationToken
-  /**
-   * File-source packages the edition mounts from a private checkout (police only).
-   *
-   * Maps a bundle row name to a `file:` specifier relative to the distribution
-   * directory. The projected profile carries the specifier as its dependency;
-   * resolvability is verified only in the police build environment
-   * (`DSH_POLICE_BUILD=1`), public CI checks the specifier form alone.
-   */
-  readonly sources?: Readonly<Record<string, string>>
 }
 
 /** A profile projected for one edition. */
@@ -277,15 +268,8 @@ export function readDistributionFacts(directory: string): DistributionFacts {
         launchTokenMode: tokenConfig.launchTokenMode,
       }
     }
-    const sources: Record<string, string> = {}
     if (edition.sources !== undefined) {
-      for (const [name, spec] of Object.entries(record(edition.sources, 'dshPlus.editions.' + id + '.sources'))) {
-        if (typeof spec !== 'string' || !spec.startsWith('file:') || spec.length === 'file:'.length) {
-          throw new Error('edition "' + id + '" source ' + name + ' must be a non-empty file: specifier')
-        }
-        if (!bundles.includes(name)) throw new Error('edition "' + id + '" source ' + name + ' is not a bundle row')
-        sources[name] = spec
-      }
+      throw new Error('dshPlus.editions.' + id + '.sources is retired; every bundle row comes from profile.dependencies')
     }
     editions[id] = {
       label: text(edition.label, id),
@@ -296,7 +280,6 @@ export function readDistributionFacts(directory: string): DistributionFacts {
       excludePackages,
       ...(marketSidebarEntry === undefined ? {} : { marketSidebarEntry }),
       ...(authenticationToken === undefined ? {} : { authenticationToken }),
-      ...(Object.keys(sources).length === 0 ? {} : { sources }),
     }
   }
   return {
@@ -404,12 +387,6 @@ export function projectEdition(facts: DistributionFacts, editionId?: string, ext
   // already spells the install key is left unchanged.
   const bundles = [...new Set(namedBundles.map(name =>
     dependencyKey(facts.packageDependencies, name) ?? dependencyKey(facts.dependencies, name) ?? name))]
-  // File-source rows (police private checkout) project as file: dependencies; the
-  // police build machine resolves them, public CI never installs this projection.
-  for (const [name, spec] of Object.entries(edition?.sources ?? {})) {
-    if (omittedNames.has(name) || excludedNames.has(name)) continue
-    dependencies[name] = spec
-  }
   // Overrides stay empty unless the edition explicitly omits an optional capability.
   const overrides: Record<string, string> = { ...omitted }
   return {
@@ -433,11 +410,6 @@ export function projectEdition(facts: DistributionFacts, editionId?: string, ext
  * which the launcher's own runtime closure supplies. Every other row must be a projected
  * dependency key, so an alias directory name and its bundle row agree.
  *
- * File-source rows (the police edition's private checkout) resolve outside npm:
- * public CI verifies only that the specifier is a non-empty `file:` form and
- * that no public edition carries one; the police build environment
- * (`DSH_POLICE_BUILD=1`) additionally verifies the path resolves to a package.
- *
  * @param distributionDirectory - distribution whose default profile and editions are checked.
  * @throws when a bundle row is neither a projected dependency key nor a runtime-closure row.
  */
@@ -448,30 +420,7 @@ export function assertEditionBundlesResolve(distributionDirectory: string): void
     const projection = projectEdition(facts, editionId)
     const keys = new Set(Object.keys(projection.dependencies))
     const label = editionId === undefined ? 'default profile' : 'edition "' + editionId + '"'
-    const sources = editionId === undefined ? {} : facts.editions[editionId]?.sources ?? {}
-    if (editionId !== undefined && editionId !== 'police' && Object.keys(sources).length > 0) {
-      failures.push(label + ' declares file: sources; only the police edition may mount private-checkout packages')
-    }
     for (const row of projection.bundles) {
-      const spec = projection.dependencies[row]
-      if (spec !== undefined && spec.startsWith('file:')) {
-        if (editionId !== 'police') {
-          failures.push(label + ' mounts file-source bundle ' + row + '; public editions must not carry police rows')
-          continue
-        }
-        const path = spec.slice('file:'.length)
-        if (path === '') {
-          failures.push(label + ' file source for ' + row + ' is empty')
-          continue
-        }
-        if (process.env.DSH_POLICE_BUILD === '1') {
-          const resolved = resolve(distributionDirectory, path)
-          if (!existsSync(join(resolved, 'package.json'))) {
-            failures.push(label + ' file source for ' + row + ' does not resolve to a package at ' + resolved)
-          }
-        }
-        continue
-      }
       if (keys.has(row) || row === facts.name || row.startsWith(OFFICIAL_PREFIX)) continue
       const alias = Object.entries(projection.dependencies).find(([, spec]) => spec.startsWith('npm:' + row + '@'))
       failures.push(label + ' mounts bundle ' + row + ', which is not a projected dependency key'

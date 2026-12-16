@@ -2,11 +2,11 @@
 /**
  * Rehearse a Plus release wave end to end in isolation before any real publication.
  *
- * The release chain's chicken-egg failures (carrier self-pin resolved before publication, relative
- * `file:` specs resolved from the wrong base, apply-path repoint missing a member tarball, the 303
- * launch-token exchange misread, unpublished pins inside a tarball) used to surface one per serial
- * fix-PR-CI-merge-retry round. This conductor runs the whole chain once against packed artifacts and
- * reports every finding together, so a wave exposes all of them in a single pass.
+ * The release chain's chicken-egg failures (carrier self-pin resolved before publication,
+ * apply-path repoint missing a member tarball, the 303 launch-token exchange misread,
+ * unpublished pins inside a tarball) used to surface one per serial fix-PR-CI-merge-retry round.
+ * This conductor runs the whole chain once against packed artifacts and reports every finding
+ * together, so a wave exposes all of them in a single pass.
  *
  * It reuses the single-source publishers and gates rather than repacking or reimplementing them:
  *   plugins/publish-package.mjs --dry-run --pack-out   each plus-line member's verified tarball
@@ -19,8 +19,7 @@
  *   1 pack-members   pack every plus-line member into <out>/packs (failures collected per member).
  *   2 pack-dist      build and pack the distribution; its tarball carries the per-edition lockfiles.
  *   3 lockfile-audit read each edition's shipped lockfile manifest out of the dist tarball and reject
- *                    a carrier self-pin, a relative or dangling `file:` spec (the police symlink), or
- *                    an unexpanded `workspace:` range.
+ *                    a carrier self-pin or an unexpanded `workspace:` range.
  *   4 frozen-apply   the registry-flow inventory specs once, then registry-frozen-apply.mjs per
  *                    edition: the full dsh-plus apply chain consuming the shipped frozen lockfile,
  *                    deploy pins, and boot/turn/recovery. A failure blocks publish-plan downstream.
@@ -60,13 +59,12 @@ export function packFilename(name, version) {
 /**
  * Audit one edition's shipped lockfile manifest for the publication-order defects.
  *
- * The carrier self-pin must be absent (the distribution is applied, not registry-resolved); every
- * `file:` spec must be absolute and its target must exist (the police edition's cert-login checkout
- * is a sibling symlink); no `workspace:` range may survive into a shipped manifest.
- * @param opts - manifest, carrier name, distribution dir the relative specs are spelled against.
+ * The carrier self-pin must be absent (the distribution is applied, not registry-resolved), and
+ * no `workspace:` range may survive into a shipped manifest.
+ * @param opts - manifest and carrier name.
  * @returns {Array<{kind:string, name?:string, detail:string}>} findings; empty when clean.
  */
-export function auditEditionManifest({ manifest, carrierName, distributionDir }) {
+export function auditEditionManifest({ manifest, carrierName }) {
   const findings = []
   const deps = manifest.dependencies ?? {}
   if (deps[carrierName] !== undefined) {
@@ -76,16 +74,6 @@ export function auditEditionManifest({ manifest, carrierName, distributionDir })
     if (typeof spec !== 'string') continue
     if (spec.startsWith('workspace:')) {
       findings.push({ kind: 'workspace-range', name, detail: 'unexpanded workspace range ' + spec })
-      continue
-    }
-    if (!spec.startsWith('file:')) continue
-    const target = spec.slice('file:'.length)
-    if (!target.startsWith('/')) {
-      findings.push({ kind: 'relative-file-spec', name, detail: 'relative file: spec ' + spec + ' resolves from the install tmp dir, not the distribution dir' })
-      continue
-    }
-    if (!existsSync(target)) {
-      findings.push({ kind: 'dangling-file-target', name, detail: 'file: target does not exist: ' + target + ' (police symlink convention broken?)' })
     }
   }
   return findings
@@ -96,7 +84,7 @@ function readDistribution(root) {
   const distribution = resolve(root, 'packages/bundle/plus')
   const manifest = JSON.parse(readFileSync(join(distribution, 'package.json'), 'utf8'))
   const editions = Object.keys(manifest.dshPlus?.editions ?? {})
-  return { distribution, manifest, editions }
+  return { manifest, editions }
 }
 
 /** Extract the shipped per-edition lockfile manifests out of the packed dist tarball. */
@@ -132,7 +120,7 @@ export async function rehearse(opts) {
     skipFrozenApply = false, withTurn = false, skipBuild = false, dryRun = false,
     run = attempt, log = console.log,
   } = opts
-  const { distribution, manifest, editions: declared } = readDistribution(root)
+  const { manifest, editions: declared } = readDistribution(root)
   const editions = wanted ?? declared
   if (editions.length === 0) throw new Error('rehearse-release: the distribution declares no editions')
   const outDir = resolve(out ?? join(root, '.rehearse-release'))
@@ -200,7 +188,7 @@ export async function rehearse(opts) {
       const shipped = readShippedEditions(distTarball, editions)
       const auditFindings = []
       for (const edition of editions) {
-        auditFindings.push(...auditEditionManifest({ manifest: shipped[edition], carrierName, distributionDir: distribution }).map(f => ({ ...f, detail: '[' + edition + '] ' + f.detail })))
+        auditFindings.push(...auditEditionManifest({ manifest: shipped[edition], carrierName }).map(f => ({ ...f, detail: '[' + edition + '] ' + f.detail })))
       }
       record('lockfile-audit', auditFindings.length > 0 ? 'failed' : 'passed', auditFindings)
     } catch (error) {

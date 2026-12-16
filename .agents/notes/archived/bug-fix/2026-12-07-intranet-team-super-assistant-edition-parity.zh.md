@@ -1,6 +1,7 @@
 # Agent Note: intranet-team edition installs the super-assistant pair
 
 Status: implemented
+Archived: 2026-12-17
 
 [English](2026-12-07-intranet-team-super-assistant-edition-parity.md) | 中文
 

@@ -118,7 +118,7 @@ or release note that justifies each retirement in the same change.
    - `dshPlus.runtime.version` = `0.2.3-alpha.2`;
    - every republished official dependency and override = `0.2.3-alpha.2`.
 4. Assemble `dshPlus.editions.personal` and `dshPlus.editions.team` from the verified versions.
-   `intranet-team` follows the same rule because the workspace container installs it.
+   The workspace container installs the `team` edition.
 5. Bump, verify, and publish Plus:
    - `node scripts/release/bump-plus.mjs <version>`
    - `pnpm exec vitest run scripts/release/package-patched-official.spec.ts && pnpm run verify:plus-governance`

@@ -25,7 +25,7 @@ MCP 服务器需要主动配置。在目标 Cordis 作用域中，为每台服�
 
 Web 与 Desktop profile 还统一挂载一次 [MCP 服务器管理器](../../packages/mcp/mcp-manager/README.zh.md)。它运行通过 Settings 配置的服务器、组合中以 `@deepseek-ai/dsh-mcp-manager/server` 独立成行声明的服务器，以及已安装插件在自身生命周期内注册的服务器，并向 Remote 客户端提供它们的状态、重启与探测操作。注册 OAuth 服务器的插件通过 [`dsh-mcp-account`](../../packages/mcp/mcp-account/README.zh.md) 的 `ctx.mcpAccounts` 注册账号，使其显示在**插件**页面上。
 
-Plus 发行的团队版、内网团队版与警官版统一挂载 [`dsh-mcp-server`](../../packages/plus/mcp-server/README.zh.md) 一次。它在 DataOps 统一 MCP 入口之后以 `/agent-tools-mcp` 提供一条连接 Agent 的已披露工具；个人版不挂载。面向客户端的 URL 与凭据由[外部对接指南](../user/guide/mcp-external-integration.zh.md)维护。
+Plus 发行的团队版统一挂载 [`dsh-mcp-server`](../../packages/plus/mcp-server/README.zh.md) 一次。它在 DataOps 统一 MCP 入口之后以 `/agent-tools-mcp` 提供一条连接 Agent 的已披露工具；个人版不挂载。面向客户端的 URL 与凭据由[外部对接指南](../user/guide/mcp-external-integration.zh.md)维护。
 
 | 选择 | 配置维护位置 |
 |---|---|

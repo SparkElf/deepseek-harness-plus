@@ -68,19 +68,9 @@ describe('data-insight edition projection', () => {
     expect(bundles).toContain(MANAGED)
   })
 
-  it('intranet-team installs both the carrier and the managed integration', () => {
-    expect(expectedInsight).toBeTruthy()
-    expect(expectedManaged).toBeTruthy()
-    const { dependencies, bundles } = project('intranet-team')
-    expect(dependencies[INSIGHT]).toBe(expectedInsight)
-    expect(bundles).toContain(INSIGHT)
-    expect(dependencies[MANAGED]).toBe(expectedManaged)
-    expect(bundles).toContain(MANAGED)
-  })
-
   it('declares the carrier in every edition package list the projection reads', () => {
     const editions = readDistributionProfile(DISTRIBUTION).editions
-    for (const id of ['personal', 'team', 'intranet-team']) {
+    for (const id of ['personal', 'team']) {
       expect(editions[id]?.packages, id).toContain(INSIGHT)
       expect(editions[id]?.bundles, id).toContain(INSIGHT)
     }
@@ -93,7 +83,7 @@ describe('data-insight edition projection', () => {
     // from the patched DSH checkout rather than pinning an npm republish alias.
     const brand = '@deepseek-ai/dsh-client-ui-brand-official'
     const editions = readDistributionProfile(DISTRIBUTION).editions
-    for (const id of ['personal', 'team', 'intranet-team']) {
+    for (const id of ['personal', 'team']) {
       expect(editions[id]?.packages, id).toContain(brand)
       expect(editions[id]?.bundles, id).not.toContain(brand)
       const { dependencies, bundles } = project(id)

@@ -101,7 +101,7 @@ gh pr view <n> --json reviewDecision,mergeStateStatus,statusCheckRollup
 > **注意**：`scripts/release/families.ts` 只保留 `dsh` 和 `vendor` 两个 family；`--family plus` 已删除，Plus 只能走下面的专用脚本。按以下顺序执行：
 
 ```bash
-# 1. 确认个人/团队版清单（dshPlus.editions.personal / .team / .intranet-team）与 patchSet 一致
+# 1. 确认个人/团队版清单（dshPlus.editions.personal / .team）与 patchSet 一致
 pnpm exec vitest run scripts/release/package-patched-official.spec.ts
 pnpm run verify:plus-governance
 

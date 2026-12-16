@@ -1,6 +1,7 @@
 # Agent Note: 警官 edition 以 file 源声明投影，仅在警官构建机可解析
 
 Status: implemented
+Archived: 2026-12-17
 
 [English](2026-12-11-police-edition-file-source-projection.md) | 中文
 
