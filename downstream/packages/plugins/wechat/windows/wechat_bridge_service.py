@@ -878,37 +878,8 @@ class Hook4Bridge:
         if current != room_id:
             return {"ok": False, "error": "current chat is %r; open the room first" % current}
 
-        found = []
-        cb = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
-
-        def collect(hwnd, _lp):
-            owner = wintypes.DWORD()
-            user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
-            if owner.value == pid and user32.IsWindowVisible(hwnd) and user32.GetWindowTextLengthW(hwnd) > 0:
-                found.append(hwnd)
-            return True
-
-        user32.EnumWindows(cb(collect), 0)
-        if not found:
-            return {"ok": False, "error": "WeChat window not found"}
-        hwnd = None
-        rect = wintypes.RECT()
-        best_area = 0
-        for candidate in found:
-            r = wintypes.RECT()
-            if user32.GetWindowRect(candidate, ctypes.byref(r)):
-                area = (r.right - r.left) * (r.bottom - r.top)
-                if area > best_area:
-                    best_area = area
-                    hwnd = candidate
-                    rect = r
-        if hwnd is None:
-            return {"ok": False, "error": "GetWindowRect failed"}
-        user32.SetWindowPos.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint]
-        user32.ShowWindow.argtypes = [ctypes.c_void_p, ctypes.c_int]
-        user32.ShowWindow(hwnd, 9)
-        user32.SetWindowPos(hwnd, ctypes.c_void_p(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040)
-        time.sleep(0.35)
+        table = "Msg_" + _hashlib.md5(room_id.encode("utf-8")).hexdigest()
+        before = self._table_snapshot(table)
 
         def is_green(r, g, b):
             return abs(r - 53) < 45 and abs(g - 210) < 45 and abs(b - 141) < 45
@@ -916,52 +887,107 @@ class Hook4Bridge:
         def is_red(r, g, b):
             return r > 150 and r > g + 40 and r > b + 40
 
-        img = ImageGrab.grab()
-        px = img.load()
-        w = rect.right - rect.left
-        imgw, imgh = img.size
-        # newest own message bubble: bottom-most green pixel cluster in the chat pane
-        best = None
-        gcount = 0
-        for y in range(min(imgh - 1, rect.bottom - 140), max(0, rect.top + 150), -3):
-            xs = []
-            for x in range(rect.left + int(w * 0.35), min(imgw - 1, rect.right - 4), 3):
-                r, g, b = px[x, y][:3]
-                if is_green(r, g, b):
-                    xs.append(x)
-                    gcount += 1
-            if xs:
-                best = (min(xs), max(xs), y)
-                break
-        if best is None:
-            return {"ok": False, "error": "no own message bubble found rect=%d,%d,%d,%d green=%d" % (rect.left, rect.top, rect.right, rect.bottom, gcount)}
-        bx = (best[0] + best[1]) // 2
-        by = best[2] - 12
-        user32.SetCursorPos(bx, by)
-        time.sleep(0.05)
-        user32.mouse_event(0x0008, 0, 0, 0, 0)
-        user32.mouse_event(0x0010, 0, 0, 0, 0)
-        time.sleep(0.6)
+        user32.SetWindowPos.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint]
+        user32.ShowWindow.argtypes = [ctypes.c_void_p, ctypes.c_int]
 
-        img = ImageGrab.grab()
-        px = img.load()
-        reds = []
-        for y in range(max(0, by), min(img.size[1] - 1, rect.bottom, by + 700)):
-            for x in range(max(0, bx - 60), min(img.size[0] - 1, rect.right, bx + 420)):
-                r, g, b = px[x, y][:3]
-                if is_red(r, g, b):
-                    reds.append((x, y))
-        if not reds:
-            return {"ok": False, "error": "no recall menu item found"}
-        mx = sum(p[0] for p in reds) // len(reds)
-        my = sum(p[1] for p in reds) // len(reds)
-        user32.SetCursorPos(mx, my)
-        time.sleep(0.05)
-        user32.mouse_event(0x0002, 0, 0, 0, 0)
-        user32.mouse_event(0x0004, 0, 0, 0, 0)
-        time.sleep(1.0)
-        user32.SetWindowPos(hwnd, ctypes.c_void_p(-2), 0, 0, 0, 0, 0x0001 | 0x0002)
-        return {"ok": True, "clicked": [mx, my]}
+        last_error = "revoke was not observed in database"
+        for _attempt in range(2):
+            found = []
+            cb = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
+
+            def collect(hwnd, _lp):
+                owner = wintypes.DWORD()
+                user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+                if owner.value == pid and user32.IsWindowVisible(hwnd) and user32.GetWindowTextLengthW(hwnd) > 0:
+                    found.append(hwnd)
+                return True
+
+            user32.EnumWindows(cb(collect), 0)
+            if not found:
+                return {"ok": False, "error": "WeChat window not found"}
+            hwnd = None
+            rect = wintypes.RECT()
+            best_area = 0
+            for candidate in found:
+                r = wintypes.RECT()
+                if user32.GetWindowRect(candidate, ctypes.byref(r)):
+                    area = (r.right - r.left) * (r.bottom - r.top)
+                    if area > best_area:
+                        best_area = area
+                        hwnd = candidate
+                        rect = r
+            if hwnd is None:
+                return {"ok": False, "error": "GetWindowRect failed"}
+            user32.ShowWindow(hwnd, 9)
+            user32.SetWindowPos(hwnd, ctypes.c_void_p(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040)
+            time.sleep(0.5)
+
+            # scroll the message list to the bottom so the newest bubble is visible
+            user32.SetCursorPos(rect.left + int((rect.right - rect.left) * 0.6), rect.top + int((rect.bottom - rect.top) * 0.5))
+            for _ in range(20):
+                user32.mouse_event(0x0800, 0, 0, -120, 0)
+                time.sleep(0.02)
+            time.sleep(0.3)
+
+            img = ImageGrab.grab()
+            px = img.load()
+            w = rect.right - rect.left
+            imgw, imgh = img.size
+            best = None
+            for y in range(min(imgh - 1, rect.bottom - 140), max(0, rect.top + 150), -3):
+                xs = []
+                for x in range(rect.left + int(w * 0.35), min(imgw - 1, rect.right - 4), 3):
+                    r, g, b = px[x, y][:3]
+                    if is_green(r, g, b):
+                        xs.append(x)
+                if xs:
+                    best = (min(xs), max(xs), y)
+                    break
+            if best is None:
+                return {"ok": False, "error": "no own message bubble found"}
+            bx = (best[0] + best[1]) // 2
+            by = best[2] - 12
+            user32.SetCursorPos(bx, by)
+            time.sleep(0.05)
+            user32.mouse_event(0x0008, 0, 0, 0, 0)
+            user32.mouse_event(0x0010, 0, 0, 0, 0)
+            time.sleep(0.8)
+
+            img = ImageGrab.grab()
+            px = img.load()
+            reds = []
+            for y in range(max(0, by), min(img.size[1] - 1, rect.bottom, by + 700)):
+                for x in range(max(0, bx - 60), min(img.size[0] - 1, rect.right, bx + 420)):
+                    r, g, b = px[x, y][:3]
+                    if is_red(r, g, b):
+                        reds.append((x, y))
+            if not reds:
+                return {"ok": False, "error": "no recall menu item found"}
+            mx = sum(p[0] for p in reds) // len(reds)
+            my = sum(p[1] for p in reds) // len(reds)
+            user32.SetCursorPos(mx, my)
+            time.sleep(0.05)
+            user32.mouse_event(0x0002, 0, 0, 0, 0)
+            user32.mouse_event(0x0004, 0, 0, 0, 0)
+            time.sleep(1.0)
+            user32.SetWindowPos(hwnd, ctypes.c_void_p(-2), 0, 0, 0, 0, 0x0001 | 0x0002)
+
+            deadline = time.monotonic() + 4.0
+            while time.monotonic() < deadline:
+                with self._db_lock:
+                    for index, (conn, _name2id) in enumerate(self._shards):
+                        floor = before[index] if index < len(before) else 0
+                        try:
+                            rows = conn.execute(
+                                'SELECT message_content FROM "%s" WHERE local_id > ?' % table, (max(floor, 0),)
+                            ).fetchall()
+                        except Exception:  # noqa: BLE001
+                            continue
+                        if any("revokemsg" in _hook4_decode_content(row[0]) for row in rows):
+                            return {"ok": True, "clicked": [mx, my]}
+                time.sleep(0.2)
+            last_error = "clicked but no revokemsg observed, retrying"
+        return {"ok": False, "error": last_error}
 
     def set_kill(self, enabled):
         self.kill_switch = bool(enabled)
