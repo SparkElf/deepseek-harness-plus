@@ -106,6 +106,27 @@ describe('branded electron-builder configuration', () => {
     expect(config.extraResources).toContainEqual({ from: expect.stringContaining(join('branding', 'plus', 'icons', 'tray-windows.ico')), to: 'tray.ico' })
   })
 
+  it('bakes the installer builder Wanxiang URL into the packaged manifest', () => {
+    const config = createElectronBuilderConfig(plusMacEnvironment({
+      DSH_DESKTOP_WANXIANG_URL: 'https://wanxiang.example.com/',
+      DSH_DESKTOP_WANXIANG_WEB_URL: 'https://portal.example.com',
+    }), 'darwin', 'arm64')
+    expect(config.extraMetadata.dshDesktopWanxiang).toEqual({
+      baseUrl: 'https://wanxiang.example.com', webBaseUrl: 'https://portal.example.com',
+    })
+    const single = createElectronBuilderConfig(plusMacEnvironment({
+      DSH_DESKTOP_WANXIANG_URL: 'https://wanxiang.example.com',
+    }), 'darwin', 'arm64')
+    expect(single.extraMetadata.dshDesktopWanxiang).toEqual({
+      baseUrl: 'https://wanxiang.example.com', webBaseUrl: 'https://wanxiang.example.com',
+    })
+    expect(() => createElectronBuilderConfig(plusMacEnvironment({
+      DSH_DESKTOP_WANXIANG_URL: 'https://wanxiang.example.com/path',
+    }), 'darwin', 'arm64')).toThrow(/DSH_DESKTOP_WANXIANG_URL/u)
+    expect(createElectronBuilderConfig(plusMacEnvironment(), 'darwin', 'arm64').extraMetadata)
+      .not.toHaveProperty('dshDesktopWanxiang')
+  })
+
   it('keeps official identity and artifacts when no brand is selected', () => {
     const config = createElectronBuilderConfig({
       DSH_DESKTOP_APP_ID: 'com.deepseek.harness',

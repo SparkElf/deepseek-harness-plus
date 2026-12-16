@@ -41,6 +41,38 @@ import {
 } from './macos-app-update-config.mjs'
 
 /**
+ * Validate one optional Wanxiang portal origin supplied by the installer builder.
+ * @param value - raw origin text.
+ * @param field - builder field name for diagnostics.
+ * @returns normalized HTTP(S) origin.
+ */
+function normalizeWanxiangOrigin(value, field) {
+  if (!URL.canParse(value)) throw new Error(`${field} must be an absolute HTTP(S) origin`)
+  const url = new URL(value)
+  if (!['http:', 'https:'].includes(url.protocol) || url.username !== '' || url.password !== ''
+    || url.pathname !== '/' || url.search !== '' || url.hash !== '') {
+    throw new Error(`${field} must be an HTTP(S) origin without path, query, credentials, or fragment`)
+  }
+  return url.origin
+}
+
+/**
+ * Resolve the installer builder's Wanxiang URL field into the packaged manifest entry.
+ * @param env - packaging environment.
+ * @returns normalized API and browser origins, or undefined when no Wanxiang URL was supplied.
+ */
+function resolveWanxiangConfig(env) {
+  const raw = env.DSH_DESKTOP_WANXIANG_URL?.trim()
+  if (raw === undefined || raw === '') return undefined
+  const baseUrl = normalizeWanxiangOrigin(raw, 'DSH_DESKTOP_WANXIANG_URL')
+  const rawWeb = env.DSH_DESKTOP_WANXIANG_WEB_URL?.trim()
+  const webBaseUrl = rawWeb === undefined || rawWeb === ''
+    ? baseUrl
+    : normalizeWanxiangOrigin(rawWeb, 'DSH_DESKTOP_WANXIANG_WEB_URL')
+  return { baseUrl, webBaseUrl }
+}
+
+/**
  * Create electron-builder configuration from one release environment.
  * @param {NodeJS.ProcessEnv} env - Packaging environment.
  * @param {NodeJS.Platform} hostPlatform - Build-host platform used when no explicit target is present.
@@ -56,6 +88,7 @@ export function createElectronBuilderConfig(
 ) {
   const appId = resolveDesktopAppId(env)
   const brand = resolveDesktopBrand(env)
+  const wanxiang = resolveWanxiangConfig(env)
   const targetPlatform = env.DSH_DESKTOP_TARGET_PLATFORM
   const resolvedPlatform = targetPlatform ?? hostPlatform
   const resolvedArch = env.DSH_DESKTOP_TARGET_ARCH ?? hostArch
@@ -124,6 +157,7 @@ export function createElectronBuilderConfig(
       dshDesktopAppId: appId,
       dshDesktopUpdateChannel: update?.channel ?? resolveDesktopUpdateChannel(env),
       ...(brand === undefined ? {} : { dshDesktopBrand: brand.productName }),
+      ...(wanxiang === undefined ? {} : { dshDesktopWanxiang: wanxiang }),
       ...(policy === undefined ? {} : { dshMandatoryUpdatePolicy: policy }),
       ...buildVersion === productVersion ? {} : { version: buildVersion },
       ...packaged === undefined ? {} : { dshBuildCommit: packaged.commit, dshBuildDirty: packaged.dirty },

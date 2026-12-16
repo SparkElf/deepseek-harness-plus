@@ -52,6 +52,10 @@ import { runOperationReportJob, type OperationReportJobResult } from './operatio
 import { openWelcomeWindow } from './welcome-window.ts'
 import { WELCOME_IPC, needsWelcome, type WelcomeNotice } from './welcome-api.ts'
 import { connectDesktopWelcome, type DesktopWelcomeBackend } from './welcome-backend.ts'
+import {
+  decideDesktopStart, isWanxiangCallbackUrl, isWanxiangUrl, resolveWanxiangConnectionConfig,
+  type WanxiangConnectionConfig, type WanxiangConnectionView,
+} from './desktop-wanxiang.ts'
 import { DesktopUpdateJournal } from './update-journal.ts'
 import { DesktopUpdatePreparationError } from './update-error.ts'
 import { DesktopUpdateSchedule, resolveDesktopUpdateScheduleConfig } from './update-schedule.ts'
@@ -267,7 +271,13 @@ function platformLoginUrl(authorizeUrl: string): string {
   return url.href
 }
 
-function createWindow(preload: string, show = false, primary = false): BrowserWindow {
+interface DesktopWindowOptions {
+  readonly additionalArguments?: readonly string[]
+  readonly wanxiang?: () => WanxiangConnectionConfig | undefined
+  readonly hostUrl?: () => string | undefined
+}
+
+function createWindow(preload: string, show = false, primary = false, options: DesktopWindowOptions = {}): BrowserWindow {
   const window = new BrowserWindow({
     width: 1280,
     height: 820,
@@ -302,10 +312,18 @@ function createWindow(preload: string, show = false, primary = false): BrowserWi
       webSecurity: true,
       webviewTag: primary,
       devTools: true,
+      ...(options.additionalArguments === undefined ? {} : { additionalArguments: [...options.additionalArguments] }),
     },
   })
   window.webContents.setWindowOpenHandler(({ url }) => {
-    if (['http:', 'https:'].includes(new URL(url).protocol)) void shell.openExternal(url)
+    if (URL.canParse(url)) {
+      const destination = new URL(url)
+      const wanxiang = options.wanxiang?.()
+      if (['http:', 'https:'].includes(destination.protocol)) {
+        if (wanxiang !== undefined && isWanxiangUrl(destination, wanxiang)) void window.loadURL(destination.href)
+        else void shell.openExternal(url)
+      }
+    }
     return { action: 'deny' }
   })
   if (process.platform === 'darwin' || process.platform === 'win32') {
@@ -376,13 +394,42 @@ function createWindow(preload: string, show = false, primary = false): BrowserWi
     }
   })
   window.webContents.on('will-navigate', (event, url) => {
+    if (!URL.canParse(url)) { event.preventDefault(); return }
     const destination = new URL(url)
-    const current = new URL(window.webContents.getURL())
+    const currentValue = window.webContents.getURL()
+    const current = URL.canParse(currentValue) ? new URL(currentValue) : undefined
+    const wanxiang = options.wanxiang?.()
+    const inWanxiang = (destination.protocol === 'http:' || destination.protocol === 'https:')
+      && ((wanxiang !== undefined && isWanxiangUrl(destination, wanxiang))
+        || isWanxiangCallbackUrl(destination, options.hostUrl?.()))
     if (destination.protocol !== `${SCHEME}:`
-      && !(destination.protocol === 'http:' && destination.origin === current.origin)) {
+      && !(destination.protocol === 'http:' && current !== undefined && destination.origin === current.origin)
+      && !inWanxiang) {
       event.preventDefault()
       if (['http:', 'https:'].includes(destination.protocol)) void shell.openExternal(url)
     }
+  })
+  // A Wanxiang login or portal page navigates inside this window; keep a back path to DSH.
+  const onHttpDocument = (): boolean => {
+    const currentValue = window.webContents.getURL()
+    if (!URL.canParse(currentValue)) return false
+    const protocol = new URL(currentValue).protocol
+    return protocol === 'http:' || protocol === 'https:'
+  }
+  const goBackFromWanxiang = (): void => {
+    if (!onHttpDocument()) return
+    const history = window.webContents.navigationHistory
+    if (history.canGoBack()) history.goBack()
+  }
+  window.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown') return
+    const macBack = process.platform === 'darwin' && input.meta && (input.key === '[' || input.key === 'ArrowLeft')
+    const otherBack = process.platform !== 'darwin' && input.alt && input.key === 'ArrowLeft'
+    if (!macBack && !otherBack) return
+    if (onHttpDocument()) { event.preventDefault(); goBackFromWanxiang() }
+  })
+  window.on('app-command', (_event, command) => {
+    if (command === 'browser-backward') goBackFromWanxiang()
   })
   return window
 }
@@ -437,6 +484,8 @@ async function main(): Promise<void> {
     if (failure?.status === 'rejected') throw failure.reason
   }
   let enteredWorkspace = false
+  let wanxiangPageActive = false
+  let wanxiangCallbackPending = false
   // NSIS passes --updated when it launches the application after installation.
   let raiseAfterUpdate = process.platform === 'win32' && process.argv.includes('--updated')
   let shellInstallerOwnsQuit = false
@@ -597,7 +646,7 @@ async function main(): Promise<void> {
           if (state.status === 'credential-stored' && attempt?.phase === 'succeeded' && welcomeWindow !== undefined) void enterWorkspace({ activate: false }).catch(() => undefined)
           if (previousAccountStatus === 'credential-stored' && state.status === 'signed-out') {
             void readWelcomeState().then(async (value) => {
-              if (needsWelcome(value) && !quitting) {
+              if (wanxiangConfig === undefined && needsWelcome(value) && !quitting) {
                 if (enteredWorkspace) {
                   enteredWorkspace = false
                   refreshApplicationMenu()
@@ -613,7 +662,7 @@ async function main(): Promise<void> {
           // The stream reconnects; a transport failure does not change account state.
         }, () => {
           void readWelcomeState().then(async (value) => {
-            if (!needsWelcome(value) || quitting) return
+            if (wanxiangConfig !== undefined || !needsWelcome(value) || quitting) return
             pendingWelcomeNotice = 'session-expired'
             if (enteredWorkspace) {
               enteredWorkspace = false
@@ -729,6 +778,7 @@ async function main(): Promise<void> {
   }
 
   const manifest: unknown = JSON.parse(await readFile(join(app.getAppPath(), 'package.json'), 'utf8'))
+  const wanxiangConfig = resolveWanxiangConnectionConfig(manifest, process.env, app.isPackaged)
   brandedProductName = typeof manifest === 'object' && manifest !== null
     && 'dshDesktopBrand' in manifest && typeof manifest.dshDesktopBrand === 'string'
     ? manifest.dshDesktopBrand : undefined
@@ -911,6 +961,11 @@ async function main(): Promise<void> {
     return owner
   }
   installFileActions(assertMainApplication, () => hostUrl)
+  ipcMain.handle(DESKTOP_IPC.wanxiangOpenPortal, async (event) => {
+    assertMainApplication(event)
+    if (wanxiangConfig === undefined) throw new Error('desktop Wanxiang: portal is not configured')
+    await navigateMain(wanxiangConfig.webBaseUrl)
+  })
   ipcMain.on(PLATFORM_IPC.bootstrap, (event) => {
     try { event.returnValue = platformView.bootstrap(event) }
     catch { event.returnValue = null }
@@ -1415,7 +1470,11 @@ async function main(): Promise<void> {
     }
   }
   const createMainWindow = (): BrowserWindow => {
-    const window = createWindow(appPreload, false, true)
+    const window = createWindow(appPreload, false, true, {
+      ...(wanxiangConfig === undefined ? {} : { additionalArguments: ['--dsh-desktop-wanxiang=1'] }),
+      wanxiang: () => wanxiangConfig,
+      hostUrl: () => hostUrl,
+    })
     mainWindow = window
     browserGuests.bind(window, (guest, name) => shortcuts.attachGuest(window, guest, name))
     shortcuts.attach(window)
@@ -1451,17 +1510,26 @@ async function main(): Promise<void> {
       rendererConsole.push(`${details.sourceId}:${String(details.lineNumber)} ${details.message}`)
     })
     window.webContents.on('did-fail-load', (_event, code, description, url, isMainFrame) => {
-      if (isMainFrame && code !== -3 && !quitting && !window.isDestroyed()) {
-        reportFatal(new Error(`Desktop page failed to load: ${url} (${String(code)}: ${description})`), 'renderer')
+      if (!isMainFrame || code === -3 || quitting || window.isDestroyed()) return
+      if (URL.canParse(url)) {
+        const destination = new URL(url)
+        if ((wanxiangConfig !== undefined && isWanxiangUrl(destination, wanxiangConfig))
+          || isWanxiangCallbackUrl(destination, hostUrl)) {
+          console.warn(`desktop Wanxiang: page failed to load: ${url} (${String(code)}: ${description})`)
+          if (destination.href !== applicationUrl) void navigateMain(applicationUrl).catch(() => undefined)
+          return
+        }
       }
+      reportFatal(new Error(`Desktop page failed to load: ${url} (${String(code)}: ${description})`), 'renderer')
     })
     window.webContents.on('preload-error', (_event, _path, error) => {
       if (!quitting && !window.isDestroyed()) reportFatal(error, 'renderer')
     })
     // Only a committed cross-document navigation replaces the document; cancelled, intercepted, and same-document
     // navigations keep its textures.
-    window.webContents.on('did-navigate', () => {
+    window.webContents.on('did-navigate', (_event, url) => {
       void textures.reset().catch((error: unknown) => { console.error('Shared texture cleanup after navigation failed', error) })
+      if (URL.canParse(url) && isWanxiangCallbackUrl(new URL(url), hostUrl)) void completeWanxiangCallback(window)
     })
     window.webContents.on('render-process-gone', (_event, details) => {
       void textures.reset().catch((error: unknown) => { console.error('Shared texture cleanup failed', error) })
@@ -1482,6 +1550,7 @@ async function main(): Promise<void> {
     else window.showInactive()
     const wasInWorkspace = enteredWorkspace
     enteredWorkspace = true
+    wanxiangPageActive = false
     if (!wasInWorkspace) refreshApplicationMenu()
     if (welcomeWindow !== undefined) {
       welcomeWindow.close()
@@ -1495,6 +1564,55 @@ async function main(): Promise<void> {
     }
     if (activate && development && process.env.DSH_DESKTOP_OPEN_DEVTOOLS !== '0') {
       window.webContents.openDevTools({ mode: 'detach' })
+    }
+  }
+  const showWanxiangPage = async (url: string): Promise<void> => {
+    if (quitting) return
+    const window = mainWindow ?? createMainWindow()
+    wanxiangPageActive = true
+    await navigateMain(url)
+    if (isQuitting() || recovery.active || window.isDestroyed()) return
+    if (process.platform === 'win32') window.setBackgroundColor(chromeFallbackFill())
+    if (!window.isVisible()) window.show()
+    window.focus()
+  }
+  const openWanxiangLogin = async (): Promise<void> => {
+    if (wanxiangConfig === undefined || quitting) return
+    let authorizationUrl: string | undefined
+    try {
+      authorizationUrl = await welcomeBackend?.startWanxiangLogin()
+    } catch (error) {
+      console.warn('desktop Wanxiang: login start unavailable', error)
+    }
+    if (authorizationUrl !== undefined && URL.canParse(authorizationUrl)) {
+      const target = new URL(authorizationUrl)
+      if (isWanxiangUrl(target, wanxiangConfig)) {
+        await showWanxiangPage(target.href)
+        return
+      }
+    }
+    // TODO(dataops-managed): remove this portal-home fallback once the standalone OAuth handshake is present in every team build.
+    await showWanxiangPage(wanxiangConfig.webBaseUrl)
+  }
+  const completeWanxiangCallback = async (window: BrowserWindow): Promise<void> => {
+    if (quitting || wanxiangCallbackPending) return
+    wanxiangCallbackPending = true
+    try {
+      for (let attempt = 0; attempt < 40 && !quitting && !window.isDestroyed(); attempt += 1) {
+        try {
+          const connection = await welcomeBackend?.readWanxiangConnection()
+          if (connection?.connected === true && connection.state !== 'expired') {
+            await enterWorkspace()
+            return
+          }
+        } catch (error) {
+          // The callback exchange may still be committing; retry until the bounded loop ends.
+        }
+        await new Promise<void>((resolve) => { setTimeout(resolve, 250) })
+      }
+      console.warn('desktop Wanxiang: sign-in callback did not produce a credential')
+    } finally {
+      wanxiangCallbackPending = false
     }
   }
   let openingWelcome: Promise<void> | undefined
@@ -1568,6 +1686,23 @@ async function main(): Promise<void> {
     writeDesktopLocaleCache(app.getPath('userData'), locale.id)
     windowsLanguage = locale.id
     refreshApplicationMenu()
+    if (wanxiangConfig !== undefined) {
+      let connection: WanxiangConnectionView | undefined
+      let credentialConfigured: boolean | undefined
+      try {
+        connection = await welcomeBackend?.readWanxiangConnection()
+        if (connection === undefined) credentialConfigured = await welcomeBackend?.readDataopsCredential()
+      } catch (error) {
+        console.warn('desktop Wanxiang: connection check failed', error)
+      }
+      if (isQuitting() || backend.state.phase !== 'ready') return
+      const decision = decideDesktopStart({
+        wanxiang: wanxiangConfig, connection, dataopsCredentialConfigured: credentialConfigured, welcome: state,
+      })
+      if (decision === 'workspace') await enterWorkspace()
+      else await openWanxiangLogin()
+      return
+    }
     if (!enteredWorkspace && needsWelcome({ loggedIn: state.loggedIn, hasApiKey: state.hasApiKey })) {
       // A later login must retain its own activation policy instead of replaying startup focus.
       raiseAfterUpdate = false
@@ -1586,7 +1721,7 @@ async function main(): Promise<void> {
       return
     }
     // Startup and sign-out select the visible window before activation may reveal the workspace.
-    if (window === mainWindow && !enteredWorkspace) return
+    if (window === mainWindow && !enteredWorkspace && !wanxiangPageActive) return
     if (window.isMinimized()) window.restore()
     window.show()
     window.focus()
@@ -1648,7 +1783,7 @@ async function main(): Promise<void> {
       if (quitting || shellInstallerOwnsQuit) return
       if (approved) { finishQuit(); return }
       // A quit that started from closing the welcome window destroyed it; a cancelled quit needs it back.
-      if (!enteredWorkspace && !recovery.active) void showWelcome().catch((error: unknown) => { reportFatal(error, 'main') })
+      if (!enteredWorkspace && !recovery.active && wanxiangConfig === undefined) void showWelcome().catch((error: unknown) => { reportFatal(error, 'main') })
     }).catch((error: unknown) => { console.error(error); if (!quitting && !shellInstallerOwnsQuit) finishQuit() })
   })
 

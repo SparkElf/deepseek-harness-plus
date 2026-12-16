@@ -145,6 +145,16 @@ function PanelMoreMenu({ wide, label, entries, onOpen, onPinnedChange, trackEntr
  * @param props - composed slot props (runtime share + injected callbacks, contract/slots.ts).
  * @returns the sidebar element tree.
  */
+/** Desktop shell's Wanxiang portal action when this build configured a Wanxiang deployment. */
+function desktopWanxiangPortalAction(): (() => void) | undefined {
+  const desktop = (globalThis as {
+    dshDesktop?: { wanxiang?: { openPortal?: () => unknown } }
+  }).dshDesktop
+  const openPortal = desktop?.wanxiang?.openPortal
+  if (typeof openPortal !== 'function') return undefined
+  return () => { void Promise.resolve(openPortal.call(desktop?.wanxiang)).catch(() => undefined) }
+}
+
 export function SidebarRoot({
   collapsed,
   width,
@@ -173,6 +183,7 @@ export function SidebarRoot({
   const newShortcut = useShortcuts(rows => rows.find(row => row.id === 'session.new'))
   // A page whose access snapshot excludes starting a Session offers no New Session affordance.
   const canStartSession = useRemoteAccess('session/create')
+  const openWanxiangPortal = desktopWanxiangPortalAction()
   const toggleLabel = collapsed ? t('toggle.open') : t('toggle.collapse')
   // Wide content stays mounted while the collapse animates (fading via
   // .collapsed .wide), unmounts at settle, and remounts right away on expand.
@@ -337,6 +348,21 @@ export function SidebarRoot({
               </span>
             </span>
           )
+          if (openWanxiangPortal !== undefined) {
+            return (
+              <button
+                type="button"
+                className={clsx(css.brand, css.wide)}
+                aria-label={t('brand.openPortal')}
+                onClick={(event) => {
+                  if ((event.target as Element).closest('[data-copy-version]') !== null) return
+                  openWanxiangPortal()
+                }}
+              >
+                {identity}
+              </button>
+            )
+          }
           return darwinDesktop || !canStartSession
             ? <span className={clsx(css.brand, css.wide)}>{identity}</span>
             : (

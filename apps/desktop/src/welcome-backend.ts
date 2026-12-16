@@ -3,6 +3,7 @@ import type { ProductEvent } from '@deepseek-ai/dsh-client-product-analytics/typ
 
 import { randomUUID } from 'node:crypto'
 import { desktopAccountBackend, type DesktopAccountBackend } from './account-backend.ts'
+import { DATAOPS_CREDENTIAL_REF, parseWanxiangConnectionView, type WanxiangConnectionView } from './desktop-wanxiang.ts'
 
 /** Metadata needed before the native entry or workspace becomes visible. */
 export interface WelcomeState {
@@ -23,6 +24,18 @@ export interface DesktopWelcomeBackend {
   report(event: ProductEvent): Promise<void>
   /** @returns Configured-key presence and the shared language and theme preferences, without credential values. */
   read(): Promise<WelcomeState>
+  /**
+   * Read the Host's Wanxiang connection state.
+   * @returns the parsed state, or undefined when the dataops-managed route is absent.
+   */
+  readWanxiangConnection(): Promise<WanxiangConnectionView | undefined>
+  /** @returns whether the shared DataOps credential is stored, without reading its value. */
+  readDataopsCredential(): Promise<boolean>
+  /**
+   * Ask the Host to create a single-use PKCE authorization transaction.
+   * @returns the Wanxiang authorization page URL loaded in the same window.
+   */
+  startWanxiangLogin(): Promise<string>
   /** @returns The saved UI language without account or provider requests. */
   readLocalePreference(): Promise<string | null>
   /**
@@ -129,9 +142,40 @@ export function connectDesktopWelcome(
       themePreference: themePreference(namespaces),
     }
   }
+  const readWanxiangConnection = async (): Promise<WanxiangConnectionView | undefined> => {
+    const response = await send(new URL('/integrations/dataops/connection', origin).href, {
+      redirect: 'error', headers: { cookie },
+    })
+    if (response.status === 404) return undefined
+    if (!response.ok) throw new Error('desktop welcome: Wanxiang connection request failed')
+    return parseWanxiangConnectionView(await response.json())
+  }
+  const readDataopsCredential = async (): Promise<boolean> => {
+    const batch = await invoke({ namespace: 'credentials', method: 'describe', args: { refs: [DATAOPS_CREDENTIAL_REF] } })
+    if (!record(batch) || !record(batch[DATAOPS_CREDENTIAL_REF])) throw new Error('desktop welcome: invalid DataOps credential metadata')
+    return batch[DATAOPS_CREDENTIAL_REF].configured === true
+  }
+  const startWanxiangLogin = async (): Promise<string> => {
+    const response = await send(new URL('/integrations/dataops/oauth/start', origin).href, {
+      method: 'POST', redirect: 'error', headers: { cookie, 'content-type': 'application/json' }, body: '{}',
+    })
+    if (!response.ok) throw new Error('desktop welcome: Wanxiang login start failed')
+    const envelope: unknown = await response.json()
+    if (!record(envelope) || typeof envelope.authorizationUrl !== 'string' || !URL.canParse(envelope.authorizationUrl)) {
+      throw new Error('desktop welcome: invalid Wanxiang authorization URL')
+    }
+    const url = new URL(envelope.authorizationUrl)
+    if (!['http:', 'https:'].includes(url.protocol) || url.username !== '' || url.password !== '') {
+      throw new Error('desktop welcome: invalid Wanxiang authorization URL')
+    }
+    return url.href
+  }
   return {
     account,
     read,
+    readWanxiangConnection,
+    readDataopsCredential,
+    startWanxiangLogin,
     async analyticsEnabled() {
       const enabled = await invoke({ namespace: 'productAnalytics', method: 'enabled', args: {} }, AbortSignal.timeout(1000))
       if (typeof enabled !== 'boolean') throw new Error('desktop analytics: invalid collection policy')

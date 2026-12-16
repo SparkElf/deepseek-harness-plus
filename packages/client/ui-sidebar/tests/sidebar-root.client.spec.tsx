@@ -28,6 +28,7 @@ afterEach(() => {
   cleanup()
   delete document.documentElement.dataset.platform
   vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
   vi.useRealTimers()
   Reflect.deleteProperty(navigator, 'clipboard')
 })
@@ -541,6 +542,16 @@ describe('Windows caption New Session analytics', () => {
     fireEvent.click(screen.getByRole('button', { name: 'New session' }))
     expect(b.startSession).toHaveBeenCalledOnce()
     expect(b.trackEntryClick).toHaveBeenCalledExactlyOnceWith({ menu_name: 'new_session', position: 'titlebar' })
+  })
+
+  it('opens the configured Wanxiang portal from the expanded brand without starting a session', () => {
+    const openPortal = vi.fn(async () => {})
+    vi.stubGlobal('dshDesktop', { protocolVersion: 1, wanxiang: { openPortal } })
+    const b = mountShell()
+    fireEvent.click(screen.getByRole('button', { name: en['brand.openPortal'] }))
+    expect(openPortal).toHaveBeenCalledOnce()
+    expect(b.startSession).not.toHaveBeenCalled()
+    expect(b.trackEntryClick).not.toHaveBeenCalled()
   })
 
   it('reports the expanded brand and New Session button as sidebar clicks', () => {
