@@ -246,7 +246,7 @@ class Bridge:
                     return {"events": pending, "nextCursor": str(self.seq)}
                 self.new_event.wait(timeout=min(1.0, max(0.05, deadline - time.monotonic())))
 
-    def send(self, room_id, text, at_wxids):
+    def send(self, room_id, text, at_wxids, at_names=None):
         if self.kill_switch:
             return {"ok": False, "error": "service kill switch engaged"}
         if self.wx is None or not self.logged_in():
@@ -923,14 +923,16 @@ class Hook4Bridge:
                     return {"events": pending, "nextCursor": str(self.seq)}
                 self.new_event.wait(timeout=min(1.0, max(0.05, deadline - time.monotonic())))
 
-    def _room_nickname(self, room, wxid):
-        """Display name the mention picker filters on: group nickname, else contact name."""
+    def _room_nickname(self, room, wxid, overrides=None):
+        """Display name the mention picker filters on: override, group nickname, else contact name."""
+        if overrides and overrides.get(wxid):
+            return overrides[wxid]
         for nick, member in (self._room_display.get(room, {}) or {}).items():
             if member == wxid and nick:
                 return nick
         return self.contacts.get(wxid, "")
 
-    def _ui_send_raw(self, room_id, text, at_wxids=None):
+    def _ui_send_raw(self, room_id, text, at_wxids=None, at_names=None):
         """Send text by temporarily pointing the client's current-chat wxid at room_id."""
         import struct
         from ctypes import wintypes
@@ -1010,7 +1012,7 @@ class Hook4Bridge:
                         user32.PostMessageW(hwnd, 0x0202, 0, point)
                         time.sleep(0.15)
                 for wxid in at_wxids or []:
-                    nick = self._room_nickname(room_id, wxid)
+                    nick = self._room_nickname(room_id, wxid, at_names)
                     if not nick:
                         continue
                     user32.PostMessageW(hwnd, 0x0102, ord("@"), 0)
@@ -1069,20 +1071,20 @@ class Hook4Bridge:
             time.sleep(0.1)
         return None
 
-    def send(self, room_id, text, at_wxids):
+    def send(self, room_id, text, at_wxids, at_names=None):
         if self.kill_switch:
             return {"ok": False, "error": "service kill switch engaged"}
         if not self.ready:
             return {"ok": False, "error": "bridge is not ready"}
         names = []
         for wxid in at_wxids or []:
-            name = self._room_nickname(room_id, wxid)
+            name = self._room_nickname(room_id, wxid, at_names)
             if name:
                 names.append(name)
         payload = "".join("@%s\u2005" % name for name in names) + text
         table = "Msg_" + _hashlib.md5(room_id.encode("utf-8")).hexdigest()
         before = self._table_snapshot(table)
-        result = self._ui_send_raw(room_id, text, at_wxids)
+        result = self._ui_send_raw(room_id, text, at_wxids, at_names)
         if not result.get("ok"):
             return result
         msg_id = self._wait_sent(table, before, payload)
@@ -1705,10 +1707,11 @@ def make_handler(bridge):
                     room_id = str(body.get("roomId", ""))
                     text = str(body.get("text", ""))
                     at_wxids = body.get("atWxids") or []
+                    at_names = body.get("atNames") or None
                     if not room_id or not text:
                         self.reply(400, {"error": "roomId and text are required"})
                         return
-                    self.reply(200, bridge.send(room_id, text, at_wxids))
+                    self.reply(200, bridge.send(room_id, text, at_wxids, at_names))
                 elif parsed.path == "/send_file":
                     room_id = str(body.get("roomId", ""))
                     path = str(body.get("path", ""))
