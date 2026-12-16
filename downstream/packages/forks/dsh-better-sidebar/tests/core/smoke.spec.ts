@@ -1900,7 +1900,7 @@ describe('side card settings routes', () => {
     expect(view.value).toMatchObject({
       autoOpenSubagent: true,
       autoOpenJobs: true,
-      agentOpenTools: false,
+      agentOpenTools: true,
       editorExplorer: false,
       customCss: '',
       htmlViewerNoSandbox: false,

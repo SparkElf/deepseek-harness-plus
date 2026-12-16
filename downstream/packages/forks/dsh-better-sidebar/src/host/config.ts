@@ -107,7 +107,7 @@ export const PrefsSchema: z<SidebarPrefs> = z.object({
   jobsAutoCollapse: z.boolean().default(true),
   mobileNoAutoOpen: z.boolean().default(true),
   mobileDefaultTree: z.boolean().default(true),
-  agentOpenTools: z.boolean().default(false),
+  agentOpenTools: z.boolean().default(true),
   editorExplorer: z.boolean().default(false),
   editorGitGutter: z.boolean().default(true),
   explorerExclude: z.array(z.string()).default([...EXPLORER_EXCLUDE_DEFAULTS]),

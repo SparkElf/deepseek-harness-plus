@@ -102,7 +102,7 @@ export function bindSidebarSettingsFace(
   // Deployments without a settings service simply never fill the face and the
   // client falls back to the schema defaults.
   // The model-facing `sidebar_open` tool is gated on the side-card setting
-  // `agentOpenTools` (default off): nothing is injected until the user turns
+  // `agentOpenTools` (default on): the tool is injected unless the user turns
   // the feature on; turning it off mid-session unregisters the tool.
   ctx.inject(['settings'], (sctx) => {
     // The form is the plugin ROW, so the id is whatever mounted this package:

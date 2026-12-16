@@ -59,8 +59,8 @@ export interface SidebarPrefs {
    * Whether the model-facing `sidebar_open` tool is injected into the
    * model's toolset — one tool that lets the model actively open a local
    * file, a local folder (as a tree rooted there), or an HTTP(S) page in
-   * the calling session's sidebar. Off by default: the feature stays
-   * dormant until the user explicitly enables it in the side card settings.
+   * the calling session's sidebar. On by default: the tool is injected unless the
+   * user turns it off in the side card settings.
    */
   agentOpenTools: boolean
   /**
@@ -263,7 +263,7 @@ export const SIDEBAR_PREFS_DEFAULTS: SidebarPrefs = {
   // for, and each one only ever changes what happens on a NARROW viewport.
   mobileNoAutoOpen: true,
   mobileDefaultTree: true,
-  agentOpenTools: false,
+  agentOpenTools: true,
   editorExplorer: false,
   editorGitGutter: true,
   explorerExclude: [...EXPLORER_EXCLUDE_DEFAULTS],
