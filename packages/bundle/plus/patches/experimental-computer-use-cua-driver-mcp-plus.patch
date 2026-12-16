@@ -7,8 +7,8 @@ diff --git a/packages/experimental/computer-use-cua-driver-mcp/README.i18n.yaml 
  /deepseek-ai-dsh-experimental-computer-use-cua-driver-mcp/use-this-package/minimal-configuration:
 -  en: b73f3616a2a0aa12
 -  zh: e7836f13cb53fc25
-+  en: b0463ff08783cba7
-+  zh: b3d5585e83569063
++  en: 25a3097d8b2889e1
++  zh: d673e94d31776b13
  /deepseek-ai-dsh-experimental-computer-use-cua-driver-mcp/use-this-package/activation-and-ownership:
 -  en: 425155bfbc7c6c3c
 -  zh: 6b567b3595388b2e
@@ -31,15 +31,21 @@ diff --git a/packages/experimental/computer-use-cua-driver-mcp/README.i18n.yaml 
 diff --git a/packages/experimental/computer-use-cua-driver-mcp/README.md b/packages/experimental/computer-use-cua-driver-mcp/README.md
 --- a/packages/experimental/computer-use-cua-driver-mcp/README.md
 +++ b/packages/experimental/computer-use-cua-driver-mcp/README.md
-@@ -45,6 +45,7 @@ Add these rows to a composition that already provides tools and system-prompt se
+@@ -44,9 +44,12 @@ Add these rows to a composition that already provides tools and system-prompt se
+ | `command` | `cua-driver` | Installed executable path or PATH command |
  | `args` | `[mcp]` | Arguments passed directly without a shell |
  | `toolCallTimeoutMs` | MCP client default | Per-call timeout override in milliseconds |
++| `toolLoading` | `eager` | `on-demand` lists the driver's tools for agents to load with `mcp__cua-driver-mcp__load_tools` instead of registering them all |
++| `catalogDescriptionMaxLength` | `160` | Maximum characters of each tool summary in an on-demand server's prompt catalog |
  | `reconnect` | MCP client policy | Optional reconnection overrides |
 +| `excludeTools` | `['browser_*']` | Glob patterns matched against the driver's raw tool names; matching tools never reach the model |
  
- The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-experimental-computer-use-cua-driver-mcp) lists accepted fields. The [MCP client](../../mcp/mcp-client/README.md) owns timeout and reconnection defaults.
+-The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-experimental-computer-use-cua-driver-mcp) lists accepted fields. The [MCP client](../../mcp/mcp-client/README.md) owns timeout and reconnection defaults.
++The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-experimental-computer-use-cua-driver-mcp) lists accepted fields. The [MCP client](../../mcp/mcp-client/README.md) owns timeout, reconnection, and tool-loading defaults.
  
-@@ -54,6 +55,8 @@ The provider registers as `cua-driver-mcp` before connecting. A second computer-
+ ### Activation and ownership
+ 
+@@ -54,6 +57,8 @@ The provider registers as `cua-driver-mcp` before connecting. A second computer-
  
  The model sees tools under the fixed `mcp__cua-driver-mcp__` namespace. Tool names, descriptions, input schemas, canonical results, and image admission follow the existing [MCP bridge](../../mcp/mcp-client/README.md). There is no additional DSH action catalog or provider-selection tool.
  
@@ -48,7 +54,7 @@ diff --git a/packages/experimental/computer-use-cua-driver-mcp/README.md b/packa
  -----
  
  <a id="understand-the-implementation"></a>
-@@ -94,7 +97,7 @@ pnpm run test:e2e packages/experimental/computer-use-cua-driver-mcp/tests/instal
+@@ -94,7 +99,7 @@ pnpm run test:e2e packages/experimental/computer-use-cua-driver-mcp/tests/instal
  
  #### What the model sees
  
@@ -60,15 +66,21 @@ diff --git a/packages/experimental/computer-use-cua-driver-mcp/README.md b/packa
 diff --git a/packages/experimental/computer-use-cua-driver-mcp/README.zh.md b/packages/experimental/computer-use-cua-driver-mcp/README.zh.md
 --- a/packages/experimental/computer-use-cua-driver-mcp/README.zh.md
 +++ b/packages/experimental/computer-use-cua-driver-mcp/README.zh.md
-@@ -45,6 +45,7 @@ kind: "package-reference"
+@@ -44,9 +44,12 @@ kind: "package-reference"
+ | `command` | `cua-driver` | 已安装的可执行程序路径或 PATH 命令 |
  | `args` | `[mcp]` | 不经过 shell、直接传入的参数 |
  | `toolCallTimeoutMs` | MCP 客户端默认值 | 单次调用的超时覆盖值，单位为毫秒 |
++| `toolLoading` | `eager` | `on-demand` 不在工具列表中注册全部驱动工具，而是列出工具供 agent 通过 `mcp__cua-driver-mcp__load_tools` 按需加载 |
++| `catalogDescriptionMaxLength` | `160` | 按需加载服务器的提示词目录中每个工具摘要的最大字符数 |
  | `reconnect` | MCP 客户端策略 | 可选的重连覆盖配置 |
 +| `excludeTools` | `['browser_*']` | 以 glob 模式匹配驱动的原始工具名；匹配的工具不会到达模型 |
  
- 生成的[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-experimental-computer-use-cua-driver-mcp)列出了接受的字段。超时和重连默认值由 [MCP 客户端](../../mcp/mcp-client/README.zh.md)定义。
+-生成的[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-experimental-computer-use-cua-driver-mcp)列出了接受的字段。超时和重连默认值由 [MCP 客户端](../../mcp/mcp-client/README.zh.md)定义。
++生成的[配置目录](../../../docs/config-catalog.zh.md#deepseek-aidsh-experimental-computer-use-cua-driver-mcp)列出了接受的字段。超时、重连和工具加载默认值由 [MCP 客户端](../../mcp/mcp-client/README.zh.md)定义。
  
-@@ -54,6 +55,8 @@ kind: "package-reference"
+ ### 激活与所有权
+ 
+@@ -54,6 +57,8 @@ kind: "package-reference"
  
  模型看到的工具使用固定的 `mcp__cua-driver-mcp__` 命名空间。工具名称、描述、输入模式、规范结果和图像准入遵循现有 [MCP 桥接器](../../mcp/mcp-client/README.zh.md)。本包不额外提供 DSH 操作目录或提供者选择工具。
  
@@ -77,7 +89,7 @@ diff --git a/packages/experimental/computer-use-cua-driver-mcp/README.zh.md b/pa
  -----
  
  <a id="understand-the-implementation"></a>
-@@ -94,7 +97,7 @@ pnpm run test:e2e packages/experimental/computer-use-cua-driver-mcp/tests/instal
+@@ -94,7 +99,7 @@ pnpm run test:e2e packages/experimental/computer-use-cua-driver-mcp/tests/instal
  
  #### 模型可见内容
  
@@ -89,8 +101,21 @@ diff --git a/packages/experimental/computer-use-cua-driver-mcp/README.zh.md b/pa
 diff --git a/packages/experimental/computer-use-cua-driver-mcp/src/index.ts b/packages/experimental/computer-use-cua-driver-mcp/src/index.ts
 --- a/packages/experimental/computer-use-cua-driver-mcp/src/index.ts
 +++ b/packages/experimental/computer-use-cua-driver-mcp/src/index.ts
-@@ -27,6 +27,12 @@ export interface Config {
+@@ -25,8 +25,25 @@ export interface Config {
+   args: string[]
+   /** Per-call timeout in milliseconds; omission uses the MCP client's default. */
    toolCallTimeoutMs?: number
++  /**
++   * `on-demand` leaves the driver's tools out of every tool list until an agent
++   * loads them with `mcp__cua-driver-mcp__load_tools`; omission uses the MCP
++   * client's `eager` default.
++   */
++  toolLoading?: 'eager' | 'on-demand'
++  /**
++   * Maximum characters of each tool summary in an on-demand server's prompt
++   * catalog; omission uses the MCP client's default.
++   */
++  catalogDescriptionMaxLength?: number
    /** Reconnection overrides; defaults to the MCP client's policy. */
    reconnect: McpClient.ReconnectConfig
 +  /**
@@ -102,7 +127,15 @@ diff --git a/packages/experimental/computer-use-cua-driver-mcp/src/index.ts b/pa
  }
  
  /** Validate executable options; the MCP client resolves connection defaults. */
-@@ -40,6 +46,7 @@ export const Config: z<Partial<Config>, Config> = z.object({
+@@ -34,12 +51,15 @@ export const Config: z<Partial<Config>, Config> = z.object({
+   command: z.string().pattern(/[^\s]/u).default('cua-driver'),
+   args: z.array(String).default(['mcp']),
+   toolCallTimeoutMs: z.number().min(1),
++  toolLoading: z.union(['eager', 'on-demand']),
++  catalogDescriptionMaxLength: z.natural().min(4),
+   reconnect: z.object({
+     enabled: z.boolean(),
+     initialDelayMs: z.number().min(1),
      maxDelayMs: z.number().min(1),
      maxAttempts: z.number().min(1).step(1),
    }),
@@ -110,9 +143,12 @@ diff --git a/packages/experimental/computer-use-cua-driver-mcp/src/index.ts b/pa
  })
  
  /**
-@@ -56,6 +63,7 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
+@@ -55,7 +75,10 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
+     command: config.command,
      args: config.args,
      ...config.toolCallTimeoutMs === undefined ? {} : { toolCallTimeoutMs: config.toolCallTimeoutMs },
++    ...config.toolLoading === undefined ? {} : { toolLoading: config.toolLoading },
++    ...config.catalogDescriptionMaxLength === undefined ? {} : { catalogDescriptionMaxLength: config.catalogDescriptionMaxLength },
      reconnect: config.reconnect,
 +    excludeTools: config.excludeTools,
      transport: 'stdio',
@@ -141,7 +177,7 @@ diff --git a/packages/experimental/computer-use-cua-driver-mcp/tests/composition
        }
      }
      if (name === '@deepseek-ai/dsh-attachment-local') return { dshHome: root }
-@@ -204,4 +208,41 @@ describe('installed Cua Driver Loader composition', () => {
+@@ -204,4 +208,48 @@ describe('installed Cua Driver Loader composition', () => {
      expect(events.filter(event => event.event === 'start')).toHaveLength(2)
      for (const event of events.filter(event => event.event === 'start')) expectProcessExited(event.pid)
    })
@@ -182,6 +218,13 @@ diff --git a/packages/experimental/computer-use-cua-driver-mcp/tests/composition
 +    expect(ctx.tools.get(TOOL)).toBeUndefined()
 +    expect(ctx.tools.get('mcp__cua-driver-mcp__browser_click')).toBeDefined()
 +  })
++
++  it('offers the driver tools through the loader when the profile selects on-demand loading', async () => {
++    const { ctx } = await load(undefined, { toolLoading: 'on-demand', catalogDescriptionMaxLength: 80 })
++    expect(ctx.tools.get('mcp__cua-driver-mcp__load_tools')).toBeDefined()
++    expect(ctx.tools.get(TOOL)).toBeUndefined()
++    expect(ctx.tools.get('mcp__cua-driver-mcp__disconnect')).toBeUndefined()
++  })
  })
 diff --git a/packages/experimental/computer-use-cua-driver-mcp/tests/fixtures/driver.mjs b/packages/experimental/computer-use-cua-driver-mcp/tests/fixtures/driver.mjs
 --- a/packages/experimental/computer-use-cua-driver-mcp/tests/fixtures/driver.mjs
@@ -217,29 +260,38 @@ diff --git a/packages/experimental/computer-use-cua-driver-mcp/tests/lifecycle.s
      expect(fake.configurations[0]).toMatchObject({
        transport: 'stdio', serverName: 'cua-driver-mcp', command: 'cua-driver', args: ['mcp'],
 -      failOnStartupError: true, toolCallTimeoutMs: 60_000,
-+      failOnStartupError: true, toolCallTimeoutMs: 60_000, excludeTools: ['browser_*'],
++      failOnStartupError: true, toolCallTimeoutMs: 60_000, toolLoading: 'eager', catalogDescriptionMaxLength: 160, excludeTools: ['browser_*'],
        reconnect: { enabled: true, initialDelayMs: 500, maxDelayMs: 30_000, maxAttempts: 10 },
      })
    })
-@@ -90,10 +90,10 @@ describe('installed Cua Driver ownership', () => {
+@@ -90,10 +90,13 @@ describe('installed Cua Driver ownership', () => {
        await closing
      }
      expect(ctx.computerUse.providerName).toBeUndefined()
 -    const replacement = await ctx.plugin(Provider, { command: '/configured/driver', args: ['mcp', '--verbose'], toolCallTimeoutMs: 1234, reconnect: { enabled: false } })
-+    const replacement = await ctx.plugin(Provider, { command: '/configured/driver', args: ['mcp', '--verbose'], toolCallTimeoutMs: 1234, reconnect: { enabled: false }, excludeTools: [] })
++    const replacement = await ctx.plugin(Provider, {
++      command: '/configured/driver', args: ['mcp', '--verbose'], toolCallTimeoutMs: 1234,
++      toolLoading: 'on-demand', catalogDescriptionMaxLength: 80, reconnect: { enabled: false }, excludeTools: [],
++    })
      expect(fake.configurations[1]).toMatchObject({
        command: '/configured/driver', args: ['mcp', '--verbose'], toolCallTimeoutMs: 1234,
 -      reconnect: { enabled: false },
-+      reconnect: { enabled: false }, excludeTools: [],
++      toolLoading: 'on-demand', catalogDescriptionMaxLength: 80, reconnect: { enabled: false }, excludeTools: [],
      })
      await replacement.dispose()
      expect(ctx.computerUse.providerName).toBeUndefined()
-@@ -122,7 +122,7 @@ describe('installed Cua Driver ownership', () => {
+@@ -122,7 +125,13 @@ describe('installed Cua Driver ownership', () => {
  
    it('rejects invalid executable and connection options before acquiring a driver', async () => {
      const ctx = await context()
 -    for (const config of [{ command: '' }, { command: '  ' }, { toolCallTimeoutMs: 0 }, { reconnect: { maxAttempts: 0 } }]) {
-+    for (const config of [{ command: '' }, { command: '  ' }, { toolCallTimeoutMs: 0 }, { reconnect: { maxAttempts: 0 } }, { excludeTools: 'browser_*' as unknown as string[] }]) {
++    for (const config of [
++      { command: '' }, { command: '  ' }, { toolCallTimeoutMs: 0 }, { reconnect: { maxAttempts: 0 } },
++      { excludeTools: 'browser_*' as unknown as string[] },
++      { toolLoading: 'lazy' as unknown as 'eager' },
++      { catalogDescriptionMaxLength: 3 },
++      { catalogDescriptionMaxLength: 1.5 },
++    ]) {
        await expect(ctx.plugin(Provider, config)).rejects.toThrow()
      }
      expect(fake.start).not.toHaveBeenCalled()

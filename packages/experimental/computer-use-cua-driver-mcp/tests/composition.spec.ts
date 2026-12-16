@@ -245,4 +245,11 @@ describe('installed Cua Driver Loader composition', () => {
     expect(ctx.tools.get(TOOL)).toBeUndefined()
     expect(ctx.tools.get('mcp__cua-driver-mcp__browser_click')).toBeDefined()
   })
+
+  it('offers the driver tools through the loader when the profile selects on-demand loading', async () => {
+    const { ctx } = await load(undefined, { toolLoading: 'on-demand', catalogDescriptionMaxLength: 80 })
+    expect(ctx.tools.get('mcp__cua-driver-mcp__load_tools')).toBeDefined()
+    expect(ctx.tools.get(TOOL)).toBeUndefined()
+    expect(ctx.tools.get('mcp__cua-driver-mcp__disconnect')).toBeUndefined()
+  })
 })

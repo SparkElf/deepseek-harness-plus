@@ -25,6 +25,17 @@ export interface Config {
   args: string[]
   /** Per-call timeout in milliseconds; omission uses the MCP client's default. */
   toolCallTimeoutMs?: number
+  /**
+   * `on-demand` leaves the driver's tools out of every tool list until an agent
+   * loads them with `mcp__cua-driver-mcp__load_tools`; omission uses the MCP
+   * client's `eager` default.
+   */
+  toolLoading?: 'eager' | 'on-demand'
+  /**
+   * Maximum characters of each tool summary in an on-demand server's prompt
+   * catalog; omission uses the MCP client's default.
+   */
+  catalogDescriptionMaxLength?: number
   /** Reconnection overrides; defaults to the MCP client's policy. */
   reconnect: McpClient.ReconnectConfig
   /**
@@ -40,6 +51,8 @@ export const Config: z<Partial<Config>, Config> = z.object({
   command: z.string().pattern(/[^\s]/u).default('cua-driver'),
   args: z.array(String).default(['mcp']),
   toolCallTimeoutMs: z.number().min(1),
+  toolLoading: z.union(['eager', 'on-demand']),
+  catalogDescriptionMaxLength: z.natural().min(4),
   reconnect: z.object({
     enabled: z.boolean(),
     initialDelayMs: z.number().min(1),
@@ -62,6 +75,8 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
     command: config.command,
     args: config.args,
     ...config.toolCallTimeoutMs === undefined ? {} : { toolCallTimeoutMs: config.toolCallTimeoutMs },
+    ...config.toolLoading === undefined ? {} : { toolLoading: config.toolLoading },
+    ...config.catalogDescriptionMaxLength === undefined ? {} : { catalogDescriptionMaxLength: config.catalogDescriptionMaxLength },
     reconnect: config.reconnect,
     excludeTools: config.excludeTools,
     transport: 'stdio',

@@ -44,10 +44,12 @@ Add these rows to a composition that already provides tools and system-prompt se
 | `command` | `cua-driver` | Installed executable path or PATH command |
 | `args` | `[mcp]` | Arguments passed directly without a shell |
 | `toolCallTimeoutMs` | MCP client default | Per-call timeout override in milliseconds |
+| `toolLoading` | `eager` | `on-demand` lists the driver's tools for agents to load with `mcp__cua-driver-mcp__load_tools` instead of registering them all |
+| `catalogDescriptionMaxLength` | `160` | Maximum characters of each tool summary in an on-demand server's prompt catalog |
 | `reconnect` | MCP client policy | Optional reconnection overrides |
 | `excludeTools` | `['browser_*']` | Glob patterns matched against the driver's raw tool names; matching tools never reach the model |
 
-The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-experimental-computer-use-cua-driver-mcp) lists accepted fields. The [MCP client](../../mcp/mcp-client/README.md) owns timeout and reconnection defaults.
+The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-aidsh-experimental-computer-use-cua-driver-mcp) lists accepted fields. The [MCP client](../../mcp/mcp-client/README.md) owns timeout, reconnection, and tool-loading defaults.
 
 ### Activation and ownership
 
