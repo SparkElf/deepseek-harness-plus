@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for dsh-plus-desktop-astrum.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/design/dsh-plus-desktop-astrum.md
+/dsh-plus-desktop-dependency-supply-installer-builder-intranet-astrum:
+  en: a7ba7df0c0cbd8fe
+  zh: 64627c2e7da990a4
+/dsh-plus-desktop-dependency-supply-installer-builder-intranet-astrum/goal:
+  en: d99aca815ec2daec
+  zh: 8edfb3dbe51c0caf
+/dsh-plus-desktop-dependency-supply-installer-builder-intranet-astrum/decisions:
+  en: 89fcec333ccf7fb8
+  zh: e0e5e47b03949891
+/dsh-plus-desktop-dependency-supply-installer-builder-intranet-astrum/components:
+  en: 73ca2ea2df45be77
+  zh: dfaa66d9fdaaf0eb
+/dsh-plus-desktop-dependency-supply-installer-builder-intranet-astrum/open-items:
+  en: 8489c79cb9d1c4fb
+  zh: db6d2c5feee728fc
