@@ -32,9 +32,9 @@ function fakeSchedule(initial: FakeTask[] = []) {
   const created: Array<Parameters<MemoryTaskScheduleFace['create']>[0]> = []
   const edits: Array<Record<string, unknown>> = []
   const face: MemoryTaskScheduleFace = {
-    list: async ({ limit, offset } = {}) => {
-      const pageLimit = limit ?? 100
-      const start = offset ?? 0
+    list: async (request: { limit?: number; offset?: number } = {}) => {
+      const pageLimit = request.limit ?? 100
+      const start = request.offset ?? 0
       const items = tasks.slice(start, start + pageLimit).map(task => ({
         id: task.id, title: task.title, status: task.status, target: task.target,
       }))
