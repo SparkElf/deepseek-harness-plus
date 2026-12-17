@@ -31,6 +31,17 @@ type WorkingDirectoryService = {
 import { createRenderUiTool, createValidateDshUiTool } from './tool.ts'
 import { installFenceFeedback } from './fence-feedback.ts'
 import { installDshGoNative } from './dsh-go-native.ts'
+import {
+  DEFAULT_QR_SCAN_TTL_MS,
+  QR_MINT_ROUTE_PATH,
+  QR_SCAN_ROUTE_PREFIX,
+  QrScanTokenStore,
+  createQrMintHandler,
+  createQrScanHandler,
+  deliverQrScanMessage,
+  normalizePublicOrigin,
+  type QrScanRecord,
+} from './qr-scan.ts'
 import { COMPONENT_SCHEMAS } from '../client/genui-runtime/schema.ts'
 
 /* ---------------- lazy engine asset route ---------------- */
@@ -145,7 +156,7 @@ fenceSection: full。SHOULD 优先直接用最小的合适组件，不必等用�
 - 趋势、占比、多指标关系 → chart / echart / table；单个数字用正文。
 - 课表 → schedule。甘特图 → gantt。
 - 步骤、分支或结构关系 → steps / diagram / mermaid。
-- 自定版式、图形或操作 → visual（HTML / SVG / JS），如票面、界面预览、小工具。
+- 自定版式、图形或操作 → visual（HTML / SVG / JS），如票面、界面预览、小工具；二维码或扫码触发消息 → qrcode。
 - 需要筛选、选择或计算 → input / select / choices + 相应结果组件。
 普通解释和短清单默认正文。按需使用，无数量或字数配额。信息只呈现一次。MUST 服从用户明确的纯文字要求。card MAY 用作容器。
 生成围栏本身不是仓库视觉改动，无需读写文件或起服务。
@@ -178,6 +189,7 @@ const GENUI_QUICK_REFERENCE = [
   '- visual: html (self-contained HTML with inline CSS, SVG or JavaScript), optional title.',
   '- stat: label + value; keyvalue: pairs [{key,value}]; steps: steps [{title}]; file-tree: items [{name,type}] (file/dir).',
   '- schedule / gantt: axis {start,end} (optional on gantt; HH:mm, or YYYY-MM-DD / YYYY-MM-DD HH:mm on gantt), rows [{label,start,end,progress?,milestone?}] or [{group,items,axis?}].',
+  '- qrcode: content (text/URL), size?, caption?, alt?, scan?:{message, once?} — scan mints a one-time link that sends message into the current session.',
   '- button/choices 需要 action 才能回传。需要结构或字段诊断时，调用 validate_dsh_ui（若可用）。',
 ].join('\n')
 
@@ -377,11 +389,34 @@ export interface GenuiPluginConfig {
 
   /** 围栏提示档位：full（默认）主动用于适合的任务，minimal 只教语法，false 关闭该提示段。 */
   fenceSection?: 'full' | 'minimal' | false
+
+  /**
+   * 扫码二维码中编码链接的对外 origin（如 `https://dsh.example.com`）。
+   * 不设置时从渲染该二维码的浏览器请求 origin 推导；`localhost` 地址无法被手机访问。
+   */
+  publicOrigin?: string
+
+  /** 扫码令牌有效期（毫秒），默认 10 分钟。 */
+  qrScanTtlMs?: number
 }
 
 /** 注册 GenUI 围栏提示词、工具及可选宿主能力。 */
 export function apply(ctx: Context, config?: GenuiPluginConfig): void {
   installDshGoNative(ctx, config?.fenceSection !== false)
+  const qrStore = new QrScanTokenStore(config?.qrScanTtlMs ?? DEFAULT_QR_SCAN_TTL_MS)
+  const qrPublicOrigin = config?.publicOrigin === undefined ? undefined : normalizePublicOrigin(config.publicOrigin)
+  const qrDeps = {
+    store: qrStore,
+    ...(qrPublicOrigin === undefined ? {} : { publicOrigin: qrPublicOrigin }),
+    agentIdOf: (sessionId: string): string | undefined => {
+      const agents = ctx.get('agents') as { get?(id: string): { id?: string } | undefined } | undefined
+      const agent = agents?.get?.(sessionId)
+      return typeof agent?.id === 'string' ? agent.id : undefined
+    },
+    deliver: (record: QrScanRecord): Promise<void> => deliverQrScanMessage(ctx, record),
+  }
+  const qrMintHandler = createQrMintHandler(qrDeps)
+  const qrScanHandler = createQrScanHandler(qrDeps)
   const renderUiToolEnabled = config?.renderUiTool !== false
   const fenceText = config?.fenceSection === 'minimal' ? GENUI_MINIMAL_SECTION_TEXT : GENUI_SECTION_TEXT
   const ownFenceText = renderUiToolEnabled ? fenceText : fenceText.replace(`${RENDER_UI_TOOL_GUIDANCE}\n`, '')
@@ -470,6 +505,31 @@ export function apply(ctx: Context, config?: GenuiPluginConfig): void {
     webCtx.effect(
       () => webServer.register({ kind: 'prefix', path: ASSET_ROUTE_PATH, handler: (req: IncomingMessage, res: ServerResponse) => serveGenuiAsset(req, res) }),
       'dsh-genui: asset route',
+    )
+    webCtx.effect(
+      () => webServer.register({
+        kind: 'exact',
+        path: QR_MINT_ROUTE_PATH,
+        auth: 'required',
+        handler: (req: IncomingMessage, res: ServerResponse, peer?: { readonly principal?: { readonly kind?: string } }) => {
+          if (peer?.principal?.kind !== 'owner') {
+            res.writeHead(403, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+            res.end(JSON.stringify({ error: 'forbidden', message: 'owner access required' }))
+            return
+          }
+          return qrMintHandler(req, res)
+        },
+      }),
+      'dsh-genui: qr mint route',
+    )
+    webCtx.effect(
+      () => webServer.register({
+        kind: 'prefix',
+        path: QR_SCAN_ROUTE_PREFIX,
+        auth: 'anonymous',
+        handler: (req: IncomingMessage, res: ServerResponse) => qrScanHandler(req, res),
+      }),
+      'dsh-genui: qr scan route',
     )
   })
 }

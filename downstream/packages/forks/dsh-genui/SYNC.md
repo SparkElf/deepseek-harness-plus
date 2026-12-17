@@ -9,6 +9,9 @@
 
 ## Fork delta (kept)
 
+- `qrcode` component with the session scan trigger (fork-only until upstream accepts it):
+  `src/client/blocks/qrcode.tsx` + CSS, `src/plugin/qr-scan.ts`, the two scan
+  routes in `src/plugin/index.ts`, `qrcode.react` dependency, and its tests/docs.
 - Package scope rename `@changfenhuang/dsh-genui` -> `@sparkelf/dsh-genui`.
 - `package.json`: name/version 0.18.2-sparkelf.1, repository (SparkElf/deepseek-harness-plus +
   directory), dependencies pinned to the plus host React line (`react` 19.3.1), and

@@ -614,13 +614,21 @@ describe('genui:fence section', () => {
     })
 
     const first = await ctx.plugin(GenUI)
-    expect([...routes.keys()]).toEqual(['/plugins/@sparkelf/dsh-genui/assets'])
+    expect([...routes.keys()]).toEqual([
+      '/plugins/@sparkelf/dsh-genui/assets',
+      '/api/genui/qr/mint',
+      '/api/genui/qr/scan',
+    ])
 
     await first.dispose()
     expect(routes.size).toBe(0)
 
     const second = await ctx.plugin(GenUI)
-    expect([...routes.keys()]).toEqual(['/plugins/@sparkelf/dsh-genui/assets'])
+    expect([...routes.keys()]).toEqual([
+      '/plugins/@sparkelf/dsh-genui/assets',
+      '/api/genui/qr/mint',
+      '/api/genui/qr/scan',
+    ])
     await second.dispose()
     expect(routes.size).toBe(0)
   })

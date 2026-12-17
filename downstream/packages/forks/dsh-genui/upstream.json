@@ -4,6 +4,9 @@
   "ref": "refs/tags/v0.18.2",
   "commit": "23b5a282e8b3a7cedbd459eb71bba4efdf1976b6",
   "version": "0.18.2",
+  "forkFeatures": [
+    "qrcode component with one-time scan trigger (client mint route + anonymous token-gated scan route)"
+  ],
   "published": {
     "registry": "npm",
     "package": "@sparkelf/dsh-genui",
