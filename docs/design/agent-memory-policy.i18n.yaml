@@ -1,0 +1,40 @@
+# Bilingual-pair consistency record for agent-memory-policy.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/design/agent-memory-policy.md
+/agent-memory-policy-and-memory-tasks:
+  en: 2d448c34cc9fbad2
+  zh: f7013006f12f9a9a
+/agent-memory-policy-and-memory-tasks/problem:
+  en: 9dc5360d7e08b55f
+  zh: c85430e2cb823677
+/agent-memory-policy-and-memory-tasks/design:
+  en: 37a2fe5182e11d8f
+  zh: 5eeb5c270d28f1b7
+/agent-memory-policy-and-memory-tasks/design/two-concepts-proactive-capability-and-memory-policy:
+  en: 3f9e1114c2276514
+  zh: c95653ad93026686
+/agent-memory-policy-and-memory-tasks/design/memory-task-model:
+  en: 54ce8650337b03e1
+  zh: 8c6a175c2bde88ac
+/agent-memory-policy-and-memory-tasks/design/built-in-memory-tasks:
+  en: ec2e597c39258e62
+  zh: 254c267051954f48
+/agent-memory-policy-and-memory-tasks/design/per-agent-binding-and-automation-reconciliation:
+  en: 3a3fdd28cff6a2e1
+  zh: 544455e4a4425263
+/agent-memory-policy-and-memory-tasks/design/default-policy:
+  en: 926a78dc8917fa4a
+  zh: af8117bfed910044
+/agent-memory-policy-and-memory-tasks/design/proactive-execution-and-memory-namespaces:
+  en: 9e09ae258a53ff02
+  zh: 4df3041c6b9a374d
+/agent-memory-policy-and-memory-tasks/non-goals-and-current-limits:
+  en: 2c787cfcc76f82cb
+  zh: 82dee29d2b012f94
+/agent-memory-policy-and-memory-tasks/implementation-surfaces:
+  en: 0af393dce3187de3
+  zh: b4dfcd4aedaed69b
+/agent-memory-policy-and-memory-tasks/verification:
+  en: 39dab2a3255ab3e4
+  zh: 18285af9987d72e1

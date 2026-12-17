@@ -89,7 +89,15 @@ export function apply(ctx: Context): void {
   }
   const resolveText: BotPanelInjected['resolveText'] = text => ctx.locale.resolveText(text)
   const addTemplate: BotPanelInjected['addTemplate'] = async (template) => { const bot = await api.create(templateToDraft(template, resolveText)); await refresh(); return bot }
-  const injected = (): BotPanelInjected => ({ refresh, createBot, updateBot, removeBot, startSession, resolveText, addTemplate })
+  const listMemoryTasks: BotPanelInjected['listMemoryTasks'] = () => api.listMemoryTasks()
+  const createMemoryTask: BotPanelInjected['createMemoryTask'] = draft => api.createMemoryTask(draft)
+  const updateMemoryTask: BotPanelInjected['updateMemoryTask'] = (id, draft) => api.updateMemoryTask(id, draft)
+  const removeMemoryTask: BotPanelInjected['removeMemoryTask'] = id => api.deleteMemoryTask(id)
+  const copyMemoryTask: BotPanelInjected['copyMemoryTask'] = id => api.copyMemoryTask(id)
+  const injected = (): BotPanelInjected => ({
+    refresh, createBot, updateBot, removeBot, startSession, resolveText, addTemplate,
+    listMemoryTasks, createMemoryTask, updateMemoryTask, removeMemoryTask, copyMemoryTask,
+  })
 
   ctx.slots.inject('main', () => ctx.slots.register({
     name: 'main', key: PANEL_ID, locale: NS, store, inject: injected,

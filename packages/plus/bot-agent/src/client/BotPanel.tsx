@@ -17,10 +17,11 @@ import {
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { TextSearchIndex, type SearchKeys } from '@deepseek-ai/dsh-util-text-search'
 import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type { BotDraftWire, BotWire } from '../api.ts'
+import type { BotDraftWire, BotWire, MemoryTaskDraftWire, MemoryTaskWire } from '../api.ts'
 import { BotAvatar } from './BotAvatar.tsx'
 import { BotDetail } from './BotDetail.tsx'
 import { BotMarket } from './BotMarket.tsx'
+import { MemoryTasksPanel } from './MemoryTasksPanel.tsx'
 import type { BotTemplate, TemplateText } from './templates.ts'
 import type { BotStoreHandle } from './SessionRowAvatar.tsx'
 import type { BotView } from './store.ts'
@@ -37,6 +38,12 @@ export interface BotPanelInjected {
   resolveText: (text: TemplateText) => string
   /** Copy a marketplace template into a new bot and refresh the store. */
   addTemplate: (template: BotTemplate) => Promise<BotWire>
+  /** Memory task library operations. */
+  listMemoryTasks?: () => Promise<MemoryTaskWire[]>
+  createMemoryTask?: (draft: MemoryTaskDraftWire) => Promise<MemoryTaskWire>
+  updateMemoryTask?: (id: string, draft: MemoryTaskDraftWire) => Promise<MemoryTaskWire>
+  removeMemoryTask?: (id: string) => Promise<void>
+  copyMemoryTask?: (id: string) => Promise<MemoryTaskWire>
 }
 
 /** Full page props: the main seat, the shared store, the locale seat, and the host callbacks. */
@@ -60,6 +67,7 @@ function botKeys(bot: BotWire): SearchKeys {
  */
 export function BotPanel({
   t, useStore, actions, refresh, createBot, updateBot, removeBot, startSession, resolveText, addTemplate,
+  listMemoryTasks, createMemoryTask, updateMemoryTask, removeMemoryTask, copyMemoryTask,
 }: BotPanelProps): ReactNode {
   const allBots = useStore(state => state.bots)
   // Hidden bots (the proactive resident) bind sessions and avatars but stay out
@@ -72,8 +80,15 @@ export function BotPanel({
   const [saving, setSaving] = useState(false)
   const [input, setInput] = useState('')
   const [query, setQuery] = useState('')
+  const [memoryTasks, setMemoryTasks] = useState<MemoryTaskWire[]>([])
 
   useEffect(() => { void refresh() }, [refresh])
+  useEffect(() => {
+    if (listMemoryTasks === undefined) return
+    let alive = true
+    void listMemoryTasks().then((tasks) => { if (alive) setMemoryTasks(tasks) }).catch(() => undefined)
+    return () => { alive = false }
+  }, [listMemoryTasks, view])
 
   // Debounce the query so filtering settles after the keystroke burst.
   useEffect(() => {
@@ -102,7 +117,11 @@ export function BotPanel({
       id="bot-agent-view"
       value={view}
       label={t('viewSwitcher')}
-      options={[{ value: 'mine', label: t('tabMine') }, { value: 'market', label: t('tabMarket') }]}
+      options={[
+        { value: 'mine', label: t('tabMine') },
+        { value: 'market', label: t('tabMarket') },
+        { value: 'tasks', label: t('tabTasks') },
+      ]}
       onChange={(next) => { actions.setView(next) }}
     />
   )
@@ -117,9 +136,11 @@ export function BotPanel({
         <p className={css.subtitle}>{t('subtitle')}</p>
       </div>
       <div className={css.headActions}>
-        <Button variant="primary" size="sm" icon={<IconPlusOutlineRegular size={16} />} onClick={() => { actions.select(NEW_ID); actions.setView('mine') }}>
-          {t('create')}
-        </Button>
+        {view !== 'tasks' && (
+          <Button variant="primary" size="sm" icon={<IconPlusOutlineRegular size={16} />} onClick={() => { actions.select(NEW_ID); actions.setView('mine') }}>
+            {t('create')}
+          </Button>
+        )}
         {switcher}
       </div>
     </div>
@@ -138,6 +159,23 @@ export function BotPanel({
           onDelete={() => { if (selectedId !== NEW_ID) remove(selectedId) }}
           onStartSession={() => { if (bot !== null) startSession(bot.id) }}
           onBack={() => { actions.select(null) }}
+          memoryTasks={memoryTasks}
+        />
+      </div></div>
+    )
+  }
+
+  if (view === 'tasks') {
+    return (
+      <div className={css.root}><div className={css.frame}>
+        {header}
+        <MemoryTasksPanel
+          t={t}
+          list={listMemoryTasks ?? (async () => [])}
+          create={createMemoryTask ?? (async () => { throw new Error(t('error')) })}
+          update={updateMemoryTask ?? (async () => { throw new Error(t('error')) })}
+          remove={removeMemoryTask ?? (async () => { throw new Error(t('error')) })}
+          copy={copyMemoryTask ?? (async () => { throw new Error(t('error')) })}
         />
       </div></div>
     )

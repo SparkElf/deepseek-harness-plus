@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-17-agent-memory-policy.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-17-agent-memory-policy.md
+/agent-note-per-agent-memory-tasks-and-proactive-capability:
+  en: 1d6b14f289d95c60
+  zh: 7e480d3ef7bb65ee
+/agent-note-per-agent-memory-tasks-and-proactive-capability/problem:
+  en: f8c7a55cb577c4e4
+  zh: 33cf84a604b6eb1b
+/agent-note-per-agent-memory-tasks-and-proactive-capability/decision:
+  en: c4cf0e83ac3c20e9
+  zh: 5cb1fb29712af227
+/agent-note-per-agent-memory-tasks-and-proactive-capability/alternatives-considered:
+  en: e469e37346c604cd
+  zh: 1ea82adac89ff9a5
+/agent-note-per-agent-memory-tasks-and-proactive-capability/consequences:
+  en: 8ebc0a82adb04c7c
+  zh: 77bc53da961347d3
+/agent-note-per-agent-memory-tasks-and-proactive-capability/testing:
+  en: c45a5bf75f88ae8d
+  zh: 86306ec635c86e9e

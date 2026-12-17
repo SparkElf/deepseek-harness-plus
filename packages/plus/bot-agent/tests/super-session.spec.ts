@@ -498,16 +498,25 @@ describe('ensureSuperSession over the real composition', () => {
       name: 'Helper', avatar: 'robot', preset: { identity: 'I am Helper', duties: '', workStyle: '', replyStyle: '' },
     })
     expect(created.status).toBe(200)
-    // The create route seeds the custom bot's own memory guardian task; the
-    // built-in super-session creation still happens only on ensureSuperSession.
+    // The create route seeds the custom bot's default memory policy (guardian,
+    // heartbeat, A1/A2/B1/14 automation tasks); the built-in super-session
+    // creation still happens only on ensureSuperSession.
     const helper = created.json.bot as { id: string }
-    const guardianTasks = schedule.created.filter(item =>
+    const policyTasks = schedule.created.filter(item =>
       item.target.create.agentId === helper.id && item.target.create.agentPreset === undefined)
-    expect(guardianTasks).toHaveLength(1)
-    expect(guardianTasks[0]!.target).toMatchObject({
+    expect(policyTasks.map(item => item.title.split(' · ')[0]).sort()).toEqual([
+      '记忆任务:memory-guardian',
+      '记忆任务:proactive-14',
+      '记忆任务:proactive-a1',
+      '记忆任务:proactive-a2',
+      '记忆任务:proactive-b1',
+      '记忆任务:proactive-heartbeat',
+    ])
+    const guardianTask = policyTasks.find(item => item.title.startsWith('记忆任务:memory-guardian'))!
+    expect(guardianTask.target).toMatchObject({
       kind: 'new_once', create: { cwd: '/workspace/default', agentId: helper.id },
     })
-    expect(guardianTasks[0]!.title).toContain('记忆守护会话')
+    expect(guardianTask.title).toContain('Helper')
     expect(schedule.created.filter(item => item.target.create.agentPreset === BUILTIN_BOT_ID)).toHaveLength(0)
     const outcome = await ensureSuperSession(ctx, openDomain())
     expect(outcome?.created).toBe(true)

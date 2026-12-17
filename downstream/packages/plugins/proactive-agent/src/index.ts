@@ -181,6 +181,30 @@ interface SessionLike {
   header?: { origin?: unknown }
 }
 
+/** Bot-agent per-agent memory policy face, read structurally when mounted. */
+interface BotAgentPolicyFace {
+  memoryPolicyFor?(agentId: string): { readonly proactive?: boolean } | undefined
+}
+
+/**
+ * Read the calling Session's agent binding from a tool execution context.
+ * @param exec - tool execution context supplied by the registry.
+ * @returns the header agentId, or undefined when the session has none.
+ */
+function agentIdFromExec(exec: unknown): string | undefined {
+  if (typeof exec !== 'object' || exec === null) return undefined
+  const agent = (exec as { agent?: unknown }).agent
+  if (typeof agent !== 'object' || agent === null) return undefined
+  const session = (agent as { session?: unknown }).session
+  if (typeof session !== 'object' || session === null) return undefined
+  const header = (session as { header?: unknown }).header
+  if (typeof header !== 'object' || header === null) return undefined
+  const raw = (header as { agentId?: unknown }).agentId
+  if (typeof raw !== 'string') return undefined
+  const trimmed = raw.trim()
+  return trimmed === '' ? undefined : trimmed
+}
+
 /** The session/event payload fields the event listener reads. */
 interface SessionEventLike {
   type?: unknown
@@ -240,6 +264,7 @@ export function apply(ctx: Context, config: Config): void {
   const getPresets = (): AgentPresetsFace | undefined => host.get('agentPresets') as AgentPresetsFace | undefined
   const getWorkspaceRegistry = (): WorkspaceRegistryFace | undefined => host.get('workspaceRegistry') as WorkspaceRegistryFace | undefined
   const getSessionTitle = (): SessionTitleFace | undefined => host.get('sessionTitle') as SessionTitleFace | undefined
+  const getBotAgent = (): BotAgentPolicyFace | undefined => host.get('botAgent') as BotAgentPolicyFace | undefined
 
   // Group-chat room workspaces are auxiliary sidebar-hidden groups; the resident
   // is never anchored in one (guardian precedent).
@@ -291,6 +316,18 @@ export function apply(ctx: Context, config: Config): void {
     }
   }
   state.enabled = readSettingsEnabled()
+
+  /**
+   * Effective proactive switch for one calling agent: the per-agent memory
+   * policy when bot-agent is mounted and knows the agent, gated by the global
+   * settings kill switch; without bot-agent it is the global switch.
+   */
+  const agentProactiveEnabled = (agentId: string | undefined): boolean => {
+    if (!state.enabled) return false
+    if (agentId === undefined) return true
+    const policy = getBotAgent()?.memoryPolicyFor?.(agentId)
+    return typeof policy?.proactive === 'boolean' ? policy.proactive : true
+  }
 
   // The cordis logger buffers in-process and the web host registers no disk
   // exporter, so plugin warns never reach runtime.log through it alone. The
@@ -461,6 +498,9 @@ export function apply(ctx: Context, config: Config): void {
 
   /** Reconcile the schedule set onto the resident session; true when the pass completed. */
   const reconcile = async (): Promise<boolean> => {
+    // Per-agent memory tasks own the proactive schedules when bot-agent is
+    // mounted: each bot's memory policy reconciles its own automation tasks.
+    if (getBotAgent() !== undefined) return true
     if (state.reconciling) return false
     const schedule = getSchedule()
     if (schedule === undefined) {
@@ -531,9 +571,10 @@ export function apply(ctx: Context, config: Config): void {
     let paused: string[] = []
     let resumed: string[] = []
     const schedule = getSchedule()
+    const perAgentMode = getBotAgent() !== undefined
     if (schedule === undefined) {
       log.warn('schedule service unavailable; toggle cannot pause/resume proactive schedules')
-    } else {
+    } else if (!perAgentMode) {
       try {
         const ids = await setProactiveSchedulesActive(schedule, enabled)
         if (enabled) resumed = ids
@@ -542,7 +583,7 @@ export function apply(ctx: Context, config: Config): void {
         log.warn('schedule pause/resume failed', error)
       }
     }
-    if (enabled) {
+    if (enabled && !perAgentMode) {
       try {
         await directory.ensureLayout()
         await reconcileRetrying(0)
@@ -610,8 +651,8 @@ export function apply(ctx: Context, config: Config): void {
       },
       render: (_args: unknown, value: { outcome: string }) => [{ type: 'text', text: JSON.stringify(value) }],
     },
-    async execute(args: { session_id: string; text: string }, exec: { agent?: { id: string } }) {
-      if (!state.enabled) throw new Error('proactive-agent is disabled (proactive.enabled=false); delivery refused')
+    async execute(args: { session_id: string; text: string }, exec: { agent?: { id: string; session?: { header?: { agentId?: string } } } }) {
+      if (!agentProactiveEnabled(agentIdFromExec(exec))) throw new Error('proactive-agent is disabled for this agent; delivery refused')
       const deliveryFace = getDeliveryFace()
       if (deliveryFace === undefined) throw new Error('proactive_deliver requires sessionController and sessions services')
       const senderSessionId = exec.agent?.id ?? state.heartbeatSessionId
@@ -670,11 +711,11 @@ export function apply(ctx: Context, config: Config): void {
       },
       render: (_args: unknown, value: { ok: boolean; result: string }) => [{ type: 'text', text: value.result }],
     },
-    async execute(args: Record<string, unknown>) {
+    async execute(args: Record<string, unknown>, exec?: unknown) {
       const action = String(args.action ?? '')
       const text = (key: string): string => typeof args[key] === 'string' ? args[key] as string : ''
-      if (writeActions.has(action) && !state.enabled) {
-        throw new Error('proactive-agent is disabled (proactive.enabled=false); ledger writes refused (reads stay available)')
+      if (writeActions.has(action) && !agentProactiveEnabled(agentIdFromExec(exec))) {
+        throw new Error('proactive-agent is disabled for this agent; ledger writes refused (reads stay available)')
       }
       if (taskRequiredActions.has(action) && text('task') === '') {
         throw new Error(`task is required for ledger action "${action}"; pass task=<task-id>, e.g. task=patrol`)
@@ -946,7 +987,15 @@ export function apply(ctx: Context, config: Config): void {
         } catch (error) {
           log.warn('creating directory layout failed', error)
         }
-        await reconcileRetrying(0)
+        if (getBotAgent() !== undefined) {
+          // Per-agent memory tasks drive proactive schedules; pause any legacy
+          // global `proactive:` schedules left from the previous model.
+          await setProactiveSchedulesActive(schedule, false).catch(error => {
+            log.warn('legacy proactive schedule pause failed', error)
+          })
+        } else {
+          await reconcileRetrying(0)
+        }
       } else {
         await setProactiveSchedulesActive(schedule, false).catch(error => {
           log.warn('startup pause failed', error)

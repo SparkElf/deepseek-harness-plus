@@ -61,10 +61,11 @@ export interface MemoryRecordToolHost {
   /** Whether personal memory is enabled; paused refuses writes. */
   isEnabled?(userId: string): Promise<boolean> | boolean
   /**
-   * 主动型智能体总开关（settings key `proactive.enabled`）。off 时主动感知观察
-   * 停止写入（普通记忆/守护 dream 不受影响）；缺省按 true。
+   * 主动能力开关：优先读该智能体的 memoryPolicy.proactive，缺省回退全局
+   * settings key `proactive.enabled`。off 时主动感知观察停止写入（普通记忆/
+   * 守护 dream 不受影响）；缺省按 true。
    */
-  isProactiveEnabled?(userId: string): Promise<boolean> | boolean
+  isProactiveEnabled?(userId: string, agentId?: string): Promise<boolean> | boolean
   /**
    * 写入成功后的增量索引触发（与知识文件写路径 indexAfterWrite 同链）。
    * meta 权威行已由 store seam 落库，但 FTS chunk 只在 syncIndex 扫描时生成；
@@ -423,8 +424,8 @@ export function createMemoryRecordTools(host: MemoryRecordToolHost): ToolDefinit
             if (typeof dim !== 'number' || !Number.isInteger(dim) || dim < 1 || dim > 9) {
               throw new KnowledgeToolError('invalid', 'dim must be an integer 1–9 (perception dimensions)')
             }
-            if (host.isProactiveEnabled !== undefined && !await host.isProactiveEnabled(caller.userId)) {
-              throw new KnowledgeToolError('forbidden', 'proactive agent is disabled (proactive.enabled=false); perception observations are not written. Ordinary memory writes are unaffected.')
+            if (host.isProactiveEnabled !== undefined && !await host.isProactiveEnabled(caller.userId, caller.agentId)) {
+              throw new KnowledgeToolError('forbidden', 'proactive capability is disabled for this agent; perception observations are not written. Ordinary memory writes are unaffected.')
             }
             const base = inputFromArgs(args)
             const input = { ...base, ...systemMetadata(base, exec) } as MemoryEntryInput
