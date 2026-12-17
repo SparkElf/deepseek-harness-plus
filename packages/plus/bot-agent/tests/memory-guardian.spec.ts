@@ -129,4 +129,21 @@ describe('ensureMemoryGuardianTask', () => {
     await expect(ensureMemoryGuardianTask('bot-a', { prompt: '  ', schedule, cwd: '/w' })).rejects.toThrow(/prompt/)
     expect(created).toEqual([])
   })
+
+  it('ensures the built-in super assistant guardian task binds bot-super', async () => {
+    const { schedule, created } = fakeSchedule()
+    const result = await ensureMemoryGuardianTask('bot-super', {
+      prompt: DEFAULT_MEMORY_GUARDIAN_PROMPT,
+      schedule,
+      cwd: '/workspace/main',
+      title: memoryGuardianTaskTitle('超级助手'),
+    })
+    expect(result.created).toBe(true)
+    expect(created).toEqual([{
+      title: `${MEMORY_GUARDIAN_TASK_TITLE} · 超级助手`,
+      prompt: DEFAULT_MEMORY_GUARDIAN_PROMPT,
+      timing: { kind: 'daily', daily: { time: '03:00:00', time_zone: 'Asia/Shanghai' } },
+      target: { kind: 'new_once', create: { cwd: '/workspace/main', agentId: 'bot-super' } },
+    }])
+  })
 })

@@ -524,9 +524,14 @@ export function apply(ctx: Context, config: Config = {}): void {
             if (attempt < SUPER_SETUP_MAX_ATTEMPTS) attemptGuardianTasks(attempt + 1)
             return
           }
-          for (const bot of listBots(domain)) {
+          const bots = listBots(domain)
+          // The built-in super assistant owns the migrated legacy memory tree;
+          // ensure its per-agent guardian task first, then every other visible bot.
+          const superBot = bots.find(bot => bot.id === BUILTIN_BOT_ID)
+          if (superBot !== undefined && !superBot.hidden) await ensureGuardianTask(superBot)
+          for (const bot of bots) {
             if (guardianStopped) return
-            if (bot.hidden) continue
+            if (bot.hidden || bot.id === BUILTIN_BOT_ID) continue
             await ensureGuardianTask(bot)
           }
         })()

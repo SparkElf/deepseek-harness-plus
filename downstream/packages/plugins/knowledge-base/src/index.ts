@@ -124,25 +124,29 @@ import { sharedMemoryScopeRoots } from './memoryShared.ts'
 import { MemoryGraphWriter } from './memoryGraphWriter.ts'
 import {
   DEFAULT_GUARDIAN_TIMEOUT_MS,
-  GUARDIAN_SESSION_TITLE,
   GuardianSessionStore,
-  resolveOrCreateGuardian,
   sendToGuardian,
   type GuardianAgentRef,
   type GuardianSessionHost,
 } from './guardianSession.ts'
-import { reconcileGuardianScheduleBinding, type GuardianScheduleFace } from './guardianSchedule.ts'
+import {
+  resolveAgentGuardianTask,
+  syncAgentGuardianBindings,
+  type GuardianScheduleFace,
+} from './guardianSchedule.ts'
 import { createMemoryGuardianTools, type MemoryGuardianToolHost } from './memoryGuardianTool.ts'
 import { installMemoryTriggers } from './memoryTriggers.ts'
 import { SCENE_CONTENT_CLIP, clusterMemoryScenes, sceneSpecFromCluster } from './memoryScenes.ts'
 import { createMemoryRecordTools, type MemoryRecordToolHost } from './memoryRecordTool.ts'
 import {
+  BUILTIN_SUPER_AGENT_ID,
   agentScopeRoot,
   canWriteAgentMemory as writeGrantedByMemoryAccess,
   isSafeAgentId,
   readAgentMemoryAccess,
   resolveMemoryAccessTargets,
 } from './memoryAgentScope.ts'
+import { migrateLegacyPersonalMemoryToAgent } from './memoryAgentMigration.ts'
 import { createMemoryGovernanceTools, type MemoryGovernanceToolHost } from './memoryGovernanceTool.ts'
 import { ruleDimensions } from './memoryPolicy.ts'
 import type { GovernanceRuleRef } from './ruleGovernance.ts'
@@ -6550,7 +6554,7 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
                 // the Sources projection (历史会话 ↔ History).
                 locale: hostSourcesLocale(),
               }),
-              (error) => alertGuardianStorageError(caller.userId, error),
+              (error) => alertGuardianStorageError(caller.userId, error, agentId),
             )
             return writeJson(res, result.status, result.body)
           }
@@ -8142,12 +8146,12 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
    * caller still sees the original error; the repair happens asynchronously and a
    * later operation succeeds.
    */
-  const alertGuardianStorageError = (userId: string, error: unknown): void => {
+  const alertGuardianStorageError = (userId: string, error: unknown, agentId?: string): void => {
     const message = error instanceof Error ? error.message : String(error)
     void sendToGuardian(guardianSessionHost, userId, {
       reason: 'manual',
       note: `记忆存储访问报错（${message}）。请诊断并修复存储（如重新挂载盘、重建目录），修复后验证记忆可读写。`,
-    }).catch(() => {
+    }, agentId).catch(() => {
       // Best-effort alert; the original error is already surfaced to the caller.
     })
   }
@@ -8292,7 +8296,7 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
   interface GuardianRuntimeAgent extends GuardianAgentRef {
     readonly id: string
     readonly status?: 'idle' | 'running'
-    readonly session?: { readonly id?: string }
+    readonly session?: { readonly id?: string; readonly header?: { readonly agentId?: unknown } }
     followup(message: unknown): void
   }
   interface GuardianAgentOptions {
@@ -8304,7 +8308,7 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
     agents?: {
       create(options: {
         sessionId: string
-        meta?: { cwd?: string; agentPreset?: string }
+        meta?: { cwd?: string; agentPreset?: string; agentId?: string }
         agentOptions?: GuardianAgentOptions
       }): Promise<{ agent: GuardianRuntimeAgent }>
       resume(options: {
@@ -8393,20 +8397,55 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
       ctx.logger.warn(`knowledge-base: guardian ${sessionId} did not join workspace at ${cwd}: ${String(error)}`)
     }
   }
+  const sessionAgentId = async (sessionId: string): Promise<string | undefined> => {
+    const liveAgentId = guardianRegistry?.get(sessionId)?.session?.header?.agentId
+    if (typeof liveAgentId === 'string' && liveAgentId.trim() !== '') return liveAgentId.trim()
+    const persistence = ctx.get('sessionPersistence') as {
+      stat?(id: string): Promise<{ readonly header?: { readonly agentId?: unknown } } | undefined>
+    } | undefined
+    if (typeof persistence?.stat !== 'function') return undefined
+    try {
+      const storedAgentId = (await persistence.stat(sessionId))?.header?.agentId
+      return typeof storedAgentId === 'string' && storedAgentId.trim() !== '' ? storedAgentId.trim() : undefined
+    } catch {
+      // An unreadable target Session cannot prove its agent binding.
+      return undefined
+    }
+  }
+  const applyGuardianLimit = (sessionId: string): void => {
+    if (isTeamDeployment(config)) return
+    void memorySettings.read(LOCAL_USER_ID).then(settings => {
+      applyGuardianSubagentLimit(ctx.get('subagents'), sessionId, settings.guardianMaxSubagents)
+    }).catch(() => {
+      // A settings read failure leaves the host default concurrency in effect.
+    })
+  }
   const guardianSessionHost: GuardianSessionHost = {
     usersRoot: memoryUsersRoot,
     cwd: process.cwd(),
     timeoutMs: DEFAULT_GUARDIAN_TIMEOUT_MS,
     getAgent: sessionId => guardianRegistry?.get(sessionId),
     composedPreset: () => guardianAgentPresets?.composedPreset(ctx),
-    createAgent: async ({ sessionId, title, agentPreset }) => {
+    resolveAgentGuardian: async agentId => {
+      const schedule = ctx.get('schedule') as GuardianScheduleFace | undefined
+      if (schedule === undefined) return undefined
+      return await resolveAgentGuardianTask(schedule, agentId, sessionAgentId)
+    },
+    warn: message => host.logger?.warn?.('knowledge-base: ' + message),
+    createAgent: async ({ sessionId, title, agentPreset, agentId, cwd: requestedCwd }) => {
       if (guardianAgents === undefined) throw new Error('the DSH agent registry is not available')
-      const cwd = await resolveGuardianCwd()
+      // Per-agent guardians use the stable workspace cwd carried by their
+      // schedule task; the legacy user guardian keeps the workspace anchor.
+      const cwd = agentId !== undefined && requestedCwd.trim() !== '' ? requestedCwd : await resolveGuardianCwd()
       const handle = await guardianAgents.create({
         sessionId,
         // Join the host preset composition (standard) so the guardian mounts the
         // core tools, the same selection a spawned subagent inherits.
-        meta: { cwd, ...(agentPreset === undefined ? {} : { agentPreset }) },
+        meta: {
+          cwd,
+          ...(agentPreset === undefined ? {} : { agentPreset }),
+          ...(agentId === undefined ? {} : { agentId }),
+        },
         ...(guardianAgentOptions === undefined ? {} : { agentOptions: guardianAgentOptions }),
       })
       try {
@@ -8416,6 +8455,7 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
         // The title is display-only; failure must not block memory delivery.
       }
       await attachGuardianToWorkspace(handle.agent)
+      applyGuardianLimit(sessionId)
       return handle.agent
     },
     resumeAgent: async ({ sessionId }) => {
@@ -8432,6 +8472,7 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
         ...(guardianAgentOptions === undefined ? {} : { agentOptions: guardianAgentOptions }),
       })
       await attachGuardianToWorkspace(handle.agent)
+      applyGuardianLimit(sessionId)
       return handle.agent
     },
     deliverText: (agent, text) => {
@@ -8442,106 +8483,130 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
     },
   }
   const guardianSessions = new GuardianSessionStore(memoryUsersRoot)
+  let guardianBindingRefresh: Promise<void> | undefined
+  let guardianBindingRefreshedAt = 0
+  const refreshAgentGuardianBindings = async (): Promise<void> => {
+    if (isTeamDeployment(config)) return
+    const schedule = ctx.get('schedule') as GuardianScheduleFace | undefined
+    if (schedule === undefined) return
+    await syncAgentGuardianBindings({
+      store: guardianSessions,
+      userId: LOCAL_USER_ID,
+      schedule,
+      sessionAgentId,
+      logger: host.logger,
+    })
+    guardianBindingRefreshedAt = Date.now()
+  }
+  const refreshAgentGuardianBindingsThrottled = async (): Promise<void> => {
+    if (guardianBindingRefresh !== undefined) return guardianBindingRefresh
+    if (Date.now() - guardianBindingRefreshedAt < 5000) return
+    const work = refreshAgentGuardianBindings().finally(() => {
+      if (guardianBindingRefresh === work) guardianBindingRefresh = undefined
+    })
+    guardianBindingRefresh = work
+    return work
+  }
+  const isGuardianSession = async (sessionId: string | undefined): Promise<boolean> => {
+    if (sessionId === undefined || sessionId.trim() === '') return false
+    if (await guardianSessions.isGuardianSession(sessionId)) return true
+    try {
+      await refreshAgentGuardianBindingsThrottled()
+    } catch (error) {
+      host.logger?.warn?.('knowledge-base: guardian binding refresh failed: ' + describeError(error).message)
+    }
+    return await guardianSessions.isGuardianSession(sessionId)
+  }
+  const listGuardianSessionIds = async (): Promise<string[]> => {
+    try {
+      await refreshAgentGuardianBindingsThrottled()
+    } catch (error) {
+      host.logger?.warn?.('knowledge-base: guardian binding refresh failed: ' + describeError(error).message)
+    }
+    return await guardianSessions.listSessionIds()
+  }
   // Public seam for the system-patrol plugin: the durable guardian session ids.
   // Patrol reads identity through this service, never the private state files.
   ctx.provide('memoryGuardianSessions', {
-    listSessionIds: (): Promise<string[]> => guardianSessions.listSessionIds(),
+    listSessionIds: listGuardianSessionIds,
   })
   // Base-layer disclosure exemption seam: guardian sessions keep the full tool
   // surface (memory writes need every tool). The coordinator consults this at
   // agent/created; a failed query falls back to installing no mask.
-  ctx.provide('toolDisclosureExemptions', createDisclosureExemptions(() => guardianSessions.listSessionIds()))
-  // The guardian is a DSH schedule `new_once` task: the schedule creates the
-  // session on first delivery and reuses it afterwards, so session lifecycle,
-  // restart recovery and delivery are owned by the schedule, not a custom timer.
-  // The memory rules live in the task prompt; the session is pinned to the top of
-  // the default workspace. Deferred and retried until schedule/registry are ready.
-  if (!isTeamDeployment(config)) {
-    const guardianTaskPrompt = [
-      '你是记忆守护会话，本任务即每日 dream 整理。',
-      '第一步：阅读 memory 技能，再按指引读取 references/guardian.md，严格按该准则工作。',
-      '本轮执行记忆整理：抽取 / 合并 / 纠偏 / 遗忘 / 晋升，写审计与 Git 恢复点。',
-      '存储降噪/迁移（dream 顺带）：调用一次 memory_migrate，把旧 frontmatter 记忆 md 迁成零 frontmatter 干净布局、'
-        + '元信息与治理计数落 SQLite 权威、旧 pitfall 目录/条目改名搬成 lesson、旧汇总文件（偏好.md/踩坑.md/事实.md）先备份再删除（纯 per-entry）；'
-        + '幂等可回滚（返回备份目录）。已迁移则无操作，不重复搬动。',
-      '扫描会话时顺带采样规则治理信号：用户负反馈归因到 rule 记 violation，观测到 rule 未送达记 miss；'
-        + '扫描结束调用 memory_rule_governance 记录观测并应用提权/强制决策（决策是 AGENTS.md 内化候选证据，不再注入 system prompt），偏好纠正走记忆更新不计数。',
-      '召回反馈与整理优先（dream 顺带，复用同一次扫描、现成字段，无新埋点）：按 memory 技能 references/reorg.md 采集 S1–S5 与 E1–E14 信号'
-        + '（没召回到/反复换词仍难命中/召回被用户否定/语义难召回/关键词干扰 + 扩展信号；E7 条件适用、记忆通道不启用），'
-        + '写 day doc 审计行【整理信号】编号|证据指针|初判|动作；memory_scenes(sync) 返回的 reorgSignals 是确定性结构信号，一并登记。'
-        + '先整理/重归纳（场景合并/拆分/改名/归位、cues+aliases、成员 memberPaths、改挂层次、正文自包含、替代链修复）；'
-        + '整理后同主题同失败模式复发（守护 LLM 比对语义同一性前后证据对）才登记【遗忘候选】报用户批准，绝不自动遗忘；'
-        + '无硬阈值：聚类护栏（7天/12/0.08/≥5）与治理计数（miss/violation）不得挪用为整理/遗忘门。',
-      '冲突待复核优先：memory_record fact 返回 conflict:true（同 key 不同 statement 无显式 supersede）时，写【冲突待复核】day doc 审计行并告诉主人；'
-        + '每轮 dream 开始先处理上一轮以来的【冲突待复核】与【遗忘候选】行——候选执行须用户授权，按 supersede > archived > forget 择一，留审计与 Git 恢复点。',
-      '通用必须内化（dream 顺带）：按 guardian.md「AGENTS.md 内化」把严格通用或计数超阈+较通用的 lesson/preference/fact '
-        + 'curate 进 AGENTS.md 守护区（memory_agents_md，围栏+150 行硬上限+git 留痕）；显式用户全局硬指令直接写入。',
-      '场景图谱（dream 顺带）：场景=有具体语义的主题（项目/领域/任务事件，如「DSH Plus 构建链治理」「公安月报」），不是类型分组——'
-        + '禁止用类型名（踩坑记录/事实记录/偏好/教训/SOP/记忆日志/空闲触发等）作场景标题，类型只是过滤 facet，不占场景容器。'
-        + '成员归属以内容语义为准：sourceSession/共享 tags/entities 只是候选召回，不作归属判据；聚类带内容相似下限，无关内容不连边。'
-        + '调用 memory_scenes(sync)：7 天时间窗+单簇上限 12 成员、超限按子主题/时间/会话拆分，未归属条目走宽松残余聚类；'
-        + '精炼场景（origin=mixed）成员以 sourceRefs 为权威，sync 不覆写——重叠的结构簇记入 deferred，新成员留给守护语义并入；空场景自动归档。'
-        + 'sync 后逐场景逐成员审归属：memory_scenes(get) 读成员正文，判断每条是否真属于该主题（买西瓜的簇里不能混鸡蛋）；'
-        + '不匹配的用 memory_scenes(update, memberPaths) 移到正确主题或 memory_scenes(create) 新建主题场景；'
-        + '草稿逐个 memory_scenes(update) 精修为语义主题标题、cues 补中英别名，并核对成员；'
-        + 'deferred/unassigned 的新条目按内容语义并入既有主题（update memberPaths）或新建；unassignedEntries ≥5 时主动按内容主题 create；'
-        + '过宽的场景主动拆细（单场景 ≤12 成员）；跨场景关联用 kg_add 总图 links。'
-        + '场景层次（curated 叠加层，不重写平聚类、不迁存储）：按语义主题建父场景（memory_scenes create，memberPaths 可为空=容器父），'
-        + 'kg_add(kind=edge, type=has_subscene) 连父子（写入期校验单亲/无环/自环拒绝，深度软护栏只警告）；'
-        + '父 cues 并集子主题中英别名，召回沿 has_subscene 自上而下路由+祖先 cues 继承，逐层语义剪枝后 has_member 取成员精读。',
-      '若收到存储报错告警，先按「存储报错自愈」诊断修复存储，再整理。',
-      '只处理投递到本会话的消息，串行处理，不为单条消息新建会话。',
-    ].join('\n')
-    const setupGuardianSchedule = async (attempt: number): Promise<void> => {
-      try {
-        const settings = await memorySettings.read(LOCAL_USER_ID)
-        if (!settings.memoryEnabled) return
-        const schedule = ctx.get('schedule') as GuardianScheduleFace | undefined
-        const registry = getGuardianWorkspaceRegistry()
-        if (schedule === undefined || registry === undefined) {
-          if (attempt < 15) setTimeout(() => { void setupGuardianSchedule(attempt + 1) }, 2000)
-          return
-        }
-        const cwd = registry.list()[0]?.path ?? process.cwd()
-        // guardian.json owns the binding; the schedule target follows it.
-        const binding = await reconcileGuardianScheduleBinding({
-          store: new GuardianSessionStore(memoryUsersRoot),
-          userId: LOCAL_USER_ID,
-          schedule,
-          cwd,
-          prompt: guardianTaskPrompt,
-          logger: host.logger,
+  ctx.provide('toolDisclosureExemptions', createDisclosureExemptions(() => listGuardianSessionIds()))
+  const migrateLegacyMemoryOnBoot = async (): Promise<void> => {
+    if (isTeamDeployment(config)) return
+    try {
+      const result = await migrateLegacyPersonalMemoryToAgent({
+        actualRoot: localConfig(config).actualRoot,
+        userId: LOCAL_USER_ID,
+        agentId: BUILTIN_SUPER_AGENT_ID,
+        apply: true,
+      })
+      const moved = result.moves.filter(move => move.action === 'moved')
+      if (moved.length > 0) {
+        host.logger?.info?.(`knowledge-base: migrated legacy personal memory to agent ${BUILTIN_SUPER_AGENT_ID} (backup ${result.backupDir ?? 'none'})`)
+        void syncKnowledgeIndex(true).catch(error => {
+          host.logger?.warn?.('knowledge-base: post-migration index sync failed: ' + describeError(error).message)
         })
-        // Bound only the guardian's own subagent tree at the user's configured
-        // concurrency; ordinary sessions keep the host default. Applied on every
-        // setup attempt so a retry (or a fresh mount) re-reads the latest setting.
-        applyGuardianSubagentLimit(ctx.get('subagents'), binding.sessionId, settings.guardianMaxSubagents)
-        // Create the session only when it does not exist yet; reusing an existing
-        // session must not re-deliver the prompt on every restart.
-        if (!binding.sessionExists) await schedule.run({ id: binding.taskId })
-        // The session may not be stored yet when run resolves; retry the pin.
-        const pinGuardian = async (tries: number): Promise<void> => {
-          try {
-            await registry.pinSession(binding.sessionId)
-          } catch {
-            if (tries < 8) setTimeout(() => { void pinGuardian(tries + 1) }, 2000)
-          }
-        }
-        void pinGuardian(0)
-      } catch (error) {
-        if (attempt < 15) {
-          setTimeout(() => { void setupGuardianSchedule(attempt + 1) }, 2000)
-        } else {
-          host.logger?.warn?.(`knowledge-base: guardian schedule setup failed after retries: ${String(error)}`)
-        }
+      }
+    } catch (error) {
+      host.logger?.warn?.('knowledge-base: legacy personal memory migration failed: ' + describeError(error).message)
+    }
+  }
+  if (!isTeamDeployment(config)) {
+    // The legacy user-level guardian schedule is retired: bot-agent's per-agent
+    // guardian tasks are the only guardian automation. Reconcile their explicit
+    // agent-bound session ids into per-agent binding files on boot and whenever
+    // the schedule changes; never create or edit a schedule task here.
+    let guardianSyncStopped = false
+    let guardianSyncTimer: ReturnType<typeof setTimeout> | undefined
+    let offScheduleChanged: (() => void) | undefined
+    ctx.effect(() => {
+      const hostOn = (ctx as unknown as {
+        on?: (event: string, listener: (...args: unknown[]) => void) => () => void
+      }).on
+      if (typeof hostOn === 'function') {
+        offScheduleChanged = hostOn.call(ctx, 'schedule/changed', () => {
+          void refreshAgentGuardianBindings().catch(error => {
+            host.logger?.warn?.('knowledge-base: guardian binding sync failed: ' + describeError(error).message)
+          })
+        })
+      }
+      return () => {
+        guardianSyncStopped = true
+        if (guardianSyncTimer !== undefined) clearTimeout(guardianSyncTimer)
+        offScheduleChanged?.()
+      }
+    }, 'dsh-knowledge-base: guardian binding sync')
+    const armGuardianBindingRetry = (attempt: number): void => {
+      if (attempt >= 15) return
+      guardianSyncTimer = setTimeout(() => { attemptGuardianBindingSync(attempt + 1) }, 2000)
+      if (typeof (guardianSyncTimer as { unref?: () => void }).unref === 'function') {
+        (guardianSyncTimer as { unref: () => void }).unref()
       }
     }
-    setTimeout(() => { void setupGuardianSchedule(0) }, 3000)
+    const attemptGuardianBindingSync = (attempt: number): void => {
+      if (guardianSyncStopped) return
+      if (ctx.get('schedule') === undefined) {
+        armGuardianBindingRetry(attempt)
+        return
+      }
+      void refreshAgentGuardianBindings().catch(error => {
+        host.logger?.warn?.('knowledge-base: guardian binding sync failed: ' + describeError(error).message)
+        armGuardianBindingRetry(attempt)
+      })
+    }
+    guardianSyncTimer = setTimeout(() => { attemptGuardianBindingSync(0) }, 3000)
+    if (typeof (guardianSyncTimer as { unref?: () => void }).unref === 'function') {
+      (guardianSyncTimer as { unref: () => void }).unref()
+    }
+    void migrateLegacyMemoryOnBoot()
   }
   const memoryGuardianToolHost: MemoryGuardianToolHost = {
-    resolveCaller: async () => {
+    resolveCaller: async agentId => {
       const caller = await fetchCaller(host, config)
-      return { userId: caller.userId }
+      return { userId: caller.userId, ...(agentId === undefined ? {} : { agentId }) }
     },
     guardian: guardianSessionHost,
     isEnabled: async userId => memorySettings.isEnabled(userId),
@@ -8551,9 +8616,7 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
       const caller = await fetchCaller(host, config)
       return { userId: caller.userId, ...(agentId === undefined ? {} : { agentId }) }
     },
-    isGuardianSession: async sessionId => sessionId === undefined
-      ? false
-      : guardianSessions.isGuardianSession(sessionId),
+    isGuardianSession: async sessionId => isGuardianSession(sessionId),
     storeFor: async (userId, agentId) => memoryStoreFor(userId, agentId),
     graphWriterFor: (userId, agentId) => graphWriterFor(userId, agentId),
     canWriteAgentMemory: async (caller, targetAgentId) => {
@@ -8596,9 +8659,7 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
       const caller = await fetchCaller(host, config)
       return { userId: caller.userId }
     },
-    isGuardianSession: async sessionId => sessionId === undefined
-      ? false
-      : guardianSessions.isGuardianSession(sessionId),
+    isGuardianSession: async sessionId => isGuardianSession(sessionId),
     isEnabled: async userId => memorySettings.isEnabled(userId),
     usersRoot: memoryUsersRoot,
     indexPath: knowledgeIndexPath(),
@@ -8655,7 +8716,7 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
   if (typeof (ctx as unknown as { on?: unknown }).on === 'function') {
     ctx.effect(() => installMemoryTriggers({
       resolveUserId: async () => (await fetchCaller(host, config)).userId,
-      isGuardianSession: sessionId => guardianSessions.isGuardianSession(sessionId),
+      isGuardianSession: sessionId => isGuardianSession(sessionId),
       onSessionEvent: listener => (ctx as unknown as {
         on(event: 'session/event', handler: (session: { id: string; header?: { agentId?: unknown } }, event: { type: string; data?: unknown }) => void): () => void
       }).on('session/event', (session, event) => {
@@ -8976,11 +9037,13 @@ export type {
 export {
   GuardianSessionStore,
   resolveOrCreateGuardian,
+  resolveOrCreateAgentGuardian,
   sendToGuardian,
   GUARDIAN_SESSION_TITLE,
   GUARDIAN_SKILL_NAME,
 } from './guardianSession.ts'
 export type {
+  AgentGuardianTaskRef,
   GuardianReason,
   GuardianMessage,
   GuardianSessionState,
@@ -8991,6 +9054,18 @@ export type {
   ResolvedGuardian,
   GuardianSendResult,
 } from './guardianSession.ts'
+export {
+  isGuardianTaskTitle,
+  listAgentGuardianTasks,
+  resolveAgentGuardianTask,
+  syncAgentGuardianBindings,
+} from './guardianSchedule.ts'
+export type {
+  GuardianBindingLogger,
+  GuardianScheduleFace,
+  GuardianScheduleTask,
+  GuardianSessionAgentIdResolver,
+} from './guardianSchedule.ts'
 export { createMemoryGuardianTools } from './memoryGuardianTool.ts'
 export type { MemoryGuardianToolHost, MemoryGuardianSendArgs, MemoryGuardianSendValue } from './memoryGuardianTool.ts'
 export { installMemoryTriggers, IDLE_DEBOUNCE_MS } from './memoryTriggers.ts'
@@ -8998,6 +9073,7 @@ export type { MemoryTriggerHost, MemoryTriggerSession, MemoryTriggerEvent, Memor
 export { createMemoryRecordTools } from './memoryRecordTool.ts'
 export type { MemoryRecordToolHost } from './memoryRecordTool.ts'
 export {
+  BUILTIN_SUPER_AGENT_ID,
   MEMORY_ACCESS_FILENAME,
   MEMORY_AGENTS_DIR,
   agentIdFromExecContext,

@@ -23,6 +23,8 @@ import { PERSONAL_MEMORY_FOLDER } from './memoryStore.ts'
 export const MEMORY_AGENTS_DIR = 'agents'
 /** Per-agent access-grant file beside the agent's memory tree. */
 export const MEMORY_ACCESS_FILENAME = 'memory-access.json'
+/** Built-in super assistant agent id; owns the legacy personal memory tree after migration. */
+export const BUILTIN_SUPER_AGENT_ID = 'bot-super'
 
 /** Access an agent grants another agent over its memory namespace. */
 export type MemoryAccessMode = 'read' | 'shared'

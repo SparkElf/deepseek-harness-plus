@@ -5,8 +5,9 @@
  * read-group surface (`kb:file:read`) because it never writes knowledge or
  * another user's state. It is deliberately NOT a target-session API: the tool
  * accepts only a reason, the optional source session/compaction context and a
- * note, then resolves the caller's own guardian through guardian.json. There is
- * no `userId` argument and no arbitrary `target` argument, so a model cannot
+ * note, then resolves the guardian of the calling session's `header.agentId`
+ * (legacy user guardian only when the session has no agent id). There is no
+ * `userId` argument and no arbitrary `target` argument, so a model cannot
  * address another person's guardian.
  *
  * Delivery uses {@link sendToGuardian}, the same path the idle/compaction
@@ -23,11 +24,12 @@ import {
   type GuardianReason,
   type GuardianSessionHost,
 } from './guardianSession.ts'
+import { agentIdFromExecContext } from './memoryAgentScope.ts'
 
 /** The Host seam the tool needs. */
 export interface MemoryGuardianToolHost {
-  /** The authenticated caller. Only `userId` is used to find the guardian. */
-  resolveCaller(): Promise<{ userId: string }>
+  /** The authenticated caller; `agentId` is the calling session's header binding. */
+  resolveCaller(agentId?: string): Promise<{ userId: string; agentId?: string }>
   /** The guardian session seam shared with the triggers. */
   guardian: GuardianSessionHost
   /** Whether learning is enabled for this user; paused rejects notify/remember. */
@@ -118,7 +120,8 @@ export function createMemoryGuardianTools(host: MemoryGuardianToolHost): ToolDef
       name: 'memory_guardian_send',
       description: 'Send one message to the caller\'s own memory guardian session. Use it to ask the guardian to '
         + 'process an idle session, a compaction, the daily dream, or an explicit manual request. The guardian is '
-        + 'resolved lazily from the caller\'s guardian.json and reused; a busy guardian queues this message behind its '
+        + 'resolved per agent from the calling session\'s agent binding and reused; a session without an agent id '
+        + 'falls back to the legacy user guardian. A busy guardian queues this message behind its '
         + 'current turn and the result says queued:true. It never targets another user and never creates a queue of '
         + 'its own. `sessionId` is the source session being reported, not the guardian target.',
       parameters: {
@@ -127,16 +130,20 @@ export function createMemoryGuardianTools(host: MemoryGuardianToolHost): ToolDef
         note: { type: 'string', description: 'Short context for the guardian; never a document body.' },
       },
       output: textOutput,
-      execute: async (args: MemoryGuardianSendArgs) => run(async () => {
+      execute: async (args: MemoryGuardianSendArgs, exec?: unknown) => run(async () => {
         const reason = requireReason(args.reason)
         const sourceSessionId = optionalSessionId(args.sessionId)
         const note = optionalNote(args.note)
 
-        const caller = await host.resolveCaller()
+        const execAgentId = agentIdFromExecContext(exec)
+        const caller = await host.resolveCaller(execAgentId)
         const userId = typeof caller.userId === 'string' ? caller.userId.trim() : ''
         if (userId === '') {
           throw new KnowledgeToolError('unauthorized', 'memory_guardian_send requires an authenticated caller')
         }
+        const callerAgentId = typeof caller.agentId === 'string' && caller.agentId.trim() !== ''
+          ? caller.agentId.trim()
+          : execAgentId
         if (host.isEnabled !== undefined && !await host.isEnabled(userId)) {
           throw new KnowledgeToolError(
             'forbidden',
@@ -148,7 +155,7 @@ export function createMemoryGuardianTools(host: MemoryGuardianToolHost): ToolDef
           reason,
           ...(sourceSessionId === undefined ? {} : { sessionId: sourceSessionId }),
           ...(note === undefined ? {} : { note }),
-        })
+        }, callerAgentId)
 
         const value = {
           ok: true as const,

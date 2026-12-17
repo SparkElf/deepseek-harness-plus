@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import type {
+  AgentGuardianTaskRef,
   CreateGuardianAgentInput,
   GuardianAgentRef,
   GuardianSessionHost,
@@ -82,6 +83,8 @@ class FakeGuardianHost implements GuardianSessionHost {
   readonly agents = new Map<string, GuardianAgentRef>()
   readonly deliveries: Array<{ sessionId: string; text: string }> = []
   readonly created: CreateGuardianAgentInput[] = []
+  readonly agentTasks = new Map<string, AgentGuardianTaskRef>()
+  readonly warnings: string[] = []
 
   constructor(usersRoot: string) {
     this.usersRoot = usersRoot
@@ -113,6 +116,14 @@ class FakeGuardianHost implements GuardianSessionHost {
     return 'session-guardian-1'
   }
 
+  resolveAgentGuardian(agentId: string): AgentGuardianTaskRef | undefined {
+    return this.agentTasks.get(agentId)
+  }
+
+  warn(message: string): void {
+    this.warnings.push(message)
+  }
+
   get messages(): string[] {
     return this.deliveries.map(item => item.text)
   }
@@ -141,6 +152,8 @@ interface Harness {
 
 async function makeHarness(options: {
   guardianSessions?: string[]
+  agentTasks?: Record<string, AgentGuardianTaskRef>
+  liveAgents?: string[]
   idleMs?: number
   isGuardianSession?: (sessionId: string) => Promise<boolean>
   resolveUserId?: () => Promise<string>
@@ -152,6 +165,12 @@ async function makeHarness(options: {
   const events = new FakeEvents()
   const guardian = new FakeGuardianHost(join(root, 'users'))
   const guardianSessions = new Set(options.guardianSessions ?? [])
+  for (const [agentId, task] of Object.entries(options.agentTasks ?? {})) {
+    guardian.agentTasks.set(agentId, task)
+  }
+  for (const sessionId of options.liveAgents ?? []) {
+    guardian.agents.set(sessionId, { id: sessionId, status: 'idle' })
+  }
   const dispose = installMemoryTriggers({
     resolveUserId: options.resolveUserId ?? (async () => 'u1'),
     ...(options.isEnabled === undefined ? {} : { isEnabled: options.isEnabled }),
@@ -380,5 +399,44 @@ describe('memory triggers', () => {
     await settle()
     // The ordinary session's idle path still works after the hook threw.
     expect(events.size).toBe(1)
+  })
+
+  it('routes idle and compaction triggers to the guardian of the source session agentId', async () => {
+    const { timers, events, guardian } = await setup({
+      idleMs: 1000,
+      liveAgents: ['session-agent-guardian'],
+      agentTasks: {
+        'bot-a': {
+          taskId: 'task-a',
+          sessionId: 'session-agent-guardian',
+          agentId: 'bot-a',
+          title: '记忆守护会话 · Helper',
+          sessionExists: true,
+        },
+      },
+    })
+
+    events.emit('session-a', { type: 'turn/end' }, 'bot-a')
+    await settle()
+    timers.advance(1000)
+    await waitFor(() => guardian.messages.some(text => text.includes('reason=idle')), 'per-agent idle message')
+    expect(guardian.deliveries.find(item => item.text.includes('reason=idle'))?.sessionId).toBe('session-agent-guardian')
+    expect(guardian.warnings).toEqual([])
+
+    events.emit('session-b', { type: 'compaction/start', data: { compactionId: 'c-agent' } }, 'bot-a')
+    await waitFor(() => guardian.messages.some(text => text.includes('reason=compaction')), 'per-agent compaction message')
+    const compaction = guardian.deliveries.find(item => item.text.includes('reason=compaction'))
+    expect(compaction?.sessionId).toBe('session-agent-guardian')
+    expect(compaction?.text).toContain('compactionId: c-agent')
+  })
+
+  it('falls back to the legacy user guardian with a warning when the source session has no agentId', async () => {
+    const { timers, events, guardian } = await setup({ idleMs: 1000 })
+    events.emit('session-unbound', { type: 'turn/end' })
+    await settle()
+    timers.advance(1000)
+    await waitFor(() => guardian.messages.length === 2, 'seed + legacy idle message')
+    expect(guardian.messages[1]).toContain('reason=idle')
+    expect(guardian.warnings.join('\n')).toContain('legacy user guardian')
   })
 })

@@ -1,9 +1,9 @@
 /**
  * Plugin-level memory triggers: session idle debounce and compaction notices.
  *
- * Both triggers do exactly one thing — deliver a message to the user's guardian
- * session through {@link sendToGuardian}. There is no queue, no task table and
- * no cron:
+ * Both triggers do exactly one thing — deliver a message to the guardian session
+ * of the source session's `header.agentId` through {@link sendToGuardian}. There
+ * is no queue, no task table and no cron:
  *
  * - **idle**: after a session's `turn/end`, one 30-minute timer starts. Any
  *   `turn/start` or `user/message` clears it (the session is active again); a
@@ -15,7 +15,9 @@
  *
  * Guardian sessions themselves are ignored, so the guardian cannot wake itself.
  * Detection is injected (`isGuardianSession`) because the durable identity is
- * guardian.json; there is no preset to test.
+ * the per-agent guardian binding/task (or the legacy user-level guardian.json);
+ * there is no preset to test. A session without an agent id falls back to the
+ * legacy user guardian inside {@link sendToGuardian} with a warning.
  *
  * Timers and the event source are injected so the debounce can be tested with a
  * deterministic clock.
@@ -50,7 +52,7 @@ export interface MemoryTriggerTimers {
 export interface MemoryTriggerHost {
   /** The owner of the current plugin process (one user per deployment). */
   resolveUserId(): Promise<string>
-  /** True when the session id is some user's guardian (guardian.json). */
+  /** True when the session id is some user's or agent's guardian session. */
   isGuardianSession(sessionId: string): Promise<boolean>
   /** Whether memory learning is enabled for the owner; paused skips both triggers. */
   isEnabled?(userId: string): Promise<boolean> | boolean
@@ -77,7 +79,7 @@ const IDLE_ACTIVITY_EVENTS = new Set(['turn/start', 'turn/end', 'user/message'])
 export function installMemoryTriggers(host: MemoryTriggerHost): () => void {
   const timers = host.timers ?? defaultTimers()
   const idleMs = host.idleMs ?? IDLE_DEBOUNCE_MS
-  const idleTimers = new Map<string, unknown>()
+  const idleTimers = new Map<string, { handle: unknown; agentId?: string }>()
   const sentCompactions = new Set<string>()
   let disposed = false
   let userIdPromise: Promise<string> | undefined
@@ -101,35 +103,38 @@ export function installMemoryTriggers(host: MemoryTriggerHost): () => void {
   }
 
   const clearIdle = (sessionId: string): void => {
-    const handle = idleTimers.get(sessionId)
-    if (handle !== undefined) {
-      timers.clearTimeout(handle)
+    const entry = idleTimers.get(sessionId)
+    if (entry !== undefined) {
+      timers.clearTimeout(entry.handle)
       idleTimers.delete(sessionId)
     }
   }
 
-  const resetIdle = (sessionId: string): void => {
+  const resetIdle = (sessionId: string, agentId?: string): void => {
     clearIdle(sessionId)
-    const handle = timers.setTimeout(() => {
-      idleTimers.delete(sessionId)
-      void fireIdle(sessionId)
-    }, idleMs)
-    idleTimers.set(sessionId, handle)
+    const entry: { handle: unknown; agentId?: string } = {
+      handle: timers.setTimeout(() => {
+        idleTimers.delete(sessionId)
+        void fireIdle(sessionId, entry.agentId)
+      }, idleMs),
+      ...(agentId === undefined ? {} : { agentId }),
+    }
+    idleTimers.set(sessionId, entry)
   }
 
-  const fireIdle = async (sessionId: string): Promise<void> => {
+  const fireIdle = async (sessionId: string, agentId?: string): Promise<void> => {
     if (disposed) return
     try {
       const userId = await currentUserId()
       if (disposed) return
       if (host.isEnabled !== undefined && !await host.isEnabled(userId)) return
-      await sendToGuardian(host.guardian, userId, { reason: 'idle', sessionId })
+      await sendToGuardian(host.guardian, userId, { reason: 'idle', sessionId }, agentId)
     } catch (error) {
       log(`idle guardian message failed: ${messageOf(error)}`)
     }
   }
 
-  const fireCompaction = async (sessionId: string, compactionId: string | undefined): Promise<void> => {
+  const fireCompaction = async (sessionId: string, compactionId: string | undefined, agentId?: string): Promise<void> => {
     if (disposed) return
     try {
       const userId = await currentUserId()
@@ -139,7 +144,7 @@ export function installMemoryTriggers(host: MemoryTriggerHost): () => void {
         reason: 'compaction',
         sessionId,
         ...(compactionId === undefined || compactionId === '' ? {} : { compactionId }),
-      })
+      }, agentId)
     } catch (error) {
       log(`compaction guardian message failed: ${messageOf(error)}`)
     }
@@ -181,18 +186,18 @@ export function installMemoryTriggers(host: MemoryTriggerHost): () => void {
         const compactionId = readString(event.data, 'compactionId')
         // A compaction is activity; do not let an almost-expired idle timer
         // fire during the compaction itself.
-        resetIdle(session.id)
+        resetIdle(session.id, session.agentId)
         if (compactionId !== undefined) {
           const key = `${session.id}\u0000${compactionId}`
           if (sentCompactions.has(key)) return
           sentCompactions.add(key)
         }
         // Fire-and-forget: the compaction path must never wait for the guardian.
-        void fireCompaction(session.id, compactionId)
+        void fireCompaction(session.id, compactionId, session.agentId)
         return
       }
 
-      if (type === 'turn/end') resetIdle(session.id)
+      if (type === 'turn/end') resetIdle(session.id, session.agentId)
       else clearIdle(session.id)
     })().catch((error: unknown) => log(`memory trigger failed: ${messageOf(error)}`))
   }
@@ -202,9 +207,9 @@ export function installMemoryTriggers(host: MemoryTriggerHost): () => void {
   return (): void => {
     if (disposed) return
     disposed = true
-    for (const handle of idleTimers.values()) {
+    for (const entry of idleTimers.values()) {
       try {
-        timers.clearTimeout(handle)
+        timers.clearTimeout(entry.handle)
       } catch {
         // A timer implementation that already fired may reject its clear; ignore.
       }

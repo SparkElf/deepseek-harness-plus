@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-17-per-agent-memory-guardian.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-17-per-agent-memory-guardian.md
+/agent-note-per-agent-memory-guardians-replace-the-legacy-user-level-guardian:
+  en: 56d14c48a5da6019
+  zh: 5080fd212f2842da
+/agent-note-per-agent-memory-guardians-replace-the-legacy-user-level-guardian/problem:
+  en: 3460e1c67c34b069
+  zh: d3b2b565f1a25ec9
+/agent-note-per-agent-memory-guardians-replace-the-legacy-user-level-guardian/decision:
+  en: 9060a6b60be8ef34
+  zh: 0dcfb5253c83474c
+/agent-note-per-agent-memory-guardians-replace-the-legacy-user-level-guardian/alternatives-considered:
+  en: 170c16454ac32f0f
+  zh: bfba4973e99ef371
+/agent-note-per-agent-memory-guardians-replace-the-legacy-user-level-guardian/consequences:
+  en: debe6499693c185b
+  zh: 4f14dea2a4c43b1d
+/agent-note-per-agent-memory-guardians-replace-the-legacy-user-level-guardian/testing:
+  en: 029ce06984b783a8
+  zh: fd8bd4c5b0d74424
+/agent-note-per-agent-memory-guardians-replace-the-legacy-user-level-guardian/related:
+  en: 9d1a9ffe29404acf
+  zh: a99d59e577515a08

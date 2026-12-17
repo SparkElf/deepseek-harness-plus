@@ -29,6 +29,7 @@ import { randomUUID } from 'node:crypto'
 import { readFile, readdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { assertPathSegment, writeFileAtomic } from './memoryBindings.ts'
+import { BUILTIN_SUPER_AGENT_ID } from './memoryAgentScope.ts'
 
 /** Why a guardian message was produced. */
 export type GuardianReason = 'idle' | 'compaction' | 'dream' | 'manual'
@@ -53,6 +54,30 @@ export interface GuardianSessionState {
   title: string
   createdAt: string
   updatedAt: string
+  /**
+   * Agent (bot) this guardian belongs to. Present on per-agent bindings stored
+   * under `<usersRoot>/<userId>/agents/<agentId>/guardian.json`; absent on the
+   * legacy user-level `guardian.json`.
+   */
+  agentId?: string
+}
+
+/** One per-agent guardian task resolved from the schedule service. */
+export interface AgentGuardianTaskRef {
+  /** Schedule task id that owns the guardian automation. */
+  taskId: string
+  /** Session id the task delivers to (reserved for `new_once`, fixed for `session`). */
+  sessionId: string
+  /** Agent id the task is explicitly bound to (`target.create.agentId` or Session header). */
+  agentId: string
+  /** Task title, used as the guardian session title. */
+  title: string
+  /** Creation working directory carried by a `new_once` task. */
+  cwd?: string
+  /** Creation preset carried by a `new_once` task. */
+  agentPreset?: string
+  /** True when the target is an existing `session`; false for a reserved `new_once`. */
+  sessionExists: boolean
 }
 
 /** The live-agent facts this module needs. Structural on purpose. */
@@ -80,6 +105,8 @@ export interface CreateGuardianAgentInput {
    * preset composition.
    */
   agentPreset?: string
+  /** Agent (bot) bound to a per-agent guardian; omitted for the legacy user guardian. */
+  agentId?: string
 }
 
 /** Host seam implemented by the plugin wiring against the real DSH services. */
@@ -118,6 +145,14 @@ export interface GuardianSessionHost {
   newSessionId?(): string
   /** Optional explicit rename; implementation may append `session/title`. */
   setTitle?(agent: GuardianAgentRef, title: string): Promise<void> | void
+  /**
+   * Resolve the guardian task/destination bound to one agent from the schedule
+   * automation service. Omitting it limits per-agent routing to the durable
+   * per-agent binding file and lazy creation.
+   */
+  resolveAgentGuardian?(agentId: string): Promise<AgentGuardianTaskRef | undefined> | AgentGuardianTaskRef | undefined
+  /** Optional warning sink for routing fallbacks (legacy user guardian, super fallback). */
+  warn?(message: string): void
 }
 
 /** A resolved (possibly just-created) guardian. */
@@ -248,6 +283,8 @@ export class GuardianSessionStore {
   private readonly usersRoot: string
   /** Positive identity cache for trigger filtering; never used as the source of truth. */
   private readonly knownSessions = new Set<string>()
+  /** File each cached guardian session was read from or written to, for cache invalidation on replacement. */
+  private readonly sessionFiles = new Map<string, string>()
 
   constructor(usersRoot: string) {
     if (typeof usersRoot !== 'string' || usersRoot.trim() === '') {
@@ -262,9 +299,18 @@ export class GuardianSessionStore {
     return join(this.usersRoot, userId, 'guardian.json')
   }
 
-  /** Read the state file; missing or malformed state is `undefined`. */
-  async read(userId: string): Promise<GuardianSessionState | undefined> {
-    const filePath = this.filePath(userId)
+  /** Absolute path of one agent's guardian binding file. */
+  agentFilePath(userId: string, agentId: string): string {
+    assertPathSegment(userId, 'userId')
+    assertPathSegment(agentId, 'agentId')
+    return join(this.usersRoot, userId, 'agents', agentId, 'guardian.json')
+  }
+
+  private async readStateFile(
+    filePath: string,
+    userId: string,
+    agentId?: string,
+  ): Promise<GuardianSessionState | undefined> {
     let source: string
     try {
       source = await readFile(filePath, 'utf8')
@@ -282,6 +328,7 @@ export class GuardianSessionStore {
     const record = parsed as Record<string, unknown>
     if (typeof record.sessionId !== 'string' || record.sessionId.trim() === '') return undefined
     if (record.userId !== undefined && record.userId !== userId) return undefined
+    if (agentId !== undefined && record.agentId !== undefined && record.agentId !== agentId) return undefined
     const state: GuardianSessionState = {
       version: 1,
       userId,
@@ -289,21 +336,42 @@ export class GuardianSessionStore {
       title: typeof record.title === 'string' && record.title.trim() !== '' ? record.title : GUARDIAN_SESSION_TITLE,
       createdAt: typeof record.createdAt === 'string' ? record.createdAt : '',
       updatedAt: typeof record.updatedAt === 'string' ? record.updatedAt : '',
+      ...(agentId === undefined ? {} : { agentId }),
     }
     this.knownSessions.add(state.sessionId)
+    this.sessionFiles.set(state.sessionId, filePath)
     return state
   }
 
-  /** Create or replace the state file atomically. */
+  /** Read the state file; missing or malformed state is `undefined`. */
+  async read(userId: string): Promise<GuardianSessionState | undefined> {
+    return await this.readStateFile(this.filePath(userId), userId)
+  }
+
+  /** Read one agent's guardian binding; missing or malformed state is `undefined`. */
+  async readAgent(userId: string, agentId: string): Promise<GuardianSessionState | undefined> {
+    return await this.readStateFile(this.agentFilePath(userId, agentId), userId, agentId)
+  }
+
+  /** Create or replace the binding file atomically (agent-scoped when `state.agentId` is set). */
   async write(state: GuardianSessionState): Promise<void> {
     assertPathSegment(state.userId, 'userId')
     if (typeof state.sessionId !== 'string' || state.sessionId.trim() === '') {
       throw new Error('guardian-session: sessionId must be a non-empty string')
     }
-    const filePath = this.filePath(state.userId)
+    const filePath = state.agentId === undefined
+      ? this.filePath(state.userId)
+      : this.agentFilePath(state.userId, state.agentId)
+    for (const [knownId, knownPath] of this.sessionFiles) {
+      if (knownPath === filePath && knownId !== state.sessionId) {
+        this.knownSessions.delete(knownId)
+        this.sessionFiles.delete(knownId)
+      }
+    }
     const body = `${JSON.stringify({
       version: 1,
       userId: state.userId,
+      ...(state.agentId === undefined ? {} : { agentId: state.agentId }),
       sessionId: state.sessionId,
       title: state.title || GUARDIAN_SESSION_TITLE,
       createdAt: state.createdAt,
@@ -311,13 +379,27 @@ export class GuardianSessionStore {
     }, null, 2)}\n`
     await writeFileAtomic(filePath, body, { mode: 0o600 })
     this.knownSessions.add(state.sessionId)
+    this.sessionFiles.set(state.sessionId, filePath)
   }
 
   /** Remove one user's guardian identity. Idempotent. */
   async remove(userId: string): Promise<void> {
     const state = await this.read(userId).catch(() => undefined)
-    if (state !== undefined) this.knownSessions.delete(state.sessionId)
+    if (state !== undefined) {
+      this.knownSessions.delete(state.sessionId)
+      this.sessionFiles.delete(state.sessionId)
+    }
     await rm(this.filePath(userId), { force: true })
+  }
+
+  /** Remove one agent's guardian binding. Idempotent. */
+  async removeAgent(userId: string, agentId: string): Promise<void> {
+    const state = await this.readAgent(userId, agentId).catch(() => undefined)
+    if (state !== undefined) {
+      this.knownSessions.delete(state.sessionId)
+      this.sessionFiles.delete(state.sessionId)
+    }
+    await rm(this.agentFilePath(userId, agentId), { force: true })
   }
 
   /**
@@ -338,6 +420,18 @@ export class GuardianSessionStore {
       if (!entry.isDirectory() || entry.name.startsWith('.')) continue
       const state = await this.read(entry.name).catch(() => undefined)
       if (state?.sessionId === sessionId) return true
+      let agents: Array<{ isDirectory(): boolean; name: string }>
+      try {
+        agents = await readdir(join(this.usersRoot, entry.name, 'agents'), { withFileTypes: true })
+      } catch (error) {
+        if (isErrno(error, 'ENOENT')) continue
+        throw error
+      }
+      for (const agent of agents) {
+        if (!agent.isDirectory() || agent.name.startsWith('.')) continue
+        const agentState = await this.readAgent(entry.name, agent.name).catch(() => undefined)
+        if (agentState?.sessionId === sessionId) return true
+      }
     }
     return false
   }
@@ -356,10 +450,29 @@ export class GuardianSessionStore {
       throw error
     }
     const ids: string[] = []
+    const seen = new Set<string>()
     for (const entry of entries) {
       if (!entry.isDirectory() || entry.name.startsWith('.')) continue
       const state = await this.read(entry.name).catch(() => undefined)
-      if (state !== undefined) ids.push(state.sessionId)
+      if (state !== undefined && !seen.has(state.sessionId)) {
+        seen.add(state.sessionId)
+        ids.push(state.sessionId)
+      }
+      let agents: Array<{ isDirectory(): boolean; name: string }>
+      try {
+        agents = await readdir(join(this.usersRoot, entry.name, 'agents'), { withFileTypes: true })
+      } catch (error) {
+        if (isErrno(error, 'ENOENT')) continue
+        throw error
+      }
+      for (const agent of agents) {
+        if (!agent.isDirectory() || agent.name.startsWith('.')) continue
+        const agentState = await this.readAgent(entry.name, agent.name).catch(() => undefined)
+        if (agentState !== undefined && !seen.has(agentState.sessionId)) {
+          seen.add(agentState.sessionId)
+          ids.push(agentState.sessionId)
+        }
+      }
     }
     return ids
   }
@@ -460,22 +573,194 @@ async function resolveOrCreateGuardianUncached(
 }
 
 /**
- * Deliver one trigger message to the user's guardian, reusing the resolved
- * session. This is the ONLY send path used by the tool and the triggers.
+ * Resolve the guardian bound to one agent, reusing the per-agent schedule task's
+ * session identity (when a task is resolved) and the durable per-agent binding
+ * file. A missing guardian is created lazily with the session header `agentId`
+ * set, so its memory tools scope to that agent's namespace.
+ *
+ * @param host - guardian session seam, including the optional per-agent task resolver.
+ * @param userId - owner of the personal memory namespace.
+ * @param agentId - source session's `header.agentId`.
+ * @returns the resolved guardian and whether this call created its session.
+ */
+export async function resolveOrCreateAgentGuardian(
+  host: GuardianSessionHost,
+  userId: string,
+  agentId: string,
+): Promise<ResolvedGuardian> {
+  const normalizedAgentId = agentId.trim()
+  if (normalizedAgentId === '') throw new Error('guardian-session: agentId must be a non-empty string')
+  const key = `${host.usersRoot}\u0000${userId}\u0000agent\u0000${normalizedAgentId}`
+  const existing = pendingAgentResolutions.get(key)
+  if (existing !== undefined) return existing
+  const pending = resolveOrCreateAgentGuardianUncached(host, userId, normalizedAgentId)
+  pendingAgentResolutions.set(key, pending)
+  return pending.finally(() => {
+    if (pendingAgentResolutions.get(key) === pending) pendingAgentResolutions.delete(key)
+  })
+}
+
+/** Keyed by `<usersRoot>\u0000<userId>\u0000agent\u0000<agentId>`; entries exist only while resolving. */
+const pendingAgentResolutions = new Map<string, Promise<ResolvedGuardian>>()
+
+async function resolveOrCreateAgentGuardianUncached(
+  host: GuardianSessionHost,
+  userId: string,
+  agentId: string,
+): Promise<ResolvedGuardian> {
+  const store = new GuardianSessionStore(host.usersRoot)
+  const cwd = host.cwd ?? process.cwd()
+  const timestamp = (): string => new Date().toISOString()
+  const agentPreset = host.composedPreset?.()
+
+  const resolveCandidate = async (candidateAgentId: string): Promise<{
+    task?: AgentGuardianTaskRef
+    state?: GuardianSessionState
+  }> => {
+    let task: AgentGuardianTaskRef | undefined
+    if (host.resolveAgentGuardian !== undefined) {
+      try {
+        task = await host.resolveAgentGuardian(candidateAgentId)
+      } catch (error) {
+        host.warn?.(`memory guardian task lookup failed for agent ${candidateAgentId}: ${messageOf(error)}`)
+      }
+    }
+    let state: GuardianSessionState | undefined
+    try {
+      state = await store.readAgent(userId, candidateAgentId)
+    } catch (error) {
+      host.warn?.(`memory guardian binding read failed for agent ${candidateAgentId}: ${messageOf(error)}`)
+    }
+    if (task !== undefined) {
+      const title = task.title.trim() === '' ? GUARDIAN_SESSION_TITLE : task.title
+      if (state === undefined || state.sessionId !== task.sessionId || state.title !== title) {
+        const now = timestamp()
+        state = {
+          version: 1,
+          userId,
+          agentId: candidateAgentId,
+          sessionId: task.sessionId,
+          title,
+          createdAt: state?.createdAt === undefined || state.createdAt === '' ? now : state.createdAt,
+          updatedAt: now,
+        }
+        await store.write(state)
+      }
+    }
+    return {
+      ...(task === undefined ? {} : { task }),
+      ...(state === undefined ? {} : { state }),
+    }
+  }
+
+  let candidate = await resolveCandidate(agentId)
+  if (candidate.task === undefined && candidate.state === undefined && agentId !== BUILTIN_SUPER_AGENT_ID) {
+    // Agents without their own guardian automation (for example the hidden
+    // proactive resident, which intentionally has no memory namespace task)
+    // dispatch to the built-in super assistant's guardian when it exists.
+    const superCandidate = await resolveCandidate(BUILTIN_SUPER_AGENT_ID)
+    if (superCandidate.task !== undefined || superCandidate.state !== undefined) {
+      host.warn?.(`no memory guardian is bound to agent ${agentId}; routing to the ${BUILTIN_SUPER_AGENT_ID} guardian`)
+      candidate = superCandidate
+    }
+  }
+
+  if (candidate.state === undefined) {
+    const sessionId = host.newSessionId?.() ?? `session-${randomUUID()}`
+    const title = GUARDIAN_SESSION_TITLE
+    const resolvedAgentPreset = candidate.task?.agentPreset ?? agentPreset
+    const agent = await host.createAgent({
+      sessionId,
+      cwd: candidate.task?.cwd ?? cwd,
+      title,
+      ...(resolvedAgentPreset === undefined ? {} : { agentPreset: resolvedAgentPreset }),
+      agentId,
+    })
+    const created: GuardianSessionState = {
+      version: 1,
+      userId,
+      agentId,
+      sessionId,
+      title,
+      createdAt: timestamp(),
+      updatedAt: timestamp(),
+    }
+    await store.write(created)
+    try {
+      await host.setTitle?.(agent, title)
+    } catch {
+      // Title is display-only; a rename failure must not lose the identity.
+    }
+    await host.deliverText(agent, guardianSeedText())
+    return { state: created, agent, created: true }
+  }
+
+  const state = candidate.state
+  const live = host.getAgent(state.sessionId)
+  if (live !== undefined) return { state, agent: live, created: false }
+  try {
+    const resumed = await host.resumeAgent({ sessionId: state.sessionId })
+    return { state, agent: resumed, created: false }
+  } catch {
+    // A reserved `new_once` session may not exist yet, or the persisted one was
+    // deleted. Recreate the same session id so the schedule task target and the
+    // per-agent binding stay aligned.
+    const resolvedAgentPreset = candidate.task?.agentPreset ?? agentPreset
+    const agent = await host.createAgent({
+      sessionId: state.sessionId,
+      cwd: candidate.task?.cwd ?? cwd,
+      title: state.title,
+      ...(resolvedAgentPreset === undefined ? {} : { agentPreset: resolvedAgentPreset }),
+      agentId: state.agentId ?? agentId,
+    })
+    await store.write({ ...state, updatedAt: timestamp() })
+    try {
+      await host.setTitle?.(agent, state.title)
+    } catch {
+      // Title is display-only; a rename failure must not lose the identity.
+    }
+    await host.deliverText(agent, guardianSeedText())
+    return { state, agent, created: true }
+  }
+}
+
+/**
+ * Deliver one trigger message to the guardian of the source session's agent
+ * (or to the legacy user guardian when the source session has no agent id),
+ * reusing the resolved session. This is the ONLY send path used by the tool
+ * and the triggers.
+ *
+ * @param host - guardian session seam.
+ * @param userId - owner of the personal memory namespace.
+ * @param message - trigger message to deliver.
+ * @param agentId - source session's `header.agentId`; omitted keeps the legacy user guardian.
+ * @returns delivery result for the resolved guardian session.
  */
 export async function sendToGuardian(
   host: GuardianSessionHost,
   userId: string,
   message: GuardianMessage,
+  agentId?: string,
 ): Promise<GuardianSendResult> {
+  const normalizedAgentId = typeof agentId === 'string' && agentId.trim() !== '' ? agentId.trim() : undefined
   // A hung agent loop must not hold a normal session's tool call open forever.
   // The timeout releases the caller; the underlying resolution is left to
   // finish (or be reused by the single-flight map) rather than killed.
-  const resolved = await withGuardianTimeout(
-    resolveOrCreateGuardian(host, userId),
-    host.timeoutMs,
-    'guardian session resolution',
-  )
+  let resolved: ResolvedGuardian
+  if (normalizedAgentId === undefined) {
+    host.warn?.('memory guardian message has no source agentId; falling back to the legacy user guardian')
+    resolved = await withGuardianTimeout(
+      resolveOrCreateGuardian(host, userId),
+      host.timeoutMs,
+      'guardian session resolution',
+    )
+  } else {
+    resolved = await withGuardianTimeout(
+      resolveOrCreateAgentGuardian(host, userId, normalizedAgentId),
+      host.timeoutMs,
+      'guardian session resolution',
+    )
+  }
   const delivery = await withGuardianTimeout(
     Promise.resolve(host.deliverText(resolved.agent, renderGuardianMessage(message))),
     host.timeoutMs,
@@ -493,4 +778,8 @@ export async function sendToGuardian(
 
 function isErrno(error: unknown, code: string): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && (error as { code?: unknown }).code === code
+}
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
 }

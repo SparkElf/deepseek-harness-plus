@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -108,6 +108,19 @@ async function seed(root: string, agentId: string | undefined, statement: string
   return written.id
 }
 
+async function waitForPath(path: string): Promise<void> {
+  const deadline = Date.now() + 3000
+  for (;;) {
+    try {
+      await stat(path)
+      return
+    } catch (error) {
+      if (Date.now() > deadline) throw error
+      await new Promise(resolve => setTimeout(resolve, 20))
+    }
+  }
+}
+
 const roots = []
 afterEach(async () => {
   await Promise.all(roots.splice(0).map(root => rm(root, { recursive: true, force: true })))
@@ -121,19 +134,24 @@ describe('memory HTTP routes scope to ?agentId=', () => {
     return { root, indexDir }
   }
 
-  it('lists the requested agent namespace and keeps the legacy user tree when absent', async () => {
+  it('lists the requested agent namespace and migrates the legacy user tree to bot-super on boot', async () => {
     const { root, indexDir } = await setup()
     const legacyId = await seed(root, undefined, 'legacy user memory')
     const agentId = await seed(root, 'bot-a', 'agent a memory')
     const { route, disposers } = await boot(root, indexDir)
     try {
+      await waitForPath(join(root, 'personal', LOCAL_USER_ID, 'agents', 'bot-super', '个人记忆图谱'))
+      const superList = await call(route, 'memory.list?agentId=bot-super')
+      expect(superList.status).toBe(200)
+      expect((superList.body.entries ?? []).map(entry => entry.id)).toEqual([legacyId])
+
       const agentList = await call(route, 'memory.list?agentId=bot-a')
       expect(agentList.status).toBe(200)
       expect((agentList.body.entries ?? []).map(entry => entry.id)).toEqual([agentId])
 
       const legacyList = await call(route, 'memory.list')
       expect(legacyList.status).toBe(200)
-      expect((legacyList.body.entries ?? []).map(entry => entry.id)).toEqual([legacyId])
+      expect(legacyList.body.entries).toEqual([])
 
       const otherAgent = await call(route, 'memory.list?agentId=bot-b')
       expect(otherAgent.status).toBe(200)
@@ -149,6 +167,7 @@ describe('memory HTTP routes scope to ?agentId=', () => {
     const agentId = await seed(root, 'bot-a', 'agent a memory')
     const { route, disposers } = await boot(root, indexDir)
     try {
+      await waitForPath(join(root, 'personal', LOCAL_USER_ID, 'agents', 'bot-super', '个人记忆图谱'))
       const updated = await call(route, 'memory.update?agentId=bot-a', { id: agentId, content: 'agent a updated' })
       expect(updated.status).toBe(200)
       const get = await call(route, 'memory.get?agentId=bot-a', { id: agentId })
@@ -162,7 +181,8 @@ describe('memory HTTP routes scope to ?agentId=', () => {
       const forgotten = await call(route, 'memory.forget?agentId=bot-a', { id: agentId })
       expect(forgotten.status).toBe(200)
       expect((await call(route, 'memory.get?agentId=bot-a', { id: agentId })).status).toBe(404)
-      expect((await call(route, 'memory.get', { id: legacyId })).status).toBe(200)
+      expect((await call(route, 'memory.get', { id: legacyId })).status).toBe(404)
+      expect((await call(route, 'memory.get?agentId=bot-super', { id: legacyId })).status).toBe(200)
     } finally {
       for (const dispose of disposers) { try { dispose() } catch {} }
     }

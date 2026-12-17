@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
+  type AgentGuardianTaskRef,
   GUARDIAN_SESSION_TITLE,
   GUARDIAN_SKILL_NAME,
   GuardianSessionStore,
@@ -33,6 +34,8 @@ class FakeGuardianHost implements GuardianSessionHost {
   nextSessionId = 'session-guardian-1'
   findByTitleResult: string | undefined
   composedPresetResult: string | undefined
+  readonly agentTasks = new Map<string, AgentGuardianTaskRef>()
+  readonly warnings: string[] = []
 
   constructor(usersRoot: string) {
     this.usersRoot = usersRoot
@@ -79,6 +82,14 @@ class FakeGuardianHost implements GuardianSessionHost {
 
   async setTitle(_agent: GuardianAgentRef, title: string): Promise<void> {
     this.titleCalls.push(title)
+  }
+
+  resolveAgentGuardian(agentId: string): AgentGuardianTaskRef | undefined {
+    return this.agentTasks.get(agentId)
+  }
+
+  warn(message: string): void {
+    this.warnings.push(message)
   }
 }
 
@@ -132,6 +143,30 @@ describe('GuardianSessionStore', () => {
 
     await store.remove('u2')
     expect(await store.isGuardianSession('session-g2')).toBe(false)
+  })
+
+  it('round-trips per-agent guardian bindings and recognises their sessions', async () => {
+    const store = new GuardianSessionStore(root)
+    const agentState: GuardianSessionState = {
+      ...state('u1', 'session-agent-g1'),
+      agentId: 'bot-a',
+      title: `${GUARDIAN_SESSION_TITLE} · Helper`,
+    }
+    await store.write(agentState)
+
+    expect(store.agentFilePath('u1', 'bot-a')).toBe(join(root, 'u1', 'agents', 'bot-a', 'guardian.json'))
+    expect(await store.readAgent('u1', 'bot-a')).toEqual(agentState)
+    expect(await store.read('u1')).toBeUndefined()
+    const raw = JSON.parse(await readFile(store.agentFilePath('u1', 'bot-a'), 'utf8')) as Record<string, unknown>
+    expect(raw.agentId).toBe('bot-a')
+    expect(raw.sessionId).toBe('session-agent-g1')
+    expect(await store.isGuardianSession('session-agent-g1')).toBe(true)
+    expect(await store.listSessionIds()).toEqual(['session-agent-g1'])
+
+    await store.removeAgent('u1', 'bot-a')
+    expect(await store.readAgent('u1', 'bot-a')).toBeUndefined()
+    expect(await store.isGuardianSession('session-agent-g1')).toBe(false)
+    await expect(store.removeAgent('u1', 'bot-a')).resolves.toBeUndefined()
   })
 })
 
@@ -312,5 +347,98 @@ describe('resolveOrCreateGuardian / sendToGuardian', () => {
 
     await expect(sendToGuardian(host, 'u1', { reason: 'manual' }))
       .rejects.toMatchObject({ name: 'GuardianTimeoutError', code: 'unreachable' })
+  })
+
+  it('routes agent-bound messages to the guardian task bound to that agent', async () => {
+    host.agentTasks.set('bot-a', {
+      taskId: 'task-a',
+      sessionId: 'session-agent-a',
+      agentId: 'bot-a',
+      title: `${GUARDIAN_SESSION_TITLE} · Helper`,
+      cwd: '/agent-workspace',
+      agentPreset: 'bot-a',
+      sessionExists: false,
+    })
+    // The reserved new_once session does not exist yet: resume fails, so the
+    // guardian is created with the same reserved identity and agent header.
+    host.resumeFails = true
+
+    const first = await sendToGuardian(host, 'u1', { reason: 'idle', sessionId: 'session-source' }, 'bot-a')
+    expect(first).toMatchObject({
+      delivered: true,
+      queued: false,
+      sessionId: 'session-agent-a',
+      created: true,
+    })
+    expect(host.created).toEqual([{
+      sessionId: 'session-agent-a',
+      cwd: '/agent-workspace',
+      title: `${GUARDIAN_SESSION_TITLE} · Helper`,
+      agentPreset: 'bot-a',
+      agentId: 'bot-a',
+    }])
+    const binding = await new GuardianSessionStore(root).readAgent('u1', 'bot-a')
+    expect(binding?.sessionId).toBe('session-agent-a')
+    expect(binding?.agentId).toBe('bot-a')
+    expect(await new GuardianSessionStore(root).read('u1')).toBeUndefined()
+    expect(host.deliveries.map(item => item.sessionId)).toEqual(['session-agent-a', 'session-agent-a'])
+    expect(host.deliveries[1]?.text).toContain('reason=idle')
+
+    host.resumeFails = false
+    const second = await sendToGuardian(host, 'u1', { reason: 'dream' }, 'bot-a')
+    expect(second).toMatchObject({ sessionId: 'session-agent-a', created: false })
+    expect(host.created).toHaveLength(1)
+    expect(host.deliveries).toHaveLength(3)
+  })
+
+  it('resumes a delivered per-agent guardian task session without creating another', async () => {
+    host.agentTasks.set('bot-a', {
+      taskId: 'task-a',
+      sessionId: 'session-agent-existing',
+      agentId: 'bot-a',
+      title: `${GUARDIAN_SESSION_TITLE} · Helper`,
+      sessionExists: true,
+    })
+    const result = await sendToGuardian(host, 'u1', { reason: 'compaction', compactionId: 'c1' }, 'bot-a')
+    expect(result).toMatchObject({ sessionId: 'session-agent-existing', created: false, delivered: true })
+    expect(host.resumed).toEqual(['session-agent-existing'])
+    expect(host.created).toEqual([])
+    expect((await new GuardianSessionStore(root).readAgent('u1', 'bot-a'))?.sessionId).toBe('session-agent-existing')
+  })
+
+  it('lazily creates a per-agent guardian and binding when the agent has no task or guardian', async () => {
+    const result = await sendToGuardian(host, 'u1', { reason: 'manual', note: 'hello' }, 'bot-b')
+    expect(result).toMatchObject({ sessionId: 'session-guardian-1', created: true })
+    expect(host.created).toEqual([{
+      sessionId: 'session-guardian-1',
+      cwd: '/workspace',
+      title: GUARDIAN_SESSION_TITLE,
+      agentId: 'bot-b',
+    }])
+    expect((await new GuardianSessionStore(root).readAgent('u1', 'bot-b'))?.agentId).toBe('bot-b')
+    expect(await new GuardianSessionStore(root).read('u1')).toBeUndefined()
+  })
+
+  it('routes an agent without its own guardian to the super agent guardian', async () => {
+    host.agentTasks.set('bot-super', {
+      taskId: 'task-super',
+      sessionId: 'session-super-guardian',
+      agentId: 'bot-super',
+      title: `${GUARDIAN_SESSION_TITLE} · 超级助手`,
+      sessionExists: true,
+    })
+    const result = await sendToGuardian(host, 'u1', { reason: 'idle', sessionId: 'session-resident' }, 'bot-proactive-resident')
+    expect(result).toMatchObject({ sessionId: 'session-super-guardian', created: false })
+    expect(host.warnings.join('\n')).toContain('bot-proactive-resident')
+    expect(host.warnings.join('\n')).toContain('bot-super')
+    expect(await new GuardianSessionStore(root).readAgent('u1', 'bot-proactive-resident')).toBeUndefined()
+    expect((await new GuardianSessionStore(root).readAgent('u1', 'bot-super'))?.sessionId).toBe('session-super-guardian')
+  })
+
+  it('warns and uses the legacy user guardian when the source session has no agent id', async () => {
+    const result = await sendToGuardian(host, 'u1', { reason: 'idle', sessionId: 'session-unbound' })
+    expect(result).toMatchObject({ sessionId: 'session-guardian-1', created: true })
+    expect(host.warnings.join('\n')).toContain('legacy user guardian')
+    expect((await new GuardianSessionStore(root).read('u1'))?.sessionId).toBe('session-guardian-1')
   })
 })
