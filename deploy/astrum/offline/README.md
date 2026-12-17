@@ -282,6 +282,7 @@ The deployment bundle carries real pinned manifests extracted from the AI worksp
 | `desktop-primary-runtime-win-x64.txt` | desktop primary-runtime Python distributions for Windows x64 / Python 3.12 (numpy, pandas, Pillow, lxml and pure-Python packages such as python-docx, python-pptx, openpyxl, XlsxWriter, pypdf) | `./offline/export-packages.sh --out seed-desktop --skip-npm --pip-requirements offline/manifests/desktop-primary-runtime-win-x64.txt --platform win_amd64 --python-version 3.12` |
 | `desktop-primary-runtime-win-x64.json` | exact wheel URLs and SHA-256 hashes for the Windows x64 target plus Node 24.22.3 and Python 3.12.14 archive hashes (from `scripts/primary-runtime/lock.json`) | verify exported wheels and fetch the Node/Python archives with these URLs and hashes |
 | `workspace-build-binaries.txt` | non-npm/non-PyPI build inputs: base images, LibreOffice 25.8.7, OfficeCLI 1.0.147, Playwright Chromium, DSH source/Plus/vendor tarballs, Debian apt packages | fetch externally and bring in with the build context or offline image tar |
+| `desktop-runtime-binaries.txt` | Windows desktop binaries outside npm/PyPI: ego-lite installer `egoliteSetup.exe` (0.6.4.31 pinned, sha256 `fdd3b0ea...`), portable Node 24.22.2 for Browser Bridge, optional Chrome fallback/@playwright/mcp; ego-lite is self-contained and needs no npm/Python dependencies | ship `binaries/egoliteSetup.exe` (included in the bundle when present) with the desktop installer; verify its SHA-256 |
 
 Notes:
 

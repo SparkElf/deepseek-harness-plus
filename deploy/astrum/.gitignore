@@ -1,5 +1,6 @@
 # 大体积离线镜像与打包产物不入库（由 make-bundle.sh 打进部署压缩包）
 image/
+binaries/
 dist/
 *.tar.gz
 *.sha256

@@ -34,6 +34,9 @@ astrum-deploy-bundle-<version>/
       desktop-primary-runtime-win-x64.txt  desktop primary-runtime Python deps (Windows x64, Python 3.12)
       desktop-primary-runtime-win-x64.json exact wheel URLs and sha256 hashes
       workspace-build-binaries.txt       non-npm/non-PyPI build inputs
+      desktop-runtime-binaries.txt       egolite installer, Browser Bridge Node, optional Chrome fallback
+    binaries/
+      egoliteSetup.exe                   ego-lite Windows installer (0.6.4.31, sha256 fdd3b0ea...)
   image/
     astrum-repository.tar   Offline image (present when the bundle was built with an image)
     IMAGE-INFO.txt          Image reference, version, sha256, and build metadata

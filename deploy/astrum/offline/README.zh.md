@@ -285,6 +285,7 @@ curl -s "http://<host>:8081/service/rest/v1/search?repository=pypi-hosted" | hea
 | `desktop-primary-runtime-win-x64.txt` | 桌面版 primary-runtime 的 Windows x64 / Python 3.12 Python 依赖（numpy、pandas、Pillow、lxml，以及 python-docx、python-pptx、openpyxl、XlsxWriter、pypdf 等纯 Python 包） | `./offline/export-packages.sh --out seed-desktop --skip-npm --pip-requirements offline/manifests/desktop-primary-runtime-win-x64.txt --platform win_amd64 --python-version 3.12` |
 | `desktop-primary-runtime-win-x64.json` | Windows x64 目标 wheel 的精确 URL 与 SHA-256，以及 Node 24.22.3、Python 3.12.14 压缩包哈希（来自 `scripts/primary-runtime/lock.json`） | 用这些 URL 与哈希校验导出的 wheel，并下载 Node/Python 压缩包 |
 | `workspace-build-binaries.txt` | 非 npm/非 PyPI 的构建输入：基础镜像、LibreOffice 25.8.7、OfficeCLI 1.0.147、Playwright Chromium、DSH 源码/Plus/vendor tarball、Debian apt 包 | 外网下载后随构建上下文或离线镜像带入内网 |
+| `desktop-runtime-binaries.txt` | 桌面 Windows 的 npm/PyPI 之外二进制：ego-lite 安装器 `egoliteSetup.exe`（pin 0.6.4.31，sha256 `fdd3b0ea...`）、Browser Bridge 用的便携 Node 24.22.2、可选 Chrome fallback/@playwright/mcp；ego-lite 自包含，不需要 npm/Python 依赖 | 把 `binaries/egoliteSetup.exe`（包内已带）随桌面安装包携带并校验 SHA-256 |
 
 注意事项：
 

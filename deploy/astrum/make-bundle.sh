@@ -75,6 +75,7 @@ for required in README.zh.md README.md deploy.sh docker-compose.yml .env.example
   offline/README.zh.md offline/export-image.sh offline/export-packages.sh offline/import-packages.sh \
   offline/manifests/workspace-python-py312-linux.txt offline/manifests/workspace-npm-globals.txt \
   offline/manifests/workspace-npm-lock.txt offline/manifests/workspace-build-binaries.txt \
+  offline/manifests/desktop-runtime-binaries.txt \
   offline/manifests/desktop-primary-runtime-win-x64.txt offline/manifests/desktop-primary-runtime-win-x64.json; do
   [ -f "$SCRIPT_DIR/$required" ] || die "缺少文件: $SCRIPT_DIR/$required"
 done
@@ -134,6 +135,9 @@ cp "$SCRIPT_DIR/offline/import-packages.sh" "$BUNDLE_DIR/offline/"
 cp "$SCRIPT_DIR/offline/npm-packages.txt.example" "$BUNDLE_DIR/offline/"
 cp "$SCRIPT_DIR/offline/requirements.txt.example" "$BUNDLE_DIR/offline/"
 cp -R "$SCRIPT_DIR/offline/manifests" "$BUNDLE_DIR/offline/"
+if [ -d "$SCRIPT_DIR/binaries" ]; then
+  cp -R "$SCRIPT_DIR/binaries" "$BUNDLE_DIR/binaries"
+fi
 chmod 755 "$BUNDLE_DIR/deploy.sh" \
   "$BUNDLE_DIR/offline/export-image.sh" \
   "$BUNDLE_DIR/offline/export-packages.sh" \
