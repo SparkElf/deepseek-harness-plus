@@ -10,3 +10,47 @@ diff --git a/packages/core/session/src/known-event-types.ts b/packages/core/sess
    'step/end',
    'step/start',
    'subagent/catalog',
+diff --git a/packages/core/session/src/types.ts b/packages/core/session/src/types.ts
+--- a/packages/core/session/src/types.ts
++++ b/packages/core/session/src/types.ts
+@@ -144,6 +144,12 @@ export interface SessionHeader {
+    * would replay history the model can no longer act on.
+    */
+   readonly agentPreset?: string
++  /**
++   * Id of the agent (bot) this session belongs to. Durable and direct: memory
++   * scope, policy enforcement, avatars, and self-profile read it instead of
++   * deriving an agent from `agentPreset`.
++   */
++  readonly agentId?: string
+ }
+ 
+ /**
+@@ -167,6 +173,7 @@ export interface SessionHeaderMeta {
+   readonly origin?: SessionOrigin
+   readonly delegationDepth?: number
+   readonly agentPreset?: string
++  readonly agentId?: string
+ }
+ 
+ /**
+diff --git a/packages/core/session/src/validation.ts b/packages/core/session/src/validation.ts
+--- a/packages/core/session/src/validation.ts
++++ b/packages/core/session/src/validation.ts
+@@ -55,6 +55,9 @@ function validateSessionHeader(id: SessionId, input: unknown): SessionHeader {
+   if (record.agentPreset !== undefined && typeof record.agentPreset !== 'string') {
+     throw new Error('session header agentPreset must be a string')
+   }
++  if (record.agentId !== undefined && typeof record.agentId !== 'string') {
++    throw new Error('session header agentId must be a string')
++  }
+   return deepFreeze(record as unknown as SessionHeader)
+ }
+ 
+@@ -543,5 +546,6 @@ export function buildSessionHeader(id: SessionId, meta?: SessionHeaderMeta): Ses
+     ...meta?.origin === undefined ? {} : { origin: meta.origin },
+     ...meta?.delegationDepth === undefined ? {} : { delegationDepth: meta.delegationDepth },
+     ...meta?.agentPreset === undefined ? {} : { agentPreset: meta.agentPreset },
++    ...meta?.agentId === undefined ? {} : { agentId: meta.agentId },
+   }
+ }

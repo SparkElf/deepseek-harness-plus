@@ -372,8 +372,11 @@ diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages
  ): string {
    // Match the current v2 physical header. The inherited cut is already
    // represented by the tagged session/end-seed event in `events`;
-@@ -131,7 +228,8 @@ export function serializeSessionLog(
+@@ -129,9 +226,11 @@ export function serializeSessionLog(
+     ...header.origin !== undefined ? { origin: header.origin } : {},
+     delegationDepth: header.delegationDepth ?? 0,
      ...header.agentPreset !== undefined ? { agentPreset: header.agentPreset } : {},
++    ...header.agentId !== undefined ? { agentId: header.agentId } : {},
    })]
    /* jscpd:ignore-end */
 -  for (const event of events) lines.push(JSON.stringify(event))
@@ -382,7 +385,7 @@ diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages
    return `${lines.join('\n')}\n`
  }
  
-@@ -143,12 +241,14 @@ export function serializeSessionLog(
+@@ -143,12 +242,14 @@ export function serializeSessionLog(
   * @param persistence - the mounted persistence backend.
   * @param id - the session to read.
   * @param signal - optional cancellation forwarded to the open and read.
@@ -397,7 +400,7 @@ diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages
  ): Promise<string | undefined> {
    const options = signal === undefined ? {} : { signal }
    let handle: SessionHandle
-@@ -162,7 +262,7 @@ export async function readSessionLogText(
+@@ -162,7 +263,7 @@ export async function readSessionLogText(
    }
    try {
      const { events } = await handle.read(0, undefined, options)
@@ -406,7 +409,7 @@ diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages
    } finally {
      await handle.close()
    }
-@@ -306,6 +406,289 @@ function attachmentRefsInArtifact(content: string): {
+@@ -306,6 +407,289 @@ function attachmentRefsInArtifact(content: string): {
    return { images, files }
  }
  
@@ -696,7 +699,7 @@ diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages
  /**
   * One safe zip path segment from an untrusted session id. Session ids are
   * host-controlled, but the brand allows any non-empty string, so `../`, dot
-@@ -333,7 +716,8 @@ export function sessionLogZipFilename(sessionId: string): string {
+@@ -333,7 +717,8 @@ export function sessionLogZipFilename(sessionId: string): string {
   * every subagent descendant in lineage order (each flushed when live, read
   * through a persistence read handle right before it is yielded, and dropped
   * after the consumer moves on), then every distinct attachment referenced by
@@ -706,7 +709,7 @@ diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages
   * generic files remain streamed through the ZIP writer. The host holds at most
   * one descendant log, one image, and one file chunk beyond the root.
   * @param deps - the mounted export services (the caller answered 500 before this runs).
-@@ -342,6 +726,8 @@ export function sessionLogZipFilename(sessionId: string): string {
+@@ -342,6 +727,8 @@ export function sessionLogZipFilename(sessionId: string): string {
   * @param sessionId - the root session id.
   * @param includeDescendants - whether to include every subagent descendant.
   * @param signal - optional cancellation forwarded to lineage, persistence, and attachment reads.
@@ -715,7 +718,7 @@ diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages
   * @returns the export entries in zip order.
   */
  export async function* sessionLogZipEntries(
-@@ -350,6 +736,7 @@ export async function* sessionLogZipEntries(
+@@ -350,6 +737,7 @@ export async function* sessionLogZipEntries(
    sessionId: SessionId,
    includeDescendants: boolean,
    signal?: AbortSignal,
@@ -723,7 +726,7 @@ diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages
  ): AsyncGenerator<SessionLogZipEntry> {
    const media = new Map<string, ImageAttachmentRef>()
    const files = new Map<string, FileAttachmentRef>()
-@@ -359,6 +746,10 @@ export async function* sessionLogZipEntries(
+@@ -359,6 +747,10 @@ export async function* sessionLogZipEntries(
      for (const [id, ref] of refs.files) files.set(id, ref)
    }
    rememberAttachments(rootContent)
@@ -734,7 +737,7 @@ diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages
    yield { path: SESSION_LOG_FILENAME, content: rootContent }
    if (includeDescendants) {
      const seen = new Set<SessionId>([sessionId])
-@@ -373,12 +764,14 @@ export async function* sessionLogZipEntries(
+@@ -373,12 +765,14 @@ export async function* sessionLogZipEntries(
          if (node.session.header.origin !== 'subagent' || seen.has(id)) continue
          seen.add(id)
          await flushLiveSessionLog(deps, id, signal)
@@ -750,7 +753,7 @@ diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages
          yield {
            path: `subagents/${safeSessionIdSegment(id)}/${SESSION_LOG_FILENAME}`,
            content,
-@@ -390,6 +783,21 @@ export async function* sessionLogZipEntries(
+@@ -390,6 +784,21 @@ export async function* sessionLogZipEntries(
      signal?.throwIfAborted()
      yield* collect(lineage.descendants)
    }
@@ -772,7 +775,7 @@ diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages
    const missing: string[] = []
    const openStreams = new Set<() => Promise<void>>()
    try {
-@@ -429,6 +837,12 @@ export async function* sessionLogZipEntries(
+@@ -429,6 +838,12 @@ export async function* sessionLogZipEntries(
  /** Zip entry naming the attachment objects this export could not include. */
  const MISSING_ATTACHMENTS_FILENAME = 'attachments-missing.txt'
  
@@ -785,7 +788,7 @@ diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages
  /**
   * Attachment codes that leave the reference nothing to read: the object was
   * deleted or never stored, or the backend rejects the reference outright. Such
-@@ -632,6 +1046,8 @@ async function pushArtifactChunks(
+@@ -632,6 +1047,8 @@ async function pushArtifactChunks(
   * @param includeDescendants - whether to include every subagent descendant.
   * @param compressionLevel - validated fflate DEFLATE level for every ZIP entry.
   * @param signal - request cancellation combined with response-consumer cancellation.
@@ -794,7 +797,7 @@ diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages
   * @returns the zip byte stream.
   */
  export function streamSessionLogZip(
-@@ -641,6 +1057,7 @@ export function streamSessionLogZip(
+@@ -641,6 +1058,7 @@ export function streamSessionLogZip(
    includeDescendants: boolean,
    compressionLevel: SessionLogCompressionLevel,
    signal: AbortSignal,
@@ -802,7 +805,7 @@ diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages
  ): ReadableStream<Uint8Array> {
    const consumerAbort = new AbortController()
    const producerSignal = AbortSignal.any([signal, consumerAbort.signal])
-@@ -671,7 +1088,7 @@ export function streamSessionLogZip(
+@@ -671,7 +1089,7 @@ export function streamSessionLogZip(
        zip = archive
        void (async () => {
          try {

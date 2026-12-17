@@ -279,7 +279,6 @@ index 9641e24148..9d23fb9186 100644
   * Read one stable source through the shared streaming parser without publishing a generation.
   * @param path - selected source generation path.
 diff --git a/packages/session/session-persistence-jsonl/src/index.ts b/packages/session/session-persistence-jsonl/src/index.ts
-index d96acb8114..679947e0f6 100644
 --- a/packages/session/session-persistence-jsonl/src/index.ts
 +++ b/packages/session/session-persistence-jsonl/src/index.ts
 @@ -16,15 +16,13 @@ import {
@@ -551,6 +550,22 @@ index d96acb8114..679947e0f6 100644
    }
  
    /** Enumerate selected physical generations without interpreting their headers or bodies. */
+@@ -1375,6 +1295,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
+     readonly origin?: SessionOrigin
+     readonly delegationDepth: number
+     readonly agentPreset?: string
++    readonly agentId?: string
+   }): SessionHeader {
+     /* v8 ignore next 3 -- readable catalog results are restored to its configured current version. */
+     if (header.version !== SESSION_FORMAT_VERSION) {
+@@ -1392,6 +1313,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
+       ...(header.origin === undefined ? {} : { origin: header.origin }),
+       delegationDepth: header.delegationDepth,
+       ...(header.agentPreset === undefined ? {} : { agentPreset: header.agentPreset }),
++      ...(header.agentId === undefined ? {} : { agentId: header.agentId }),
+     }
+   }
+ 
 diff --git a/packages/session/session-persistence-jsonl/src/migration-verifier.ts b/packages/session/session-persistence-jsonl/src/migration-verifier.ts
 index 65b9b8c22f..1084dc997a 100644
 --- a/packages/session/session-persistence-jsonl/src/migration-verifier.ts
@@ -973,10 +988,17 @@ index 4d398dca4b..c64b94751a 100644
 +  })
  })
 diff --git a/packages/session/session-persistence-jsonl/tests/jsonl.spec.ts b/packages/session/session-persistence-jsonl/tests/jsonl.spec.ts
-index faef07e3f2..64b3daceea 100644
 --- a/packages/session/session-persistence-jsonl/tests/jsonl.spec.ts
 +++ b/packages/session/session-persistence-jsonl/tests/jsonl.spec.ts
-@@ -3005,3 +3005,82 @@ describe('JsonlSessionPersistence listing concurrency', () => {
+@@ -453,6 +453,7 @@ describe('JsonlSessionPersistence: format helpers', () => {
+       origin: 'subagent',
+       delegationDepth: 2,
+       agentPreset: 'minimal',
++      agentId: 'bot-minimal',
+     }
+     const events = [
+       ...Array.from({ length: 3 }, (_, seq) => ({
+@@ -3005,3 +3006,82 @@ describe('JsonlSessionPersistence listing concurrency', () => {
      await expect(listingCtx.sessionPersistence.list()).rejects.toBe(earlierSessionFailure)
    })
  })

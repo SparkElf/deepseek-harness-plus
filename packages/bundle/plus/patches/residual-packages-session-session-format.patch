@@ -1,0 +1,11 @@
+diff --git a/packages/session/session-format/src/types.ts b/packages/session/session-format/src/types.ts
+--- a/packages/session/session-format/src/types.ts
++++ b/packages/session/session-format/src/types.ts
+@@ -23,6 +23,7 @@ export interface SessionFormatHeader extends SessionFormatJsonObject {
+   readonly origin?: 'subagent' | 'side' | 'rewind'
+   readonly delegationDepth: number
+   readonly agentPreset?: string
++  readonly agentId?: string
+ }
+ 
+ /** One decoded logical Session event. */

@@ -302,7 +302,6 @@ index 3a6ff81213..fb7aaadd25 100644
    | 'INVALID_CWD'
    /** A local child cannot start because the working-directory service is absent. */
 diff --git a/packages/subagent/subagent/src/index.ts b/packages/subagent/subagent/src/index.ts
-index d8d4e253a8..72269a7cef 100644
 --- a/packages/subagent/subagent/src/index.ts
 +++ b/packages/subagent/subagent/src/index.ts
 @@ -38,7 +38,7 @@ import { brandString } from '@deepseek-ai/dsh-brand'
@@ -388,7 +387,7 @@ index d8d4e253a8..72269a7cef 100644
    /**
     * Interrupt one live child's current execution under a trusted user
     * operation or an exact live ancestor Agent. Fire-and-return: the cancel
-@@ -656,7 +691,7 @@ export class SubagentRuntime extends TypertRemoteService {
+@@ -656,12 +691,18 @@ export class SubagentRuntime extends TypertRemoteService {
  
    /** Reject the first requested capability that the provider lacks. */
    private assertCapabilities(provider: SubagentProvider, request: SubagentStartRequest): void {
@@ -397,8 +396,18 @@ index d8d4e253a8..72269a7cef 100644
        throw new SubagentError(
          `subagent provider "${provider.name}" does not support independent agent preset selection`,
          'UNSUPPORTED_CAPABILITY',
+       )
+     }
++    if (request.agentId !== undefined && !provider.capabilities.agentPreset) {
++      throw new SubagentError(
++        `subagent provider "${provider.name}" does not support independent agent selection`,
++        'UNSUPPORTED_CAPABILITY',
++      )
++    }
+     const needs: { when: boolean; cap: keyof SubagentCapabilities }[] = [
+       { when: request.agentOptions !== undefined, cap: 'agentOptions' },
+       { when: request.outputSchema !== undefined, cap: 'outputSchema' },
 diff --git a/packages/subagent/subagent/src/manager.ts b/packages/subagent/subagent/src/manager.ts
-index d49b1138ad..b1720b836a 100644
 --- a/packages/subagent/subagent/src/manager.ts
 +++ b/packages/subagent/subagent/src/manager.ts
 @@ -14,7 +14,7 @@ import { FiberState, type Context } from '@deepseek-ai/cordis'
@@ -477,6 +486,15 @@ index d49b1138ad..b1720b836a 100644
      }, { global: true })
      installSubagentArchiveAdmission(ctx, (agent) => {
        const activation = this.resident.get(agent.id)
+@@ -403,7 +428,7 @@ export class SubagentManager {
+             parent,
+             cwd,
+             forkAsOf,
+-            meta: childSessionMeta(parent, childDepth, spec.agentPreset),
++            meta: childSessionMeta(parent, childDepth, spec.agentPreset, spec.agentId),
+             delegatedPolicies,
+             descriptor,
+             initialModel,
 @@ -427,7 +452,7 @@ export class SubagentManager {
            ancestry.root,
            () => {
@@ -683,7 +701,6 @@ index 3e142cafff..a2232f4769 100644
  
  /** One current direct-child discovery row materialized from parent facts. */
 diff --git a/packages/subagent/subagent/src/types.ts b/packages/subagent/subagent/src/types.ts
-index e24d582daa..b523c1c24c 100644
 --- a/packages/subagent/subagent/src/types.ts
 +++ b/packages/subagent/subagent/src/types.ts
 @@ -9,7 +9,7 @@
@@ -695,7 +712,7 @@ index e24d582daa..b523c1c24c 100644
  import type { SessionId } from '@deepseek-ai/dsh-session'
  import type { ObjectJsonSchema } from '@deepseek-ai/dsh-tools'
  
-@@ -154,12 +154,20 @@ export interface SubagentStartRequest {
+@@ -154,12 +154,25 @@ export interface SubagentStartRequest {
    readonly cwd?: string
    /**
     * Independent preset id; omission joins the parent's current generation.
@@ -706,6 +723,11 @@ index e24d582daa..b523c1c24c 100644
 +   * selected preset to the child's forward composition.
     */
    readonly agentPreset?: string
++  /**
++   * Independent Agent (bot) binding; omission inherits the parent's binding.
++   * Requires a provider with `capabilities.agentPreset`.
++   */
++  readonly agentId?: string
    /** Optional short display label persisted with a session-backed child. */
    readonly label?: string
 +  /**

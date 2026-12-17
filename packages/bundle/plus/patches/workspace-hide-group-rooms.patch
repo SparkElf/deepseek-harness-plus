@@ -19,16 +19,18 @@ diff --git a/packages/client/ui-workspace/src/client/tree.ts b/packages/client/u
  /**
   * Resolve the Workspace browser group that owns one Session.
   * @param workspaces - authoritative Workspace membership.
-@@ -78,6 +89,8 @@ export interface SessionNode {
+@@ -78,6 +89,10 @@ export interface SessionNode {
    updatedAt: number
    /** Workspace root the Session works in; absent when the Host reports none or an empty path. */
    cwd?: string
 +  /** Preset the Session runs (summary projection); absent when the Host reports none. Drives the row's agent avatar. */
 +  agentPreset?: string
++  /** Agent (bot) id the Session binds (summary projection); absent when the Host reports none. */
++  agentId?: string
  }
  
  /** Session order selected by the Workspace browser. */
-@@ -358,9 +371,15 @@ function groupByWorkspace(
+@@ -358,9 +373,15 @@ function groupByWorkspace(
        const summary = list.byId[id]
        if (summary === undefined) continue // account may lead the list pull; the row appears when the summary lands
        accounted.add(id)
@@ -44,11 +46,12 @@ diff --git a/packages/client/ui-workspace/src/client/tree.ts b/packages/client/u
      // The archived-only view lists archives, not the Workspace inventory, so
      // a Workspace without archived Sessions contributes no group.
      if (archivedFilter === 'only' && members.length === 0) continue
-@@ -428,6 +447,7 @@ function sessionNode(
+@@ -428,6 +449,8 @@ function sessionNode(
      archived: archived.has(s.id),
      updatedAt: s.updatedAt,
      ...(root === undefined || root === '' ? {} : { cwd: root }),
 +    ...(typeof s.projectionValues?.agentPreset === 'string' ? { agentPreset: s.projectionValues.agentPreset } : {}),
++    ...(typeof s.projectionValues?.agentId === 'string' ? { agentId: s.projectionValues.agentId } : {}),
      ...(pendingInteraction === undefined ? {} : { pendingInteraction }),
    }
  }

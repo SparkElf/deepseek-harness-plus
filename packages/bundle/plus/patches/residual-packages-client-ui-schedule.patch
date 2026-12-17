@@ -87,3 +87,14 @@ diff --git a/packages/client/ui-schedule/src/client/SessionScheduleMark.tsx b/pa
   *
   * The row offers that cell to this seat only while its own primary state is
   * idle, so an approval request, a new message, or live activity keeps the
+diff --git a/packages/client/ui-schedule/src/client/TaskEditorFields.tsx b/packages/client/ui-schedule/src/client/TaskEditorFields.tsx
+--- a/packages/client/ui-schedule/src/client/TaskEditorFields.tsx
++++ b/packages/client/ui-schedule/src/client/TaskEditorFields.tsx
+@@ -117,6 +117,7 @@ export function draftTarget(draft: TaskEditorDraft, original?: ScheduleCatalogEn
+   const create = {
+     ...(draft.cwd === '' ? {} : { cwd: draft.cwd }),
+     ...((previous?.cwd ?? '') === draft.cwd && previous?.agentPreset !== undefined ? { agentPreset: previous.agentPreset } : {}),
++    ...((previous?.cwd ?? '') === draft.cwd && previous?.agentId !== undefined ? { agentId: previous.agentId } : {}),
+   }
+   return { kind: draft.target, create }
+ }

@@ -1,0 +1,498 @@
+diff --git a/packages/client/ui-settings-general/src/client/DesktopWanxiangRow.module.css b/packages/client/ui-settings-general/src/client/DesktopWanxiangRow.module.css
+new file mode 100644
+--- /dev/null
++++ b/packages/client/ui-settings-general/src/client/DesktopWanxiangRow.module.css
+@@ -0,0 +1,64 @@
++/* Desktop Wanxiang connection row: status, address input, and actions. */
++
++.row {
++  display: flex;
++  flex-direction: column;
++  gap: 10px;
++  padding: 16px 0;
++  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
++}
++
++.header {
++  display: flex;
++  align-items: baseline;
++  justify-content: space-between;
++  gap: 12px;
++}
++
++.title {
++  font-size: 14px;
++  line-height: 22px;
++  font-weight: 400;
++  color: var(--dsw-alias-label-primary);
++}
++
++.status {
++  flex: none;
++  font-size: 12px;
++  line-height: 18px;
++  color: var(--dsw-alias-label-tertiary);
++}
++
++.description {
++  font-size: 12px;
++  line-height: 18px;
++  color: var(--dsw-alias-label-tertiary);
++}
++
++.form {
++  display: flex;
++  flex-wrap: wrap;
++  align-items: center;
++  gap: 8px;
++}
++
++.input {
++  flex: 1;
++  min-width: 200px;
++  height: 36px;
++  padding: 0 12px;
++  border: 0.5px solid var(--dsw-alias-border-l2);
++  border-radius: var(--dsw-radius-md);
++  background: var(--dsw-alias-bg-module-platform);
++  color: var(--dsw-alias-label-primary);
++  font: inherit;
++  font-size: 14px;
++  line-height: 22px;
++  box-sizing: border-box;
++}
++
++.error {
++  font-size: 12px;
++  line-height: 18px;
++  color: var(--dsw-alias-state-error-primary);
++}
+diff --git a/packages/client/ui-settings-general/src/client/DesktopWanxiangRow.tsx b/packages/client/ui-settings-general/src/client/DesktopWanxiangRow.tsx
+new file mode 100644
+--- /dev/null
++++ b/packages/client/ui-settings-general/src/client/DesktopWanxiangRow.tsx
+@@ -0,0 +1,98 @@
++/** Desktop Wanxiang connection settings: address, connection state, sign-in, and portal entry. */
++import { useEffect, useRef, useState } from 'react'
++import type { SyntheticEvent } from 'react'
++import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
++import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
++import type { DesktopWanxiangLoginResult, DesktopWanxiangStatus } from '../types.ts'
++import css from './DesktopWanxiangRow.module.css'
++
++/** Shell-owned Wanxiang operations injected by the Desktop settings carrier. */
++export interface DesktopWanxiangRowInjected {
++  status(): Promise<DesktopWanxiangStatus>
++  signIn(address: string): Promise<DesktopWanxiangLoginResult>
++  openPortal(): Promise<void>
++}
++
++type Face = InjectFace<DesktopWanxiangRowInjected> & PropsLocale<'settings'>
++
++/**
++ * Render the Desktop-only Wanxiang address and connection row.
++ * @param props - injected shell operations and localized copy.
++ * @returns the Wanxiang settings row.
++ */
++export function DesktopWanxiangRow({ status, signIn, openPortal, t }:
++  PropsRuntime<'settings.general.group.data.item'> & Face) {
++  const [snapshot, setSnapshot] = useState<DesktopWanxiangStatus | undefined>()
++  const [address, setAddress] = useState('')
++  const [busy, setBusy] = useState<'login' | 'portal' | undefined>()
++  const [failed, setFailed] = useState(false)
++  const [error, setError] = useState('')
++  const initialStatus = useRef(status)
++  useEffect(() => {
++    let live = true
++    void initialStatus.current().then((next) => {
++      if (!live) return
++      setSnapshot(next)
++      setAddress(current => current === '' ? next.baseUrl : current)
++    }, () => { if (live) setFailed(true) })
++    return () => { live = false }
++  }, [])
++
++  async function submit(event: SyntheticEvent) {
++    event.preventDefault()
++    if (busy !== undefined) return
++    const value = address.trim()
++    if (value === '') { setError(t('desktop.wanxiang.invalid')); return }
++    setBusy('login')
++    setError('')
++    let result: DesktopWanxiangLoginResult
++    try {
++      result = await signIn(value)
++    } catch {
++      setBusy(undefined)
++      setError(t('desktop.wanxiang.failed'))
++      return
++    }
++    if (result.ok) return
++    setBusy(undefined)
++    setError(result.reason === 'invalid' ? t('desktop.wanxiang.invalid')
++      : result.reason === 'save' ? t('desktop.wanxiang.saveFailed') : t('desktop.wanxiang.failed'))
++  }
++  async function portal() {
++    if (busy !== undefined) return
++    setBusy('portal')
++    setError('')
++    try {
++      await openPortal()
++    } catch {
++      setError(t('desktop.wanxiang.failed'))
++    } finally {
++      setBusy(undefined)
++    }
++  }
++
++  const stateText = failed ? t('desktop.wanxiang.readError')
++    : snapshot === undefined ? t('desktop.wanxiang.checking')
++      : snapshot.connected && snapshot.state !== 'expired' ? t('desktop.wanxiang.connected')
++        : snapshot.state === 'expired' ? t('desktop.wanxiang.expired')
++          : t('desktop.wanxiang.notConnected')
++
++  return <div className={css.row} role="group" aria-label={t('desktop.wanxiang.title')}>
++    <div className={css.header}>
++      <div className={css.title}>{t('desktop.wanxiang.title')}</div>
++      <div className={css.status}>{stateText}</div>
++    </div>
++    <div className={css.description}>{t('desktop.wanxiang.description')}</div>
++    <form className={css.form} onSubmit={(event) => { void submit(event) }}>
++      <label className="visually-hidden" htmlFor="desktop-wanxiang-address">{t('desktop.wanxiang.address')}</label>
++      <input id="desktop-wanxiang-address" className={css.input} type="text" inputMode="url" autoComplete="url"
++        spellCheck={false} aria-label={t('desktop.wanxiang.address')} placeholder={t('desktop.wanxiang.placeholder')}
++        value={address} disabled={busy !== undefined}
++        onChange={(event) => { setAddress(event.target.value); setError('') }} />
++      <Button type="submit" variant="primary" disabled={busy !== undefined}>{t('desktop.wanxiang.signIn')}</Button>
++      {snapshot?.configured === true && <Button type="button" variant="outline" disabled={busy !== undefined}
++        onClick={() => { void portal() }}>{t('desktop.wanxiang.openPortal')}</Button>}
++    </form>
++    {error !== '' && <div className={css.error} role="alert">{error}</div>}
++  </div>
++}
+diff --git a/packages/client/ui-settings-general/src/client/SettingsRoot.tsx b/packages/client/ui-settings-general/src/client/SettingsRoot.tsx
+--- a/packages/client/ui-settings-general/src/client/SettingsRoot.tsx
++++ b/packages/client/ui-settings-general/src/client/SettingsRoot.tsx
+@@ -74,7 +74,7 @@ function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect
+   return (
+     <div className={css.overlay} role="presentation">
+       <div className={css.mask} aria-hidden="true" onClick={onClose} />
+-      <div ref={panel} tabIndex={-1} data-shortcut-modal="settings" className={css.panel} role="dialog" aria-modal="true" aria-labelledby={titleId}>
++      <div ref={panel} tabIndex={-1} data-shortcut-modal="settings" data-testid="settings-modal" className={css.panel} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+         {/* The four seats stay direct children of the panel and take their
+             places from its grid: title and header share the first row, the
+             navigation and the active section the second. */}
+@@ -88,6 +88,7 @@ function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect
+                 type="button"
+                 className={clsx(css.navCell, row.id === active && css.active)}
+                 aria-current={row.id === active ? 'true' : undefined}
++                data-testid={`settings-section-${row.id}`}
+                 data-modal-autofocus={row.id === active ? '' : undefined}
+                 onFocus={(event) => { event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }}
+                 onClick={() => { onSelect(row.id) }}
+diff --git a/packages/client/ui-settings-general/src/client/index.ts b/packages/client/ui-settings-general/src/client/index.ts
+--- a/packages/client/ui-settings-general/src/client/index.ts
++++ b/packages/client/ui-settings-general/src/client/index.ts
+@@ -36,9 +36,10 @@ import { compareGroupOrder } from './group-order.ts'
+ import { createSettingsShellStore } from './shell-store.ts'
+ import { SettingsRoot } from './SettingsRoot.tsx'
+ import { DesktopUpdateBadge } from './DesktopUpdateIndicator.tsx'
+-import type { DesktopUpdateBridge } from '../types.ts'
++import type { DesktopUpdateBridge, DesktopWanxiangBridge } from '../types.ts'
+ import { DesktopChannelSource, type DesktopChannelSnapshot } from './desktop-channel-source.ts'
+ import { DesktopChannelRow, DesktopChannelToast } from './DesktopChannelRow.tsx'
++import { DesktopWanxiangRow, type DesktopWanxiangRowInjected } from './DesktopWanxiangRow.tsx'
+ import { DesktopUpdateSource } from './desktop-update-source.ts'
+ import { CloseLabel, HeaderContent, TriggerContent } from './chrome.tsx'
+ import { GeneralSection, type GeneralSectionInjected } from './GeneralSection.tsx'
+@@ -119,7 +120,7 @@ export function apply(ctx: ClientContext): void {
+   }, CurrentVersionRow))
+   ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-settings-general: dictionaries')
+   const connection = ctx.get('connection') as ConnectionHandle
+-  const carrier = (globalThis as typeof globalThis & { dshDesktop?: { protocolVersion: number; updates?: DesktopUpdateBridge } }).dshDesktop
++  const carrier = (globalThis as typeof globalThis & { dshDesktop?: { protocolVersion: number; updates?: DesktopUpdateBridge; wanxiang?: DesktopWanxiangBridge } }).dshDesktop
+   const desktopUpdate = new DesktopUpdateSource(carrier?.protocolVersion === 1 ? carrier.updates : undefined)
+   ctx.effect(() => () => { desktopUpdate.dispose() }, 'ui-settings-general: desktop update carrier')
+   const channelBridge = carrier?.protocolVersion === 1 ? carrier.updates?.channels : undefined
+@@ -138,6 +139,18 @@ export function apply(ctx: ClientContext): void {
+     }, DesktopChannelToast))
+   }
+ 
++  const wanxiangBridge = carrier?.protocolVersion === 1 ? carrier.wanxiang : undefined
++  if (wanxiangBridge !== undefined) {
++    ctx.slots.inject('settings.general.group.data.item', () => ctx.slots.register({
++      name: 'settings.general.group.data.item', id: 'desktop-wanxiang', order: 80, locale: NS,
++      inject: (): DesktopWanxiangRowInjected => ({
++        status: () => wanxiangBridge.status(),
++        signIn: (address: string) => wanxiangBridge.signIn(address),
++        openPortal: () => wanxiangBridge.openPortal(),
++      }),
++    }, DesktopWanxiangRow))
++  }
++
+   ctx.slots.inject('sidebar.toggle.badge', () => ctx.slots.register({
+     name: 'sidebar.toggle.badge', locale: NS,
+     inject: () => ({ hooks: { desktopUpdate: desktopUpdate.store, connectionState: connection.state } }),
+diff --git a/packages/client/ui-settings-general/src/client/locales.ts b/packages/client/ui-settings-general/src/client/locales.ts
+--- a/packages/client/ui-settings-general/src/client/locales.ts
++++ b/packages/client/ui-settings-general/src/client/locales.ts
+@@ -2,6 +2,20 @@
+ 
+ /** Simplified Chinese dictionary (the key-set source of truth). */
+ export const zh = {
++  'desktop.wanxiang.title': '万相',
++  'desktop.wanxiang.description': '连接万相后可使用问数、知识库与 DataOps 工具。',
++  'desktop.wanxiang.address': '万相地址',
++  'desktop.wanxiang.placeholder': 'https://wanxiang.example.com',
++  'desktop.wanxiang.signIn': '登录万相',
++  'desktop.wanxiang.openPortal': '打开万相门户',
++  'desktop.wanxiang.connected': '已连接万相',
++  'desktop.wanxiang.notConnected': '未连接万相',
++  'desktop.wanxiang.expired': '万相登录已过期',
++  'desktop.wanxiang.checking': '正在检查万相连接…',
++  'desktop.wanxiang.invalid': '请输入有效的 HTTP(S) 地址（不含路径、查询串或凭据）。',
++  'desktop.wanxiang.saveFailed': '无法保存万相地址。',
++  'desktop.wanxiang.failed': '无法开始万相登录，请检查地址后重试。',
++  'desktop.wanxiang.readError': '无法读取万相连接状态。',
+   'desktop.channel.title': '更新渠道',
+   'desktop.channel.description': '正式版适合日常使用；开发版可提前体验新功能，但可能不稳定。',
+   'desktop.channel.stable': '正式版',
+@@ -85,6 +99,20 @@ export type SettingsKey = keyof typeof zh
+ 
+ /** English dictionary, checked complete against the zh key set. */
+ export const en = {
++  'desktop.wanxiang.title': 'Wanxiang',
++  'desktop.wanxiang.description': 'Sign in to Wanxiang to use data query, knowledge base, and DataOps tools.',
++  'desktop.wanxiang.address': 'Wanxiang address',
++  'desktop.wanxiang.placeholder': 'https://wanxiang.example.com',
++  'desktop.wanxiang.signIn': 'Sign in to Wanxiang',
++  'desktop.wanxiang.openPortal': 'Open Wanxiang portal',
++  'desktop.wanxiang.connected': 'Connected to Wanxiang',
++  'desktop.wanxiang.notConnected': 'Not connected to Wanxiang',
++  'desktop.wanxiang.expired': 'Wanxiang sign-in expired',
++  'desktop.wanxiang.checking': 'Checking Wanxiang connection…',
++  'desktop.wanxiang.invalid': 'Enter a valid HTTP(S) address without a path, query, or credentials.',
++  'desktop.wanxiang.saveFailed': 'Could not save the Wanxiang address.',
++  'desktop.wanxiang.failed': 'Could not start Wanxiang sign-in. Check the address and try again.',
++  'desktop.wanxiang.readError': 'Could not read Wanxiang connection state.',
+   'desktop.channel.title': 'Update channel',
+   'desktop.channel.description': 'Stable is suitable for everyday use. Development offers early access to new features but may be unstable.',
+   'desktop.channel.stable': 'Stable',
+@@ -165,6 +193,20 @@ export const en = {
+ 
+ /** Japanese copy, checked against the English keys. */
+ export const ja = {
++  'desktop.wanxiang.title': 'Wanxiang',
++  'desktop.wanxiang.description': 'Wanxiang にログインすると、データ照会、ナレッジベース、DataOps ツールを利用できます。',
++  'desktop.wanxiang.address': 'Wanxiang のアドレス',
++  'desktop.wanxiang.placeholder': 'https://wanxiang.example.com',
++  'desktop.wanxiang.signIn': 'Wanxiang にログイン',
++  'desktop.wanxiang.openPortal': 'Wanxiang ポータルを開く',
++  'desktop.wanxiang.connected': 'Wanxiang に接続済み',
++  'desktop.wanxiang.notConnected': 'Wanxiang に未接続',
++  'desktop.wanxiang.expired': 'Wanxiang のログイン期限切れ',
++  'desktop.wanxiang.checking': 'Wanxiang の接続を確認しています…',
++  'desktop.wanxiang.invalid': 'パス、クエリ、認証情報を含まない有効な HTTP(S) アドレスを入力してください。',
++  'desktop.wanxiang.saveFailed': 'Wanxiang のアドレスを保存できませんでした。',
++  'desktop.wanxiang.failed': 'Wanxiang のログインを開始できませんでした。アドレスを確認して再試行してください。',
++  'desktop.wanxiang.readError': 'Wanxiang の接続状態を読み取れませんでした。',
+   'desktop.channel.title': '更新チャンネル',
+   'desktop.channel.description': '安定版は日常的な使用に適しています。開発版では新機能をいち早く試せますが、不安定な場合があります。',
+   'desktop.channel.stable': '安定版',
+@@ -245,6 +287,20 @@ export const ja = {
+ 
+ /** Spanish dictionary, checked against the English keys. */
+ export const es = {
++  'desktop.wanxiang.title': 'Wanxiang',
++  'desktop.wanxiang.description': 'Inicie sesión en Wanxiang para usar consultas de datos, la base de conocimiento y las herramientas de DataOps.',
++  'desktop.wanxiang.address': 'Dirección de Wanxiang',
++  'desktop.wanxiang.placeholder': 'https://wanxiang.example.com',
++  'desktop.wanxiang.signIn': 'Iniciar sesión en Wanxiang',
++  'desktop.wanxiang.openPortal': 'Abrir el portal de Wanxiang',
++  'desktop.wanxiang.connected': 'Conectado a Wanxiang',
++  'desktop.wanxiang.notConnected': 'No conectado a Wanxiang',
++  'desktop.wanxiang.expired': 'La sesión de Wanxiang ha caducado',
++  'desktop.wanxiang.checking': 'Comprobando la conexión con Wanxiang…',
++  'desktop.wanxiang.invalid': 'Introduzca una dirección HTTP(S) válida sin ruta, consulta ni credenciales.',
++  'desktop.wanxiang.saveFailed': 'No se pudo guardar la dirección de Wanxiang.',
++  'desktop.wanxiang.failed': 'No se pudo iniciar el inicio de sesión en Wanxiang. Compruebe la dirección e inténtelo de nuevo.',
++  'desktop.wanxiang.readError': 'No se pudo leer el estado de conexión con Wanxiang.',
+   'desktop.channel.title': 'Canal de actualizaciones',
+   'desktop.channel.description': 'Estable es adecuado para el uso diario. Desarrollo permite probar nuevas funciones antes, pero puede ser inestable.',
+   'desktop.channel.stable': 'Estable',
+@@ -325,6 +381,20 @@ export const es = {
+ 
+ /** French dictionary, checked against the English keys. */
+ export const fr = {
++  'desktop.wanxiang.title': 'Wanxiang',
++  'desktop.wanxiang.description': 'Connectez-vous à Wanxiang pour utiliser la requête de données, la base de connaissances et les outils DataOps.',
++  'desktop.wanxiang.address': 'Adresse Wanxiang',
++  'desktop.wanxiang.placeholder': 'https://wanxiang.example.com',
++  'desktop.wanxiang.signIn': 'Se connecter à Wanxiang',
++  'desktop.wanxiang.openPortal': 'Ouvrir le portail Wanxiang',
++  'desktop.wanxiang.connected': 'Connecté à Wanxiang',
++  'desktop.wanxiang.notConnected': 'Non connecté à Wanxiang',
++  'desktop.wanxiang.expired': 'La session Wanxiang a expiré',
++  'desktop.wanxiang.checking': 'Vérification de la connexion à Wanxiang…',
++  'desktop.wanxiang.invalid': 'Saisissez une adresse HTTP(S) valide sans chemin, paramètres de requête ni identifiants.',
++  'desktop.wanxiang.saveFailed': 'Impossible d’enregistrer l’adresse Wanxiang.',
++  'desktop.wanxiang.failed': 'Impossible de démarrer la connexion à Wanxiang. Vérifiez l’adresse et réessayez.',
++  'desktop.wanxiang.readError': 'Impossible de lire l’état de connexion à Wanxiang.',
+   'desktop.channel.title': 'Canal de mise à jour',
+   'desktop.channel.description': 'Stable convient à un usage quotidien. Développement permet de découvrir les nouveautés en avance, mais peut être instable.',
+   'desktop.channel.stable': 'Stable',
+@@ -405,6 +475,20 @@ export const fr = {
+ 
+ /** German dictionary, checked against the English keys. */
+ export const de = {
++  'desktop.wanxiang.title': 'Wanxiang',
++  'desktop.wanxiang.description': 'Melden Sie sich bei Wanxiang an, um Datenabfragen, Wissensdatenbank und DataOps-Werkzeuge zu nutzen.',
++  'desktop.wanxiang.address': 'Wanxiang-Adresse',
++  'desktop.wanxiang.placeholder': 'https://wanxiang.example.com',
++  'desktop.wanxiang.signIn': 'Bei Wanxiang anmelden',
++  'desktop.wanxiang.openPortal': 'Wanxiang-Portal öffnen',
++  'desktop.wanxiang.connected': 'Mit Wanxiang verbunden',
++  'desktop.wanxiang.notConnected': 'Nicht mit Wanxiang verbunden',
++  'desktop.wanxiang.expired': 'Wanxiang-Anmeldung abgelaufen',
++  'desktop.wanxiang.checking': 'Wanxiang-Verbindung wird geprüft…',
++  'desktop.wanxiang.invalid': 'Geben Sie eine gültige HTTP(S)-Adresse ohne Pfad, Abfrage oder Zugangsdaten ein.',
++  'desktop.wanxiang.saveFailed': 'Die Wanxiang-Adresse konnte nicht gespeichert werden.',
++  'desktop.wanxiang.failed': 'Die Wanxiang-Anmeldung konnte nicht gestartet werden. Prüfen Sie die Adresse und versuchen Sie es erneut.',
++  'desktop.wanxiang.readError': 'Der Wanxiang-Verbindungsstatus konnte nicht gelesen werden.',
+   'desktop.channel.title': 'Update-Kanal',
+   'desktop.channel.description': 'Stabil eignet sich für den Alltag. Entwicklung bietet frühzeitigen Zugang zu neuen Funktionen, kann aber instabil sein.',
+   'desktop.channel.stable': 'Stabil',
+@@ -485,6 +569,20 @@ export const de = {
+ 
+ /** Russian dictionary, checked against the English keys. */
+ export const ru = {
++  'desktop.wanxiang.title': 'Wanxiang',
++  'desktop.wanxiang.description': 'Войдите в Wanxiang, чтобы использовать запросы данных, базу знаний и инструменты DataOps.',
++  'desktop.wanxiang.address': 'Адрес Wanxiang',
++  'desktop.wanxiang.placeholder': 'https://wanxiang.example.com',
++  'desktop.wanxiang.signIn': 'Войти в Wanxiang',
++  'desktop.wanxiang.openPortal': 'Открыть портал Wanxiang',
++  'desktop.wanxiang.connected': 'Подключено к Wanxiang',
++  'desktop.wanxiang.notConnected': 'Не подключено к Wanxiang',
++  'desktop.wanxiang.expired': 'Срок входа в Wanxiang истёк',
++  'desktop.wanxiang.checking': 'Проверка подключения к Wanxiang…',
++  'desktop.wanxiang.invalid': 'Введите корректный HTTP(S)-адрес без пути, параметров запроса и учётных данных.',
++  'desktop.wanxiang.saveFailed': 'Не удалось сохранить адрес Wanxiang.',
++  'desktop.wanxiang.failed': 'Не удалось начать вход в Wanxiang. Проверьте адрес и повторите попытку.',
++  'desktop.wanxiang.readError': 'Не удалось прочитать состояние подключения к Wanxiang.',
+   'desktop.channel.title': 'Канал обновлений',
+   'desktop.channel.description': 'Стабильный канал подходит для повседневного использования. Канал разработки позволяет раньше попробовать новые функции, но может быть нестабильным.',
+   'desktop.channel.stable': 'Стабильный',
+@@ -565,6 +663,20 @@ export const ru = {
+ 
+ /** Portuguese dictionary, checked against the English keys. */
+ export const pt = {
++  'desktop.wanxiang.title': 'Wanxiang',
++  'desktop.wanxiang.description': 'Inicie sessão no Wanxiang para usar consultas de dados, a base de conhecimento e as ferramentas DataOps.',
++  'desktop.wanxiang.address': 'Endereço do Wanxiang',
++  'desktop.wanxiang.placeholder': 'https://wanxiang.example.com',
++  'desktop.wanxiang.signIn': 'Iniciar sessão no Wanxiang',
++  'desktop.wanxiang.openPortal': 'Abrir o portal Wanxiang',
++  'desktop.wanxiang.connected': 'Conectado ao Wanxiang',
++  'desktop.wanxiang.notConnected': 'Não conectado ao Wanxiang',
++  'desktop.wanxiang.expired': 'A sessão do Wanxiang expirou',
++  'desktop.wanxiang.checking': 'A verificar a ligação ao Wanxiang…',
++  'desktop.wanxiang.invalid': 'Introduza um endereço HTTP(S) válido sem caminho, consulta ou credenciais.',
++  'desktop.wanxiang.saveFailed': 'Não foi possível guardar o endereço do Wanxiang.',
++  'desktop.wanxiang.failed': 'Não foi possível iniciar a sessão no Wanxiang. Verifique o endereço e tente novamente.',
++  'desktop.wanxiang.readError': 'Não foi possível ler o estado da ligação ao Wanxiang.',
+   'desktop.channel.title': 'Canal de atualização',
+   'desktop.channel.description': 'Estável é adequado para o uso diário. Desenvolvimento oferece acesso antecipado a novos recursos, mas pode ser instável.',
+   'desktop.channel.stable': 'Estável',
+diff --git a/packages/client/ui-settings-general/src/types.ts b/packages/client/ui-settings-general/src/types.ts
+--- a/packages/client/ui-settings-general/src/types.ts
++++ b/packages/client/ui-settings-general/src/types.ts
+@@ -74,3 +74,33 @@ export interface DesktopChannelBridge {
+    */
+   subscribe(listener: (state: DesktopChannelState) => void): () => void
+ }
++
++
++/** Desktop-visible Wanxiang connection state for the General settings row. */
++export interface DesktopWanxiangStatus {
++  readonly configured: boolean
++  readonly baseUrl: string
++  readonly webBaseUrl: string
++  readonly connected: boolean
++  readonly state: 'unknown' | 'valid' | 'expired'
++  readonly mode?: 'managed' | 'standalone'
++}
++
++/** Result of saving the Wanxiang address and starting sign-in. */
++export type DesktopWanxiangLoginResult =
++  | { readonly ok: true }
++  | { readonly ok: false; readonly reason: 'invalid' | 'save' | 'unavailable' }
++
++/** Shell-owned Wanxiang connection controls exposed through the isolated preload. */
++export interface DesktopWanxiangBridge {
++  /** @returns current saved address and Host connection state. */
++  status(): Promise<DesktopWanxiangStatus>
++  /**
++   * Persist an address and start in-window authorization.
++   * @param address - HTTP(S) origin entered by the user.
++   * @returns whether sign-in navigation started.
++   */
++  signIn(address: string): Promise<DesktopWanxiangLoginResult>
++  /** Navigate the main window to the configured Wanxiang portal home. */
++  openPortal(): Promise<void>
++}
+diff --git a/packages/client/ui-settings-general/tests/desktop-wanxiang-row.client.spec.tsx b/packages/client/ui-settings-general/tests/desktop-wanxiang-row.client.spec.tsx
+new file mode 100644
+--- /dev/null
++++ b/packages/client/ui-settings-general/tests/desktop-wanxiang-row.client.spec.tsx
+@@ -0,0 +1,50 @@
++// @vitest-environment jsdom
++import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
++import { afterEach, describe, expect, it, vi } from 'vitest'
++import { DesktopWanxiangRow } from '../src/client/DesktopWanxiangRow.tsx'
++import type { DesktopWanxiangLoginResult, DesktopWanxiangStatus } from '../src/types.ts'
++import { zh } from '../src/client/locales.ts'
++
++const t = (key: keyof typeof zh) => zh[key]
++afterEach(cleanup)
++
++type SignIn = (address: string) => Promise<DesktopWanxiangLoginResult>
++
++function mountRow(status: DesktopWanxiangStatus,
++  signIn: ReturnType<typeof vi.fn<SignIn>> = vi.fn<SignIn>(async () => ({ ok: true }))) {
++  const openPortal = vi.fn(async () => {})
++  render(<DesktopWanxiangRow {...({
++    status: async () => status, signIn, openPortal, t,
++  } as unknown as Parameters<typeof DesktopWanxiangRow>[0])} />)
++  return { openPortal, signIn }
++}
++
++describe('DesktopWanxiangRow', () => {
++  it('prefills the saved address, shows the connected state, and starts sign-in', async () => {
++    const { signIn } = mountRow({
++      configured: true, baseUrl: 'https://wanxiang.example.test', webBaseUrl: 'https://wanxiang.example.test',
++      connected: true, state: 'valid', mode: 'standalone',
++    })
++    const input = await waitFor(() => {
++      const field = document.querySelector<HTMLInputElement>('#desktop-wanxiang-address')
++      expect(field?.value).toBe('https://wanxiang.example.test')
++      return field!
++    })
++    expect(document.body.textContent).toContain('已连接万相')
++    fireEvent.change(input, { target: { value: 'https://other.example.test' } })
++    fireEvent.click(document.querySelector<HTMLButtonElement>('button[type="submit"]')!)
++    await waitFor(() => { expect(signIn).toHaveBeenCalledExactlyOnceWith('https://other.example.test') })
++  })
++
++  it('shows the not-connected state and reports an invalid address from the shell', async () => {
++    const signIn = vi.fn<SignIn>(async () => ({ ok: false, reason: 'invalid' }))
++    mountRow({
++      configured: false, baseUrl: '', webBaseUrl: '', connected: false, state: 'unknown',
++    }, signIn)
++    await waitFor(() => { expect(document.body.textContent).toContain('未连接万相') })
++    fireEvent.change(document.querySelector<HTMLInputElement>('#desktop-wanxiang-address')!, { target: { value: 'not a url' } })
++    fireEvent.click(document.querySelector<HTMLButtonElement>('button[type="submit"]')!)
++    await waitFor(() => { expect(signIn).toHaveBeenCalledWith('not a url') })
++    await waitFor(() => { expect(document.body.textContent).toContain('请输入有效的 HTTP(S) 地址') })
++  })
++})

@@ -78,7 +78,15 @@ diff --git a/packages/client/ui-plugin-manager/src/client/PluginManagerPage.modu
 diff --git a/packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx b/packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
 --- a/packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
 +++ b/packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx
-@@ -730,7 +725,6 @@ function RowDetail({ pkg, row, t, resolveText, onBack, renderSlot, renderFactory
+@@ -438,6 +438,7 @@ function EnableSwitch({ pkg, title, t, busy, onSetEnabled }: {
+       <Switch
+         checked={pkg.enabled}
+         label={t('enableToggle', { name: title })}
++        testId={'plugin-bundle-switch-' + pkg.name}
+         disabled={busy || pkg.readOnlyReason !== undefined || (!pkg.enabled && pkg.error !== undefined
+           && (pkg.error.code === 'unsupported-platform' || !(pkg.availability === 'missing' && pkg.installTarget !== undefined)))}
+         {...pkg.readOnlyReason === undefined ? {} : { title: managementText({ code: pkg.readOnlyReason }, t) }}
+@@ -728,7 +729,6 @@ function RowDetail({ pkg, row, t, resolveText, onBack, renderSlot, renderFactory
    /** The settings pages the row's module registered, shown when the row registers no configuration of its own. */
    readonly sections: readonly SettingsSectionItem[]
  }): ReactNode {
@@ -86,7 +94,7 @@ diff --git a/packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx 
    const { title: rowTitle, description } = rowText(row, resolveText)
    const key = rowConfigKey(pkg.name, row.rowId)
    const subject: PluginsSubject = { kind: 'row', pkg: packageRef(pkg), row: rowRef(row) }
-@@ -812,7 +805,6 @@ function PackageDetail({
+@@ -809,7 +809,6 @@ function PackageDetail({
    readonly sections: readonly SettingsSectionItem[]
    readonly renderSlot: RenderConfig
    readonly renderFactory: RenderFactory
@@ -94,7 +102,25 @@ diff --git a/packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx 
    readonly onBack: () => void
    readonly onSetEnabled: (pkg: PackageView, enabled: boolean) => void
    readonly onUninstall: (pkg: PackageView) => void
-@@ -1951,7 +1941,6 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
+@@ -1790,7 +1789,7 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
+         <div className={css.groupHead}>
+           <h3 className={css.groupTitle}>{heading}</h3>
+           {offersMore ? (
+-            <Button size="sm" className={css.groupMore} onClick={openMoreList}>
++            <Button size="sm" className={css.groupMore} data-testid="plugins-more-button" onClick={openMoreList}>
+               {t('moreAction')}<IconChevronRightOutlineRegular size={14} aria-hidden="true" />
+             </Button>
+           ) : null}
+@@ -1801,7 +1800,7 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
+   }
+ 
+   return (
+-    <section className={css.page} data-plugin-panel aria-busy={state.status === 'loading' || refreshing}>
++    <section className={css.page} data-plugin-panel data-testid="plugins-panel" aria-busy={state.status === 'loading' || refreshing}>
+       {showsMoreList ? (
+         <header className={css.moreHead} data-window-drag>
+           <Button size="sm" className={css.moreBack} aria-label={t('backToList')} onClick={backToList}>
+@@ -1948,7 +1947,6 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
                sections={bundleSections(openPkg)}
                renderFactory={props.renderFactorySlot}
                renderSlot={renderSlot}

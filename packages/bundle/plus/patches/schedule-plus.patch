@@ -478,7 +478,16 @@ diff --git a/packages/schedule/schedule/src/types.ts b/packages/schedule/schedul
  
  /** Stable error returned for an empty, over-long, or untrimmed reminder prompt or title. */
  export interface InvalidPromptError {
-@@ -640,3 +679,40 @@ declare module '@deepseek-ai/cordis' {
+@@ -347,6 +386,8 @@ export interface ScheduleSessionCreateSpec {
+   readonly cwd?: string
+   /** Agent preset of the created Session; omission uses the default preset. */
+   readonly agentPreset?: string
++  /** Agent (bot) id the created Session binds to; omitted leaves the Session unbound. */
++  readonly agentId?: string
+ }
+ 
+ /** Stored delivery destination; it is independent of the Session that manages the task. */
+@@ -640,3 +681,40 @@ declare module '@deepseek-ai/cordis' {
      'schedule/changed'(): void
    }
  }

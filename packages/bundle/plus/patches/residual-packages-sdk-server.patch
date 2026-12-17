@@ -36,3 +36,57 @@ diff --git a/packages/sdk/server/README.zh.md b/packages/sdk/server/README.zh.md
  
  `session/resume` 在初始化后接受持久化的 `{ sessionId }`，待其 Agent 就绪后返回 `{}`。它通过 `agents.resume()` 加载历史、修复最后一个被中断的轮次，并保留存储的起始目录和当前有效目录，同时将初始化时选定的模型路由记录为 Session 选择。省略推理强度时，仅在路由相同的情况下保留已保存的显式强度。它不发送新输入。子代理会话在加载或修复历史前被拒绝；应恢复其根会话。会话缺失、不可读、不兼容或被占用时，请求失败且不创建替代会话。对正在恢复的标识发送提示词时，会等待恢复完成；shutdown 会等待进行中的恢复并释放其 Agent。历史事件保留在日志中，不会作为新通知重新发送。恢复期间记录的模型选择会在恢复响应前发出新的 `session.event` 通知。
  
+diff --git a/packages/sdk/server/src/index.ts b/packages/sdk/server/src/index.ts
+--- a/packages/sdk/server/src/index.ts
++++ b/packages/sdk/server/src/index.ts
+@@ -26,6 +26,8 @@ export const inject = ['agents']
+ export interface JsonRpcConfig {
+   /** Report max-token turn/subagent termination as a successful SDK result. */
+   maxTokensAsSuccess?: boolean
++  /** Agent (bot) id SDK-created Sessions bind in their headers; omitted leaves them unbound. */
++  agentId?: string
+   /** Longest `initialize` wait, in milliseconds, for startup work that finishes after Loader settlement; `0` skips it. */
+   startupWaitMs?: number
+   /** Transport input override; production uses `process.stdin`. */
+@@ -40,6 +42,7 @@ export interface JsonRpcConfig {
+ 
+ export const Config: Schema<JsonRpcConfig> = Schema.object({
+   maxTokensAsSuccess: Schema.boolean().default(false),
++  agentId: Schema.string(),
+   startupWaitMs: Schema.natural().max(MAX_TIMER_DELAY_MS).default(0),
+ })
+ 
+@@ -67,6 +70,7 @@ export function apply(ctx: Context, config: JsonRpcConfig): void {
+   const transport = new JsonRpcLineTransport(input, output)
+   const server = new HarnessSdkJsonRpcServer(ctx, transport, {
+     maxTokensAsSuccess: resolvedConfig.maxTokensAsSuccess,
++    ...config.agentId === undefined ? {} : { agentId: config.agentId },
+     startupWaitMs: resolvedConfig.startupWaitMs,
+     runtime: observeRuntime(ctx, rootFiber, processEvents, input),
+   })
+diff --git a/packages/sdk/server/src/server.ts b/packages/sdk/server/src/server.ts
+--- a/packages/sdk/server/src/server.ts
++++ b/packages/sdk/server/src/server.ts
+@@ -125,6 +125,8 @@ function promptTimeZone(requested: string | undefined): string | undefined {
+ export interface HarnessSdkJsonRpcServerOptions {
+   /** Report max-token termination as an accepted result instead of an infrastructure error. */
+   maxTokensAsSuccess?: boolean
++  /** Agent (bot) id SDK-created Sessions bind in their headers; omitted leaves them unbound. */
++  agentId?: string
+   /** Runtime state that a liveness failure reports; without it the failure makes no statement about the runtime. */
+   runtime?: RuntimeObservation
+   /** Longest `initialize` wait, in milliseconds, for startup work that finishes after Loader settlement; omission or `0` skips it. */
+@@ -745,7 +747,12 @@ export class HarnessSdkJsonRpcServer {
+     // The header records the canonical spelling of the configured directory; see SessionHeader.cwd.
+     const fs = this.ctx.get('fs')
+     const cwd = fs === undefined ? this.cwd : fs.processPath(await fs.resolve(this.cwd))
+-    const meta = createdPreset === undefined ? { cwd } : { cwd, agentPreset: createdPreset }
++    const agentId = this.options.agentId
++    const meta = {
++      cwd,
++      ...(createdPreset === undefined ? {} : { agentPreset: createdPreset }),
++      ...(agentId === undefined ? {} : { agentId }),
++    }
+     const handle = await (resume ? this.ctx.agents.resume({
+       resumeSessionId: brandString<SessionId>(sessionId),
+       agentOptions,

@@ -37,3 +37,46 @@ diff --git a/packages/client/ui-conversation/README.zh.md b/packages/client/ui-c
  
  Group 注册时缺少 View 目标会报错。已注册的 View Definition 被移除后，其分组计算暂停并清空已发布结果，但保留 Group Definition；重新注册该 View 后，沿现有替换流程从当前已加载时间线重建。切换 View 页签不会移除 View Definition。
  
+diff --git a/packages/client/ui-conversation/src/client/contract/composer-submission.ts b/packages/client/ui-conversation/src/client/contract/composer-submission.ts
+--- a/packages/client/ui-conversation/src/client/contract/composer-submission.ts
++++ b/packages/client/ui-conversation/src/client/contract/composer-submission.ts
+@@ -20,6 +20,8 @@ export interface MessageSubmissionState {
+   readonly newSession: boolean
+   /** Agent preset id the Session records, when known. */
+   readonly agentPreset?: string
++  /** Agent (bot) id the Session header binds, when known. */
++  readonly agentId?: string
+ }
+ 
+ /** Immutable occurrence and delivery intent carried by one composer attempt. */
+diff --git a/packages/client/ui-conversation/src/client/input/hub.ts b/packages/client/ui-conversation/src/client/input/hub.ts
+--- a/packages/client/ui-conversation/src/client/input/hub.ts
++++ b/packages/client/ui-conversation/src/client/input/hub.ts
+@@ -161,6 +161,7 @@ export class InputHub implements SessionInputResolver {
+         const plan = session.projections.faceOf('plan').getSnapshot() as PlanProjection | undefined
+         const goal = session.projections.faceOf('goal').getSnapshot() as GoalProjection | null | undefined
+         const agentPreset = session.projections.faceOf('agentPreset').getSnapshot()
++        const agentId = session.projections.faceOf('agentId').getSnapshot()
+         const selection = model?.next ?? model?.lastUsed
+         return Object.freeze({
+           ...state.blank ? {} : { sessionId: state.sessionId },
+@@ -172,6 +173,7 @@ export class InputHub implements SessionInputResolver {
+           running: state.running,
+           newSession: state.blank,
+           ...typeof agentPreset === 'string' ? { agentPreset } : {},
++          ...typeof agentId === 'string' ? { agentId } : {},
+         })
+       },
+       messageSubmitted: (submission) => { reportMessageSubmission(this.rootCtx, submission) },
+diff --git a/packages/client/ui-conversation/src/client/skeleton/ConversationHeader.tsx b/packages/client/ui-conversation/src/client/skeleton/ConversationHeader.tsx
+--- a/packages/client/ui-conversation/src/client/skeleton/ConversationHeader.tsx
++++ b/packages/client/ui-conversation/src/client/skeleton/ConversationHeader.tsx
+@@ -15,7 +15,7 @@ export function ConversationHeader({ sessionId, useSession, useConversation, ren
+   const blank = session === undefined || conversation === undefined
+     || (session.blank && conversationPhase(session, conversation) === 'blank')
+   return (
+-    <header className={clsx(css.header, blank && css.headerBlank)} data-window-drag>
++    <header className={clsx(css.header, blank && css.headerBlank)} data-window-drag data-testid="conversation-header">
+       <div className={css.headerLeading} data-conversation-header-leading="">
+         {renderSlot('conversation.header.leading', {})}
+       </div>

@@ -192,6 +192,14 @@ diff --git a/packages/schedule/schedule/src/runtime.ts b/packages/schedule/sched
      let agent: Agent
      try {
        agent = await this.activate(receipt.targetSessionId)
+@@ -507,6 +513,7 @@ export class ScheduleRuntime {
+       sessionId,
+       ...(create.cwd === undefined ? {} : { cwd: create.cwd }),
+       ...(create.agentPreset === undefined ? {} : { agentPreset: create.agentPreset }),
++      ...(create.agentId === undefined ? {} : { agentId: create.agentId }),
+     })
+     return this.activate(sessionId)
+   }
 diff --git a/packages/schedule/schedule/tests/execution.spec.ts b/packages/schedule/schedule/tests/execution.spec.ts
 --- a/packages/schedule/schedule/tests/execution.spec.ts
 +++ b/packages/schedule/schedule/tests/execution.spec.ts
@@ -274,3 +282,33 @@ diff --git a/packages/schedule/schedule/tests/management.spec.ts b/packages/sche
  it('returns not found for unknown task updates and deletions', async () => {
    const { service } = await setup()
    const missing = brandString<ScheduleId>('missing')
+diff --git a/packages/schedule/schedule/src/index.ts b/packages/schedule/schedule/src/index.ts
+--- a/packages/schedule/schedule/src/index.ts
++++ b/packages/schedule/schedule/src/index.ts
+@@ -171,12 +171,13 @@ function activeSessionTasks(domain: Domain<typeof scheduleDomain>, sessionId: Se
+  * @returns Creation values without absent members.
+  */
+ function createSpec(spec: ScheduleSessionCreateSpec | undefined): ScheduleSessionCreateSpec {
+-  if (spec?.cwd === '' || spec?.agentPreset === '') {
+-    throw new ScheduleInputError('invalid_rule', 'target create cwd and agentPreset must be non-empty when present.')
++  if (spec?.cwd === '' || spec?.agentPreset === '' || spec?.agentId === '') {
++    throw new ScheduleInputError('invalid_rule', 'target create cwd, agentPreset, and agentId must be non-empty when present.')
+   }
+   return {
+     ...(spec?.cwd === undefined ? {} : { cwd: spec.cwd }),
+     ...(spec?.agentPreset === undefined ? {} : { agentPreset: spec.agentPreset }),
++    ...(spec?.agentId === undefined ? {} : { agentId: spec.agentId }),
+   }
+ }
+ 
+diff --git a/packages/schedule/schedule/src/storage.ts b/packages/schedule/schedule/src/storage.ts
+--- a/packages/schedule/schedule/src/storage.ts
++++ b/packages/schedule/schedule/src/storage.ts
+@@ -47,6 +47,7 @@ const deliveryHistorySchema = z.object({
+ const createSpecSchema = z.object({
+   cwd: z.string().min(1).exactOptional(),
+   agentPreset: z.string().min(1).exactOptional(),
++  agentId: z.string().min(1).exactOptional(),
+ }).strict()
+ 
+ const targetSchema = z.discriminatedUnion('kind', [

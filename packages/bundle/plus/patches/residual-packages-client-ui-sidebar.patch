@@ -1,0 +1,169 @@
+diff --git a/packages/client/ui-sidebar/src/client/SidebarRoot.tsx b/packages/client/ui-sidebar/src/client/SidebarRoot.tsx
+--- a/packages/client/ui-sidebar/src/client/SidebarRoot.tsx
++++ b/packages/client/ui-sidebar/src/client/SidebarRoot.tsx
+@@ -77,6 +77,7 @@ function PanelRow({
+           aria-label={label}
+           aria-describedby={trailing}
+           aria-current={active ? 'page' : undefined}
++          data-testid={`sidebar-panel-${id}`}
+           onClick={() => {
+             const entry = officialEntry(id)
+             if (entry !== undefined) trackEntryClick({ menu_name: entry, position: 'sidebar' })
+@@ -144,6 +145,17 @@ function PanelMoreMenu({ wide, label, entries, onOpen, onPinnedChange, trackEntr
+  * @param props - composed slot props (runtime share + injected callbacks, contract/slots.ts).
+  * @returns the sidebar element tree.
+  */
++/** Desktop shell's Wanxiang portal action when this build configured a Wanxiang deployment. */
++function desktopWanxiangPortalAction(): (() => void) | undefined {
++  const wanxiang = (globalThis as {
++    dshDesktop?: { wanxiang?: { openPortal?: () => unknown; portalConfigured?: () => boolean } }
++  }).dshDesktop?.wanxiang
++  const openPortal = wanxiang?.openPortal
++  if (typeof openPortal !== 'function') return undefined
++  if (typeof wanxiang?.portalConfigured === 'function' && !wanxiang.portalConfigured()) return undefined
++  return () => { void Promise.resolve(openPortal.call(wanxiang)).catch(() => undefined) }
++}
++
+ export function SidebarRoot({
+   collapsed,
+   width,
+@@ -172,6 +184,7 @@ export function SidebarRoot({
+   const newShortcut = useShortcuts(rows => rows.find(row => row.id === 'session.new'))
+   // A page whose access snapshot excludes starting a Session offers no New Session affordance.
+   const canStartSession = useRemoteAccess('session/create')
++  const openWanxiangPortal = desktopWanxiangPortalAction()
+   const toggleLabel = collapsed ? t('toggle.open') : t('toggle.collapse')
+   // Wide content stays mounted while the collapse animates (fading via
+   // .collapsed .wide), unmounts at settle, and remounts right away on expand.
+@@ -336,6 +349,21 @@ export function SidebarRoot({
+               </span>
+             </span>
+           )
++          if (openWanxiangPortal !== undefined) {
++            return (
++              <button
++                type="button"
++                className={clsx(css.brand, css.wide)}
++                aria-label={t('brand.openPortal')}
++                onClick={(event) => {
++                  if ((event.target as Element).closest('[data-copy-version]') !== null) return
++                  openWanxiangPortal()
++                }}
++              >
++                {identity}
++              </button>
++            )
++          }
+           return darwinDesktop || !canStartSession
+             ? <span className={clsx(css.brand, css.wide)}>{identity}</span>
+             : (
+@@ -367,6 +395,7 @@ export function SidebarRoot({
+                   className={css.newSession}
+                   aria-label={t('session.new.label')}
+                   aria-keyshortcuts={newShortcut?.aria}
++                  data-testid="new-session-button"
+                   onClick={openNewSession}
+                 >
+                   <span className={css.newSessionLabelMask}><span className={css.newSessionContent}>
+diff --git a/packages/client/ui-sidebar/src/client/locales.ts b/packages/client/ui-sidebar/src/client/locales.ts
+--- a/packages/client/ui-sidebar/src/client/locales.ts
++++ b/packages/client/ui-sidebar/src/client/locales.ts
+@@ -12,6 +12,7 @@ export const zh = {
+   'navigation.label': '导航',
+   'panels.more': '更多',
+   'version.copied': '版本号复制成功',
++  'brand.openPortal': '打开万相门户',
+ } satisfies Record<string, string>
+ 
+ /** The sidebar namespace key union. */
+@@ -29,6 +30,7 @@ export const en = {
+   'navigation.label': 'Navigation',
+   'panels.more': 'More',
+   'version.copied': 'Version copied',
++  'brand.openPortal': 'Open Wanxiang portal',
+ } satisfies Record<SidebarKey, string>
+ 
+ /** Japanese copy, checked against the English keys. */
+@@ -43,6 +45,7 @@ export const ja = {
+   'navigation.label': 'ナビゲーション',
+   'panels.more': 'その他',
+   'version.copied': 'バージョンをコピーしました',
++  'brand.openPortal': 'Wanxiang ポータルを開く',
+ } satisfies Record<keyof typeof en, string>
+ 
+ /** Spanish dictionary, checked against the English keys. */
+@@ -57,6 +60,7 @@ export const es = {
+   'navigation.label': 'Navegación',
+   'panels.more': 'Más',
+   'version.copied': 'Versión copiada',
++  'brand.openPortal': 'Abrir el portal de Wanxiang',
+ } satisfies Record<keyof typeof en, string>
+ 
+ /** French dictionary, checked against the English keys. */
+@@ -71,6 +75,7 @@ export const fr = {
+   'navigation.label': 'Navigation',
+   'panels.more': 'Plus',
+   'version.copied': 'Version copiée',
++  'brand.openPortal': 'Ouvrir le portail Wanxiang',
+ } satisfies Record<keyof typeof en, string>
+ 
+ /** German dictionary, checked against the English keys. */
+@@ -85,6 +90,7 @@ export const de = {
+   'navigation.label': 'Navigation',
+   'panels.more': 'Mehr',
+   'version.copied': 'Version kopiert',
++  'brand.openPortal': 'Wanxiang-Portal öffnen',
+ } satisfies Record<keyof typeof en, string>
+ 
+ /** Russian dictionary, checked against the English keys. */
+@@ -99,6 +105,7 @@ export const ru = {
+   'navigation.label': 'Навигация',
+   'panels.more': 'Ещё',
+   'version.copied': 'Версия скопирована',
++  'brand.openPortal': 'Открыть портал Wanxiang',
+ } satisfies Record<keyof typeof en, string>
+ 
+ /** Portuguese dictionary, checked against the English keys. */
+@@ -113,4 +120,5 @@ export const pt = {
+   'navigation.label': 'Navegação',
+   'panels.more': 'Mais',
+   'version.copied': 'Versão copiada',
++  'brand.openPortal': 'Abrir o portal Wanxiang',
+ } satisfies Record<keyof typeof en, string>
+diff --git a/packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx b/packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx
+--- a/packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx
++++ b/packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx
+@@ -28,6 +28,7 @@ afterEach(() => {
+   cleanup()
+   delete document.documentElement.dataset.platform
+   vi.unstubAllEnvs()
++  vi.unstubAllGlobals()
+   vi.useRealTimers()
+   Reflect.deleteProperty(navigator, 'clipboard')
+ })
+@@ -543,6 +544,25 @@ describe('Windows caption New Session analytics', () => {
+     expect(b.trackEntryClick).toHaveBeenCalledExactlyOnceWith({ menu_name: 'new_session', position: 'titlebar' })
+   })
+ 
++  it('opens the configured Wanxiang portal from the expanded brand without starting a session', () => {
++    const openPortal = vi.fn(async () => {})
++    vi.stubGlobal('dshDesktop', { protocolVersion: 1, wanxiang: { openPortal } })
++    const b = mountShell()
++    fireEvent.click(screen.getByRole('button', { name: en['brand.openPortal'] }))
++    expect(openPortal).toHaveBeenCalledOnce()
++    expect(b.startSession).not.toHaveBeenCalled()
++    expect(b.trackEntryClick).not.toHaveBeenCalled()
++  })
++
++  it('keeps the New Session brand action when Wanxiang is not configured', () => {
++    const openPortal = vi.fn(async () => {})
++    vi.stubGlobal('dshDesktop', { protocolVersion: 1, wanxiang: { openPortal, portalConfigured: () => false } })
++    const b = mountShell()
++    fireEvent.click(screen.getAllByRole('button', { name: 'New session' })[0]!)
++    expect(openPortal).not.toHaveBeenCalled()
++    expect(b.startSession).toHaveBeenCalledOnce()
++  })
++
+   it('reports the expanded brand and New Session button as sidebar clicks', () => {
+     document.documentElement.setAttribute('data-windows-titlebar', '')
+     const b = mountShell()

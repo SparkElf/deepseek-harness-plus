@@ -37,3 +37,29 @@ new file mode 100644
 +
 +    - id: ui-directory-picker-native
 +      name: '@deepseek-ai/dsh-client-ui-directory-picker-native'
+diff --git a/apps/desktop-host/src/index.ts b/apps/desktop-host/src/index.ts
+--- a/apps/desktop-host/src/index.ts
++++ b/apps/desktop-host/src/index.ts
+@@ -45,10 +45,12 @@ async function main(): Promise<void> {
+   const { values, positionals: [pnpm, nodeBin] } = parseArgs({
+     args: process.argv.slice(5),
+     allowPositionals: true,
+-    options: { 'frame-receiver-path': { type: 'string' } },
++    options: { 'frame-receiver-path': { type: 'string' }, patch: { type: 'string', multiple: true } },
+   })
+   const receiverPath = values['frame-receiver-path']
+   if (receiverPath !== undefined && !isAbsolute(receiverPath)) throw new Error('--frame-receiver-path must be absolute')
++  const patchFiles = values.patch ?? []
++  if (patchFiles.some(file => !isAbsolute(file))) throw new Error('--patch must be absolute')
+   // Set before the launch-environment snapshot and profile evaluation; empty means the payload sits beside the runtime directory.
+   process.env.DSH_PRIMARY_RUNTIME = process.argv[4] || join(runtimeDir, '..', 'runtime', 'primary-runtime')
+   const installAnchor = join(runtimeDir, 'node_modules', '@deepseek-ai', 'dsh', 'package.json')
+@@ -58,7 +60,7 @@ async function main(): Promise<void> {
+     environment: loadLayeredEnv('dsh'),
+     profile: 'desktop',
+     resolvedProfile: { profile, installAnchor },
+-    patchFiles: [],
++    patchFiles,
+     args: ['--no-open', '--host', '127.0.0.1', '--port', '0'],
+     ...(pnpm === undefined ? {} : {
+       packageManager: {
