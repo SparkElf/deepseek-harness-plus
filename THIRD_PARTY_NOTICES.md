@@ -61,6 +61,7 @@ External packages installed for runtime use or embedded in distributed Host or b
 | [`@fortune-sheet/core`](https://github.com/ruilisi/fortune-sheet) | MIT |
 | [`@fortune-sheet/react`](https://github.com/ruilisi/fortune-sheet) | MIT |
 | [`@fuman/node`](https://github.com/teidesu/fuman) | MIT |
+| [`@ikenxuan/xhshow-ts`](https://github.com/ikenxuan/xhshow-ts) | MIT |
 | [`@joplin/turndown-plugin-gfm`](https://github.com/laurent22/joplin-turndown-plugin-gfm) | MIT |
 | [`@jridgewell/gen-mapping`](https://github.com/jridgewell/sourcemaps) | MIT |
 | [`@js-temporal/polyfill`](https://github.com/js-temporal/temporal-polyfill) | ISC |
