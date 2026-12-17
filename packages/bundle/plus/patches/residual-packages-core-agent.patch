@@ -1,0 +1,23 @@
+diff --git a/packages/core/agent/src/index.ts b/packages/core/agent/src/index.ts
+--- a/packages/core/agent/src/index.ts
++++ b/packages/core/agent/src/index.ts
+@@ -70,8 +70,9 @@ export interface CreateAgentOptions {
+   /**
+    * Session creation metadata: validated absolute `cwd`, the `parentSession`
+    * creator or side source, the `isSeeded` fork marker, the coarse `origin`
+-   * classification, and the `delegationDepth` recursion budget. Mirrors the
+-   * `cwd`/`parentSession`/`isSeeded`/`origin`/`delegationDepth` fields of
++   * classification, the `delegationDepth` recursion budget, the Agent preset
++   * the Session runs, and the Agent (bot) identity the Session binds. Mirrors the
++   * `cwd`/`parentSession`/`isSeeded`/`origin`/`delegationDepth`/`agentPreset`/`agentId` fields of
+    * {@link SessionHeaderMeta} in dsh-session (the internal-only
+    * `createdAt`, used when reconstructing a persisted session, is deliberately
+    * excluded — a factory caller never sets it). This is durable session data,
+@@ -85,6 +86,7 @@ export interface CreateAgentOptions {
+     readonly origin?: SessionOrigin
+     readonly delegationDepth?: number
+     readonly agentPreset?: string
++    readonly agentId?: string
+   }
+   /** Exact fork-inherited prefix length when the session metadata sets `isSeeded`. */
+   readonly inheritedEventCount?: SessionLogOffset

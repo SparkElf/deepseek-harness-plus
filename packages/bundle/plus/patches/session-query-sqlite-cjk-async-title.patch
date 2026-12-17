@@ -166,7 +166,6 @@ index 36d0a1f906..2383d42561 100644
  </details>
  
 diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages/session-query/session-query-sqlite/src/index.ts
-index 7b22a21b36..b5e2d273f2 100644
 --- a/packages/session-query/session-query-sqlite/src/index.ts
 +++ b/packages/session-query/session-query-sqlite/src/index.ts
 @@ -10,7 +10,7 @@ import type { DatabaseSync } from 'node:sqlite'
@@ -239,7 +238,7 @@ index 7b22a21b36..b5e2d273f2 100644
 + * only a bounded snippet window crosses into JavaScript, so a matched
 + * multi-hundred-MB document never materializes on the heap.
 + */
-+const SEARCH_ROW_COLUMNS = 'session_id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, live, persisted, seq, type, time, surface, snippet_text, match_count, document_length'
++const SEARCH_ROW_COLUMNS = 'session_id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, agent_id, live, persisted, seq, type, time, surface, snippet_text, match_count, document_length'
 +
  // One transient source change gets a retry; repeated churn fails rather than monopolizing the queue.
 +// A configured reconcile budget instead accepts the last observation after the retry (see Config.reconcileBudgetMs).
@@ -316,7 +315,15 @@ index 7b22a21b36..b5e2d273f2 100644
  }
  
  interface IndexedPersistedRow {
-@@ -185,7 +247,7 @@ interface SearchRow extends SessionHeaderRow {
+@@ -176,6 +238,7 @@ interface SessionHeaderRow {
+   seed_length: number | null
+   delegation_depth: number | null
+   agent_preset: string | null
++  agent_id: string | null
+ }
+ 
+ interface SearchRow extends SessionHeaderRow {
+@@ -185,7 +248,7 @@ interface SearchRow extends SessionHeaderRow {
    type: string
    time: number
    surface: string
@@ -325,7 +332,7 @@ index 7b22a21b36..b5e2d273f2 100644
    match_count: number
    document_length: number
  }
-@@ -221,6 +283,12 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -221,6 +284,12 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
        .min(1)
        .max(Number.MAX_SAFE_INTEGER)
        .default(SESSION_QUERY_DEFAULT_PREPARED_SESSION_CACHE_SIZE),
@@ -338,7 +345,7 @@ index 7b22a21b36..b5e2d273f2 100644
    })
  
    /** Validated and defaulted backend configuration. */
-@@ -275,15 +343,15 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -275,15 +344,15 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
      const signal = exec?.signal
      return this._serialized(signal, async () => {
        await this._ensureReady(signal)
@@ -357,7 +364,7 @@ index 7b22a21b36..b5e2d273f2 100644
          version: 1,
          instance: this._instance,
          scope: 'sessions',
-@@ -291,6 +359,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -291,6 +360,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
          generation,
          offset: cursorOffset,
        }), offset)
@@ -365,7 +372,7 @@ index 7b22a21b36..b5e2d273f2 100644
      })
    }
  
-@@ -303,15 +372,15 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -303,15 +373,15 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
      const signal = exec?.signal
      return this._serialized(signal, async () => {
        await this._ensureReady(signal)
@@ -384,7 +391,7 @@ index 7b22a21b36..b5e2d273f2 100644
          session: target.header,
          ...page(rows, normalized.limit, row => this._eventHit(row), cursorOffset => encodeCursor({
            version: 1,
-@@ -322,9 +391,52 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -322,9 +392,52 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
            offset: cursorOffset,
          }), offset),
        }
@@ -437,7 +444,7 @@ index 7b22a21b36..b5e2d273f2 100644
    /** Close the database after every accepted operation reaches quiescence. */
    close(): Promise<void> {
      this._closePromise ??= this._close()
-@@ -406,6 +518,13 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -406,6 +519,13 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
    }
  
    private async _reconcile(signal: AbortSignal | undefined): Promise<PersistenceBinding> {
@@ -451,7 +458,7 @@ index 7b22a21b36..b5e2d273f2 100644
      assertNotAborted(signal)
      const db = this._requireDb()
      const persistedRows = db.prepare(
-@@ -416,11 +535,9 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -416,11 +536,9 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
      ).all() as unknown as IndexedLiveRow[]
      const persistedById = new Map(persistedRows.map(row => [row.id as SessionId, row]))
      const liveById = new Map(liveRows.map(row => [row.id as SessionId, row]))
@@ -465,7 +472,7 @@ index 7b22a21b36..b5e2d273f2 100644
      const persistentDeletes = observation.persistenceBinding.service === undefined
        ? []
        : persistedRows.filter(row => !observation.persisted.has(row.id as SessionId))
-@@ -432,14 +549,13 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -432,14 +550,13 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
      const liveDeletes = liveRows.filter(row => !observation.live.has(row.id as SessionId))
      const pointerChanged = this._lastPersistenceIdentity !== undefined
        && this._lastPersistenceIdentity !== observation.persistenceBinding.identity
@@ -482,7 +489,7 @@ index 7b22a21b36..b5e2d273f2 100644
      const liveReplacements = liveChanges.map((entry) => {
        nextLocalGeneration = Math.max(nextLocalGeneration, nextMainGeneration) + 1
        return {
-@@ -455,12 +571,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -455,12 +572,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
          db.exec('BEGIN IMMEDIATE')
          began = true
          for (const row of persistentDeletes) this._deleteSession('persisted', row.id as SessionId)
@@ -496,7 +503,7 @@ index 7b22a21b36..b5e2d273f2 100644
            db.prepare('UPDATE search_state SET global_generation = ? WHERE singleton = 1').run(nextMainGeneration)
          }
          for (const row of liveDeletes) this._deleteSession('live', row.id as SessionId)
-@@ -486,23 +597,38 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -486,23 +598,38 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
        }
      }
  
@@ -537,7 +544,7 @@ index 7b22a21b36..b5e2d273f2 100644
        if (persistence !== undefined) {
          try {
            const canReuseIndexed = this._lastPersistenceIdentity === undefined
-@@ -519,25 +645,81 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -519,25 +646,81 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
              // the live-membership retry below makes the returned observation
              // live-preferred.
              if (initiallyLive.has(entry.header.id) || this.ctx.sessions.get(entry.header.id) !== undefined) continue
@@ -627,7 +634,7 @@ index 7b22a21b36..b5e2d273f2 100644
            if (error instanceof SessionQueryError) throw error
            throw new SessionQueryError(
              `session-search persistence observation failed: ${errorMessage(error)}`,
-@@ -548,13 +730,32 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -548,13 +731,32 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
        }
        const live = new Map<SessionId, ObservedSession>()
        for (const session of this.ctx.sessions.list()) {
@@ -663,7 +670,7 @@ index 7b22a21b36..b5e2d273f2 100644
      }
      throw new SessionQueryError(
        'session-search persistence observation did not stabilize after one retry',
-@@ -562,6 +763,78 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -562,6 +764,78 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
      )
    }
  
@@ -689,8 +696,8 @@ index 7b22a21b36..b5e2d273f2 100644
 +      this._deleteSession('persisted', entry.header.id)
 +      db.prepare(`
 +        INSERT INTO persisted_sessions
-+          (id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, title, revision, generation)
-+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
++          (id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, agent_id, title, revision, generation)
++        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 +      `).run(
 +        ...headerBindings(loaded.header, loaded.inheritedEventCount, loaded.title),
 +        entry.revision,
@@ -742,7 +749,7 @@ index 7b22a21b36..b5e2d273f2 100644
    private _mainGeneration(): number {
      const row = this._requireDb().prepare(
        'SELECT global_generation FROM search_state WHERE singleton = 1',
-@@ -569,6 +842,35 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -569,6 +843,35 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
      return row.global_generation
    }
  
@@ -778,7 +785,7 @@ index 7b22a21b36..b5e2d273f2 100644
    private _deleteSession(source: 'persisted' | 'live', id: SessionId): void {
      const db = this._requireDb()
      if (source === 'persisted') {
-@@ -580,49 +882,15 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -580,49 +883,15 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
      }
    }
  
@@ -823,15 +830,15 @@ index 7b22a21b36..b5e2d273f2 100644
        INSERT INTO temp.live_sessions
 -        (id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, fingerprint, persisted, generation)
 -      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-+        (id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, title, fingerprint, persisted, generation)
-+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
++        (id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, agent_id, title, fingerprint, persisted, generation)
++      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      `).run(
 -      ...headerBindings(entry.header, entry.inheritedEventCount),
 +      ...headerBindings(entry.header, entry.inheritedEventCount, entry.title),
        entry.fingerprint,
        persisted ? 1 : 0,
        generation,
-@@ -632,16 +900,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -632,16 +901,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
        VALUES (?, ?, ?, ?, ?, ?, ?)
      `)
      for (const document of entry.documents) {
@@ -849,7 +856,7 @@ index 7b22a21b36..b5e2d273f2 100644
      }
    }
  
-@@ -656,7 +915,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -656,7 +916,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
      assertFts5OuterPredicateCount(sessionWhere.predicateCount + eventWhere.predicateCount)
      const where = [sessionWhere.sql, eventWhere.sql].filter(Boolean).join(' AND ')
      const bindings = [
@@ -858,7 +865,7 @@ index 7b22a21b36..b5e2d273f2 100644
        ...sessionWhere.params,
        ...eventWhere.params,
        request.limit + 1,
-@@ -671,13 +930,13 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -671,13 +931,13 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
        ranked AS (
          SELECT *, ROW_NUMBER() OVER (
            PARTITION BY session_id
@@ -875,7 +882,7 @@ index 7b22a21b36..b5e2d273f2 100644
        LIMIT ? OFFSET ?
      `).all(...bindings) as unknown as SearchRow[]
    }
-@@ -692,7 +951,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -692,7 +952,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
      assertFts5OuterPredicateCount(1 + eventWhere.predicateCount)
      const where = ['session_id = ?', eventWhere.sql].filter(Boolean).join(' AND ')
      const bindings = [
@@ -884,7 +891,7 @@ index 7b22a21b36..b5e2d273f2 100644
        request.sessionId,
        ...eventWhere.params,
        request.limit + 1,
-@@ -701,13 +960,65 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -701,13 +961,65 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
      assertPortableBindingCount(bindings.length)
      return this._requireDb().prepare(`
        ${selected.sql}
@@ -909,7 +916,7 @@ index 7b22a21b36..b5e2d273f2 100644
 +    signal?.throwIfAborted()
 +    if (this._db === undefined) return super.readTitleSnapshots(sessionIds, signal)
 +    const db = this._db
-+    const columns = 'id AS session_id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, title'
++    const columns = 'id AS session_id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, agent_id, title'
 +    const liveStmt = db.prepare(`SELECT ${columns} FROM temp.live_sessions WHERE id = ?`)
 +    const persistedStmt = db.prepare(`SELECT ${columns} FROM persisted_sessions WHERE id = ?`)
 +    const byId = new Map<SessionId, SessionTitleObservationResult>()
@@ -952,7 +959,25 @@ index 7b22a21b36..b5e2d273f2 100644
    private _targetObservation(
      sessionId: SessionId,
      persistenceBinding: PersistenceBinding,
-@@ -758,7 +1069,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -715,7 +1027,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+     const db = this._requireDb()
+     const live = db.prepare(
+       `SELECT
+-        id AS session_id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, generation
++        id AS session_id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, agent_id, generation
+       FROM temp.live_sessions
+       WHERE id = ?`,
+     ).get(sessionId) as (SessionHeaderRow & { generation: number }) | undefined
+@@ -725,7 +1037,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+     if (persistenceBinding.service !== undefined) {
+       const persisted = db.prepare(
+         `SELECT
+-          id AS session_id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, generation
++          id AS session_id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, agent_id, generation
+         FROM persisted_sessions
+         WHERE id = ?`,
+       ).get(sessionId) as (SessionHeaderRow & { generation: number }) | undefined
+@@ -758,7 +1070,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
        type: row.type as SessionEventSearchHit['type'],
        time: row.time,
        surface: row.surface as SessionEventSearchHit['surface'],
@@ -961,7 +986,7 @@ index 7b22a21b36..b5e2d273f2 100644
      }
    }
  
-@@ -779,9 +1090,26 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -779,9 +1091,26 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
   * @param header - the session header being written.
   * @returns one bound value per header column.
   */
@@ -988,15 +1013,32 @@ index 7b22a21b36..b5e2d273f2 100644
  ): (string | number | null)[] {
    return [
      header.id,
-@@ -792,6 +1120,7 @@ function headerBindings(
+@@ -792,6 +1121,8 @@ function headerBindings(
      header.isSeeded ? inheritedEventCount : null,
      header.delegationDepth ?? null,
      header.agentPreset ?? null,
++    header.agentId ?? null,
 +    title === undefined ? 'null' : JSON.stringify(title),
    ]
  }
  
-@@ -846,14 +1175,19 @@ function selectedDocumentsSql(): { sql: string } {
+@@ -807,6 +1138,7 @@ function selectedDocumentsSql(): { sql: string } {
+         ps.seed_length AS seed_length,
+         ps.delegation_depth AS delegation_depth,
+         ps.agent_preset AS agent_preset,
++        ps.agent_id AS agent_id,
+         0 AS live,
+         1 AS persisted,
+         CAST(pd.seq AS INTEGER) AS seq,
+@@ -830,6 +1162,7 @@ function selectedDocumentsSql(): { sql: string } {
+         ls.seed_length AS seed_length,
+         ls.delegation_depth AS delegation_depth,
+         ls.agent_preset AS agent_preset,
++        ls.agent_id AS agent_id,
+         1 AS live,
+         CASE WHEN ? = 1 THEN ls.persisted ELSE 0 END AS persisted,
+         CAST(ld.seq AS INTEGER) AS seq,
+@@ -846,14 +1179,19 @@ function selectedDocumentsSql(): { sql: string } {
          (
            length(CAST(marked_text AS BLOB))
            - length(CAST(replace(marked_text, ?, '') AS BLOB))
@@ -1019,7 +1061,7 @@ index 7b22a21b36..b5e2d273f2 100644
    const visible = persistenceVisible ? 1 : 0
    return [
      FTS_HIGHLIGHT_START,
-@@ -866,28 +1200,39 @@ function selectedDocumentsParams(query: string, persistenceVisible: boolean): Ar
+@@ -866,28 +1204,39 @@ function selectedDocumentsParams(query: string, persistenceVisible: boolean): Ar
      expression,
      FTS_HIGHLIGHT_START,
      Buffer.byteLength(FTS_HIGHLIGHT_START, 'utf8'),
@@ -1076,7 +1118,7 @@ index 7b22a21b36..b5e2d273f2 100644
    }
  }
  
-@@ -904,7 +1249,7 @@ function materializePersistenceSnapshots(
+@@ -904,7 +1253,7 @@ function materializePersistenceSnapshots(
      if (result.has(header.id)) {
        throw new Error(`persistence listed duplicate session "${header.id}"`)
      }
@@ -1085,7 +1127,7 @@ index 7b22a21b36..b5e2d273f2 100644
    }
    return result
  }
-@@ -912,9 +1257,17 @@ function materializePersistenceSnapshots(
+@@ -912,9 +1261,17 @@ function materializePersistenceSnapshots(
  function samePersistenceSnapshots(
    before: ReadonlyMap<SessionId, ObservedPersistedSession>,
    after: ReadonlyMap<SessionId, ObservedPersistedSession>,
@@ -1104,7 +1146,23 @@ index 7b22a21b36..b5e2d273f2 100644
      const second = after.get(id)
      if (
        second === undefined
-@@ -983,7 +1336,8 @@ function decodeCursor(
+@@ -944,6 +1301,7 @@ function sameHeader(a: SessionHeader, b: SessionHeader): boolean {
+     && a.isSeeded === b.isSeeded
+     && (a.delegationDepth ?? 0) === (b.delegationDepth ?? 0)
+     && a.agentPreset === b.agentPreset
++    && a.agentId === b.agentId
+ }
+ 
+ function rowHeader(row: SessionHeaderRow): SessionHeader {
+@@ -956,6 +1314,7 @@ function rowHeader(row: SessionHeaderRow): SessionHeader {
+     isSeeded: row.seed_length !== null,
+     ...row.delegation_depth === null ? {} : { delegationDepth: row.delegation_depth },
+     ...row.agent_preset === null ? {} : { agentPreset: row.agent_preset },
++    ...row.agent_id === null ? {} : { agentId: row.agent_id },
+   }
+ }
+ 
+@@ -983,7 +1342,8 @@ function decodeCursor(
    scope: CursorPayload['scope'],
    fingerprint: string,
    generation: string,
@@ -1114,7 +1172,7 @@ index 7b22a21b36..b5e2d273f2 100644
    let decoded: Partial<CursorPayload>
    try {
      decoded = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as Partial<CursorPayload>
-@@ -1001,13 +1355,14 @@ function decodeCursor(
+@@ -1001,13 +1361,14 @@ function decodeCursor(
    ) {
      throw invalidCursor(new Error('cursor does not belong to this normalized request'))
    }
@@ -1131,7 +1189,7 @@ index 7b22a21b36..b5e2d273f2 100644
  }
  
  function invalidCursor(cause: unknown): SessionQueryError {
-@@ -1031,6 +1386,9 @@ function resolveConfig(config: Config): ResolvedConfig {
+@@ -1031,6 +1392,9 @@ function resolveConfig(config: Config): ResolvedConfig {
        ?? SESSION_QUERY_DEFAULT_PERSISTED_INSPECT_CONCURRENCY,
      preparedSessionCacheSize: config.preparedSessionCacheSize
        ?? SESSION_QUERY_DEFAULT_PREPARED_SESSION_CACHE_SIZE,
@@ -1141,7 +1199,7 @@ index 7b22a21b36..b5e2d273f2 100644
    }
    if (typeof resolved.path !== 'string' || resolved.path.trim().length === 0) {
      throw invalidConfig('path must not be blank')
-@@ -1055,6 +1413,22 @@ function resolveConfig(config: Config): ResolvedConfig {
+@@ -1055,6 +1419,22 @@ function resolveConfig(config: Config): ResolvedConfig {
    ) {
      throw invalidConfig('preparedSessionCacheSize must be a positive safe integer')
    }
@@ -1164,7 +1222,7 @@ index 7b22a21b36..b5e2d273f2 100644
    if (resolved.defaultLimit > resolved.maxLimit) {
      throw invalidConfig('defaultLimit must be less than or equal to maxLimit')
    }
-@@ -1129,4 +1503,15 @@ function isRuntimeArray(value: unknown): boolean {
+@@ -1129,4 +1509,15 @@ function isRuntimeArray(value: unknown): boolean {
    return Array.isArray(value)
  }
  
@@ -1554,7 +1612,6 @@ index 5a67653911..7a09128713 100644
  
  function normalizeQuery(value: string): string {
 diff --git a/packages/session-query/session-query-sqlite/src/schema.ts b/packages/session-query/session-query-sqlite/src/schema.ts
-index 6ad031f77f..6455988c4e 100644
 --- a/packages/session-query/session-query-sqlite/src/schema.ts
 +++ b/packages/session-query/session-query-sqlite/src/schema.ts
 @@ -5,7 +5,7 @@ import { mkdir, open } from 'node:fs/promises'
@@ -1562,7 +1619,7 @@ index 6ad031f77f..6455988c4e 100644
  
  /** Current derived-index schema version. Incompatible versions reset in place. */
 -export const SESSION_QUERY_SQLITE_SCHEMA_VERSION = 8
-+export const SESSION_QUERY_SQLITE_SCHEMA_VERSION = 10
++export const SESSION_QUERY_SQLITE_SCHEMA_VERSION = 11
  
  /** SQLite application id protecting unrelated databases from derived resets. */
  export const SESSION_QUERY_SQLITE_APPLICATION_ID = 0x44534851
@@ -1577,7 +1634,7 @@ index 6ad031f77f..6455988c4e 100644
      }
      // Apply mutating pragmas only after refusing foreign or canonical files.
      // journalMode is a validated closed union, not caller-controlled SQL.
-@@ -100,6 +102,26 @@ function resetDerivedSchema(db: DatabaseSync, userTables: readonly string[]): vo
+@@ -100,6 +102,31 @@ function resetDerivedSchema(db: DatabaseSync, userTables: readonly string[]): vo
    db.exec('PRAGMA user_version = 0')
  }
  
@@ -1591,10 +1648,15 @@ index 6ad031f77f..6455988c4e 100644
 +function migrateDerivedSchema(db: DatabaseSync, from: number): boolean {
 +  // 9 -> 10 adds the folded-title column; existing rows keep their docs and backfill
 +  // titles lazily on read, so a schema bump does not re-parse the whole corpus.
-+  if (from === 9) {
++  if (from === 9 || from === 10) {
 +    const columns = db.prepare('PRAGMA table_info(persisted_sessions)').all() as Array<{ name: string }>
-+    if (!columns.some(column => column.name === 'title')) {
++    if (from === 9 && !columns.some(column => column.name === 'title')) {
 +      db.exec('ALTER TABLE persisted_sessions ADD COLUMN title TEXT')
++    }
++    // 10 -> 11 adds the Agent binding column; existing sessions predate the
++    // header field, so their rows stay NULL until a later reindex.
++    if (!columns.some(column => column.name === 'agent_id')) {
++      db.exec('ALTER TABLE persisted_sessions ADD COLUMN agent_id TEXT')
 +    }
 +    return true
 +  }
@@ -1604,18 +1666,20 @@ index 6ad031f77f..6455988c4e 100644
  function ensurePersistentSchema(db: DatabaseSync): void {
    db.exec(`PRAGMA application_id = ${SESSION_QUERY_SQLITE_APPLICATION_ID}`)
    db.exec(`
-@@ -119,6 +141,7 @@ function ensurePersistentSchema(db: DatabaseSync): void {
+@@ -119,6 +146,8 @@ function ensurePersistentSchema(db: DatabaseSync): void {
        seed_length    INTEGER,
        delegation_depth INTEGER,
        agent_preset  TEXT,
++      agent_id      TEXT,
 +      title          TEXT,
        revision       TEXT NOT NULL,
        generation     INTEGER NOT NULL
      ) STRICT
-@@ -149,6 +172,7 @@ function ensureTemporarySchema(db: DatabaseSync): void {
+@@ -149,6 +178,8 @@ function ensureTemporarySchema(db: DatabaseSync): void {
        seed_length    INTEGER,
        delegation_depth INTEGER,
        agent_preset  TEXT,
++      agent_id      TEXT,
 +      title          TEXT,
        fingerprint    TEXT NOT NULL,
        persisted      INTEGER NOT NULL CHECK (persisted IN (0, 1)),

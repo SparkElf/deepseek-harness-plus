@@ -1,0 +1,216 @@
+diff --git a/packages/api/session-controller/src/client/contract/sessions.ts b/packages/api/session-controller/src/client/contract/sessions.ts
+--- a/packages/api/session-controller/src/client/contract/sessions.ts
++++ b/packages/api/session-controller/src/client/contract/sessions.ts
+@@ -100,7 +100,7 @@ export interface ISessions {
+    * Create a Session for a new conversation on the Host. The Host reuses the
+    * named blank Session while it is reusable and otherwise creates another; the
+    * Session runs the named preset, or the Host default when none is named.
+-   * @param opts - target workspace or directory, an optional blank Session to reuse, and an optional Agent preset.
++   * @param opts - target workspace or directory, an optional blank Session to reuse, an optional Agent preset, and an optional Agent (bot) binding.
+    * @returns the catalogued identity the Host created or reused; retain it before borrowing its binding.
+    */
+   create(opts?: {
+@@ -108,6 +108,7 @@ export interface ISessions {
+     cwd?: string
+     sessionId?: SessionId
+     agentPreset?: string
++    agentId?: string
+   }): Promise<SessionId>
+   /**
+    * Resolve an already discovered direct-parent address without opening it.
+diff --git a/packages/api/session-controller/src/client/sessions/manager.ts b/packages/api/session-controller/src/client/sessions/manager.ts
+--- a/packages/api/session-controller/src/client/sessions/manager.ts
++++ b/packages/api/session-controller/src/client/sessions/manager.ts
+@@ -485,7 +485,7 @@ export class SessionManager {
+    * Contract session.create; on success merge into summaries immediately (no
+    * wait for the next refresh). A created session is blank by definition
+    * (entity birth precedes the first message).
+-   * @param opts - target workspace or working directory, an optional blank Session to reuse, and an optional Agent preset.
++   * @param opts - target workspace or working directory, an optional blank Session to reuse, an optional Agent preset, and an optional Agent (bot) binding.
+    * @returns the create result, naming the Session the Host created or reused.
+   */
+   async create(
+@@ -494,11 +494,13 @@ export class SessionManager {
+       cwd?: string
+       sessionId?: SessionId
+       agentPreset?: string
++      agentId?: string
+     } = {},
+   ): Promise<RemoteResult<{ sessionId: SessionId }>> {
+     const shared = {
+       ...(opts.sessionId === undefined ? {} : { sessionId: opts.sessionId }),
+       ...(opts.agentPreset === undefined ? {} : { agentPreset: opts.agentPreset }),
++      ...(opts.agentId === undefined ? {} : { agentId: opts.agentId }),
+     }
+     const payload = opts.workspaceId !== undefined
+       ? { workspaceId: opts.workspaceId, ...shared }
+diff --git a/packages/api/session-controller/src/client/sessions/service.ts b/packages/api/session-controller/src/client/sessions/service.ts
+--- a/packages/api/session-controller/src/client/sessions/service.ts
++++ b/packages/api/session-controller/src/client/sessions/service.ts
+@@ -449,7 +449,7 @@ export class ClientSessions implements ISessions {
+   /**
+    * Create a Host Session and publish its catalog row before resolving.
+    * Callers retain the returned identity before borrowing its binding.
+-   * @param opts - target workspace or directory, an optional blank Session to reuse, and an optional Agent preset.
++   * @param opts - target workspace or directory, an optional blank Session to reuse, an optional Agent preset, and an optional Agent (bot) binding.
+    * @returns the created or reused session id.
+    * @throws {SessionCreateError} with the requested id.
+    */
+@@ -458,6 +458,7 @@ export class ClientSessions implements ISessions {
+     cwd?: string
+     sessionId?: SessionId
+     agentPreset?: string
++    agentId?: string
+   } = {}): Promise<SessionId> {
+     const result = await this.manager.create(opts)
+     if (!result.ok) throw new SessionCreateError(result.error, opts.sessionId)
+diff --git a/packages/api/session-controller/src/list.ts b/packages/api/session-controller/src/list.ts
+--- a/packages/api/session-controller/src/list.ts
++++ b/packages/api/session-controller/src/list.ts
+@@ -6,7 +6,7 @@ import type { Context } from '@deepseek-ai/cordis'
+ import type {} from '@deepseek-ai/dsh-agent-preset-registry'
+ import type { ImageAttachmentLimits } from '@deepseek-ai/dsh-attachment'
+ import type { Session, SessionHeader, SessionId, SessionOrigin } from '@deepseek-ai/dsh-session'
+-import type { ProjectionSnapshot } from '@deepseek-ai/dsh-session-projection'
++import type { ProjectionDefinition, ProjectionSnapshot } from '@deepseek-ai/dsh-session-projection'
+ import { SessionQueryError, type SessionRecord, type SessionSearchCursor } from '@deepseek-ai/dsh-session-query'
+ import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
+ import { z } from 'zod'
+@@ -32,6 +32,18 @@ const imageLimitsSchema = z.object({
+   mediaTypes: z.array(z.string()),
+ }) as unknown as z.ZodType<ImageAttachmentLimits>
+ 
++const agentIdSchema = z.union([z.string(), z.null()])
++
++/** Current Session agent binding, read once from the immutable header. */
++export const agentIdProjectionDefinition = {
++  key: 'agentId',
++  stateSchema: agentIdSchema,
++  init: header => header.agentId ?? null,
++  apply: state => state,
++  wire: { viewSchema: agentIdSchema, view: state => state },
++  stateVersion: 1,
++} satisfies ProjectionDefinition<'agentId', string | null>
++
+ /**
+  * Return the longest prefix containing at most `maximum` Unicode code points.
+  * @param value - source text.
+@@ -62,6 +74,7 @@ export class ApiSessionList {
+    * @returns when all required registrations are ready.
+    */
+   async initialize(): Promise<void> {
++    await this.ctx.sessionProjections.register(agentIdProjectionDefinition)
+     await this.ctx.sessionProjections.register<'imageLimits', null>({
+       key: 'imageLimits',
+       stateSchema: z.null(),
+diff --git a/packages/api/session-controller/src/types.ts b/packages/api/session-controller/src/types.ts
+--- a/packages/api/session-controller/src/types.ts
++++ b/packages/api/session-controller/src/types.ts
+@@ -19,6 +19,8 @@ declare module '@deepseek-ai/dsh-session-projection/types' {
+   interface SessionProjectionMap {
+     /** Eligible latest failed turn/end for an empty prompt, or null. */
+     conversationContinuation: SessionSeq | null
++    /** Agent (bot) id the Session header binds, or null when the Session binds none. */
++    agentId: string | null
+     /**
+      * Image-intake limits enforced by the Session prompt endpoint. Boot
+      * constant, excluded from Session summary payloads: every Session shares
+@@ -217,6 +219,8 @@ export interface SessionCreateRequest {
+   readonly sessionId?: SessionId
+   /** Preset the Session runs, replacing a reused Session's recorded preset; the configured default when omitted. */
+   readonly agentPreset?: string
++  /** Agent (bot) id the Session binds to, recorded on a newly created Session header. */
++  readonly agentId?: string
+ }
+ 
+ /** Session creation response value. */
+@@ -225,6 +229,8 @@ export interface SessionCreateValue {
+   readonly sessionId: SessionId
+   /** Preset the Session runs, when the deployment composes a preset roster. */
+   readonly agentPreset?: string
++  /** Agent (bot) id the Session binds to, when the request named one. */
++  readonly agentId?: string
+ }
+ 
+ /** Session model-selection request. */
+@@ -372,6 +378,7 @@ export interface SessionWireHeader {
+   readonly origin?: SessionOrigin
+   readonly delegationDepth?: number
+   readonly agentPreset?: string
++  readonly agentId?: string
+ }
+ 
+ /** Browser wire surface operation; replacement endpoints are earlier event seqs in surface order. */
+diff --git a/packages/api/session-controller/tests/commands-create-fork.host.spec.ts b/packages/api/session-controller/tests/commands-create-fork.host.spec.ts
+--- a/packages/api/session-controller/tests/commands-create-fork.host.spec.ts
++++ b/packages/api/session-controller/tests/commands-create-fork.host.spec.ts
+@@ -45,7 +45,7 @@ function controllerAgents(
+ function publishedSession(ctx: Context, sessionId: SessionId) {
+   return async (request: ApiSessionCreateRequest): Promise<ApiSessionCreated> => {
+     const session = await createLiveSession(ctx, { id: sessionId, meta: { cwd: request.cwd } })
+-    return { agent: { id: session.id, session, status: 'idle', ctx } as Agent, agentPreset: undefined }
++    return { agent: { id: session.id, session, status: 'idle', ctx } as Agent, agentPreset: undefined, agentId: session.header.agentId }
+   }
+ }
+ 
+diff --git a/packages/api/session-controller/tests/session-presets.host.spec.ts b/packages/api/session-controller/tests/session-presets.host.spec.ts
+--- a/packages/api/session-controller/tests/session-presets.host.spec.ts
++++ b/packages/api/session-controller/tests/session-presets.host.spec.ts
+@@ -252,6 +252,29 @@ describe('session.create Agent preset identity', () => {
+     expect(ctx.sessions.get(brandString<SessionId>('s1'))?.header.agentPreset).toBe('minimal')
+   })
+ 
++  it('records the requested agentId on the Session header and returns it', async () => {
++    const { ctx, remote } = await harness({ presets: ['standard'] })
++
++    const created = await remote.create({ sessionId: brandString<SessionId>('agent-bound'), agentId: 'bot-x' })
++
++    expect(created).toMatchObject({ ok: true, value: { sessionId: 'agent-bound', agentId: 'bot-x' } })
++    expect(ctx.sessions.get(brandString<SessionId>('agent-bound'))?.header.agentId).toBe('bot-x')
++  })
++
++  it('does not reuse a blank Session bound to another agent', async () => {
++    const { ctx, remote } = await harness({ presets: ['standard'] })
++    await remote.create({ sessionId: brandString<SessionId>('bound-a'), agentId: 'bot-a' })
++
++    const created = await remote.create({ sessionId: brandString<SessionId>('bound-a'), agentId: 'bot-b' })
++
++    expect(created).toMatchObject({ ok: true, value: { agentId: 'bot-b' } })
++    const newId = created.ok ? created.value.sessionId : undefined
++    expect(newId).not.toBe('bound-a')
++    expect(ctx.sessions.get(brandString<SessionId>('bound-a'))?.header.agentId).toBe('bot-a')
++    if (newId === undefined) throw new Error('creation did not return a session id')
++    expect(ctx.sessions.get(newId)?.header.agentId).toBe('bot-b')
++  })
++
+   it('records the roster default when the caller names no preset', async () => {
+     const { ctx, remote } = await harness({ presets: ['standard', 'minimal'] })
+ 
+diff --git a/packages/api/session-controller/tests/session-projections.host.spec.ts b/packages/api/session-controller/tests/session-projections.host.spec.ts
+--- a/packages/api/session-controller/tests/session-projections.host.spec.ts
++++ b/packages/api/session-controller/tests/session-projections.host.spec.ts
+@@ -549,7 +549,7 @@ describe('session.list projections column', () => {
+     const row = response.value.items.find(item => item.sessionId === session.id)
+     expect(row?.projections?.kind).toBe('sequenced')
+     expect(Object.keys(row?.projections?.values ?? {})).toEqual([...ctx.sessionProjections.summaryKeys()])
+-    expect(Object.keys(row?.projections?.values ?? {})).toEqual(['sessionListMetadata', 'conversationContinuation'])
++    expect(Object.keys(row?.projections?.values ?? {})).toEqual(['sessionListMetadata', 'conversationContinuation', 'agentId'])
+     expect(row?.projections?.values.conversationContinuation).toBeNull()
+   })
+ 
+@@ -870,6 +870,7 @@ describe('Session control projection frames', () => {
+           { key: 'test/last-user', val: { text: 'm0' } },
+           { key: 'sessionListMetadata', val: { blank: true, lastPromptAt: 100 } },
+           { key: 'conversationContinuation', val: null },
++          { key: 'agentId', val: null },
+           { key: 'imageLimits', val: ctx.attachments.imageLimits },
+         ],
+       },
+@@ -914,6 +915,7 @@ describe('Session control projection frames', () => {
+           { key: 'test/last-user', val: { text: 'm0' } },
+           { key: 'sessionListMetadata', val: { blank: true, lastPromptAt: 100 } },
+           { key: 'conversationContinuation', val: null },
++          { key: 'agentId', val: null },
+           { key: 'imageLimits', val: ctx.attachments.imageLimits },
+         ],
+       },

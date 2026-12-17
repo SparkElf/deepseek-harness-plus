@@ -1,0 +1,41 @@
+diff --git a/packages/session/session-persistence-sqlite/src/codec.ts b/packages/session/session-persistence-sqlite/src/codec.ts
+--- a/packages/session/session-persistence-sqlite/src/codec.ts
++++ b/packages/session/session-persistence-sqlite/src/codec.ts
+@@ -19,6 +19,7 @@ const header = z.object({
+   origin: z.enum(['subagent', 'side', 'rewind']).optional(),
+   delegationDepth: z.number().int().nonnegative().default(0),
+   agentPreset: z.string().optional(),
++  agentId: z.string().optional(),
+ }).strict()
+ const event = z.object({
+   type: z.string(),
+@@ -38,12 +39,13 @@ const event = z.object({
+  * @returns validated metadata with an explicit delegation depth.
+  */
+ export function decodeHeader(value: unknown): SessionHeader {
+-  const { cwd, parentSession, origin, agentPreset, ...metadata } = header.parse(value)
++  const { cwd, parentSession, origin, agentPreset, agentId, ...metadata } = header.parse(value)
+   return { ...metadata,
+     ...cwd === undefined ? {} : { cwd },
+     ...parentSession === undefined ? {} : { parentSession },
+     ...origin === undefined ? {} : { origin },
+     ...agentPreset === undefined ? {} : { agentPreset },
++    ...agentId === undefined ? {} : { agentId },
+   }
+ }
+ 
+diff --git a/packages/session/session-persistence-sqlite/tests/codec.spec.ts b/packages/session/session-persistence-sqlite/tests/codec.spec.ts
+--- a/packages/session/session-persistence-sqlite/tests/codec.spec.ts
++++ b/packages/session/session-persistence-sqlite/tests/codec.spec.ts
+@@ -9,7 +9,10 @@ const header: SessionHeader = { version: SESSION_FORMAT_VERSION, id: SessionId('
+ describe('SQLite header decoding', () => {
+   it('reads logical metadata and preserves optional parent metadata', () => {
+     expect(decodeHeader(header)).toEqual({ ...header, delegationDepth: 0 })
+-    const parent = { ...header, cwd: '/work', parentSession: SessionId('parent'), origin: 'subagent' as const, delegationDepth: 1, agentPreset: 'worker' }
++    const parent = {
++      ...header, cwd: '/work', parentSession: SessionId('parent'), origin: 'subagent' as const, delegationDepth: 1,
++      agentPreset: 'worker', agentId: 'bot-worker',
++    }
+     expect(decodeHeader(parent)).toEqual(parent)
+     const side = { ...header, isSeeded: true, origin: 'side' as const, delegationDepth: 0 }
+     expect(decodeHeader(side)).toEqual(side)

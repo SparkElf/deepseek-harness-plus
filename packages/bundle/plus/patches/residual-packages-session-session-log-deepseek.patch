@@ -1,0 +1,22 @@
+diff --git a/packages/session/session-log-deepseek/src/index.ts b/packages/session/session-log-deepseek/src/index.ts
+--- a/packages/session/session-log-deepseek/src/index.ts
++++ b/packages/session/session-log-deepseek/src/index.ts
+@@ -98,6 +98,7 @@ function wireHeader(session: Session): DeepSeekSessionLogWireHeader {
+     ...header.origin === undefined ? {} : { origin: header.origin },
+     ...header.delegationDepth === undefined ? {} : { delegationDepth: header.delegationDepth },
+     ...header.agentPreset === undefined ? {} : { agentPreset: header.agentPreset },
++    ...header.agentId === undefined ? {} : { agentId: header.agentId },
+   }
+ }
+ 
+diff --git a/packages/session/session-log-deepseek/src/types.ts b/packages/session/session-log-deepseek/src/types.ts
+--- a/packages/session/session-log-deepseek/src/types.ts
++++ b/packages/session/session-log-deepseek/src/types.ts
+@@ -30,6 +30,7 @@ export interface DeepSeekSessionLogWireHeader {
+   readonly origin?: 'subagent' | 'side' | 'rewind'
+   readonly delegationDepth?: number
+   readonly agentPreset?: string
++  readonly agentId?: string
+ }
+ 
+ /** Raw-number surface mutation serialized on the external request wire. */

@@ -3040,6 +3040,186 @@
           },
           "file": "./patches/session-query-sqlite-cjk-async-title.patch",
           "retireWhen": "官方原生提供 CJK 分词召回、异步观察/批量索引、折叠标题索引与加性 schema 迁移（migrateDerivedSchema）后退役"
+        },
+        {
+          "id": "residual-packages-api-session-controller",
+          "dsh": ">=0.3.0-rc.2",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/api/session-controller/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-api-session-controller"
+            ]
+          },
+          "file": "./patches/residual-packages-api-session-controller.patch",
+          "retireWhen": "官方 session-controller 原生支持 session.agentId 直绑及客户端会话契约更新后退役"
+        },
+        {
+          "id": "residual-packages-client-ui-directory-picker-browse",
+          "dsh": ">=0.3.0-rc.2",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-directory-picker-browse/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-directory-picker-browse"
+            ]
+          },
+          "file": "./patches/residual-packages-client-ui-directory-picker-browse.patch",
+          "retireWhen": "官方同步目录选择器交互改动后退役"
+        },
+        {
+          "id": "residual-packages-client-ui-settings-general",
+          "dsh": ">=0.3.0-rc.2",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-settings-general/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-settings-general"
+            ]
+          },
+          "file": "./patches/residual-packages-client-ui-settings-general.patch",
+          "retireWhen": "官方同步桌面端万相登录设置行与开关后退役"
+        },
+        {
+          "id": "residual-packages-client-ui-sidebar",
+          "dsh": ">=0.3.0-rc.2",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-sidebar/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-sidebar"
+            ]
+          },
+          "file": "./patches/residual-packages-client-ui-sidebar.patch",
+          "retireWhen": "官方同步侧边栏品牌入口（万相门户）后退役"
+        },
+        {
+          "id": "residual-packages-core-agent",
+          "dsh": ">=0.3.0-rc.2",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/core/agent/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-agent"
+            ]
+          },
+          "file": "./patches/residual-packages-core-agent.patch",
+          "retireWhen": "官方同步 session.agentId 直绑相关 agent 接口后退役"
+        },
+        {
+          "id": "residual-packages-core-session-data",
+          "dsh": ">=0.3.0-rc.2",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/core/session-data/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-session-data"
+            ]
+          },
+          "file": "./patches/residual-packages-core-session-data.patch",
+          "retireWhen": "官方同步 session.agentId 直绑相关数据层改动后退役"
+        },
+        {
+          "id": "residual-packages-experimental-client-ui-sidechat",
+          "dsh": ">=0.3.0-rc.2",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/experimental/client-ui-sidechat/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-sidechat"
+            ]
+          },
+          "file": "./patches/residual-packages-experimental-client-ui-sidechat.patch",
+          "retireWhen": "官方同步侧会话 fork 的 agentId 绑定后退役"
+        },
+        {
+          "id": "residual-packages-experimental-webhook",
+          "dsh": ">=0.3.0-rc.2",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/experimental/webhook/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-webhook"
+            ]
+          },
+          "file": "./patches/residual-packages-experimental-webhook.patch",
+          "retireWhen": "官方同步 webhook 会话 agentId 绑定后退役"
+        },
+        {
+          "id": "residual-packages-session-session-format",
+          "dsh": ">=0.3.0-rc.2",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/session/session-format/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-session-format"
+            ]
+          },
+          "file": "./patches/residual-packages-session-session-format.patch",
+          "retireWhen": "官方同步 session-format 类型改动后退役"
+        },
+        {
+          "id": "residual-packages-session-session-log-deepseek",
+          "dsh": ">=0.3.0-rc.2",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/session/session-log-deepseek/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-session-log-deepseek"
+            ]
+          },
+          "file": "./patches/residual-packages-session-session-log-deepseek.patch",
+          "retireWhen": "官方同步 session-log-deepseek 的 agentId 绑定后退役"
+        },
+        {
+          "id": "residual-packages-session-session-persistence-jsonl",
+          "dsh": ">=0.3.0-rc.2",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/session/session-persistence-jsonl/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-session-persistence-jsonl"
+            ]
+          },
+          "file": "./patches/residual-packages-session-session-persistence-jsonl.patch",
+          "retireWhen": "官方同步 session-persistence-jsonl 的 agentId/格式改动后退役"
+        },
+        {
+          "id": "residual-packages-session-session-persistence-sqlite",
+          "dsh": ">=0.3.0-rc.2",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/session/session-persistence-sqlite/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-session-persistence-sqlite"
+            ]
+          },
+          "file": "./patches/residual-packages-session-session-persistence-sqlite.patch",
+          "retireWhen": "官方同步 session-persistence-sqlite 的 agentId/codec 改动后退役"
         }
       ]
     },

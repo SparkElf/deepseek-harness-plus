@@ -11,7 +11,36 @@ diff --git a/packages/api/session-controller/src/agent.ts b/packages/api/session
  /** Cold Session identity absent from persistence. */
  export class ApiSessionNotFound extends Error {}
  
-@@ -265,7 +268,15 @@ export class ApiSessionAgentController {
+@@ -61,6 +64,8 @@ export interface ApiSessionCreateRequest {
+   readonly cwd: string
+   /** Preset the Session runs; the configured default when omitted. */
+   readonly agentPreset?: string
++  /** Agent (bot) id the newly created Session binds to; omitted leaves the Session unbound. */
++  readonly agentId?: string
+   /**
+    * Placement rule the caller owns, such as Workspace membership and archive state.
+    * @param sessionId - existing Session named by the request.
+@@ -75,6 +80,8 @@ export interface ApiSessionCreated {
+   readonly agent: Agent
+   /** Preset the Session ran when the request finished, before a later request for the same identity; absent without a roster. */
+   readonly agentPreset: string | undefined
++  /** Agent (bot) id the Session header binds, when one is recorded. */
++  readonly agentId: string | undefined
+ }
+ 
+ /** Resolved preset and pre-publication Agent setup for one create or resume. */
+@@ -230,7 +237,9 @@ export class ApiSessionAgentController {
+    */
+   async createSession(request: ApiSessionCreateRequest): Promise<ApiSessionCreated> {
+     const named = request.sessionId
+-    if (named === undefined) return this.created(await this.createMinted(request.cwd, await this.composeAgent(request.agentPreset)))
++    if (named === undefined) {
++      return this.created(await this.createMinted(request.cwd, await this.composeAgent(request.agentPreset), request.agentId))
++    }
+     return this.inOrder(named, async () => this.created(await this.claim(named, request)))
+   }
+ 
+@@ -265,7 +274,15 @@ export class ApiSessionAgentController {
      if (presets === undefined) {
        return { setup: (agentCtx) => { installModelSelection(agentCtx) } }
      }
@@ -28,6 +57,95 @@ diff --git a/packages/api/session-controller/src/agent.ts b/packages/api/session
      return {
        agentPreset: resolvedId,
        setup: async (agentCtx) => {
+@@ -342,14 +359,14 @@ export class ApiSessionAgentController {
+         throw new ApiSessionCwdConflict(live.id, request.cwd, live.session.header.cwd)
+       }
+       const composition = await this.composeAgent(request.agentPreset)
+-      return await this.reuseLive(live, request, composition) ?? this.createMinted(request.cwd, composition)
++      return await this.reuseLive(live, request, composition) ?? this.createMinted(request.cwd, composition, request.agentId)
+     }
+     let observation: SessionObservation
+     try {
+       observation = await this.ctx.sessionQuery.observeSession(sessionId)
+     } catch (error: unknown) {
+       if (!(error instanceof SessionQueryError) || error.code !== 'SESSION_QUERY_SESSION_NOT_FOUND') throw error
+-      return this.createAgent(sessionId, request.cwd, await this.composeAgent(request.agentPreset))
++      return this.createAgent(sessionId, request.cwd, await this.composeAgent(request.agentPreset), request.agentId)
+     }
+     let reusable: boolean
+     {
+@@ -362,9 +379,10 @@ export class ApiSessionAgentController {
+       }
+       // oxlint-disable-next-line typescript/no-deprecated -- Existing Session history read; migration deferred.
+       reusable = request.reusable(sessionId) && !observed.events.some(event => event.type === 'turn/start')
++        && observed.header.agentId === request.agentId
+     }
+     const composition = await this.composeAgent(request.agentPreset)
+-    if (!reusable) return this.createMinted(request.cwd, composition)
++    if (!reusable) return this.createMinted(request.cwd, composition, request.agentId)
+     this.assertPresetApplicable(sessionId, request.agentPreset)
+     try {
+       return (await this.ctx.agents.resume({
+@@ -373,11 +391,11 @@ export class ApiSessionAgentController {
+         setup: this.reuseSetup(composition),
+       })).agent
+     } catch (error: unknown) {
+-      if (error instanceof ApiSessionStartedSinceObserved) return this.createMinted(request.cwd, composition)
++      if (error instanceof ApiSessionStartedSinceObserved) return this.createMinted(request.cwd, composition, request.agentId)
+       if (!(error instanceof Error) || error.name !== 'SessionAlreadyOwnedError') throw error
+       // Another resume in this process may hold the writer for the Agent it published.
+       return this.ctx.agents.get(sessionId) === undefined
+-        ? this.createMinted(request.cwd, composition)
++        ? this.createMinted(request.cwd, composition, request.agentId)
+         : this.claim(sessionId, request)
+     }
+   }
+@@ -388,7 +406,8 @@ export class ApiSessionAgentController {
+     request: ApiSessionCreateRequest,
+     composition: ApiSessionComposition,
+   ): Promise<Agent | undefined> {
+-    if (!request.reusable(live.id) || !this.isBlank(live.session)) return undefined
++    if (!request.reusable(live.id) || !this.isBlank(live.session)
++      || live.session.header.agentId !== request.agentId) return undefined
+     this.assertPresetApplicable(live.id, request.agentPreset)
+     const current = this.presetForSession(live.session)
+     const presets = this.ctx.get('agentPresets')
+@@ -429,14 +448,23 @@ export class ApiSessionAgentController {
+   }
+ 
+   private created(agent: Agent): ApiSessionCreated {
+-    return { agent, agentPreset: this.presetForSession(agent.session) }
++    return {
++      agent,
++      agentPreset: this.presetForSession(agent.session),
++      agentId: agent.session.header.agentId,
++    }
+   }
+ 
+-  private createMinted(cwd: string, composition: ApiSessionComposition): Promise<Agent> {
+-    return this.createAgent(brandString<SessionId>(`session-${randomUUID()}`), cwd, composition)
++  private createMinted(cwd: string, composition: ApiSessionComposition, agentId?: string): Promise<Agent> {
++    return this.createAgent(brandString<SessionId>(`session-${randomUUID()}`), cwd, composition, agentId)
+   }
+ 
+-  private async createAgent(sessionId: SessionId, cwd: string, composition: ApiSessionComposition): Promise<Agent> {
++  private async createAgent(
++    sessionId: SessionId,
++    cwd: string,
++    composition: ApiSessionComposition,
++    agentId?: string,
++  ): Promise<Agent> {
+     try {
+       await mkdir(cwd, { recursive: true })
+     } catch (error: unknown) {
+@@ -448,6 +476,7 @@ export class ApiSessionAgentController {
+       meta: {
+         cwd: await this.canonical(cwd),
+         ...(composition.agentPreset === undefined ? {} : { agentPreset: composition.agentPreset }),
++        ...(agentId === undefined ? {} : { agentId }),
+       },
+       setup: composition.setup,
+     })).agent
 diff --git a/packages/api/session-controller/tests/agent.host.spec.ts b/packages/api/session-controller/tests/agent.host.spec.ts
 --- a/packages/api/session-controller/tests/agent.host.spec.ts
 +++ b/packages/api/session-controller/tests/agent.host.spec.ts

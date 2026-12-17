@@ -41,7 +41,7 @@ diff --git a/apps/desktop/.env.windows.example b/apps/desktop/.env.windows.examp
 diff --git a/apps/desktop/electron-builder.config.d.mts b/apps/desktop/electron-builder.config.d.mts
 --- a/apps/desktop/electron-builder.config.d.mts
 +++ b/apps/desktop/electron-builder.config.d.mts
-@@ -1,19 +1,31 @@
+@@ -1,19 +1,33 @@
  import type { AfterPackContext, BeforePackContext } from 'app-builder-lib'
 +import type { DesktopPolicyEnvironment } from './scripts/desktop-policy-environment.mjs'
  
@@ -62,6 +62,8 @@ diff --git a/apps/desktop/electron-builder.config.d.mts b/apps/desktop/electron-
 +    readonly dshDesktopAppId: string
 +    readonly dshDesktopUpdateChannel?: 'nightly' | 'stable' | 'develop'
 +    readonly dshDesktopBrand?: string
++    readonly dshDesktopWanxiang?: { readonly baseUrl: string; readonly webBaseUrl: string }
++    readonly dshDesktopEdition?: 'team' | 'personal'
 +    readonly dshMandatoryUpdatePolicy?: DesktopPolicyEnvironment
 +    readonly version?: string
 +    readonly dshBuildCommit?: string
@@ -75,7 +77,7 @@ diff --git a/apps/desktop/electron-builder.config.d.mts b/apps/desktop/electron-
      readonly extendInfo: {
        readonly CFBundleLocalizations: readonly string[]
        readonly NSMicrophoneUsageDescription: string
-@@ -31,6 +43,7 @@ export interface DesktopElectronBuilderConfig {
+@@ -31,6 +45,7 @@ export interface DesktopElectronBuilderConfig {
      readonly writeUpdateInfo: boolean
    }
    readonly win: {
@@ -83,7 +85,7 @@ diff --git a/apps/desktop/electron-builder.config.d.mts b/apps/desktop/electron-
      readonly forceCodeSigning: boolean
      readonly signtoolOptions: {
        readonly publisherName: string | undefined
-@@ -52,7 +65,7 @@ export interface DesktopElectronBuilderConfig {
+@@ -52,7 +67,7 @@ export interface DesktopElectronBuilderConfig {
    readonly afterPack: (context: AfterPackContext) => Promise<void>
    readonly afterSign: (context: AfterPackContext) => Promise<void>
    readonly artifactBuildCompleted: (artifact: { readonly file: string }) => Promise<void> | undefined
@@ -710,15 +712,68 @@ diff --git a/apps/desktop/scripts/electron-builder-config.mjs b/apps/desktop/scr
  import { officePackageDirectories } from '../../../scripts/libreoffice-packages.mjs'
  import { sharedTextureAddonNames, verifySharedTextureAddons } from './verify-shared-texture.mjs'
  import { X509Certificate } from 'node:crypto'
-@@ -54,6 +55,7 @@ export function createElectronBuilderConfig(
+@@ -39,6 +40,50 @@ import {
+   writeMacOSAppUpdateConfig,
+ } from './macos-app-update-config.mjs'
+ 
++/**
++ * Validate one optional Wanxiang portal origin supplied by the installer builder.
++ * @param value - raw origin text.
++ * @param field - builder field name for diagnostics.
++ * @returns normalized HTTP(S) origin.
++ */
++function normalizeWanxiangOrigin(value, field) {
++  if (!URL.canParse(value)) throw new Error(`${field} must be an absolute HTTP(S) origin`)
++  const url = new URL(value)
++  if (!['http:', 'https:'].includes(url.protocol) || url.username !== '' || url.password !== ''
++    || url.pathname !== '/' || url.search !== '' || url.hash !== '') {
++    throw new Error(`${field} must be an HTTP(S) origin without path, query, credentials, or fragment`)
++  }
++  return url.origin
++}
++
++/**
++ * Validate the optional installer builder edition field.
++ * @param env - packaging environment.
++ * @returns the selected edition, or undefined when no edition was supplied.
++ */
++function resolveWanxiangEdition(env) {
++  const raw = env.DSH_DESKTOP_EDITION?.trim()
++  if (raw === undefined || raw === '') return undefined
++  if (raw !== 'team' && raw !== 'personal') throw new Error('DSH_DESKTOP_EDITION must be "team" or "personal"')
++  return raw
++}
++
++/**
++ * Resolve the installer builder's Wanxiang URL field into the packaged manifest entry.
++ * @param env - packaging environment.
++ * @returns normalized API and browser origins, or undefined when no Wanxiang URL was supplied.
++ */
++function resolveWanxiangConfig(env) {
++  const raw = env.DSH_DESKTOP_WANXIANG_URL?.trim()
++  if (raw === undefined || raw === '') return undefined
++  const baseUrl = normalizeWanxiangOrigin(raw, 'DSH_DESKTOP_WANXIANG_URL')
++  const rawWeb = env.DSH_DESKTOP_WANXIANG_WEB_URL?.trim()
++  const webBaseUrl = rawWeb === undefined || rawWeb === ''
++    ? baseUrl
++    : normalizeWanxiangOrigin(rawWeb, 'DSH_DESKTOP_WANXIANG_WEB_URL')
++  return { baseUrl, webBaseUrl }
++}
++
+ /**
+  * Create electron-builder configuration from one release environment.
+  * @param {NodeJS.ProcessEnv} env - Packaging environment.
+@@ -54,6 +99,9 @@ export function createElectronBuilderConfig(
    preparedRuntime = undefined,
  ) {
    const appId = resolveDesktopAppId(env)
 +  const brand = resolveDesktopBrand(env)
++  const wanxiang = resolveWanxiangConfig(env)
++  const edition = resolveWanxiangEdition(env)
    const targetPlatform = env.DSH_DESKTOP_TARGET_PLATFORM
    const resolvedPlatform = targetPlatform ?? hostPlatform
    const resolvedArch = env.DSH_DESKTOP_TARGET_ARCH ?? hostArch
-@@ -117,19 +119,20 @@ export function createElectronBuilderConfig(
+@@ -117,19 +165,22 @@ export function createElectronBuilderConfig(
    const packaged = resolveDesktopBuildCommit(env)
    return {
      appId,
@@ -728,6 +783,8 @@ diff --git a/apps/desktop/scripts/electron-builder-config.mjs b/apps/desktop/scr
        dshDesktopAppId: appId,
        dshDesktopUpdateChannel: update?.channel ?? resolveDesktopUpdateChannel(env),
 +      ...(brand === undefined ? {} : { dshDesktopBrand: brand.productName }),
++      ...(wanxiang === undefined ? {} : { dshDesktopWanxiang: wanxiang }),
++      ...(edition === undefined ? {} : { dshDesktopEdition: edition }),
        ...(policy === undefined ? {} : { dshMandatoryUpdatePolicy: policy }),
        ...buildVersion === productVersion ? {} : { version: buildVersion },
        ...packaged === undefined ? {} : { dshBuildCommit: packaged.commit, dshBuildDirty: packaged.dirty },
@@ -742,7 +799,7 @@ diff --git a/apps/desktop/scripts/electron-builder-config.mjs b/apps/desktop/scr
      directories: { output: output.directory },
      asar: true,
      electronDist: buildPaths.electron,
-@@ -138,10 +141,12 @@ export function createElectronBuilderConfig(
+@@ -138,10 +189,12 @@ export function createElectronBuilderConfig(
        if (resolvedPlatform !== 'win32') return true
        await promisify(execFile)('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
          fileURLToPath(new URL('./prepare-windows-installer.ps1', import.meta.url)),
@@ -757,7 +814,7 @@ diff --git a/apps/desktop/scripts/electron-builder-config.mjs b/apps/desktop/scr
        if (windowsSigner !== undefined) {
          await windowsSigner({ path: join(buildPaths.root, 'installer-ui', 'window-frame.dll'), hash: 'sha256', isNest: false })
        }
-@@ -162,6 +167,8 @@ export function createElectronBuilderConfig(
+@@ -162,6 +215,8 @@ export function createElectronBuilderConfig(
        'native/shared-texture/win-delay-load.LICENSE',
        'renderer/**/*',
        'package.json',
@@ -766,7 +823,7 @@ diff --git a/apps/desktop/scripts/electron-builder-config.mjs b/apps/desktop/scr
        '!node_modules/**/*.{js,cjs,mjs,ts,cts,mts,css}.map',
        '!node_modules/**/*.tsbuildinfo',
        { from: buildPaths.dsh, to: 'dsh', filter: ['**/*'] },
-@@ -171,17 +178,18 @@ export function createElectronBuilderConfig(
+@@ -171,17 +226,18 @@ export function createElectronBuilderConfig(
      asarUnpack: unpack,
      extraResources: [
        { from: buildPaths.runtime, to: 'runtime' },
@@ -789,7 +846,7 @@ diff --git a/apps/desktop/scripts/electron-builder-config.mjs b/apps/desktop/scr
        },
        // Ad-hoc signing keeps the modified Electron executable runnable without a Developer ID.
        identity: unsigned ? '-' : macOSSigning?.signingIdentity,
-@@ -255,7 +263,7 @@ export function createElectronBuilderConfig(
+@@ -255,7 +311,7 @@ export function createElectronBuilderConfig(
        )
      },
      win: {
@@ -1234,7 +1291,127 @@ new file mode 100644
 diff --git a/apps/desktop/src/locale.ts b/apps/desktop/src/locale.ts
 --- a/apps/desktop/src/locale.ts
 +++ b/apps/desktop/src/locale.ts
-@@ -1587,6 +1587,19 @@ export function resolveDesktopStartupLocale(preference: string | null, languages
+@@ -80,6 +80,14 @@ export const en = {
+   welcomeTaglineBrand: 'DeepSeek Harness',
+   welcomeTaglineAfter: '',
+   welcomeDescription: 'Build potential. Explore intelligence.',
++  welcomeWanxiangTitle: 'Connect to Wanxiang',
++  welcomeWanxiangDescription: 'Sign in to Wanxiang to use data query, knowledge base, and DataOps tools. You can skip and connect later in Settings.',
++  welcomeWanxiangAddress: 'Wanxiang address',
++  welcomeWanxiangAddressPlaceholder: 'https://wanxiang.example.com',
++  welcomeWanxiangSignIn: 'Sign in to Wanxiang',
++  welcomeWanxiangSkip: 'Skip and enter the workspace',
++  welcomeWanxiangInvalid: 'Enter a valid HTTP(S) address without a path, query, or credentials.',
++  welcomeWanxiangFailed: 'Could not start Wanxiang sign-in. Check the address and try again.',
+   welcomeAuthStarting: 'Opening sign in…',
+   welcomeAuthWaiting: 'Browser didn’t open automatically?',
+   welcomeAuthWaitingDescription: 'Copy the sign-in link and open it in your browser to sign in.',
+@@ -276,6 +284,14 @@ export const zh = {
+   welcomeTaglineBrand: 'DeepSeek Harness',
+   welcomeTaglineAfter: '',
+   welcomeDescription: '组装无限可能，共探智能上限',
++  welcomeWanxiangTitle: '连接万相',
++  welcomeWanxiangDescription: '登录万相后可使用问数、知识库与 DataOps 工具。也可以先跳过，稍后在设置中连接。',
++  welcomeWanxiangAddress: '万相地址',
++  welcomeWanxiangAddressPlaceholder: 'https://wanxiang.example.com',
++  welcomeWanxiangSignIn: '登录万相',
++  welcomeWanxiangSkip: '跳过，先进入工作区',
++  welcomeWanxiangInvalid: '请输入有效的 HTTP(S) 地址（不含路径、查询串或凭据）。',
++  welcomeWanxiangFailed: '无法开始万相登录，请检查地址后重试。',
+   welcomeAuthStarting: '正在打开登录…',
+   welcomeAuthWaiting: '没有自动打开浏览器？',
+   welcomeAuthWaitingDescription: '复制登录链接，用浏览器手动打开完成登录',
+@@ -470,6 +486,14 @@ export const ja = {
+   welcomeTaglineBrand: 'DeepSeek Harness',
+   welcomeTaglineAfter: '',
+   welcomeDescription: '可能性を築く。知能を探求する。',
++  welcomeWanxiangTitle: 'Wanxiang に接続',
++  welcomeWanxiangDescription: 'Wanxiang にログインすると、データ照会、ナレッジベース、DataOps ツールを利用できます。スキップして後から設定で接続することもできます。',
++  welcomeWanxiangAddress: 'Wanxiang のアドレス',
++  welcomeWanxiangAddressPlaceholder: 'https://wanxiang.example.com',
++  welcomeWanxiangSignIn: 'Wanxiang にログイン',
++  welcomeWanxiangSkip: 'スキップしてワークスペースへ',
++  welcomeWanxiangInvalid: 'パス、クエリ、認証情報を含まない有効な HTTP(S) アドレスを入力してください。',
++  welcomeWanxiangFailed: 'Wanxiang のログインを開始できませんでした。アドレスを確認して再試行してください。',
+   welcomeAuthStarting: 'ログインを開いています…',
+   welcomeAuthWaiting: 'ブラウザが自動で開きませんでしたか？',
+   welcomeAuthWaitingDescription: 'ログインリンクをコピーしてブラウザで開き、ログインしてください。',
+@@ -664,6 +688,14 @@ export const es = {
+   welcomeTaglineBrand: 'DeepSeek Harness',
+   welcomeTaglineAfter: '',
+   welcomeDescription: 'Desarrollar potencial. Explora la inteligencia.',
++  welcomeWanxiangTitle: 'Conectar con Wanxiang',
++  welcomeWanxiangDescription: 'Inicie sesión en Wanxiang para usar consultas de datos, la base de conocimiento y las herramientas de DataOps. Puede omitir este paso y conectarse más tarde en Ajustes.',
++  welcomeWanxiangAddress: 'Dirección de Wanxiang',
++  welcomeWanxiangAddressPlaceholder: 'https://wanxiang.example.com',
++  welcomeWanxiangSignIn: 'Iniciar sesión en Wanxiang',
++  welcomeWanxiangSkip: 'Omitir e ir al espacio de trabajo',
++  welcomeWanxiangInvalid: 'Introduzca una dirección HTTP(S) válida sin ruta, consulta ni credenciales.',
++  welcomeWanxiangFailed: 'No se pudo iniciar el inicio de sesión en Wanxiang. Compruebe la dirección e inténtelo de nuevo.',
+   welcomeAuthStarting: 'Abriendo inicio de sesión…',
+   welcomeAuthWaiting: '¿El navegador no se abrió automáticamente?',
+   welcomeAuthWaitingDescription: 'Copie el enlace de inicio de sesión y ábralo en su navegador para iniciar sesión.',
+@@ -858,6 +890,14 @@ export const fr = {
+   welcomeTaglineBrand: 'DeepSeek Harness',
+   welcomeTaglineAfter: '',
+   welcomeDescription: "Développer le potentiel. Explorez l'intelligence.",
++  welcomeWanxiangTitle: 'Se connecter à Wanxiang',
++  welcomeWanxiangDescription: 'Connectez-vous à Wanxiang pour utiliser la requête de données, la base de connaissances et les outils DataOps. Vous pouvez ignorer cette étape et vous connecter plus tard dans les Paramètres.',
++  welcomeWanxiangAddress: 'Adresse Wanxiang',
++  welcomeWanxiangAddressPlaceholder: 'https://wanxiang.example.com',
++  welcomeWanxiangSignIn: 'Se connecter à Wanxiang',
++  welcomeWanxiangSkip: 'Ignorer et entrer dans l’espace de travail',
++  welcomeWanxiangInvalid: 'Saisissez une adresse HTTP(S) valide sans chemin, paramètres de requête ni identifiants.',
++  welcomeWanxiangFailed: 'Impossible de démarrer la connexion à Wanxiang. Vérifiez l’adresse et réessayez.',
+   welcomeAuthStarting: 'Ouverture de la connexion…',
+   welcomeAuthWaiting: "Le navigateur ne s'est pas ouvert automatiquement ?",
+   welcomeAuthWaitingDescription: 'Copiez le lien de connexion et ouvrez-le dans votre navigateur pour vous connecter.',
+@@ -1052,6 +1092,14 @@ export const de = {
+   welcomeTaglineBrand: 'DeepSeek Harness',
+   welcomeTaglineAfter: '',
+   welcomeDescription: 'Potenzial aufbauen. Entdecken Sie Intelligenz.',
++  welcomeWanxiangTitle: 'Mit Wanxiang verbinden',
++  welcomeWanxiangDescription: 'Melden Sie sich bei Wanxiang an, um Datenabfragen, Wissensdatenbank und DataOps-Werkzeuge zu nutzen. Sie können überspringen und sich später in den Einstellungen verbinden.',
++  welcomeWanxiangAddress: 'Wanxiang-Adresse',
++  welcomeWanxiangAddressPlaceholder: 'https://wanxiang.example.com',
++  welcomeWanxiangSignIn: 'Bei Wanxiang anmelden',
++  welcomeWanxiangSkip: 'Überspringen und Arbeitsbereich öffnen',
++  welcomeWanxiangInvalid: 'Geben Sie eine gültige HTTP(S)-Adresse ohne Pfad, Abfrage oder Zugangsdaten ein.',
++  welcomeWanxiangFailed: 'Die Wanxiang-Anmeldung konnte nicht gestartet werden. Prüfen Sie die Adresse und versuchen Sie es erneut.',
+   welcomeAuthStarting: 'Anmeldung wird geöffnet…',
+   welcomeAuthWaiting: 'Browser wurde nicht automatisch geöffnet?',
+   welcomeAuthWaitingDescription: 'Kopieren Sie den Anmeldelink und öffnen Sie ihn in Ihrem Browser, um sich anzumelden.',
+@@ -1246,6 +1294,14 @@ export const ru = {
+   welcomeTaglineBrand: 'DeepSeek Harness',
+   welcomeTaglineAfter: '',
+   welcomeDescription: 'Развивайте потенциал. Исследуйте интеллект.',
++  welcomeWanxiangTitle: 'Подключиться к Wanxiang',
++  welcomeWanxiangDescription: 'Войдите в Wanxiang, чтобы использовать запросы данных, базу знаний и инструменты DataOps. Можно пропустить этот шаг и подключиться позже в настройках.',
++  welcomeWanxiangAddress: 'Адрес Wanxiang',
++  welcomeWanxiangAddressPlaceholder: 'https://wanxiang.example.com',
++  welcomeWanxiangSignIn: 'Войти в Wanxiang',
++  welcomeWanxiangSkip: 'Пропустить и перейти в рабочую область',
++  welcomeWanxiangInvalid: 'Введите корректный HTTP(S)-адрес без пути, параметров запроса и учётных данных.',
++  welcomeWanxiangFailed: 'Не удалось начать вход в Wanxiang. Проверьте адрес и повторите попытку.',
+   welcomeAuthStarting: 'Открытие входа в систему…',
+   welcomeAuthWaiting: 'Браузер не открылся автоматически?',
+   welcomeAuthWaitingDescription: 'Скопируйте ссылку для входа и откройте ее в браузере, чтобы войти.',
+@@ -1440,6 +1496,14 @@ export const pt = {
+   welcomeTaglineBrand: 'DeepSeek Harness',
+   welcomeTaglineAfter: '',
+   welcomeDescription: 'Construir potencial. Explore a inteligência.',
++  welcomeWanxiangTitle: 'Conectar ao Wanxiang',
++  welcomeWanxiangDescription: 'Inicie sessão no Wanxiang para usar consultas de dados, a base de conhecimento e as ferramentas DataOps. Pode ignorar e conectar mais tarde nas Definições.',
++  welcomeWanxiangAddress: 'Endereço do Wanxiang',
++  welcomeWanxiangAddressPlaceholder: 'https://wanxiang.example.com',
++  welcomeWanxiangSignIn: 'Iniciar sessão no Wanxiang',
++  welcomeWanxiangSkip: 'Ignorar e entrar na área de trabalho',
++  welcomeWanxiangInvalid: 'Introduza um endereço HTTP(S) válido sem caminho, consulta ou credenciais.',
++  welcomeWanxiangFailed: 'Não foi possível iniciar a sessão no Wanxiang. Verifique o endereço e tente novamente.',
+   welcomeAuthStarting: 'Abrindo login…',
+   welcomeAuthWaiting: 'O navegador não abriu automaticamente?',
+   welcomeAuthWaitingDescription: 'Copie o link de login e abra-o em seu navegador para fazer login.',
+@@ -1587,6 +1651,19 @@ export function resolveDesktopStartupLocale(preference: string | null, languages
    return resolveDesktopLocale('en')
  }
  
@@ -1257,16 +1434,32 @@ diff --git a/apps/desktop/src/locale.ts b/apps/desktop/src/locale.ts
 diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
 --- a/apps/desktop/src/main.ts
 +++ b/apps/desktop/src/main.ts
-@@ -38,7 +38,7 @@ import { installMicrophonePermissions } from './microphone-permissions.ts'
+@@ -36,9 +36,9 @@ import { installDesktopFileDrag } from './file-drag.ts'
+ import { installDesktopDirectoryPicker } from './directory-picker.ts'
+ import { installMicrophonePermissions } from './microphone-permissions.ts'
  import { DesktopBackendController } from './backend-controller.ts'
- import { DESKTOP_IPC, SCHEME, assertDesktopSender, type DesktopUpdateState } from './ipc.ts'
+-import { DESKTOP_IPC, SCHEME, assertDesktopSender, type DesktopUpdateState } from './ipc.ts'
++import { DESKTOP_IPC, SCHEME, assertDesktopSender, type DesktopUpdateState, type DesktopWanxiangLoginResult, type DesktopWanxiangStatus } from './ipc.ts'
  import { readDeviceInfo } from './device-info.ts'
 -import { desktopUpdateReadyConfirmation, formatDesktopMessage, resolveDesktopLocale, resolveDesktopStartupLocale } from './locale.ts'
 +import { brandDesktopLocale, desktopUpdateReadyConfirmation, formatDesktopMessage, resolveDesktopLocale, resolveDesktopStartupLocale } from './locale.ts'
  import type { DesktopMessages } from './locale.ts'
  import { claimDesktopSingleInstance } from './single-instance.ts'
  import { DesktopUpdateCoordinator } from './update-coordinator.ts'
-@@ -82,6 +82,8 @@ let shuttingDown = false
+@@ -52,6 +52,12 @@ import { runOperationReportJob, type OperationReportJobResult } from './operatio
+ import { openWelcomeWindow } from './welcome-window.ts'
+ import { WELCOME_IPC, needsWelcome, type WelcomeNotice } from './welcome-api.ts'
+ import { connectDesktopWelcome, type DesktopWelcomeBackend } from './welcome-backend.ts'
++import {
++  decideDesktopStart, isWanxiangCallbackUrl, isWanxiangUrl, parseWanxiangConnectionConfig,
++  resolveWanxiangConnectionConfig, resolveWanxiangEdition,
++  type WanxiangConnectionConfig, type WanxiangConnectionView,
++} from './desktop-wanxiang.ts'
++import { DesktopWanxiangSettings } from './wanxiang-settings.ts'
+ import { DesktopUpdateJournal } from './update-journal.ts'
+ import { DesktopUpdatePreparationError } from './update-error.ts'
+ import { DesktopUpdateSchedule, resolveDesktopUpdateScheduleConfig } from './update-schedule.ts'
+@@ -82,6 +88,8 @@ let shuttingDown = false
   */
  let skipQuitConfirmation = false
  let windowsLanguage: string | undefined = readDesktopLocaleCache(app.getPath('userData'))
@@ -1275,7 +1468,7 @@ diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
  /**
   * Whether the backend has reached ready: false until the first ready, back to
   * false when a restart returns it to starting, frozen during shutdown so a
-@@ -96,7 +98,7 @@ const rendererConsole = new RendererConsoleTail()
+@@ -96,7 +104,7 @@ const rendererConsole = new RendererConsoleTail()
  app.setAppLogsPath()
  
  function currentDesktopLocale(): ReturnType<typeof resolveDesktopLocale> {
@@ -1284,10 +1477,134 @@ diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
  }
  /** Quit without the task confirmation; the caller has already decided the application must stop. */
  function quitWithoutConfirmation(): void {
-@@ -727,6 +729,10 @@ async function main(): Promise<void> {
+@@ -265,7 +273,12 @@ function platformLoginUrl(authorizeUrl: string): string {
+   return url.href
+ }
+ 
+-function createWindow(preload: string, show = false, primary = false): BrowserWindow {
++interface DesktopWindowOptions {
++  readonly wanxiang?: () => WanxiangConnectionConfig | undefined
++  readonly hostUrl?: () => string | undefined
++}
++
++function createWindow(preload: string, show = false, primary = false, options: DesktopWindowOptions = {}): BrowserWindow {
+   const window = new BrowserWindow({
+     width: 1280,
+     height: 820,
+@@ -303,7 +316,14 @@ function createWindow(preload: string, show = false, primary = false): BrowserWi
+     },
+   })
+   window.webContents.setWindowOpenHandler(({ url }) => {
+-    if (['http:', 'https:'].includes(new URL(url).protocol)) void shell.openExternal(url)
++    if (URL.canParse(url)) {
++      const destination = new URL(url)
++      const wanxiang = options.wanxiang?.()
++      if (['http:', 'https:'].includes(destination.protocol)) {
++        if (wanxiang !== undefined && isWanxiangUrl(destination, wanxiang)) void window.loadURL(destination.href)
++        else void shell.openExternal(url)
++      }
++    }
+     return { action: 'deny' }
+   })
+   if (process.platform === 'darwin' || process.platform === 'win32') {
+@@ -374,14 +394,43 @@ function createWindow(preload: string, show = false, primary = false): BrowserWi
+     }
+   })
+   window.webContents.on('will-navigate', (event, url) => {
++    if (!URL.canParse(url)) { event.preventDefault(); return }
+     const destination = new URL(url)
+-    const current = new URL(window.webContents.getURL())
++    const currentValue = window.webContents.getURL()
++    const current = URL.canParse(currentValue) ? new URL(currentValue) : undefined
++    const wanxiang = options.wanxiang?.()
++    const inWanxiang = (destination.protocol === 'http:' || destination.protocol === 'https:')
++      && ((wanxiang !== undefined && isWanxiangUrl(destination, wanxiang))
++        || isWanxiangCallbackUrl(destination, options.hostUrl?.()))
+     if (destination.protocol !== `${SCHEME}:`
+-      && !(destination.protocol === 'http:' && destination.origin === current.origin)) {
++      && !(destination.protocol === 'http:' && current !== undefined && destination.origin === current.origin)
++      && !inWanxiang) {
+       event.preventDefault()
+       if (['http:', 'https:'].includes(destination.protocol)) void shell.openExternal(url)
+     }
+   })
++  // A Wanxiang login or portal page navigates inside this window; keep a back path to DSH.
++  const onHttpDocument = (): boolean => {
++    const currentValue = window.webContents.getURL()
++    if (!URL.canParse(currentValue)) return false
++    const protocol = new URL(currentValue).protocol
++    return protocol === 'http:' || protocol === 'https:'
++  }
++  const goBackFromWanxiang = (): void => {
++    if (!onHttpDocument()) return
++    const history = window.webContents.navigationHistory
++    if (history.canGoBack()) history.goBack()
++  }
++  window.webContents.on('before-input-event', (event, input) => {
++    if (input.type !== 'keyDown') return
++    const macBack = process.platform === 'darwin' && input.meta && (input.key === '[' || input.key === 'ArrowLeft')
++    const otherBack = process.platform !== 'darwin' && input.alt && input.key === 'ArrowLeft'
++    if (!macBack && !otherBack) return
++    if (onHttpDocument()) { event.preventDefault(); goBackFromWanxiang() }
++  })
++  window.on('app-command', (_event, command) => {
++    if (command === 'browser-backward') goBackFromWanxiang()
++  })
+   return window
+ }
+ 
+@@ -392,6 +441,7 @@ async function main(): Promise<void> {
+   const updateJournal = journalDirectory === undefined ? undefined : new DesktopUpdateJournal(journalDirectory, app.getVersion())
+   const resources = runtimeResources()
+   const paths = resolveDesktopPaths()
++  const wanxiangSettings = new DesktopWanxiangSettings(app.getPath('userData'))
+   const development = !app.isPackaged
+   const primaryRuntime = development
+     ? developmentPrimaryRuntime()
+@@ -435,6 +485,9 @@ async function main(): Promise<void> {
+     if (failure?.status === 'rejected') throw failure.reason
+   }
+   let enteredWorkspace = false
++  let wanxiangPageActive = false
++  let wanxiangCallbackPending = false
++  let welcomeMode: 'account' | 'wanxiang' = 'account'
+   // NSIS passes --updated when it launches the application after installation.
+   let raiseAfterUpdate = process.platform === 'win32' && process.argv.includes('--updated')
+   let shellInstallerOwnsQuit = false
+@@ -552,6 +605,7 @@ async function main(): Promise<void> {
+       primaryRuntime,
+       packageManager: resources,
+       frameReceiverPath: resources.frameReceiverPath,
++      patchFiles: [wanxiangSettings.overlayPath],
+       channels: [textures.channel],
+       onFailure(error) {
+         void textures.dispose().catch((closeError: unknown) => { console.error('Shared texture cleanup failed', closeError) })
+@@ -595,7 +649,7 @@ async function main(): Promise<void> {
+           if (state.status === 'credential-stored' && attempt?.phase === 'succeeded' && welcomeWindow !== undefined) void enterWorkspace({ activate: false }).catch(() => undefined)
+           if (previousAccountStatus === 'credential-stored' && state.status === 'signed-out') {
+             void readWelcomeState().then(async (value) => {
+-              if (needsWelcome(value) && !quitting) {
++              if (wanxiangConfig === undefined && !wanxiangEdition && needsWelcome(value) && !quitting) {
+                 if (enteredWorkspace) {
+                   enteredWorkspace = false
+                   refreshApplicationMenu()
+@@ -611,7 +665,7 @@ async function main(): Promise<void> {
+           // The stream reconnects; a transport failure does not change account state.
+         }, () => {
+           void readWelcomeState().then(async (value) => {
+-            if (!needsWelcome(value) || quitting) return
++            if (wanxiangConfig !== undefined || wanxiangEdition || !needsWelcome(value) || quitting) return
+             pendingWelcomeNotice = 'session-expired'
+             if (enteredWorkspace) {
+               enteredWorkspace = false
+@@ -727,6 +781,14 @@ async function main(): Promise<void> {
    }
  
    const manifest: unknown = JSON.parse(await readFile(join(app.getAppPath(), 'package.json'), 'utf8'))
++  const wanxiangEdition = resolveWanxiangEdition(manifest, process.env, app.isPackaged)
++  const savedWanxiangConfig = await wanxiangSettings.read()
++  let wanxiangConfig = savedWanxiangConfig ?? resolveWanxiangConnectionConfig(manifest, process.env, app.isPackaged)
++  await wanxiangSettings.writeOverlay(wanxiangConfig)
 +  brandedProductName = typeof manifest === 'object' && manifest !== null
 +    && 'dshDesktopBrand' in manifest && typeof manifest.dshDesktopBrand === 'string'
 +    ? manifest.dshDesktopBrand : undefined
@@ -1295,7 +1612,33 @@ diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
    const defaultChannel = typeof manifest === 'object' && manifest !== null
      && 'dshDesktopUpdateChannel' in manifest && manifest.dshDesktopUpdateChannel === 'develop' ? 'develop' : 'stable'
    const channelSettings = new DesktopUpdateSettings(app.getPath('userData'), defaultChannel)
-@@ -942,7 +948,7 @@ async function main(): Promise<void> {
+@@ -905,6 +967,25 @@ async function main(): Promise<void> {
+     return owner
+   }
+   installFileActions(assertMainApplication, () => hostUrl)
++  ipcMain.on(DESKTOP_IPC.wanxiangConfigured, (event) => {
++    const owner = mainWindow
++    event.returnValue = owner !== undefined && event.sender === owner.webContents
++      && event.senderFrame === owner.webContents.mainFrame && wanxiangConfig !== undefined
++  })
++  ipcMain.handle(DESKTOP_IPC.wanxiangOpenPortal, async (event) => {
++    assertMainApplication(event)
++    if (wanxiangConfig === undefined) throw new Error('desktop Wanxiang: portal is not configured')
++    await navigateMain(wanxiangConfig.webBaseUrl)
++  })
++  ipcMain.handle(DESKTOP_IPC.wanxiangStatus, async (event): Promise<DesktopWanxiangStatus> => {
++    assertMainApplication(event)
++    return readWanxiangStatus()
++  })
++  ipcMain.handle(DESKTOP_IPC.wanxiangSignIn, async (event, address: unknown): Promise<DesktopWanxiangLoginResult> => {
++    assertMainApplication(event)
++    if (typeof address !== 'string') return { ok: false, reason: 'invalid' }
++    return signInWanxiangAddress(address)
++  })
+   ipcMain.on(PLATFORM_IPC.bootstrap, (event) => {
+     try { event.returnValue = platformView.bootstrap(event) }
+     catch { event.returnValue = null }
+@@ -942,7 +1023,7 @@ async function main(): Promise<void> {
      const current = resolveDesktopStartupLocale(next, systemLanguages)
      writeDesktopLocaleCache(app.getPath('userData'), current.id)
      if (current.id === locale.id) return
@@ -1304,7 +1647,7 @@ diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
      platformView.notifyLocaleChanged()
      windowsLanguage = locale.id
      refreshApplicationMenu()
-@@ -1244,7 +1250,7 @@ async function main(): Promise<void> {
+@@ -1244,7 +1325,7 @@ async function main(): Promise<void> {
    const applicationIconPath = development ? join(app.getAppPath(), 'resources', 'icon-windows.png')
      : join(process.resourcesPath, 'icon.png')
    app.setAboutPanelOptions({
@@ -1313,7 +1656,203 @@ diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
      applicationVersion: app.getVersion(),
      // The release has no separate build number; omit Electron's bundle version.
      version: '',
-@@ -1558,7 +1564,7 @@ async function main(): Promise<void> {
+@@ -1409,7 +1490,10 @@ async function main(): Promise<void> {
+     }
+   }
+   const createMainWindow = (): BrowserWindow => {
+-    const window = createWindow(appPreload, false, true)
++    const window = createWindow(appPreload, false, true, {
++      wanxiang: () => wanxiangConfig,
++      hostUrl: () => hostUrl,
++    })
+     mainWindow = window
+     browserGuests.bind(window, (guest, name) => shortcuts.attachGuest(window, guest, name))
+     shortcuts.attach(window)
+@@ -1445,17 +1529,26 @@ async function main(): Promise<void> {
+       rendererConsole.push(`${details.sourceId}:${String(details.lineNumber)} ${details.message}`)
+     })
+     window.webContents.on('did-fail-load', (_event, code, description, url, isMainFrame) => {
+-      if (isMainFrame && code !== -3 && !quitting && !window.isDestroyed()) {
+-        reportFatal(new Error(`Desktop page failed to load: ${url} (${String(code)}: ${description})`), 'renderer')
++      if (!isMainFrame || code === -3 || quitting || window.isDestroyed()) return
++      if (URL.canParse(url)) {
++        const destination = new URL(url)
++        if ((wanxiangConfig !== undefined && isWanxiangUrl(destination, wanxiangConfig))
++          || isWanxiangCallbackUrl(destination, hostUrl)) {
++          console.warn(`desktop Wanxiang: page failed to load: ${url} (${String(code)}: ${description})`)
++          if (destination.href !== applicationUrl) void navigateMain(applicationUrl).catch(() => undefined)
++          return
++        }
+       }
++      reportFatal(new Error(`Desktop page failed to load: ${url} (${String(code)}: ${description})`), 'renderer')
+     })
+     window.webContents.on('preload-error', (_event, _path, error) => {
+       if (!quitting && !window.isDestroyed()) reportFatal(error, 'renderer')
+     })
+     // Only a committed cross-document navigation replaces the document; cancelled, intercepted, and same-document
+     // navigations keep its textures.
+-    window.webContents.on('did-navigate', () => {
++    window.webContents.on('did-navigate', (_event, url) => {
+       void textures.reset().catch((error: unknown) => { console.error('Shared texture cleanup after navigation failed', error) })
++      if (URL.canParse(url) && isWanxiangCallbackUrl(new URL(url), hostUrl)) void completeWanxiangCallback(window)
+     })
+     window.webContents.on('render-process-gone', (_event, details) => {
+       void textures.reset().catch((error: unknown) => { console.error('Shared texture cleanup failed', error) })
+@@ -1476,6 +1569,7 @@ async function main(): Promise<void> {
+     else window.showInactive()
+     const wasInWorkspace = enteredWorkspace
+     enteredWorkspace = true
++    wanxiangPageActive = false
+     if (!wasInWorkspace) refreshApplicationMenu()
+     if (welcomeWindow !== undefined) {
+       welcomeWindow.close()
+@@ -1491,9 +1585,124 @@ async function main(): Promise<void> {
+       window.webContents.openDevTools({ mode: 'detach' })
+     }
+   }
++  const showWanxiangPage = async (url: string): Promise<void> => {
++    if (quitting) return
++    const window = mainWindow ?? createMainWindow()
++    wanxiangPageActive = true
++    await navigateMain(url)
++    if (isQuitting() || recovery.active || window.isDestroyed()) return
++    if (process.platform === 'win32') window.setBackgroundColor(chromeFallbackFill())
++    if (!window.isVisible()) window.show()
++    window.focus()
++  }
++  const openWanxiangLogin = async (): Promise<boolean> => {
++    if (wanxiangConfig === undefined || quitting) return false
++    let authorizationUrl: string | undefined
++    try {
++      authorizationUrl = await welcomeBackend?.startWanxiangLogin()
++    } catch (error) {
++      console.warn('desktop Wanxiang: login start unavailable', error)
++    }
++    if (authorizationUrl !== undefined && URL.canParse(authorizationUrl)) {
++      const target = new URL(authorizationUrl)
++      if (isWanxiangUrl(target, wanxiangConfig)) {
++        await showWanxiangPage(target.href)
++        return true
++      }
++    }
++    // TODO(dataops-managed): remove this portal-home fallback once the standalone OAuth handshake is present in every team build.
++    await showWanxiangPage(wanxiangConfig.webBaseUrl)
++    return true
++  }
++  const readWanxiangStatus = async (): Promise<DesktopWanxiangStatus> => {
++    let connection: WanxiangConnectionView | undefined
++    if (welcomeBackend !== undefined) {
++      try {
++        connection = await welcomeBackend.readWanxiangConnection()
++      } catch (error) {
++        console.warn('desktop Wanxiang: connection status failed', error)
++      }
++    }
++    return {
++      configured: wanxiangConfig !== undefined,
++      baseUrl: wanxiangConfig?.baseUrl ?? '',
++      webBaseUrl: wanxiangConfig?.webBaseUrl ?? '',
++      connected: connection?.connected ?? false,
++      state: connection?.state ?? 'unknown',
++      ...(connection === undefined ? {} : { mode: connection.mode }),
++    }
++  }
++  const waitForHostWanxiangConfig = async (config: WanxiangConnectionConfig): Promise<void> => {
++    if (welcomeBackend === undefined) return
++    for (let attempt = 0; attempt < 25 && !quitting; attempt += 1) {
++      try {
++        const connection = await welcomeBackend.readWanxiangConnection()
++        if (connection !== undefined
++          && new URL(connection.baseUrl).origin === new URL(config.baseUrl).origin
++          && new URL(connection.webBaseUrl).origin === new URL(config.webBaseUrl).origin) return
++      } catch (error) {
++        // The Host plugin may briefly drop its route while the profile overlay reloads.
++      }
++      await new Promise<void>((resolve) => { setTimeout(resolve, 200) })
++    }
++  }
++  const signInWanxiangAddress = async (address: string): Promise<DesktopWanxiangLoginResult> => {
++    let next: WanxiangConnectionConfig | undefined
++    try {
++      next = parseWanxiangConnectionConfig({ baseUrl: address }, 'desktop Wanxiang settings')
++    } catch (error) {
++      return { ok: false, reason: 'invalid' }
++    }
++    if (next === undefined) return { ok: false, reason: 'invalid' }
++    const changed = wanxiangConfig === undefined || wanxiangConfig.baseUrl !== next.baseUrl
++      || wanxiangConfig.webBaseUrl !== next.webBaseUrl
++    let pluginPresent = false
++    try {
++      pluginPresent = await welcomeBackend?.readWanxiangConnection() !== undefined
++    } catch (error) {
++      // A temporarily unavailable route falls through to the portal-home fallback in openWanxiangLogin.
++    }
++    if (changed) {
++      try {
++        await wanxiangSettings.save(next)
++      } catch (error) {
++        console.warn('desktop Wanxiang: saving the address failed', error)
++        return { ok: false, reason: 'save' }
++      }
++      wanxiangConfig = next
++      if (pluginPresent) await waitForHostWanxiangConfig(next)
++    }
++    return await openWanxiangLogin() ? { ok: true } : { ok: false, reason: 'unavailable' }
++  }
++  const completeWanxiangCallback = async (window: BrowserWindow): Promise<void> => {
++    if (quitting || wanxiangCallbackPending) return
++    wanxiangCallbackPending = true
++    try {
++      for (let attempt = 0; attempt < 40 && !quitting && !window.isDestroyed(); attempt += 1) {
++        try {
++          const connection = await welcomeBackend?.readWanxiangConnection()
++          if (connection?.connected === true && connection.state !== 'expired') {
++            await enterWorkspace()
++            return
++          }
++        } catch (error) {
++          // The callback exchange may still be committing; retry until the bounded loop ends.
++        }
++        await new Promise<void>((resolve) => { setTimeout(resolve, 250) })
++      }
++      console.warn('desktop Wanxiang: sign-in callback did not produce a credential')
++      if (!enteredWorkspace && welcomeWindow !== undefined && !welcomeWindow.isDestroyed()) {
++        welcomeWindow.show()
++        welcomeWindow.focus()
++      }
++    } finally {
++      wanxiangCallbackPending = false
++    }
++  }
+   let openingWelcome: Promise<void> | undefined
+-  const showWelcome = (): Promise<void> => {
++  const showWelcome = (mode: 'account' | 'wanxiang' = 'account'): Promise<void> => {
+     if (quitting) return Promise.resolve()
++    welcomeMode = mode
+     if (welcomeWindow !== undefined && !welcomeWindow.isDestroyed()) {
+       if (!welcomeWindow.isVisible()) void track('auth_page_view', {})
+       welcomeWindow.show()
+@@ -1532,7 +1741,18 @@ async function main(): Promise<void> {
+           return { ok: true }
+         },
+         skip: enterWorkspace,
+-      })
++        ...(mode === 'wanxiang' ? {
++          wanxiang: {
++            state: async () => ({ baseUrl: wanxiangConfig?.baseUrl ?? '' }),
++            signIn: async (address: string) => {
++              const result = await signInWanxiangAddress(address)
++              if (!result.ok) return { ok: false }
++              if (welcomeWindow !== undefined && !welcomeWindow.isDestroyed()) welcomeWindow.hide()
++              return { ok: true }
++            },
++          },
++        } : {}),
++      }, mode)
+       const window = welcomeWindow
+       window.once('closed', () => {
+         void welcomeBackend?.account.state().then((state) => {
+@@ -1558,14 +1778,43 @@ async function main(): Promise<void> {
      const state = await readWelcomeState()
      if (isQuitting() || backend.state.phase !== 'ready') return
      nativeTheme.themeSource = state.themePreference
@@ -1322,11 +1861,68 @@ diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
      writeDesktopLocaleCache(app.getPath('userData'), locale.id)
      windowsLanguage = locale.id
      refreshApplicationMenu()
++    let connection: WanxiangConnectionView | undefined
++    let credentialConfigured: boolean | undefined
++    if (welcomeBackend !== undefined) {
++      try {
++        connection = await welcomeBackend.readWanxiangConnection()
++      } catch (error) {
++        console.warn('desktop Wanxiang: connection check failed', error)
++      }
++      try {
++        credentialConfigured = await welcomeBackend.readDataopsCredential()
++      } catch (error) {
++        console.warn('desktop Wanxiang: credential check failed', error)
++      }
++    }
++    if (isQuitting() || backend.state.phase !== 'ready') return
++    const decision = decideDesktopStart({
++      wanxiang: wanxiangConfig, wanxiangEdition, connection,
++      dataopsCredentialConfigured: credentialConfigured, welcome: state,
++    })
++    if (decision === 'workspace') {
++      await enterWorkspace()
++      return
++    }
++    if (decision === 'wanxiang-onboarding') {
++      // Both choices are offered: sign in or skip into the workspace without Wanxiang.
++      raiseAfterUpdate = false
++      await showWelcome('wanxiang')
++      return
++    }
+     if (!enteredWorkspace && needsWelcome({ loggedIn: state.loggedIn, hasApiKey: state.hasApiKey })) {
+       // A later login must retain its own activation policy instead of replaying startup focus.
+       raiseAfterUpdate = false
+-      await showWelcome()
++      await showWelcome('account')
+     } else {
+       await enterWorkspace()
+     }
+@@ -1580,7 +1829,7 @@ async function main(): Promise<void> {
+       return
+     }
+     // Startup and sign-out select the visible window before activation may reveal the workspace.
+-    if (window === mainWindow && !enteredWorkspace) return
++    if (window === mainWindow && !enteredWorkspace && !wanxiangPageActive) return
+     if (window.isMinimized()) window.restore()
+     window.show()
+     window.focus()
+@@ -1642,7 +1891,9 @@ async function main(): Promise<void> {
+       if (quitting || shellInstallerOwnsQuit) return
+       if (approved) { finishQuit(); return }
+       // A quit that started from closing the welcome window destroyed it; a cancelled quit needs it back.
+-      if (!enteredWorkspace && !recovery.active) void showWelcome().catch((error: unknown) => { reportFatal(error, 'main') })
++      if (!enteredWorkspace && !recovery.active) {
++        void showWelcome(welcomeMode).catch((error: unknown) => { reportFatal(error, 'main') })
++      }
+     }).catch((error: unknown) => { console.error(error); if (!quitting && !shellInstallerOwnsQuit) finishQuit() })
+   })
+ 
 diff --git a/apps/desktop/tests/desktop-brand.spec.ts b/apps/desktop/tests/desktop-brand.spec.ts
 new file mode 100644
 --- /dev/null
 +++ b/apps/desktop/tests/desktop-brand.spec.ts
-@@ -0,0 +1,120 @@
+@@ -0,0 +1,152 @@
 +import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 +import { tmpdir } from 'node:os'
 +import { join } from 'node:path'
@@ -1433,6 +2029,38 @@ new file mode 100644
 +    expect(config.extraMetadata.dshDesktopUpdateChannel).toBe('develop')
 +    expect(config.win.icon.endsWith(join('branding', 'plus', 'icons', 'icon-windows.png'))).toBe(true)
 +    expect(config.extraResources).toContainEqual({ from: expect.stringContaining(join('branding', 'plus', 'icons', 'tray-windows.ico')), to: 'tray.ico' })
++  })
++
++  it('bakes the installer builder Wanxiang URL into the packaged manifest', () => {
++    const config = createElectronBuilderConfig(plusMacEnvironment({
++      DSH_DESKTOP_WANXIANG_URL: 'https://wanxiang.example.com/',
++      DSH_DESKTOP_WANXIANG_WEB_URL: 'https://portal.example.com',
++    }), 'darwin', 'arm64')
++    expect(config.extraMetadata.dshDesktopWanxiang).toEqual({
++      baseUrl: 'https://wanxiang.example.com', webBaseUrl: 'https://portal.example.com',
++    })
++    const single = createElectronBuilderConfig(plusMacEnvironment({
++      DSH_DESKTOP_WANXIANG_URL: 'https://wanxiang.example.com',
++    }), 'darwin', 'arm64')
++    expect(single.extraMetadata.dshDesktopWanxiang).toEqual({
++      baseUrl: 'https://wanxiang.example.com', webBaseUrl: 'https://wanxiang.example.com',
++    })
++    expect(() => createElectronBuilderConfig(plusMacEnvironment({
++      DSH_DESKTOP_WANXIANG_URL: 'https://wanxiang.example.com/path',
++    }), 'darwin', 'arm64')).toThrow(/DSH_DESKTOP_WANXIANG_URL/u)
++    expect(createElectronBuilderConfig(plusMacEnvironment(), 'darwin', 'arm64').extraMetadata)
++      .not.toHaveProperty('dshDesktopWanxiang')
++  })
++
++  it('supports a skip-configuration team build without a Wanxiang URL', () => {
++    const config = createElectronBuilderConfig(plusMacEnvironment({
++      DSH_DESKTOP_EDITION: 'team',
++      DSH_DESKTOP_WANXIANG_URL: '',
++    }), 'darwin', 'arm64')
++    expect(config.extraMetadata.dshDesktopEdition).toBe('team')
++    expect(config.extraMetadata).not.toHaveProperty('dshDesktopWanxiang')
++    expect(() => createElectronBuilderConfig(plusMacEnvironment({ DSH_DESKTOP_EDITION: 'other' }), 'darwin', 'arm64'))
++      .toThrow(/DSH_DESKTOP_EDITION/u)
 +  })
 +
 +  it('keeps official identity and artifacts when no brand is selected', () => {
@@ -1677,3 +2305,1087 @@ new file mode 100644
 +    expect(readFileSync(join(output, 'desktop', 'deepseek-harness-latest-windows-x64.exe'), 'utf8')).toContain('installer bytes')
 +  })
 +})
+diff --git a/apps/desktop/src/client/WelcomePage.tsx b/apps/desktop/src/client/WelcomePage.tsx
+--- a/apps/desktop/src/client/WelcomePage.tsx
++++ b/apps/desktop/src/client/WelcomePage.tsx
+@@ -4,7 +4,7 @@ import type { SyntheticEvent } from 'react'
+ import { Toast } from '@deepseek-ai/dsh-client-ui-primitives/src/client/Toast.tsx'
+ import { StateDot } from '@deepseek-ai/dsh-client-ui-primitives/src/client/StateDot.tsx'
+ import type { AccountView } from '@deepseek-ai/dsh-deepseek-account/types'
+-import type { WelcomeApi } from '../welcome-api.ts'
++import type { WelcomeApi, WelcomeWanxiangOperations } from '../welcome-api.ts'
+ 
+ type Page = 'entry' | 'key' | 'account'
+ 
+@@ -14,7 +14,7 @@ type Page = 'entry' | 'key' | 'account'
+  * @param props.api - isolated preload API; no account credentials reach the renderer.
+  * @returns welcome pages with fixed bottom actions.
+  */
+-export function Welcome({ api }: { api: WelcomeApi }) {
++function AccountWelcome({ api }: { api: WelcomeApi }) {
+   const { messages: m } = api
+   const [expiryNotice, setExpiryNotice] = useState(false)
+   const [page, setPage] = useState<Page>('entry')
+@@ -225,3 +225,94 @@ export function Welcome({ api }: { api: WelcomeApi }) {
+     </main>
+   </>
+ }
++
++/**
++ * Render the Wanxiang connection choice before the workspace opens.
++ * The user can sign in with an address (pre-filled when configured) or skip into the workspace.
++ * @param props.api - isolated preload API.
++ * @param props.wanxiang - Wanxiang onboarding state and sign-in operation.
++ * @returns the Wanxiang welcome page.
++ */
++function WanxiangWelcome({ api, wanxiang }: { api: WelcomeApi; wanxiang: WelcomeWanxiangOperations }) {
++  const { messages: m } = api
++  const [address, setAddress] = useState('')
++  const [loading, setLoading] = useState(true)
++  const [busy, setBusy] = useState<'login' | 'skip' | undefined>()
++  const [error, setError] = useState('')
++  const mounted = useRef(true)
++
++  useEffect(() => {
++    mounted.current = true
++    document.documentElement.lang = api.id
++    document.title = m.welcomeWanxiangTitle
++    void wanxiang.state().then((state) => {
++      if (!mounted.current) return
++      setAddress(state.baseUrl)
++      setLoading(false)
++    }, () => {
++      if (mounted.current) setLoading(false)
++    })
++    return () => { mounted.current = false }
++  }, [api.id, m.welcomeWanxiangTitle, wanxiang])
++
++  async function signIn(event: SyntheticEvent) {
++    event.preventDefault()
++    if (busy !== undefined) return
++    const value = address.trim()
++    if (value === '') { setError(m.welcomeWanxiangInvalid); return }
++    setBusy('login')
++    setError('')
++    try {
++      const result = await wanxiang.signIn(value)
++      if (!mounted.current) return
++      if (!result.ok) { setError(m.welcomeWanxiangFailed); setBusy(undefined) }
++    } catch {
++      if (mounted.current) { setError(m.welcomeWanxiangFailed); setBusy(undefined) }
++    }
++  }
++  async function skip() {
++    if (busy !== undefined) return
++    setBusy('skip')
++    try {
++      await api.skip()
++      if (mounted.current) setError('')
++    } catch {
++      if (mounted.current) { setError(m.welcomeWanxiangFailed); setBusy(undefined) }
++    }
++  }
++
++  return <>
++    <div className="titlebar" aria-hidden="true" />
++    <main className="welcome" aria-labelledby="welcome-heading">
++      <img className="brand" src="assets/welcome-brand.svg" alt={m.welcomeBrand} width="472" height="40" />
++      <div className="tagline">
++        <h1 id="welcome-heading"><span>{m.welcomeWanxiangTitle}</span></h1>
++        <p id="welcome-description">{m.welcomeWanxiangDescription}</p>
++      </div>
++      <form id="wanxiang-form" className="key-form" noValidate onSubmit={(event) => { void signIn(event) }} aria-busy={busy === 'login'}>
++        <div className="key-field">
++          <label className="visually-hidden" htmlFor="wanxiang-address">{m.welcomeWanxiangAddress}</label>
++          <input id="wanxiang-address" type="text" inputMode="url" autoComplete="url" autoCapitalize="off" spellCheck={false}
++            placeholder={m.welcomeWanxiangAddressPlaceholder} aria-label={m.welcomeWanxiangAddress}
++            aria-describedby="wanxiang-error" aria-invalid={error !== ''}
++            value={address} disabled={loading || busy !== undefined}
++            onChange={(event) => { setAddress(event.target.value); setError('') }} />
++          <p id="wanxiang-error" className="key-error" role="alert" hidden={error === ''}>{error}</p>
++        </div>
++      </form>
++      <div id="wanxiang-actions" className="actions">
++        <button id="wanxiang-sign-in" className="primary" type="submit" form="wanxiang-form" disabled={loading || busy !== undefined}>{m.welcomeWanxiangSignIn}</button>
++        <button id="wanxiang-skip" className="secondary" type="button" disabled={loading || busy !== undefined} onClick={() => { void skip() }}>{m.welcomeWanxiangSkip}</button>
++      </div>
++    </main>
++  </>
++}
++
++/**
++ * Choose the onboarding variant exposed by the welcome window preload.
++ * @param props.api - isolated welcome API; `wanxiang` selects the Wanxiang choice.
++ * @returns the account welcome or the Wanxiang onboarding page.
++ */
++export function Welcome({ api }: { api: WelcomeApi }) {
++  return api.wanxiang === undefined ? <AccountWelcome api={api} /> : <WanxiangWelcome api={api} wanxiang={api.wanxiang} />
++}
+diff --git a/apps/desktop/src/desktop-wanxiang.ts b/apps/desktop/src/desktop-wanxiang.ts
+new file mode 100644
+--- /dev/null
++++ b/apps/desktop/src/desktop-wanxiang.ts
+@@ -0,0 +1,193 @@
++/** Wanxiang (DataOps) connection configuration and Desktop startup decisions. */
++
++/** Credential reference shared with the Host's dataops-managed plugin and team data plugins. */
++export const DATAOPS_CREDENTIAL_REF = 'DATAOPS_ACCESS_TOKEN'
++
++/** Validated API and browser origins for one Wanxiang deployment. */
++export interface WanxiangConnectionConfig {
++  /** DataOps API origin the Host calls server-side. */
++  readonly baseUrl: string
++  /** Browser-facing portal origin used for in-window login, portal home, and DataOps pages. */
++  readonly webBaseUrl: string
++}
++
++/** Connection state reported by the Host's dataops-managed plugin. */
++export interface WanxiangConnectionView {
++  /** Deployment mode selected by the Host plugin. */
++  readonly mode: 'managed' | 'standalone'
++  /** DataOps API origin. */
++  readonly baseUrl: string
++  /** Effective browser-facing portal origin. */
++  readonly webBaseUrl: string
++  /** Whether a stored DataOps credential is present. */
++  readonly connected: boolean
++  /** Last observed credential state. */
++  readonly state: 'unknown' | 'valid' | 'expired'
++}
++
++/** Authentication facts that choose the Desktop startup destination. */
++export interface DesktopStartInput {
++  /** Configured Wanxiang connection; absent keeps the stock DeepSeek welcome flow unless the build is a team edition. */
++  readonly wanxiang: WanxiangConnectionConfig | undefined
++  /** Whether the packaged manifest or development environment selects the team edition. */
++  readonly wanxiangEdition?: boolean | undefined
++  /** Host-reported Wanxiang state; undefined when the Host connection route is unavailable. */
++  readonly connection: WanxiangConnectionView | undefined
++  /** Whether the shared DataOps credential is stored when the Host route is unavailable. */
++  readonly dataopsCredentialConfigured?: boolean | undefined
++  /** Existing DeepSeek account and API-key facts. */
++  readonly welcome: { readonly loggedIn: boolean; readonly hasApiKey: boolean }
++}
++
++/** Startup destination chosen before the first window becomes visible. */
++export type DesktopStartDecision = 'workspace' | 'wanxiang-onboarding' | 'welcome'
++
++function record(value: unknown): value is Record<string, unknown> {
++  return typeof value === 'object' && value !== null && !Array.isArray(value)
++}
++
++/**
++ * Validate and normalize one HTTP(S) origin.
++ * @param value - candidate URL string.
++ * @param field - configuration field name for the error message.
++ * @returns the normalized origin.
++ */
++export function parseWanxiangOrigin(value: unknown, field: string): string {
++  if (typeof value !== 'string' || !URL.canParse(value.trim())) {
++    throw new Error(`desktop Wanxiang: ${field} must be an absolute HTTP(S) origin`)
++  }
++  const url = new URL(value.trim())
++  if (!['http:', 'https:'].includes(url.protocol) || url.username !== '' || url.password !== ''
++    || url.pathname !== '/' || url.search !== '' || url.hash !== '') {
++    throw new Error(`desktop Wanxiang: ${field} must be an HTTP(S) origin without path, query, credentials, or fragment`)
++  }
++  return url.origin
++}
++
++/**
++ * Parse the builder-supplied Wanxiang configuration.
++ * @param value - manifest or environment value `{ baseUrl, webBaseUrl? }`.
++ * @param source - configuration source name for diagnostics.
++ * @returns normalized origins, or undefined when unset.
++ */
++export function parseWanxiangConnectionConfig(value: unknown, source: string): WanxiangConnectionConfig | undefined {
++  if (value === undefined || value === null) return undefined
++  if (typeof value === 'string') {
++    const trimmed = value.trim()
++    if (trimmed === '') return undefined
++    const origin = parseWanxiangOrigin(trimmed, source)
++    return { baseUrl: origin, webBaseUrl: origin }
++  }
++  if (!record(value)) throw new Error(`desktop Wanxiang: ${source} must be an object with baseUrl and optional webBaseUrl`)
++  const base = typeof value.baseUrl === 'string' ? value.baseUrl.trim() : value.baseUrl
++  const web = typeof value.webBaseUrl === 'string' ? value.webBaseUrl.trim() : value.webBaseUrl
++  const baseEmpty = base === undefined || base === null || base === ''
++  const webEmpty = web === undefined || web === null || web === ''
++  if (baseEmpty && webEmpty) return undefined
++  const baseUrl = baseEmpty ? parseWanxiangOrigin(web, `${source}.webBaseUrl`) : parseWanxiangOrigin(base, `${source}.baseUrl`)
++  const webBaseUrl = webEmpty ? baseUrl : parseWanxiangOrigin(web, `${source}.webBaseUrl`)
++  return { baseUrl, webBaseUrl }
++}
++
++/**
++ * Resolve the packaged manifest field, or the development environment override.
++ * @param manifest - packaged manifest object.
++ * @param env - process environment.
++ * @param packaged - whether the application is packaged.
++ * @returns normalized connectivity origins, or undefined when the build is not a Wanxiang desktop edition.
++ */
++export function resolveWanxiangConnectionConfig(
++  manifest: unknown, env: NodeJS.ProcessEnv, packaged: boolean,
++): WanxiangConnectionConfig | undefined {
++  if (record(manifest) && 'dshDesktopWanxiang' in manifest) {
++    return parseWanxiangConnectionConfig(manifest.dshDesktopWanxiang, 'dshDesktopWanxiang')
++  }
++  if (packaged) return undefined
++  const base = env.DSH_DESKTOP_WANXIANG_URL?.trim()
++  if (base === undefined || base === '') return undefined
++  return parseWanxiangConnectionConfig({
++    baseUrl: base,
++    ...(env.DSH_DESKTOP_WANXIANG_WEB_URL === undefined ? {} : { webBaseUrl: env.DSH_DESKTOP_WANXIANG_WEB_URL }),
++  }, 'DSH_DESKTOP_WANXIANG_URL')
++}
++
++/**
++ * Resolve whether a packaged build is the Wanxiang team edition, independent of a baked URL.
++ * @param manifest - packaged manifest object.
++ * @param env - process environment.
++ * @param packaged - whether the application is packaged.
++ * @returns true when the team edition flag is present.
++ */
++export function resolveWanxiangEdition(manifest: unknown, env: NodeJS.ProcessEnv, packaged: boolean): boolean {
++  if (record(manifest) && 'dshDesktopEdition' in manifest) {
++    const edition = manifest.dshDesktopEdition
++    if (edition === 'team') return true
++    if (edition === undefined || edition === null || edition === '' || edition === 'personal') return false
++    throw new Error('desktop Wanxiang: dshDesktopEdition must be "team" or "personal"')
++  }
++  if (packaged) return false
++  const edition = env.DSH_DESKTOP_EDITION?.trim()
++  if (edition === undefined || edition === '') return false
++  if (edition === 'team') return true
++  if (edition === 'personal') return false
++  throw new Error('desktop Wanxiang: DSH_DESKTOP_EDITION must be "team" or "personal"')
++}
++
++/**
++ * Validate the Host connection route response.
++ * @param value - parsed JSON response.
++ * @returns normalized connection state.
++ */
++export function parseWanxiangConnectionView(value: unknown): WanxiangConnectionView {
++  if (!record(value) || (value.mode !== 'managed' && value.mode !== 'standalone')
++    || typeof value.connected !== 'boolean'
++    || (value.state !== 'unknown' && value.state !== 'valid' && value.state !== 'expired')) {
++    throw new Error('desktop Wanxiang: invalid connection response')
++  }
++  return {
++    mode: value.mode,
++    baseUrl: parseWanxiangOrigin(value.baseUrl, 'connection.baseUrl'),
++    webBaseUrl: parseWanxiangOrigin(value.webBaseUrl, 'connection.webBaseUrl'),
++    connected: value.connected,
++    state: value.state,
++  }
++}
++
++/**
++ * Whether an HTTP(S) URL belongs to the configured Wanxiang deployment.
++ * @param url - navigation destination.
++ * @param config - configured Wanxiang origins.
++ * @returns true when the destination origin is the API or portal origin.
++ */
++export function isWanxiangUrl(url: URL, config: WanxiangConnectionConfig): boolean {
++  if (!['http:', 'https:'].includes(url.protocol) || url.username !== '' || url.password !== '') return false
++  return url.origin === new URL(config.baseUrl).origin || url.origin === new URL(config.webBaseUrl).origin
++}
++
++/**
++ * Whether a URL is the Host loopback OAuth callback.
++ * @param url - navigation destination.
++ * @param hostUrl - running Desktop Host URL.
++ * @returns true only for the callback path on the Host origin.
++ */
++export function isWanxiangCallbackUrl(url: URL, hostUrl: string | undefined): boolean {
++  if (hostUrl === undefined || !URL.canParse(hostUrl)) return false
++  if (!['http:', 'https:'].includes(url.protocol) || url.username !== '' || url.password !== '') return false
++  return url.origin === new URL(hostUrl).origin && url.pathname === '/integrations/dataops/callback'
++}
++
++/**
++ * Decide which startup surface the Desktop shell shows.
++ * @param input - Wanxiang and authentication facts.
++ * @returns `wanxiang-onboarding` when a Wanxiang deployment has no usable credential; the user may still skip it.
++ */
++export function decideDesktopStart(input: DesktopStartInput): DesktopStartDecision {
++  // A present standalone connection route means the dataops-managed plugin is mounted, even
++  // when the installer builder skipped the Wanxiang address.
++  if (input.connection !== undefined) {
++    return input.connection.connected && input.connection.state !== 'expired' ? 'workspace' : 'wanxiang-onboarding'
++  }
++  if (input.dataopsCredentialConfigured === true) return 'workspace'
++  if (input.wanxiang !== undefined || input.wanxiangEdition === true) return 'wanxiang-onboarding'
++  return input.welcome.loggedIn || input.welcome.hasApiKey ? 'workspace' : 'welcome'
++}
+diff --git a/apps/desktop/src/host-process.ts b/apps/desktop/src/host-process.ts
+--- a/apps/desktop/src/host-process.ts
++++ b/apps/desktop/src/host-process.ts
+@@ -202,6 +202,8 @@ export interface DesktopHostProcessOptions {
+   readonly packageManager?: { readonly pnpm: string; readonly nodeBin: string }
+   /** Absolute path of the receiver preinstalled by Desktop. */
+   readonly frameReceiverPath?: string
++  /** Desktop-owned profile overlay patch files applied above the profile patches. */
++  readonly patchFiles?: readonly string[]
+   /** Receives the first unexpected child failure, including after readiness. */
+   readonly onFailure?: ((error: Error) => void) | undefined
+   /** Private credential updates for embedded Platform views. */
+@@ -254,7 +256,7 @@ export class DesktopHostProcess {
+   async start(): Promise<DesktopHostReady> {
+     if (this.child !== undefined) return this.readyPromise
+     const entry = join(this.runtimeDir, 'node_modules', '@deepseek-ai', 'dsh-desktop-host', 'lib', 'index.js')
+-    const { inspectPort, primaryRuntime, packageManager, frameReceiverPath, environment = process.env, channels = [] } = this.options
++    const { inspectPort, primaryRuntime, packageManager, frameReceiverPath, patchFiles = [], environment = process.env, channels = [] } = this.options
+     const child = spawn(this.node, [
+       '--expose-internals',
+       ...(inspectPort === undefined ? [] : [`--inspect=127.0.0.1:${String(inspectPort)}`]),
+@@ -265,6 +267,7 @@ export class DesktopHostProcess {
+       primaryRuntime ?? '',
+       ...packageManager === undefined ? [] : [packageManager.pnpm, packageManager.nodeBin],
+       ...(frameReceiverPath === undefined ? [] : ['--frame-receiver-path', frameReceiverPath]),
++      ...patchFiles.flatMap(file => ['--patch', file]),
+     ], {
+       cwd: this.projectDir,
+       env: desktopNodeEnvironment(this.node, undefined, environment),
+diff --git a/apps/desktop/src/ipc.ts b/apps/desktop/src/ipc.ts
+--- a/apps/desktop/src/ipc.ts
++++ b/apps/desktop/src/ipc.ts
+@@ -46,6 +46,10 @@ export const DESKTOP_IPC = {
+   windowFullscreen: 'dsh-desktop:window-fullscreen',
+   windowsAppearance: 'dsh-desktop:windows-appearance',
+   windowsMenu: 'dsh-desktop:windows-menu',
++  wanxiangOpenPortal: 'dsh-desktop:wanxiang-open-portal',
++  wanxiangStatus: 'dsh-desktop:wanxiang-status',
++  wanxiangSignIn: 'dsh-desktop:wanxiang-sign-in',
++  wanxiangConfigured: 'dsh-desktop:wanxiang-configured',
+   sharedTexture: 'dsh-desktop:shared-texture',
+   sharedTextureImported: 'dsh-desktop:shared-texture-imported',
+   sharedTextureReleased: 'dsh-desktop:shared-texture-released',
+@@ -94,6 +98,43 @@ export interface DesktopUpdatePresentation {
+   readonly configurationError?: DesktopChannelState['error']
+ }
+ 
++/** Connection state displayed by the desktop Wanxiang settings row. */
++export interface DesktopWanxiangStatus {
++  /** Whether a Wanxiang address is configured in the manifest, environment, or desktop settings. */
++  readonly configured: boolean
++  /** Effective DataOps API origin, or an empty string when unconfigured. */
++  readonly baseUrl: string
++  /** Effective browser-facing portal origin, or an empty string when unconfigured. */
++  readonly webBaseUrl: string
++  /** Whether the Host reports a stored DataOps credential. */
++  readonly connected: boolean
++  /** Last observed credential state. */
++  readonly state: 'unknown' | 'valid' | 'expired'
++  /** Host authentication transport when the connection route answered. */
++  readonly mode?: 'managed' | 'standalone'
++}
++
++/** Result of saving the Wanxiang address and starting in-window authorization. */
++export type DesktopWanxiangLoginResult =
++  | { readonly ok: true }
++  | { readonly ok: false; readonly reason: 'invalid' | 'save' | 'unavailable' }
++
++/** Desktop Wanxiang connection actions and status. */
++export interface DesktopWanxiangApi {
++  /** Navigate this window to the Wanxiang portal home. */
++  openPortal(): Promise<void>
++  /** @returns current address and Host connection state without reading credential values. */
++  status(): Promise<DesktopWanxiangStatus>
++  /**
++   * Persist the address and start sign-in in the main window.
++   * @param address - HTTP(S) origin without path, query, or credentials.
++   * @returns whether authorization navigation started.
++   */
++  signIn(address: string): Promise<DesktopWanxiangLoginResult>
++  /** @returns whether a Wanxiang address is currently configured; used by the sidebar brand action. */
++  portalConfigured(): boolean
++}
++
+ /** Product documents cannot supply update versions, package URLs, or installation authorization. */
+ export interface DshDesktopProductApi {
+   readonly fileActions: DesktopFileActions
+@@ -112,6 +153,8 @@ export interface DshDesktopProductApi {
+    * forwarding consumes it for the document's whole life, so plugins use frame forwarding instead.
+    */
+   readonly textures: SharedTextureClientExport
++  /** Desktop Wanxiang connection actions; available in every Desktop window. */
++  readonly wanxiang?: DesktopWanxiangApi
+   readonly updates: {
+     readonly channels: DesktopChannelBridge
+     status(): Promise<DesktopUpdatePresentation>
+diff --git a/apps/desktop/src/preload-app.ts b/apps/desktop/src/preload-app.ts
+--- a/apps/desktop/src/preload-app.ts
++++ b/apps/desktop/src/preload-app.ts
+@@ -4,7 +4,8 @@ import type { FileSaveResult } from '@deepseek-ai/dsh-client-ui-file-actions/typ
+ import type { DesktopChannelState, DesktopChannelChangeResult } from '@deepseek-ai/dsh-client-ui-settings-general/types'
+ import type { DesktopShortcutInput, ShortcutConfigSnapshot, ShortcutSaveResult } from '@deepseek-ai/dsh-client-shortcuts/protocol'
+ import { contextBridge, ipcRenderer, webUtils } from 'electron'
+-import { DESKTOP_IPC, SCHEME, type DshDesktopProductApi, type DesktopUpdatePresentation } from './ipc.ts'
++import { DESKTOP_IPC, SCHEME, type DesktopUpdatePresentation, type DshDesktopProductApi } from './ipc.ts'
++import type { DesktopWanxiangLoginResult, DesktopWanxiangStatus } from './ipc.ts'
+ import { PLATFORM_IPC } from './platform-ipc.ts'
+ import { markDocumentPlatform, syncWindowFullscreen } from './preload-platform.ts'
+ import { syncNativeTheme } from './preload-theme.ts'
+@@ -17,6 +18,12 @@ import { createSharedTextureClientExport } from './shared-texture/preload.ts'
+ function createProductApi(): DshDesktopProductApi {
+   return {
+     protocolVersion: 1,
++    wanxiang: {
++      openPortal: () => ipcRenderer.invoke(DESKTOP_IPC.wanxiangOpenPortal) as Promise<void>,
++      status: () => ipcRenderer.invoke(DESKTOP_IPC.wanxiangStatus) as Promise<DesktopWanxiangStatus>,
++      signIn: (address: string) => ipcRenderer.invoke(DESKTOP_IPC.wanxiangSignIn, address) as Promise<DesktopWanxiangLoginResult>,
++      portalConfigured: () => ipcRenderer.sendSync(DESKTOP_IPC.wanxiangConfigured) === true,
++    },
+     fileActions: {
+       save: request => ipcRenderer.invoke(DESKTOP_IPC.fileSave, request) as Promise<FileSaveResult>,
+       readClipboardImage: url => ipcRenderer.invoke(DESKTOP_IPC.clipboardImageRead, url) as
+@@ -132,7 +139,9 @@ markDocumentPlatform()
+ syncWindowFullscreen()
+ syncNativeTheme()
+ // Main-process IPC also verifies the owning window and top frame.
+-contextBridge.exposeInMainWorld('dshDesktop', location.protocol === `${SCHEME}:` && location.hostname === 'app' && process.isMainFrame ? createProductApi() : { protocolVersion: 1 })
++contextBridge.exposeInMainWorld('dshDesktop', location.protocol === `${SCHEME}:` && location.hostname === 'app' && process.isMainFrame
++  ? createProductApi()
++  : { protocolVersion: 1 })
+ 
+ if (location.protocol === `${SCHEME}:` && location.hostname === 'app') {
+   contextBridge.exposeInMainWorld('__DSH_LOCALE__', {
+diff --git a/apps/desktop/src/preload-welcome.ts b/apps/desktop/src/preload-welcome.ts
+--- a/apps/desktop/src/preload-welcome.ts
++++ b/apps/desktop/src/preload-welcome.ts
+@@ -8,6 +8,7 @@ import { WELCOME_IPC, type WelcomeApi, type WelcomeNotice, type WelcomeSaveResul
+ const prefix = '--dsh-welcome-locale='
+ const locale = process.argv.find(argument => argument.startsWith(prefix))?.slice(prefix.length)
+ if (locale === undefined) throw new Error('desktop welcome: missing window locale')
++const mode = process.argv.find(argument => argument.startsWith('--dsh-welcome-mode='))?.slice('--dsh-welcome-mode='.length)
+ const api: WelcomeApi = {
+   ...resolveDesktopLocale(locale),
+   analytics: async (eventName, attributes) => {
+@@ -25,5 +26,11 @@ const api: WelcomeApi = {
+   },
+   saveApiKey: (value: string) => ipcRenderer.invoke(WELCOME_IPC.saveApiKey, value) as Promise<WelcomeSaveResult>,
+   skip: () => ipcRenderer.invoke(WELCOME_IPC.skip) as Promise<void>,
++  ...(mode === 'wanxiang' ? {
++    wanxiang: {
++      state: () => ipcRenderer.invoke(WELCOME_IPC.wanxiangState) as Promise<{ readonly baseUrl: string }>,
++      signIn: (address: string) => ipcRenderer.invoke(WELCOME_IPC.wanxiangSignIn, address) as Promise<WelcomeSaveResult>,
++    },
++  } : {}),
+ }
+ contextBridge.exposeInMainWorld('dshWelcome', api)
+diff --git a/apps/desktop/src/wanxiang-settings.ts b/apps/desktop/src/wanxiang-settings.ts
+new file mode 100644
+--- /dev/null
++++ b/apps/desktop/src/wanxiang-settings.ts
+@@ -0,0 +1,95 @@
++/** Desktop-owned Wanxiang address storage and the Host profile overlay it produces. */
++
++import { mkdir, readFile, unlink } from 'node:fs/promises'
++import { dirname, join } from 'node:path'
++import { withFileLock, writeFileAtomic } from '@deepseek-ai/dsh-atomic-write'
++import { parseWanxiangConnectionConfig, type WanxiangConnectionConfig } from './desktop-wanxiang.ts'
++
++function quoteYaml(value: string): string {
++  return JSON.stringify(value)
++}
++
++/**
++ * Render the desktop overlay that configures dataops-managed from the saved Wanxiang address.
++ * An unconfigured overlay is an empty patch list so removing the address removes the override.
++ * @param config - normalized Wanxiang origins, or undefined to clear the override.
++ * @returns YAML patch text for the Host profile overlay.
++ */
++export function renderWanxiangOverlay(config: WanxiangConnectionConfig | undefined): string {
++  if (config === undefined) return '[]\n'
++  return [
++    '- id: dataops-managed',
++    '  config:',
++    `    baseUrl: ${quoteYaml(config.baseUrl)}`,
++    `    webBaseUrl: ${quoteYaml(config.webBaseUrl)}`,
++    '    authMode: standalone',
++    '',
++  ].join('\n')
++}
++
++/** Reads and writes the user's Wanxiang address and its Host overlay file. */
++export class DesktopWanxiangSettings {
++  /** JSON document holding the user-overridden Wanxiang origins. */
++  readonly path: string
++  /** Host `--patch` overlay derived from the saved origins. */
++  readonly overlayPath: string
++
++  /** @param userData - Electron userData directory. */
++  constructor(userData: string) {
++    const directory = join(userData, 'desktop')
++    this.path = join(directory, 'wanxiang.json')
++    this.overlayPath = join(directory, 'wanxiang.patch.yml')
++  }
++
++  /**
++   * Read the saved user override; a missing or invalid file is treated as unconfigured.
++   * @returns normalized origins, or undefined when the user has not configured an address.
++   */
++  async read(): Promise<WanxiangConnectionConfig | undefined> {
++    let raw: string
++    try {
++      raw = await readFile(this.path, 'utf8')
++    } catch (error) {
++      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined
++      console.warn(`desktop Wanxiang: settings could not be read: ${this.path}`, error)
++      return undefined
++    }
++    try {
++      return parseWanxiangConnectionConfig(JSON.parse(raw) as unknown, 'desktop Wanxiang settings')
++    } catch (error) {
++      console.warn(`desktop Wanxiang: ignoring invalid settings: ${this.path}`, error)
++      return undefined
++    }
++  }
++
++  /**
++   * Persist the user override and rewrite the Host overlay while holding the settings file lock.
++   * @param config - normalized origins, or undefined to clear the user override.
++   * @returns after both files are written.
++   */
++  async save(config: WanxiangConnectionConfig | undefined): Promise<void> {
++    await mkdir(dirname(this.path), { recursive: true, mode: 0o700 })
++    await withFileLock(this.path, async () => {
++      if (config === undefined) {
++        try { await unlink(this.path) } catch (error) {
++          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
++        }
++      } else {
++        await writeFileAtomic(this.path, `${JSON.stringify(config, null, 2)}\n`, { mode: 0o600 })
++      }
++      await writeFileAtomic(this.overlayPath, renderWanxiangOverlay(config), { mode: 0o600 })
++    })
++  }
++
++  /**
++   * Rewrite only the Host overlay from a resolved configuration, creating the directory if needed.
++   * @param config - effective origins from manifest or user settings, or undefined.
++   * @returns after the overlay is written.
++   */
++  async writeOverlay(config: WanxiangConnectionConfig | undefined): Promise<void> {
++    await mkdir(dirname(this.overlayPath), { recursive: true, mode: 0o700 })
++    await withFileLock(this.path, async () => {
++      await writeFileAtomic(this.overlayPath, renderWanxiangOverlay(config), { mode: 0o600 })
++    })
++  }
++}
+diff --git a/apps/desktop/src/welcome-api.ts b/apps/desktop/src/welcome-api.ts
+--- a/apps/desktop/src/welcome-api.ts
++++ b/apps/desktop/src/welcome-api.ts
+@@ -15,6 +15,8 @@ export const WELCOME_IPC = {
+   copyLink: 'dsh-welcome:copy-link',
+   state: 'dsh-welcome:state',
+   takeNotice: 'dsh-welcome:take-notice',
++  wanxiangState: 'dsh-welcome:wanxiang-state',
++  wanxiangSignIn: 'dsh-welcome:wanxiang-sign-in',
+ } as const
+ 
+ /** Credential writes return a safe outcome without exposing Host diagnostics. */
+@@ -23,6 +25,20 @@ export type WelcomeSaveResult = { readonly ok: true } | { readonly ok: false }
+ /** One-time notification retained by the main process until Welcome receives it. */
+ export type WelcomeNotice = 'session-expired'
+ 
++/** Wanxiang onboarding facts read before the welcome page renders. */
++export interface WelcomeWanxiangState {
++  /** Saved Wanxiang API origin, or an empty string before the user configures one. */
++  readonly baseUrl: string
++}
++
++/** Wanxiang onboarding operations available only in the Wanxiang welcome window. */
++export interface WelcomeWanxiangOperations {
++  /** @returns the saved Wanxiang address for the onboarding input. */
++  state(): Promise<WelcomeWanxiangState>
++  /** @param address - validated HTTP(S) origin to persist and use for in-window sign-in. @returns whether sign-in started. */
++  signIn(address: string): Promise<WelcomeSaveResult>
++}
++
+ type WelcomeEventName = 'auth_page_view' | 'auth_page_click' | 'api_key_save_click'
+ 
+ /** Host-owned operations used by the welcome window. */
+@@ -51,6 +67,8 @@ export interface WelcomeOperations {
+    * @returns completion after the workspace opens.
+    */
+   skip(): Promise<void>
++  /** Present only in the Wanxiang onboarding window. */
++  wanxiang?: WelcomeWanxiangOperations
+ }
+ 
+ /** The renderer receives localized copy, login operations, and safe account snapshots. */
+diff --git a/apps/desktop/src/welcome-backend.ts b/apps/desktop/src/welcome-backend.ts
+--- a/apps/desktop/src/welcome-backend.ts
++++ b/apps/desktop/src/welcome-backend.ts
+@@ -3,6 +3,7 @@ import type { ProductEvent } from '@deepseek-ai/dsh-client-product-analytics/typ
+ 
+ import { randomUUID } from 'node:crypto'
+ import { desktopAccountBackend, type DesktopAccountBackend } from './account-backend.ts'
++import { DATAOPS_CREDENTIAL_REF, parseWanxiangConnectionView, type WanxiangConnectionView } from './desktop-wanxiang.ts'
+ 
+ /** Metadata needed before the native entry or workspace becomes visible. */
+ export interface WelcomeState {
+@@ -23,6 +24,18 @@ export interface DesktopWelcomeBackend {
+   report(event: ProductEvent): Promise<void>
+   /** @returns Configured-key presence and the shared language and theme preferences, without credential values. */
+   read(): Promise<WelcomeState>
++  /**
++   * Read the Host's Wanxiang connection state.
++   * @returns the parsed state, or undefined when the dataops-managed route is absent.
++   */
++  readWanxiangConnection(): Promise<WanxiangConnectionView | undefined>
++  /** @returns whether the shared DataOps credential is stored, without reading its value. */
++  readDataopsCredential(): Promise<boolean>
++  /**
++   * Ask the Host to create a single-use PKCE authorization transaction.
++   * @returns the Wanxiang authorization page URL loaded in the same window.
++   */
++  startWanxiangLogin(): Promise<string>
+   /** @returns The saved UI language without account or provider requests. */
+   readLocalePreference(): Promise<string | null>
+   /**
+@@ -129,9 +142,40 @@ export function connectDesktopWelcome(
+       themePreference: themePreference(namespaces),
+     }
+   }
++  const readWanxiangConnection = async (): Promise<WanxiangConnectionView | undefined> => {
++    const response = await send(new URL('/integrations/dataops/connection', origin).href, {
++      redirect: 'error', headers: { cookie },
++    })
++    if (response.status === 404) return undefined
++    if (!response.ok) throw new Error('desktop welcome: Wanxiang connection request failed')
++    return parseWanxiangConnectionView(await response.json())
++  }
++  const readDataopsCredential = async (): Promise<boolean> => {
++    const batch = await invoke({ namespace: 'credentials', method: 'describe', args: { refs: [DATAOPS_CREDENTIAL_REF] } })
++    if (!record(batch) || !record(batch[DATAOPS_CREDENTIAL_REF])) throw new Error('desktop welcome: invalid DataOps credential metadata')
++    return batch[DATAOPS_CREDENTIAL_REF].configured === true
++  }
++  const startWanxiangLogin = async (): Promise<string> => {
++    const response = await send(new URL('/integrations/dataops/oauth/start', origin).href, {
++      method: 'POST', redirect: 'error', headers: { cookie, 'content-type': 'application/json' }, body: '{}',
++    })
++    if (!response.ok) throw new Error('desktop welcome: Wanxiang login start failed')
++    const envelope: unknown = await response.json()
++    if (!record(envelope) || typeof envelope.authorizationUrl !== 'string' || !URL.canParse(envelope.authorizationUrl)) {
++      throw new Error('desktop welcome: invalid Wanxiang authorization URL')
++    }
++    const url = new URL(envelope.authorizationUrl)
++    if (!['http:', 'https:'].includes(url.protocol) || url.username !== '' || url.password !== '') {
++      throw new Error('desktop welcome: invalid Wanxiang authorization URL')
++    }
++    return url.href
++  }
+   return {
+     account,
+     read,
++    readWanxiangConnection,
++    readDataopsCredential,
++    startWanxiangLogin,
+     async analyticsEnabled() {
+       const enabled = await invoke({ namespace: 'productAnalytics', method: 'enabled', args: {} }, AbortSignal.timeout(1000))
+       if (typeof enabled !== 'boolean') throw new Error('desktop analytics: invalid collection policy')
+diff --git a/apps/desktop/src/welcome-window.ts b/apps/desktop/src/welcome-window.ts
+--- a/apps/desktop/src/welcome-window.ts
++++ b/apps/desktop/src/welcome-window.ts
+@@ -13,7 +13,7 @@ import { WELCOME_IPC, type WelcomeOperations } from './welcome-api.ts'
+  * @param locale - shell-owned localized copy.
+  * @returns sandboxed window options with a locale-only preload.
+  */
+-export function welcomeWindowOptions(platform: NodeJS.Platform, locale: DesktopLocale): BrowserWindowConstructorOptions {
++export function welcomeWindowOptions(platform: NodeJS.Platform, locale: DesktopLocale, mode: 'account' | 'wanxiang' = 'account'): BrowserWindowConstructorOptions {
+   return {
+     width: 600,
+     height: 700,
+@@ -38,7 +38,7 @@ export function welcomeWindowOptions(platform: NodeJS.Platform, locale: DesktopL
+     } as const : {}),
+     webPreferences: {
+       preload: fileURLToPath(new URL('./preload-welcome.cjs', import.meta.url)),
+-      additionalArguments: [`--dsh-welcome-locale=${locale.id}`],
++      additionalArguments: [`--dsh-welcome-locale=${locale.id}`, `--dsh-welcome-mode=${mode}`],
+       nodeIntegration: false,
+       contextIsolation: true,
+       sandbox: true,
+@@ -54,10 +54,15 @@ let disposeActiveHandlers: (() => void) | undefined
+  * Replaces IPC ownership immediately; the caller closes the previous native window.
+  * @param locale - shell-owned localized copy.
+  * @param operations - credential write and this-launch-only skip actions.
++ * @param mode - account onboarding or the Wanxiang connection choice.
+  * @returns the visible window; a failed load destroys it before rejecting.
+  */
+-export async function openWelcomeWindow(locale: DesktopLocale, operations: WelcomeOperations): Promise<BrowserWindow> {
+-  const options = welcomeWindowOptions(process.platform, locale)
++export async function openWelcomeWindow(
++  locale: DesktopLocale,
++  operations: WelcomeOperations,
++  mode: 'account' | 'wanxiang' = 'account',
++): Promise<BrowserWindow> {
++  const options = welcomeWindowOptions(process.platform, locale, mode)
+   const window = new BrowserWindow(options)
+   disposeActiveHandlers?.()
+   let active = true
+@@ -67,6 +72,7 @@ export async function openWelcomeWindow(locale: DesktopLocale, operations: Welco
+     for (const channel of [
+       WELCOME_IPC.analyticsEnabled, WELCOME_IPC.analytics, WELCOME_IPC.takeNotice, WELCOME_IPC.saveApiKey,
+       WELCOME_IPC.skip, WELCOME_IPC.start, WELCOME_IPC.cancel, WELCOME_IPC.copyLink,
++      WELCOME_IPC.wanxiangState, WELCOME_IPC.wanxiangSignIn,
+     ]) {
+       ipcMain.removeHandler(channel)
+     }
+@@ -113,6 +119,17 @@ export async function openWelcomeWindow(locale: DesktopLocale, operations: Welco
+     if (typeof id !== 'string') throw new Error('desktop welcome: invalid attempt')
+     return operations.copySignInLink(id as SignInAttemptId)
+   })
++  ipcMain.handle(WELCOME_IPC.wanxiangState, async (event) => {
++    assertSender(event)
++    if (operations.wanxiang === undefined) throw new Error('desktop welcome: Wanxiang onboarding is unavailable')
++    return operations.wanxiang.state()
++  })
++  ipcMain.handle(WELCOME_IPC.wanxiangSignIn, async (event, address: unknown) => {
++    assertSender(event)
++    if (operations.wanxiang === undefined) throw new Error('desktop welcome: Wanxiang onboarding is unavailable')
++    if (typeof address !== 'string') return { ok: false }
++    return operations.wanxiang.signIn(address)
++  })
+   window.once('closed', disposeHandlers)
+   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+   window.webContents.on('will-navigate', (event) => { event.preventDefault() })
+diff --git a/apps/desktop/tests/desktop-wanxiang.spec.ts b/apps/desktop/tests/desktop-wanxiang.spec.ts
+new file mode 100644
+--- /dev/null
++++ b/apps/desktop/tests/desktop-wanxiang.spec.ts
+@@ -0,0 +1,132 @@
++import { describe, expect, it } from 'vitest'
++import {
++  decideDesktopStart, isWanxiangCallbackUrl, isWanxiangUrl, parseWanxiangConnectionConfig,
++  parseWanxiangConnectionView, parseWanxiangOrigin, resolveWanxiangConnectionConfig,
++  resolveWanxiangEdition, type WanxiangConnectionConfig,
++} from '../src/desktop-wanxiang.ts'
++
++const PORTAL = 'https://wanxiang.example.test'
++const CONFIG: WanxiangConnectionConfig = { baseUrl: PORTAL, webBaseUrl: PORTAL }
++
++describe('desktop Wanxiang connection configuration', () => {
++  it('normalizes a portal origin and derives the same web origin when omitted', () => {
++    expect(parseWanxiangOrigin(' https://wanxiang.example.test:8443/ ', 'baseUrl')).toBe('https://wanxiang.example.test:8443')
++    expect(parseWanxiangConnectionConfig({ baseUrl: `${PORTAL}/` }, 'manifest')).toEqual(CONFIG)
++    expect(parseWanxiangConnectionConfig({ baseUrl: PORTAL, webBaseUrl: 'http://portal.intranet.test' }, 'manifest'))
++      .toEqual({ baseUrl: PORTAL, webBaseUrl: 'http://portal.intranet.test' })
++  })
++
++  it.each(['', 'wanxiang.example.test', 'ftp://wanxiang.example.test', 'https://user:pass@wanxiang.example.test',
++    'https://wanxiang.example.test/api', 'https://wanxiang.example.test/?a=1', 'https://wanxiang.example.test/#x'])(
++    'rejects non-origin configuration value %j', (value) => {
++      expect(() => parseWanxiangOrigin(value, 'baseUrl')).toThrow(/HTTP\(S\) origin/u)
++    })
++
++  it('fails loud on a malformed manifest field and keeps undefined when unset', () => {
++    expect(parseWanxiangConnectionConfig(undefined, 'manifest')).toBeUndefined()
++    expect(parseWanxiangConnectionConfig(null, 'manifest')).toBeUndefined()
++    expect(parseWanxiangConnectionConfig({}, 'manifest')).toBeUndefined()
++    expect(parseWanxiangConnectionConfig({ baseUrl: '   ' }, 'manifest')).toBeUndefined()
++    expect(parseWanxiangConnectionConfig('  ', 'manifest')).toBeUndefined()
++    expect(resolveWanxiangConnectionConfig({}, {}, true)).toBeUndefined()
++    expect(resolveWanxiangConnectionConfig({ dshDesktopWanxiang: {} }, {}, true)).toBeUndefined()
++    expect(resolveWanxiangConnectionConfig({ dshDesktopWanxiang: '' }, {}, true)).toBeUndefined()
++    expect(resolveWanxiangConnectionConfig({ dshDesktopWanxiang: 'https://wanxiang.example.test/' }, {}, true))
++      .toEqual(CONFIG)
++    expect(() => resolveWanxiangConnectionConfig({ dshDesktopWanxiang: 42 }, {}, true))
++      .toThrow(/dshDesktopWanxiang must be an object/u)
++    expect(() => resolveWanxiangConnectionConfig({ dshDesktopWanxiang: 'not-a-url' }, {}, true))
++      .toThrow(/dshDesktopWanxiang must be an absolute HTTP\(S\) origin/u)
++    expect(() => resolveWanxiangConnectionConfig({ dshDesktopWanxiang: { baseUrl: 'not-a-url' } }, {}, true))
++      .toThrow(/dshDesktopWanxiang\.baseUrl/u)
++  })
++
++  it('resolves the team edition flag independently of a baked Wanxiang address', () => {
++    expect(resolveWanxiangEdition({ dshDesktopEdition: 'team' }, {}, true)).toBe(true)
++    expect(resolveWanxiangEdition({ dshDesktopEdition: 'personal' }, {}, true)).toBe(false)
++    expect(resolveWanxiangEdition({}, { DSH_DESKTOP_EDITION: 'team' }, false)).toBe(true)
++    expect(resolveWanxiangEdition({}, { DSH_DESKTOP_EDITION: 'team' }, true)).toBe(false)
++    expect(resolveWanxiangEdition({}, {}, true)).toBe(false)
++    expect(() => resolveWanxiangEdition({ dshDesktopEdition: 'other' }, {}, true)).toThrow(/dshDesktopEdition/u)
++  })
++
++  it('reads the development environment override only for unpackaged builds', () => {
++    const env = { DSH_DESKTOP_WANXIANG_URL: PORTAL, DSH_DESKTOP_WANXIANG_WEB_URL: 'http://portal.intranet.test' }
++    expect(resolveWanxiangConnectionConfig({}, env, false)).toEqual({
++      baseUrl: PORTAL, webBaseUrl: 'http://portal.intranet.test',
++    })
++    expect(resolveWanxiangConnectionConfig({}, env, true)).toBeUndefined()
++  })
++
++  it('accepts only HTTP(S) origins belonging to the configured deployment', () => {
++    expect(isWanxiangUrl(new URL(`${PORTAL}/dsh`), CONFIG)).toBe(true)
++    expect(isWanxiangUrl(new URL('http://wanxiang.example.test/'), CONFIG)).toBe(false)
++    expect(isWanxiangUrl(new URL('https://evil.example.test/'), CONFIG)).toBe(false)
++    expect(isWanxiangUrl(new URL('https://user:pass@wanxiang.example.test/'), CONFIG)).toBe(false)
++  })
++
++  it('recognizes only the Host loopback OAuth callback path', () => {
++    const host = 'http://127.0.0.1:43127/'
++    expect(isWanxiangCallbackUrl(new URL('http://127.0.0.1:43127/integrations/dataops/callback?state=a&code=b'), host)).toBe(true)
++    expect(isWanxiangCallbackUrl(new URL('http://127.0.0.1:43127/integrations/dataops/connection'), host)).toBe(false)
++    expect(isWanxiangCallbackUrl(new URL('http://127.0.0.1:43128/integrations/dataops/callback'), host)).toBe(false)
++    expect(isWanxiangCallbackUrl(new URL('http://127.0.0.1:43127/integrations/dataops/callback'), undefined)).toBe(false)
++  })
++})
++
++describe('desktop Wanxiang connection state', () => {
++  it('validates the Host connection response at the wire boundary', () => {
++    expect(parseWanxiangConnectionView({
++      mode: 'standalone', baseUrl: `${PORTAL}/`, webBaseUrl: PORTAL, connected: true, state: 'valid', extra: 1,
++    })).toEqual({ mode: 'standalone', baseUrl: PORTAL, webBaseUrl: PORTAL, connected: true, state: 'valid' })
++    expect(() => parseWanxiangConnectionView({ mode: 'other', baseUrl: PORTAL, webBaseUrl: PORTAL, connected: true, state: 'valid' }))
++      .toThrow(/invalid connection response/u)
++    expect(() => parseWanxiangConnectionView({ mode: 'standalone', baseUrl: PORTAL, webBaseUrl: PORTAL, connected: true, state: 'stale' }))
++      .toThrow(/invalid connection response/u)
++  })
++
++  it('keeps the stock welcome flow when Wanxiang is not configured', () => {
++    expect(decideDesktopStart({
++      wanxiang: undefined, connection: undefined, welcome: { loggedIn: false, hasApiKey: false },
++    })).toBe('welcome')
++    expect(decideDesktopStart({
++      wanxiang: undefined, connection: undefined, welcome: { loggedIn: false, hasApiKey: true },
++    })).toBe('workspace')
++  })
++
++  it('enters the workspace only with a usable credential', () => {
++    const welcome = { loggedIn: false, hasApiKey: false }
++    expect(decideDesktopStart({
++      wanxiang: CONFIG, welcome,
++      connection: { mode: 'standalone', baseUrl: PORTAL, webBaseUrl: PORTAL, connected: true, state: 'valid' },
++    })).toBe('workspace')
++    expect(decideDesktopStart({
++      wanxiang: CONFIG, welcome,
++      connection: { mode: 'standalone', baseUrl: PORTAL, webBaseUrl: PORTAL, connected: true, state: 'unknown' },
++    })).toBe('workspace')
++    expect(decideDesktopStart({
++      wanxiang: CONFIG, welcome,
++      connection: { mode: 'standalone', baseUrl: PORTAL, webBaseUrl: PORTAL, connected: false, state: 'unknown' },
++    })).toBe('wanxiang-onboarding')
++    expect(decideDesktopStart({
++      wanxiang: CONFIG, welcome,
++      connection: { mode: 'standalone', baseUrl: PORTAL, webBaseUrl: PORTAL, connected: true, state: 'expired' },
++    })).toBe('wanxiang-onboarding')
++  })
++
++  it('falls back to credential presence when the Host connection route is unavailable', () => {
++    const welcome = { loggedIn: false, hasApiKey: false }
++    expect(decideDesktopStart({ wanxiang: CONFIG, connection: undefined, dataopsCredentialConfigured: true, welcome })).toBe('workspace')
++    expect(decideDesktopStart({ wanxiang: CONFIG, connection: undefined, dataopsCredentialConfigured: false, welcome })).toBe('wanxiang-onboarding')
++  })
++
++  it('offers the skippable Wanxiang onboarding for a team edition even without a configured address', () => {
++    const welcome = { loggedIn: false, hasApiKey: false }
++    expect(decideDesktopStart({ wanxiang: undefined, wanxiangEdition: true, connection: undefined, welcome })).toBe('wanxiang-onboarding')
++    expect(decideDesktopStart({ wanxiang: undefined, wanxiangEdition: true, connection: undefined, dataopsCredentialConfigured: true, welcome })).toBe('workspace')
++    expect(decideDesktopStart({
++      wanxiang: undefined, connection: { mode: 'standalone', baseUrl: PORTAL, webBaseUrl: PORTAL, connected: false, state: 'unknown' }, welcome,
++    })).toBe('wanxiang-onboarding')
++    expect(decideDesktopStart({ wanxiang: undefined, wanxiangEdition: false, connection: undefined, welcome })).toBe('welcome')
++  })
++})
+diff --git a/apps/desktop/tests/main-startup.spec.ts b/apps/desktop/tests/main-startup.spec.ts
+--- a/apps/desktop/tests/main-startup.spec.ts
++++ b/apps/desktop/tests/main-startup.spec.ts
+@@ -457,6 +457,9 @@ vi.mock('../src/welcome-backend.ts', () => ({
+       report: harness.analytics,
+       readLocalePreference: async () => null,
+       read: async (): Promise<unknown> => (await harness.hosts.at(-1)!.fetch()).json() as Promise<unknown>,
++      readWanxiangConnection: async () => undefined,
++      readDataopsCredential: async () => false,
++      startWanxiangLogin: async () => { throw new Error('unavailable') },
+       save: async () => ({ ok: true }),
+       account: { watch: harness.watchAccount, state: async () => ({ status: 'signed-out', attempt: null }) },
+     }
+diff --git a/apps/desktop/tests/wanxiang-settings.spec.ts b/apps/desktop/tests/wanxiang-settings.spec.ts
+new file mode 100644
+--- /dev/null
++++ b/apps/desktop/tests/wanxiang-settings.spec.ts
+@@ -0,0 +1,41 @@
++import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
++import { tmpdir } from 'node:os'
++import { join } from 'node:path'
++import { describe, expect, it, vi } from 'vitest'
++import { DesktopWanxiangSettings, renderWanxiangOverlay } from '../src/wanxiang-settings.ts'
++
++const CONFIG = { baseUrl: 'https://wanxiang.example.test', webBaseUrl: 'https://portal.example.test' }
++
++describe('desktop Wanxiang settings', () => {
++  it('renders an empty overlay when unconfigured and a dataops-managed override when configured', () => {
++    expect(renderWanxiangOverlay(undefined)).toBe('[]\n')
++    expect(renderWanxiangOverlay(CONFIG)).toContain('- id: dataops-managed')
++    expect(renderWanxiangOverlay(CONFIG)).toContain('baseUrl: "https://wanxiang.example.test"')
++    expect(renderWanxiangOverlay(CONFIG)).toContain('webBaseUrl: "https://portal.example.test"')
++    expect(renderWanxiangOverlay(CONFIG)).toContain('authMode: standalone')
++  })
++
++  it('saves, reads, and clears the user address and keeps the Host overlay in sync', async () => {
++    const userData = mkdtempSync(join(tmpdir(), 'dsh-wanxiang-settings-'))
++    const settings = new DesktopWanxiangSettings(userData)
++    expect(await settings.read()).toBeUndefined()
++    await settings.save(CONFIG)
++    expect(await settings.read()).toEqual(CONFIG)
++    expect(readFileSync(settings.overlayPath, 'utf8')).toContain('dataops-managed')
++    await settings.save(undefined)
++    expect(await settings.read()).toBeUndefined()
++    expect(readFileSync(settings.overlayPath, 'utf8')).toBe('[]\n')
++  })
++
++  it('ignores an invalid settings document instead of blocking startup', async () => {
++    const userData = mkdtempSync(join(tmpdir(), 'dsh-wanxiang-settings-'))
++    const settings = new DesktopWanxiangSettings(userData)
++    mkdirSync(join(userData, 'desktop'), { recursive: true })
++    writeFileSync(settings.path, '{broken')
++    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
++    try {
++      expect(await settings.read()).toBeUndefined()
++      expect(warn).toHaveBeenCalled()
++    } finally { warn.mockRestore() }
++  })
++})
+diff --git a/apps/desktop/tests/welcome-host.spec.ts b/apps/desktop/tests/welcome-host.spec.ts
+--- a/apps/desktop/tests/welcome-host.spec.ts
++++ b/apps/desktop/tests/welcome-host.spec.ts
+@@ -125,3 +125,52 @@ describe('desktop welcome Web operations', () => {
+     expect(JSON.parse(init!.body as string)).toMatchObject({ payload: { args: { event } } })
+   })
+ })
++
++describe('desktop Wanxiang Host operations', () => {
++  it('reads and validates the connection route with the explicit Host cookie', async () => {
++    const send = vi.fn<NonNullable<Parameters<typeof connectDesktopWelcome>[2]>>(async () => Response.json({
++      mode: 'standalone', baseUrl: 'https://wanxiang.example.test', webBaseUrl: 'https://portal.example.test',
++      connected: false, state: 'unknown', account: null,
++    }))
++    const backend = connectDesktopWelcome(url, cookie, send)
++    expect(await backend.readWanxiangConnection()).toEqual({
++      mode: 'standalone', baseUrl: 'https://wanxiang.example.test', webBaseUrl: 'https://portal.example.test',
++      connected: false, state: 'unknown',
++    })
++    expect(send).toHaveBeenCalledWith(`${url}integrations/dataops/connection`, { redirect: 'error', headers: { cookie } })
++  })
++
++  it('treats an absent connection route as an unavailable handshake', async () => {
++    const send = vi.fn<NonNullable<Parameters<typeof connectDesktopWelcome>[2]>>(async () => new Response(null, { status: 404 }))
++    expect(await connectDesktopWelcome(url, cookie, send).readWanxiangConnection()).toBeUndefined()
++  })
++
++  it('starts the PKCE transaction and accepts only an HTTP(S) authorization URL', async () => {
++    const send = vi.fn<NonNullable<Parameters<typeof connectDesktopWelcome>[2]>>(async () => Response.json({
++      authorizationUrl: 'https://wanxiang.example.test/api/auth/dsh/authorize?state=s&code_challenge_method=S256',
++    }))
++    const backend = connectDesktopWelcome(url, cookie, send)
++    expect(await backend.startWanxiangLogin()).toBe('https://wanxiang.example.test/api/auth/dsh/authorize?state=s&code_challenge_method=S256')
++    expect(send).toHaveBeenCalledWith(`${url}integrations/dataops/oauth/start`, {
++      method: 'POST', redirect: 'error', headers: { cookie, 'content-type': 'application/json' }, body: '{}',
++    })
++    send.mockResolvedValueOnce(Response.json({ authorizationUrl: 'javascript:alert(1)' }))
++    await expect(backend.startWanxiangLogin()).rejects.toThrow(/invalid Wanxiang authorization URL/u)
++    send.mockResolvedValueOnce(Response.json({ authorizationUrl: 'https://user:pass@wanxiang.example.test/auth' }))
++    await expect(backend.startWanxiangLogin()).rejects.toThrow(/invalid Wanxiang authorization URL/u)
++  })
++
++  it('checks the shared DataOps credential presence without reading its value', async () => {
++    const send = vi.fn<NonNullable<Parameters<typeof connectDesktopWelcome>[2]>>(async (_input, init) => {
++      const { rpcId, method, payload } = JSON.parse(init!.body as string) as {
++        rpcId: string
++        method: string
++        payload: { args: { refs: string[] } }
++      }
++      expect(method).toBe('credentials/describe')
++      expect(payload.args.refs).toEqual(['DATAOPS_ACCESS_TOKEN'])
++      return Response.json({ type: 'server-response', rpcId, result: { ok: true, value: { DATAOPS_ACCESS_TOKEN: { configured: true, writable: true } } } })
++    })
++    expect(await connectDesktopWelcome(url, cookie, send).readDataopsCredential()).toBe(true)
++  })
++})
+diff --git a/apps/desktop/tests/welcome-renderer.client.spec.tsx b/apps/desktop/tests/welcome-renderer.client.spec.tsx
+--- a/apps/desktop/tests/welcome-renderer.client.spec.tsx
++++ b/apps/desktop/tests/welcome-renderer.client.spec.tsx
+@@ -6,7 +6,7 @@ import { Welcome } from '../src/client/WelcomePage.tsx'
+ import { afterEach, describe, expect, it, vi } from 'vitest'
+ import { resolveDesktopLocale } from '../src/locale.ts'
+ import type { AccountView } from '@deepseek-ai/dsh-deepseek-account/types'
+-import type { WelcomeSaveResult, WelcomeNotice } from '../src/welcome-api.ts'
++import type { WelcomeSaveResult, WelcomeNotice, WelcomeApi } from '../src/welcome-api.ts'
+ 
+ const html = readFileSync(join(import.meta.dirname, '../renderer/welcome.html'), 'utf8')
+ afterEach(cleanup)
+@@ -341,3 +341,25 @@ it('reports each return to the welcome entry once, including account cancellatio
+   await act(async () => { pending.resolve({ links: { usageUrl: 'http://localhost/usage', topUpUrl: 'http://localhost/top_up' }, status: 'signed-out', attempt: null }) })
+   expect(view.api.analytics.mock.calls.map(([action]) => action)).toEqual(['auth_page_click', 'auth_page_view', 'auth_page_click', 'auth_page_view'])
+ })
++
++it('offers Wanxiang sign-in or skip and prefills the saved address', async () => {
++  cleanup()
++  const state = vi.fn(async () => ({ baseUrl: 'https://wanxiang.example.test' }))
++  const signIn = vi.fn(async () => ({ ok: true as const }))
++  const skip = vi.fn(async () => {})
++  const api = {
++    ...resolveDesktopLocale('zh-CN'),
++    wanxiang: { state, signIn },
++    skip,
++  } as unknown as WelcomeApi
++  const mounted = render(<Welcome api={api} />)
++  const input = () => document.querySelector<HTMLInputElement>('#wanxiang-address')!
++  await vi.waitFor(() => { expect(input().value).toBe('https://wanxiang.example.test') })
++  fireEvent.click(document.querySelector('#wanxiang-skip')!)
++  await vi.waitFor(() => { expect(skip).toHaveBeenCalledOnce() })
++  mounted.unmount()
++  render(<Welcome api={api} />)
++  await vi.waitFor(() => { expect(input().value).toBe('https://wanxiang.example.test') })
++  fireEvent.submit(document.querySelector('#wanxiang-form')!)
++  await vi.waitFor(() => { expect(signIn).toHaveBeenCalledExactlyOnceWith('https://wanxiang.example.test') })
++})
+diff --git a/apps/desktop/tests/welcome-startup.spec.ts b/apps/desktop/tests/welcome-startup.spec.ts
+--- a/apps/desktop/tests/welcome-startup.spec.ts
++++ b/apps/desktop/tests/welcome-startup.spec.ts
+@@ -131,6 +131,9 @@ vi.mock('../src/welcome-backend.ts', () => ({
+   connectDesktopWelcome: () => ({
+     analyticsEnabled: async () => false,
+     readLocalePreference: async () => state.preference,
++    readWanxiangConnection: async () => undefined,
++    readDataopsCredential: async () => false,
++    startWanxiangLogin: async () => { throw new Error('unavailable') },
+     read: async () => {
+       await state.beforeRead()
+       return { loggedIn: false, hasApiKey: state.hasApiKey, writable: true,
+diff --git a/apps/desktop/tests/welcome-window.spec.ts b/apps/desktop/tests/welcome-window.spec.ts
+--- a/apps/desktop/tests/welcome-window.spec.ts
++++ b/apps/desktop/tests/welcome-window.spec.ts
+@@ -57,7 +57,7 @@ describe('desktop welcome window', () => {
+       resizable: false, maximizable: false, fullscreenable: false,
+       webPreferences: {
+         nodeIntegration: false, contextIsolation: true, sandbox: true, webSecurity: true,
+-        additionalArguments: ['--dsh-welcome-locale=zh-CN'],
++        additionalArguments: ['--dsh-welcome-locale=zh-CN', '--dsh-welcome-mode=account'],
+       },
+     })
+     expect(options.webPreferences?.preload).toMatch(/preload-welcome\.cjs$/u)
+@@ -188,6 +188,20 @@ describe('desktop welcome window', () => {
+   })
+ })
+ 
++it('exposes Wanxiang onboarding state and sign-in only when supplied for the Wanxiang window', async () => {
++  const window = createWindow()
++  electron.create.mockReturnValue(window)
++  const wanxiang = { state: async () => ({ baseUrl: 'https://wanxiang.example.test' }), signIn: vi.fn(async () => ({ ok: true as const })) }
++  await openWelcomeWindow(resolveDesktopLocale('en'), { ...operations, wanxiang }, 'wanxiang')
++  const own = { sender: window.webContents, senderFrame: window.webContents.mainFrame }
++  expect(electron.handlers.has(WELCOME_IPC.wanxiangState)).toBe(true)
++  expect(await electron.handlers.get(WELCOME_IPC.wanxiangState)!(own)).toEqual({ baseUrl: 'https://wanxiang.example.test' })
++  expect(await electron.handlers.get(WELCOME_IPC.wanxiangSignIn)!(own, 'https://wanxiang.example.test')).toEqual({ ok: true })
++  expect(wanxiang.signIn).toHaveBeenCalledExactlyOnceWith('https://wanxiang.example.test')
++  window.once.mock.calls[0]![1]()
++  expect(electron.handlers.size).toBe(0)
++})
++
+ it('accepts only permitted event fields and reads the current policy over IPC', async () => {
+   const window = createWindow()
+   electron.create.mockReturnValue(window)

@@ -1,0 +1,45 @@
+diff --git a/packages/session/session-persistence-jsonl/src/catalog-migration.ts b/packages/session/session-persistence-jsonl/src/catalog-migration.ts
+--- a/packages/session/session-persistence-jsonl/src/catalog-migration.ts
++++ b/packages/session/session-persistence-jsonl/src/catalog-migration.ts
+@@ -64,7 +64,7 @@ export async function prepareCatalogFacts(
+     const header = restored.artifact.header
+     if (header.id !== source.header.id || header.createdAt !== source.header.createdAt
+       || header.parentSession !== parentId || header.origin !== 'subagent'
+-      || ['cwd', 'isSeeded', 'delegationDepth', 'agentPreset'].some(key => header[key] !== source.header[key as keyof SessionHeader])) {
++      || ['cwd', 'isSeeded', 'delegationDepth', 'agentPreset', 'agentId'].some(key => header[key] !== source.header[key as keyof SessionHeader])) {
+       throw new JsonlGenerationSourceChangedError(source.path)
+     }
+     let fact: SessionFormatJsonObject
+diff --git a/packages/session/session-persistence-jsonl/src/format.ts b/packages/session/session-persistence-jsonl/src/format.ts
+--- a/packages/session/session-persistence-jsonl/src/format.ts
++++ b/packages/session/session-persistence-jsonl/src/format.ts
+@@ -92,10 +92,11 @@ interface HeaderLine {
+   origin?: SessionOrigin
+   delegationDepth: number
+   agentPreset?: string
++  agentId?: string
+ }
+ 
+ const HEADER_REQUIRED_KEYS = ['type', 'version', 'id', 'createdAt', 'isSeeded', 'delegationDepth'] as const
+-const HEADER_OPTIONAL_KEYS = ['cwd', 'parentSession', 'origin', 'agentPreset'] as const
++const HEADER_OPTIONAL_KEYS = ['cwd', 'parentSession', 'origin', 'agentPreset', 'agentId'] as const
+ const HEADER_KEYS = new Set<string>([...HEADER_REQUIRED_KEYS, ...HEADER_OPTIONAL_KEYS])
+ 
+ /**
+@@ -151,6 +152,7 @@ function fromHeaderLine(line: HeaderLine): SessionStorageMetadata {
+       ...line.origin !== undefined ? { origin: line.origin } : {},
+       delegationDepth: line.delegationDepth,
+       ...line.agentPreset !== undefined ? { agentPreset: line.agentPreset } : {},
++      ...line.agentId !== undefined ? { agentId: line.agentId } : {},
+     },
+     inheritedEventCount: SessionLogOffset(0),
+   }
+@@ -185,6 +187,8 @@ function isHeaderLine(value: unknown): value is HeaderLine {
+       || (value as { origin?: unknown }).origin === 'rewind')
+     && ((value as { agentPreset?: unknown }).agentPreset === undefined
+       || typeof (value as { agentPreset?: unknown }).agentPreset === 'string')
++    && ((value as { agentId?: unknown }).agentId === undefined
++      || typeof (value as { agentId?: unknown }).agentId === 'string')
+   )
+ }
+ 
