@@ -181,6 +181,23 @@ FunctionEnd
 ; Page leave callbacks also run when Enter activates NSIS's hidden default button.
 Function InstallerWelcomeLeave
     ${NSD_GetText} $InstallerEdit $InstallerPath
+    ; A drive root is a volume, not an install folder: append the product folder
+    ; the same way the folder picker does, so D:\ installs into D:\<product>.
+    StrLen $1 $InstallerPath
+    ${If} $1 == 2
+        StrCpy $2 $InstallerPath 1 -1
+        ${If} $2 == ":"
+            StrCpy $InstallerPath "$InstallerPath\${PRODUCT_FILENAME}"
+        ${EndIf}
+    ${ElseIf} $1 == 3
+        StrCpy $2 $InstallerPath 1 1
+        StrCpy $3 $InstallerPath 1 -1
+        ${If} $2 == ":"
+        ${AndIf} $3 == "\"
+            StrCpy $InstallerPath "$InstallerPath${PRODUCT_FILENAME}"
+        ${EndIf}
+    ${EndIf}
+    ${NSD_SetText} $InstallerEdit "$InstallerPath"
     Call InstallerPreflight
     ${If} $InstallerError != ""
         MessageBox MB_OK|MB_ICONEXCLAMATION "$InstallerError"
@@ -246,6 +263,20 @@ Function InstallerBrowsePath
     nsDialogs::SelectFolderDialog "$(INSTALLER_CHOOSE_PATH)" "$InstallerPath"
     Pop $0
     ${If} $0 != "error"
+        StrLen $1 $0
+        ${If} $1 == 2
+            StrCpy $2 $0 1 -1
+            ${If} $2 == ":"
+                StrCpy $0 "$0\${PRODUCT_FILENAME}"
+            ${EndIf}
+        ${ElseIf} $1 == 3
+            StrCpy $2 $0 1 1
+            StrCpy $3 $0 1 -1
+            ${If} $2 == ":"
+            ${AndIf} $3 == "\"
+                StrCpy $0 "$0${PRODUCT_FILENAME}"
+            ${EndIf}
+        ${EndIf}
         ${NSD_SetText} $InstallerEdit "$0"
         Call InstallerValidateEditedPath
     ${EndIf}
