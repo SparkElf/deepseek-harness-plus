@@ -14,7 +14,7 @@
 
 **按技能披露的 bot-admin 工具。** `src/bot-admin-tools.ts` 注册 `bot_list`、`bot_create`、`bot_update`、`bot_delete`，带 `group: 'bot-admin'` 与 `disclosure: { default: 'hidden', unlockBy: ['skill:agent-authoring'] }`。`bot_create` 要求 `name`，`avatar` 缺省 `super`；`bot_update` 要求 `id`、`name`、`avatar` 并沿用 HTTP 整份更新语义（省略的 `preset`、`kbScope`、`skillPolicy`、`toolPolicy` 回落默认值；省略的 `summary`、`selfProfile`、`memoryPolicy` 保留原值）。随包的 `agent-authoring` 技能新增 frontmatter `sections`，把 `bot-admin` 绑定到 `references/tools.md`，并在该参考里写明解锁方式与工具参数，因此只有读到该参考后才会出现工具 schema。
 
-**微信群绑定工具。** `downstream/packages/plugins/wechat/src/index.ts` 新增 `wechat_bind_group_agent`，把白名单 `add` 与 `setAgent` 的行为合并到 `group: 'wechat'` 下，并沿用其他连接器工具的 hidden 披露。参数为必填 `room_id`、`agent_id` 与可选 `name`、`add_if_missing`、`enable`；没有显式 `name` 时先查桥接群列表再新增房间，写入存储时使用去掉空白的 `agentId`，只在绑定智能体变化时清空 `sessionId`，沿用路由的校验与错误文案，通知账号状态变化，并审计为 `whitelist.add` 或 `whitelist.setAgent`。随包的 `wechat` 技能在 `references/tools.md` 中记录该工具。
+**微信群绑定工具。** `downstream/packages/plugins/wechat/src/index.ts` 新增 `wechat_bind_group_agent`，把白名单 `add` 与 `setAgent` 的行为合并到 `group: 'wechat'` 下，并沿用其他连接器工具的 hidden 披露。参数为必填 `room_id`、`agent_id` 与可选 `name`、`add_if_missing`、`enable`；没有显式 `name` 时先查桥接群列表、再按 wxid 查桥接联系人列表再新增房间（[个人联系人发现](2026-12-18-wechat-personal-contact-bind.zh.md)），写入存储时使用去掉空白的 `agentId`，只在绑定智能体变化时清空 `sessionId`，沿用路由的校验与错误文案，通知账号状态变化，并审计为 `whitelist.add` 或 `whitelist.setAgent`。随包的 `wechat` 技能在 `references/tools.md` 中记录该工具。
 
 ## 考虑过的替代方案
 
@@ -24,7 +24,7 @@
 
 **让 `bot_update` 接受局部补丁。** 拒绝：现有 HTTP 更新契约就是整份草稿，只为工具改成局部更新会让调用方意外重置人设或权限范围；工具改为要求回传 `name` 与 `avatar` 并写明整份更新规则。
 
-**每次绑定都要求桥接服务在线。** 拒绝：白名单路由在桥接停止时也可用，显式 `name` 足以有意加入一个房间；只在调用方没有提供名称时查询桥接群列表。
+**每次绑定都要求桥接服务在线。** 拒绝：白名单路由在桥接停止时也可用，显式 `name` 足以有意加入一个房间；只在调用方没有提供名称时查询桥接群列表与联系人列表。
 
 ## 影响
 

@@ -4,7 +4,7 @@
  * WSL. `fetch` is injectable so tests run the whole client against a mock.
  * @module @sparkelf/dsh-wechat/service-client
  */
-import type { EventsPage, GroupInfo, QuoteTarget, SendResult, ServiceStatus } from './protocol.ts'
+import type { ContactInfo, EventsPage, GroupInfo, QuoteTarget, SendResult, ServiceStatus } from './protocol.ts'
 
 /** The structural fetch face the client needs; Node's global fetch satisfies it. */
 export type FetchLike = (
@@ -86,6 +86,16 @@ export class WeChatServiceClient {
   /** List the group chats the service can see. */
   groups(signal?: AbortSignal): Promise<GroupInfo[]> {
     return this.request<GroupInfo[]>('/groups', { signal })
+  }
+
+  /** List the personal contacts the service can see. */
+  async contacts(signal?: AbortSignal): Promise<ContactInfo[]> {
+    const response = await this.request<{ contacts?: unknown }>('/contacts', { signal })
+    if (!Array.isArray(response?.contacts)) throw new ServiceError('bridge service /contacts returned no contacts array', 'service')
+    return response.contacts.filter((row): row is ContactInfo =>
+      typeof row === 'object' && row !== null
+      && typeof (row as { wxid?: unknown }).wxid === 'string'
+      && typeof (row as { name?: unknown }).name === 'string')
   }
 
   /** Fetch the login QR image (base64) while the account is logged out. */

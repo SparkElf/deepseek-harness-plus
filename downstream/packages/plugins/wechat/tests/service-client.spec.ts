@@ -73,6 +73,17 @@ describe('error classification (T4 client side)', () => {
     expect(killUrl).toBe('http://127.0.0.1:8765/kill')
     expect(JSON.parse(killInit.body)).toEqual({ enabled: true })
   })
+  it('lists personal contacts from the wrapped bridge response', async () => {
+    const fetchMock = vi.fn(async () => jsonResponse({ contacts: [{ wxid: 'wxid_a', name: '张三' }] }))
+    const client = clientWith(fetchMock)
+    await expect(client.contacts()).resolves.toEqual([{ wxid: 'wxid_a', name: '张三' }])
+    const [url] = fetchMock.mock.calls[0] as unknown as [string]
+    expect(url).toBe('http://127.0.0.1:8765/contacts')
+  })
+  it('rejects a malformed contacts response', async () => {
+    const client = clientWith(async () => jsonResponse({ contacts: 'nope' }))
+    await expect(client.contacts()).rejects.toMatchObject({ code: 'service' })
+  })
   it('ServiceError carries its code', () => {
     const error = new ServiceError('x', 'http', 500)
     expect(error.name).toBe('ServiceError')

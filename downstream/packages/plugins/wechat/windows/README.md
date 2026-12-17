@@ -44,6 +44,7 @@ Autostart (optional): create a Task Scheduler task that runs the start command a
 | `GET /status` | `{service, mode, wechatVersion, wcfVersion, loggedIn, wxid, nickname, killSwitch}` |
 | `GET /health` | Aggregated ops health: `{ok, service, mode, time, uptimeSec, wechat:{version,wcfVersion}, login:{loggedIn,wxid,nickname}, killSwitch, events:{watcherAlive,receiving,lastPollAt,lastEventAt,queued,seq,error}}`; `ok` is true only when logged in, the watcher is alive, the kill switch is off, and no error is reported |
 | `GET /groups` | `[{roomId, name, memberCount}]` (available once logged in) |
+| `GET /contacts` | `{contacts:[{wxid, name}]}` personal contacts, excluding `@chatroom` rows (available once logged in) |
 | `GET /login/qr` | `{qrBase64}` (while logged out; comes from the WeChat client) |
 | `GET /events?cursor=&timeout=` | Long-poll `{events:[{seq,id,ts,roomId,senderWxid,senderName,type,text,atList,isAtSelf,quote?,appmsg?,image?}], nextCursor}`; server-side ring buffer of 2000 |
 | `POST /send` | `{roomId, text, atWxids?, atNames?, quote?}` → `{ok, msgId?, error?}`; `atWxids` accepts several wxids plus `@all` (mapped to `notify@all` on WeChatFerry and `所有人` on hook4). On hook4, `quote: {svrid?, text?}` quotes the latest message in the currently open chat through the message context menu (own messages only; not combinable with `atWxids`) and verifies the stored appmsg type 57 row carries the target `refermsg` svrid; WeChatFerry refuses quote requests |
