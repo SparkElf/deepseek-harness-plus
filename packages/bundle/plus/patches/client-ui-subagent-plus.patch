@@ -1,4 +1,5 @@
 diff --git a/packages/client/ui-subagent/src/client/SubagentCatalog.module.css b/packages/client/ui-subagent/src/client/SubagentCatalog.module.css
+index df7fe58e50..a35c671950 100644
 --- a/packages/client/ui-subagent/src/client/SubagentCatalog.module.css
 +++ b/packages/client/ui-subagent/src/client/SubagentCatalog.module.css
 @@ -178,6 +178,75 @@
@@ -78,9 +79,17 @@ diff --git a/packages/client/ui-subagent/src/client/SubagentCatalog.module.css b
  
  .disclosure,
 diff --git a/packages/client/ui-subagent/src/client/SubagentCatalog.tsx b/packages/client/ui-subagent/src/client/SubagentCatalog.tsx
+index 48c8a8377c..8e0bd692ae 100644
 --- a/packages/client/ui-subagent/src/client/SubagentCatalog.tsx
 +++ b/packages/client/ui-subagent/src/client/SubagentCatalog.tsx
-@@ -9,12 +9,34 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
+@@ -1,5 +1,5 @@
+ /** Subagent catalog tree for the breadcrumb switcher and flat activity projection for the Session panel. */
+-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
++import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+ import type {
+   SessionListState, SessionProjectionMap, SessionProjectionSnapshot, SessionSummary,
+ } from '@deepseek-ai/dsh-api-session-controller/client'
+@@ -9,12 +9,36 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
  import {
    IconCheckOutlineRegular, IconChevronRightOutlineRegular, IconRefreshOutlineRegular, StateDot, Tooltip,
  } from '@deepseek-ai/dsh-client-ui-primitives/client'
@@ -98,6 +107,8 @@ diff --git a/packages/client/ui-subagent/src/client/SubagentCatalog.tsx b/packag
 +  readonly sessionId: SessionId
 +  /** Preset the child runs (summary projection), or undefined when unknown. */
 +  readonly agentPreset?: string | undefined
++  /** Agent (bot) id the child binds (summary projection), or undefined when unknown or unbound. */
++  readonly agentId?: string | undefined
 +}
 +
 +declare module '@deepseek-ai/dsh-client-ui-slots/client' {
@@ -117,7 +128,7 @@ diff --git a/packages/client/ui-subagent/src/client/SubagentCatalog.tsx b/packag
  /** One Session's direct subagents with their live activity. */
  export type SubagentCatalogSnapshot = Omit<SessionProjectionSnapshot, 'values' | 'state'> & {
    state: 'idle' | 'loading' | 'ready' | 'migration-required' | 'error'
-@@ -46,6 +68,9 @@ interface CatalogRowsProps {
+@@ -46,6 +70,9 @@ interface CatalogRowsProps {
    refreshProjection: (parentSessionId: SessionId) => void
    toggleBranch: (childSessionId: SessionId) => void
    closeCatalog: () => void
@@ -127,7 +138,7 @@ diff --git a/packages/client/ui-subagent/src/client/SubagentCatalog.tsx b/packag
  }
  
  /**
-@@ -246,7 +271,7 @@ function entryActivityLabel(
+@@ -246,7 +273,7 @@ function entryActivityLabel(
  /** Render one catalog level and recurse only through explicitly expanded rows. */
  function CatalogRows({
    parentSessionId, currentSessionId, catalog, catalogs, summaries, expanded, level,
@@ -136,7 +147,7 @@ diff --git a/packages/client/ui-subagent/src/client/SubagentCatalog.tsx b/packag
  }: CatalogRowsProps & { t: TranslateNS<typeof NS> }) {
    const [now, setNow] = useState(() => Date.now())
    const running = catalog.entries.some(entry => entry.activity === 'running')
-@@ -370,7 +395,11 @@ function CatalogRows({
+@@ -370,7 +397,14 @@ function CatalogRows({
                )}
              <div className={css.clickarea}>
                <span className={css.rowActivitySlot}>
@@ -144,12 +155,15 @@ diff --git a/packages/client/ui-subagent/src/client/SubagentCatalog.tsx b/packag
 +                {renderSlot !== undefined && 'sourceToolCallId' in entry && entry.sourceToolCallId !== undefined && renderSlot('subagent.catalog.row.avatar', {
 +                  sessionId: entry.id,
 +                  agentPreset: summary?.projectionValues?.agentPreset ?? undefined,
++                  ...(typeof summary?.projectionValues?.agentId === 'string'
++                    ? { agentId: summary.projectionValues.agentId }
++                    : {}),
 +                })}
 +                <span className={css.rowStatus} data-status={dotState}><StateDot state={dotState} /></span>
                </span>
                <span className={css.content}>
                  <span className={`${css.label} ${isCurrent ? css.currentLabel : ''}`}>{primaryLabel}</span>
-@@ -440,6 +469,8 @@ function CatalogRows({
+@@ -440,6 +474,8 @@ function CatalogRows({
                    refreshProjection={refreshProjection}
                    toggleBranch={toggleBranch}
                    closeCatalog={closeCatalog}
@@ -158,7 +172,7 @@ diff --git a/packages/client/ui-subagent/src/client/SubagentCatalog.tsx b/packag
                    t={t}
                  />
                </div>
-@@ -612,6 +643,14 @@ export interface CatalogTreeProps {
+@@ -612,6 +648,14 @@ export interface CatalogTreeProps {
    onOpened: () => void
    /** Focus the first row on mount, as a keyboard-opened popover does. */
    focusFirst?: boolean
@@ -173,7 +187,7 @@ diff --git a/packages/client/ui-subagent/src/client/SubagentCatalog.tsx b/packag
    t: TranslateNS<typeof NS>
  }
  
-@@ -624,7 +663,7 @@ export interface CatalogTreeProps {
+@@ -624,7 +668,7 @@ export interface CatalogTreeProps {
   */
  export function CatalogTree({
    rootSessionId, currentSessionId, catalog, catalogs, summaries,
@@ -182,7 +196,7 @@ diff --git a/packages/client/ui-subagent/src/client/SubagentCatalog.tsx b/packag
  }: CatalogTreeProps) {
    const [expanded, setExpanded] = useState<ReadonlySet<SessionId>>(() => new Set())
    const treeRef = useRef<HTMLDivElement>(null)
-@@ -681,6 +720,8 @@ export function CatalogTree({
+@@ -681,6 +725,8 @@ export function CatalogTree({
          refreshProjection={prepareLevel}
          toggleBranch={toggleBranch}
          closeCatalog={onOpened}
@@ -192,8 +206,18 @@ diff --git a/packages/client/ui-subagent/src/client/SubagentCatalog.tsx b/packag
        />
      </div>
 diff --git a/packages/client/ui-subagent/src/client/SubagentHeaderLineage.tsx b/packages/client/ui-subagent/src/client/SubagentHeaderLineage.tsx
+index 913415efa3..d877f57b47 100644
 --- a/packages/client/ui-subagent/src/client/SubagentHeaderLineage.tsx
 +++ b/packages/client/ui-subagent/src/client/SubagentHeaderLineage.tsx
+@@ -2,7 +2,7 @@
+ import { useCallback, useMemo, useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
+ import type { SessionId } from '@deepseek-ai/dsh-session/types'
+ import { MenuSurface } from '@deepseek-ai/dsh-client-ui-primitives/client'
+-import type { GlobalStandardProps, InjectFace, PropsLocale, PropsRuntime, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
++import type { GlobalStandardProps, InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
+ import { NS } from './locales.ts'
+ import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
+ import {
 @@ -15,6 +15,7 @@ export type { SubagentCatalogInjected } from './SubagentCatalog.tsx'
  /** Full props for the session-header lineage renderer. */
  export type SubagentHeaderLineageProps =
@@ -202,6 +226,24 @@ diff --git a/packages/client/ui-subagent/src/client/SubagentHeaderLineage.tsx b/
  
  function SubagentSwitcherIcon() {
    return (
+@@ -52,6 +53,8 @@ interface SwitcherProps extends InjectFace<SubagentCatalogInjected> {
+   useSessions: SubagentHeaderLineageProps['useSessions']
+   useSessionStatus: SubagentHeaderLineageProps['useSessionStatus']
+   t: TranslateNS<typeof NS>
++  /** Renders the declared catalog-row avatar seat; bot-agent occupies it for bot presets. */
++  renderSlot: SubagentHeaderLineageProps['renderSlot']
+   /** Portal that places the tree in the application document's body. */
+   Portal: ReturnType<GlobalStandardProps['useDocumentPortal']>
+ }
+@@ -67,7 +70,7 @@ interface SwitcherProps extends InjectFace<SubagentCatalogInjected> {
+  */
+ function Switcher({
+   rootSessionId, currentSessionId, displayTitle, openTitle,
+-  useSessions, useSessionStatus, openChild, openChildAside, prepareCatalog, t, Portal,
++  useSessions, useSessionStatus, openChild, openChildAside, prepareCatalog, renderSlot, t, Portal,
+ }: SwitcherProps) {
+   const projections = useSessions(state => state.projectionsBySession)
+   const summaries = useSessions(state => state.byId)
 @@ -202,6 +205,7 @@ function Switcher({
                prepareLevel={prepareLevel}
                onOpened={handleOpened}
@@ -210,6 +252,22 @@ diff --git a/packages/client/ui-subagent/src/client/SubagentHeaderLineage.tsx b/
                t={t}
              />
            </div>
+@@ -213,13 +217,13 @@ function Switcher({
+ 
+ /**
+  * Render one breadcrumb title together with its sibling switcher. The
+- * Session's own subagents are listed by the Session panel section.
++ * Session's own subagents are listed by the Session panel's activity items.
+  * @param props - Breadcrumb title, session standard props, and catalog actions.
+  * @returns A title-and-chevron sibling switcher, or nothing on a root session.
+  */
+ export function SubagentHeaderLineage({
+   lineageSessionId, displayTitle, openTitle,
+-  useSessions, useSession, useSessionStatus, openChild, openChildAside, refreshProjection, prepareCatalog, t, useDocumentPortal,
++  useSessions, useSession, useSessionStatus, openChild, openChildAside, refreshProjection, prepareCatalog, renderSlot, t, useDocumentPortal,
+ }: SubagentHeaderLineageProps) {
+   const Portal = useDocumentPortal()
+   const address = useSession(session => session.subagent?.address)
 @@ -245,6 +249,7 @@ export function SubagentHeaderLineage({
        openChildAside={openChildAside}
        refreshProjection={refreshProjection}
@@ -218,8 +276,23 @@ diff --git a/packages/client/ui-subagent/src/client/SubagentHeaderLineage.tsx b/
        t={t}
        Portal={Portal}
      />
+diff --git a/packages/client/ui-subagent/src/client/index.ts b/packages/client/ui-subagent/src/client/index.ts
+index 7042358da3..5734a23c1b 100644
+--- a/packages/client/ui-subagent/src/client/index.ts
++++ b/packages/client/ui-subagent/src/client/index.ts
+@@ -169,6 +169,9 @@ export function apply(ctx: ClientContext): void {
+       name: 'conversation.session.header.lineage',
+       locale: NS,
+       inject: catalogActions,
++      // The catalog-row avatar seat rides the lineage switcher: the Session panel
++      // lists subagents as activity items, and the switcher renders the catalog tree.
++      children: { 'subagent.catalog.row.avatar': { kind: 'list', scope: 'root', inline: true } },
+     }, SubagentHeaderLineage),
+   )
+   ctx.slots.inject(
 diff --git a/packages/client/ui-subagent/tests/catalog-avatar-styles.client.spec.ts b/packages/client/ui-subagent/tests/catalog-avatar-styles.client.spec.ts
 new file mode 100644
+index 0000000000..4f8dd0bd8a
 --- /dev/null
 +++ b/packages/client/ui-subagent/tests/catalog-avatar-styles.client.spec.ts
 @@ -0,0 +1,58 @@
@@ -282,6 +355,7 @@ new file mode 100644
 +  })
 +})
 diff --git a/packages/client/ui-subagent/tests/conversation-ui.client.spec.tsx b/packages/client/ui-subagent/tests/conversation-ui.client.spec.tsx
+index 72d5286c86..2d8526885c 100644
 --- a/packages/client/ui-subagent/tests/conversation-ui.client.spec.tsx
 +++ b/packages/client/ui-subagent/tests/conversation-ui.client.spec.tsx
 @@ -9,6 +9,7 @@ import type {
@@ -292,6 +366,22 @@ diff --git a/packages/client/ui-subagent/tests/conversation-ui.client.spec.tsx b
  import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-status/client'
  import { SubagentHeaderLineage, type SubagentHeaderLineageProps } from '../src/client/SubagentHeaderLineage.tsx'
  import {
+@@ -140,6 +141,7 @@ function props(
+     prepareCatalog: vi.fn<(id: SessionId) => Promise<void>>().mockResolvedValue(),
+     lineageSessionId: PARENT,
+     displayTitle: 'Parent title',
++    renderSlot: vi.fn(() => null),
+     t,
+   } satisfies HeaderCatalogProps
+ }
+@@ -208,6 +210,7 @@ function Section({ dismissOverlay, ...props }: Omit<HeaderCatalogProps, 'lineage
+       openChildAside={props.openChildAside}
+       prepareLevel={levelPreparer(props.prepareCatalog)}
+       onOpened={dismissOverlay ?? vi.fn()}
++      renderSlot={props.renderSlot}
+       t={props.t}
+     />
+   )
 @@ -434,6 +437,10 @@ describe('SubagentHeaderLineage', () => {
      expect(screen.getByRole('group').getAttribute('aria-busy')).toBeNull()
      expect(screen.getByRole('treeitem', { name: /indexer/ }).querySelector('[data-state="idle"]')).not.toBeNull()
