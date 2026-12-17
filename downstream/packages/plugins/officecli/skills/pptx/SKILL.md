@@ -2,9 +2,14 @@
 name: pptx
 summary: 制作企业版式 .pptx 演示文稿
 description: "Use this skill any time a .pptx file is involved -- as input, output, or both. This includes: creating slide decks, pitch decks, or presentations; reading, parsing, or extracting text from any .pptx file; editing, modifying, or updating existing presentations; combining or splitting slide files; working with templates, layouts, speaker notes, or comments. Trigger whenever the user mentions 'deck', 'slides', 'presentation', 'pitch', or references a .pptx filename. 万相企业模板优先：中文微软雅黑、主色 #2563EB、禁止默认 Calibri 与彩虹配色。体裁深规则已并入本技能 references（触发词保留）：融资路演 -- 'pitch deck', 'investor deck', 'Series A deck', 'Series B deck', 'Series C deck', 'fundraising deck', 'seed pitch', 'VC deck', 'raising capital', 'term sheet presentation', 路演, 融资 --> references/pitch-deck.md；平滑切换动效 -- 'morph', 'morph transition', 'smooth transition', 'continuous animation across slides', 'Keynote-style transition', 'animated slide sequence', 'shape continuity across slides', 平滑切换, 连续动画 --> references/morph-ppt.md（52 风格库 references/morph-ppt/styles/INDEX.md）。"
+sections:
+  - ref: references/officecli-tools.md
+    tools: [officecli]
 ---
 
 # OfficeCLI PPTX Skill
+
+> **工具解锁**：调用 `officecli` / `officecli-create` 前，先执行 `skill({ name: "pptx", ref: "references/officecli-tools.md" })` 读取 [references/officecli-tools.md](references/officecli-tools.md)，读取后这两个工具才会解锁并出现在工具列表中。
 
 ## 体裁路由与共享层（先读再动手）
 

@@ -88,6 +88,7 @@ describe('catalog registration', () => {
     expect(entry.description).toBe(fields.description)
     expect(entry.summary).toBe(fields.summary)
     expect(entry.source).toBe('bundled')
+    expect(entry.metadata).toEqual({ sections: [{ ref: 'references/tools.md', tools: ['proactive'] }] })
   })
 
   it('serves the document byte-for-byte', async () => {
@@ -95,5 +96,6 @@ describe('catalog registration', () => {
     apply(context as never, { enabled: true, usersRoot: '/tmp/unused', userId: 'local', cwd: '/tmp', enabledTasks: [], archiveDays: 90 })
     const served = await registered[0].get()
     expect(served.content).toBe(await readFile(SKILL_FILE, 'utf8'))
+    expect(served.metadata).toEqual({ sections: [{ ref: 'references/tools.md', tools: ['proactive'] }] })
   })
 })

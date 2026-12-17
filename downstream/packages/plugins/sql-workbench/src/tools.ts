@@ -25,10 +25,18 @@ function jsonArray<T>(promise: Promise<T[]>): Promise<Array<Record<string, JsonV
   return promise as unknown as Promise<Array<Record<string, JsonValue>>>
 }
 
+/** Hidden group declaration shared by every model-facing SQL workbench tool. */
+const SQL_TOOL_DISCLOSURE = {
+  group: 'sql',
+  disclosure: { default: 'hidden', unlockBy: ['skill:sql-workbench'] },
+} as const
+
 /** 注册 AI 与当前查询、数据源目录和查询执行联动的模型工具。 */
 export function registerSqlTools(ctx: SqlContext, runtime: SqlWorkbenchRuntime): () => void {
   const disposers: Array<() => void> = []
-  const register = (tool: ReturnType<typeof defineTool>): void => { disposers.push(ctx.tools.register(tool)) }
+  const register = (tool: ReturnType<typeof defineTool>): void => {
+    disposers.push(ctx.tools.register({ ...tool, ...SQL_TOOL_DISCLOSURE }))
+  }
 
   register(defineTool({
     name: 'sql_list_connections',

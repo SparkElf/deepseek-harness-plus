@@ -3,6 +3,7 @@ import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { ApiContext } from './context.ts'
 import { buildCurlForRequest, executeApiRequest } from './executor.ts'
 import { exportApiDocument, importApiDocument, type ApiExchangeFormat } from './import-export.ts'
+import { apiClientSkillProvider } from './skill.ts'
 import { ApiClientStore } from './store.ts'
 import type { ApiAuthSecretInput, ApiCollection, ApiEnvironment, ApiRequest, ApiWorkspace } from './types.ts'
 
@@ -79,15 +80,28 @@ export function apply(ctx: ApiContext): void {
   const store = new ApiClientStore()
   const logger = ctx.logger as unknown as { error(...args: unknown[]): void }
   const methods = createApiClientHostMethods(store)
+  const hostWithInject = ctx as unknown as {
+    inject?: (deps: readonly string[], run: (scoped: { skills: { registerProvider: (provider: () => unknown) => unknown } }) => void) => void
+  }
+  if (typeof hostWithInject.inject === 'function') {
+    hostWithInject.inject(['skills'], (scoped) => {
+      scoped.skills.registerProvider(() => apiClientSkillProvider() as never)
+    })
+  }
+  const API_TOOL_DISCLOSURE = {
+    group: 'api',
+    disclosure: { default: 'hidden', unlockBy: ['skill:api-client'] },
+  } as const
+  const registerTool = (tool: ReturnType<typeof defineTool>): () => void => ctx.tools.register({ ...tool, ...API_TOOL_DISCLOSURE })
   ctx.effect(() => ctx.webServer.register({ kind: 'prefix', path: '/dsh-api-client/api', handler: async (req, res) => {
     const method = new URL(req.url ?? '/', 'http://dsh.internal').pathname.slice('/dsh-api-client/api/'.length)
     try { const handler = methods[method]; if (handler === undefined) throw new Error('Unknown API Client method: ' + method); writeJson(res, 200, await handler(await readBody(req))) }
     catch (error) { logger.error('[dsh-api-client] API request failed', error); writeJson(res, 500, { error: error instanceof Error ? error.message : String(error) }) }
   } }), 'dsh-api-client: HTTP API')
   const open = { type: 'object', additionalProperties: true } as const
-  ctx.effect(() => ctx.tools.register(defineTool({ name: 'api_list_requests', description: 'List API workspaces, collections, environments, and requests without secret values.', parameters: {}, output: { schema: open, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value, null, 2) }] }, execute: async () => { const state = await store.state(); return toolJson({ workspaces: state.workspaces, collections: state.collections, environments: state.environments, requests: state.requests.map(sanitizedRequest) }) } })), 'dsh-api-client: list requests tool')
-  ctx.effect(() => ctx.tools.register(defineTool({ name: 'api_get_request', description: 'Read one saved API request without authorization secrets.', parameters: { request_id: { type: 'string', required: true } }, output: { schema: open, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value, null, 2) }] }, execute: async (args: { request_id: string }) => sanitizedRequest(await store.request(args.request_id)) })), 'dsh-api-client: get request tool')
-  ctx.effect(() => ctx.tools.register(defineTool({ name: 'api_prepare_request', description: 'Prepare but do not execute a saved API request for user review in the API Client.', parameters: { request_id: { type: 'string', required: true } }, output: { schema: open, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value, null, 2) }] }, execute: async (args: { request_id: string }) => toolJson({ request: sanitizedRequest(await store.request(args.request_id)), executable: false, reason: 'Open the API Client and explicitly send the request.' }) })), 'dsh-api-client: prepare request tool')
+  ctx.effect(() => registerTool(defineTool({ name: 'api_list_requests', description: 'List API workspaces, collections, environments, and requests without secret values.', parameters: {}, output: { schema: open, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value, null, 2) }] }, execute: async () => { const state = await store.state(); return toolJson({ workspaces: state.workspaces, collections: state.collections, environments: state.environments, requests: state.requests.map(sanitizedRequest) }) } })), 'dsh-api-client: list requests tool')
+  ctx.effect(() => registerTool(defineTool({ name: 'api_get_request', description: 'Read one saved API request without authorization secrets.', parameters: { request_id: { type: 'string', required: true } }, output: { schema: open, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value, null, 2) }] }, execute: async (args: { request_id: string }) => sanitizedRequest(await store.request(args.request_id)) })), 'dsh-api-client: get request tool')
+  ctx.effect(() => registerTool(defineTool({ name: 'api_prepare_request', description: 'Prepare but do not execute a saved API request for user review in the API Client.', parameters: { request_id: { type: 'string', required: true } }, output: { schema: open, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value, null, 2) }] }, execute: async (args: { request_id: string }) => toolJson({ request: sanitizedRequest(await store.request(args.request_id)), executable: false, reason: 'Open the API Client and explicitly send the request.' }) })), 'dsh-api-client: prepare request tool')
 
   const approve = async (tool: string, exec: { agent?: unknown; callId: string; signal: AbortSignal }, reason: string): Promise<void> => {
     if (exec.agent === undefined) throw new Error(tool + ' requires an initiating agent')
@@ -106,7 +120,7 @@ export function apply(ctx: ApiContext): void {
     } catch { /* audit must not fail the tool */ }
   }
 
-  ctx.effect(() => ctx.tools.register(defineTool({
+  ctx.effect(() => registerTool(defineTool({
     name: 'api_save_request',
     description: 'Create or update an API Client request (workspace/collection/name/method/url/query/headers/body). Authorization takes a credential_ref naming a DSH credential, never a plaintext token; configure secrets in the DSH Credentials UI. The write requires user approval and is audited; the returned request has no secret values.',
     parameters: {
@@ -170,7 +184,7 @@ export function apply(ctx: ApiContext): void {
     },
   })), 'dsh-api-client: save request tool')
 
-  ctx.effect(() => ctx.tools.register(defineTool({
+  ctx.effect(() => registerTool(defineTool({
     name: 'api_save_environment',
     description: 'Create or update an API Client environment. Non-secret variables carry a value; secret variables take credential_ref naming a DSH credential and never a plaintext value. The write requires user approval and is audited; secret values are never returned.',
     parameters: {
@@ -210,7 +224,7 @@ export function apply(ctx: ApiContext): void {
     },
   })), 'dsh-api-client: save environment tool')
 
-  ctx.effect(() => ctx.tools.register(defineTool({
+  ctx.effect(() => registerTool(defineTool({
     name: 'api_delete_request',
     description: 'Delete one saved API Client request and its stored authorization secret. Requires user approval; the result is audited.',
     parameters: { request_id: { type: 'string', required: true, description: 'Request id to delete.' } },

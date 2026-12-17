@@ -84,6 +84,81 @@ function summaryOf(name: BundledSkillName): string | undefined {
   return frontmatterField(splitFrontmatter(raw).front, 'summary')
 }
 
+/** One reference-bound tool group from a skill's frontmatter `sections` declaration. */
+export interface SkillSectionMetadata {
+  /** Skill-relative reference path, such as `references/officecli-tools.md`. */
+  readonly ref: string
+  /** Tool groups unlocked when that reference is read. */
+  readonly tools: readonly string[]
+}
+
+/** Whether a sections reference path stays inside its skill directory. */
+function isSkillRelativeRef(ref: string): boolean {
+  if (ref.length === 0 || ref.startsWith('/') || ref.startsWith('\\') || /^[a-zA-Z]:/.test(ref) || ref.includes('\0')) return false
+  return ref.split(/[\\/]/).every(segment => segment.length > 0 && segment !== '.' && segment !== '..')
+}
+
+/** Unquote one simple YAML scalar. */
+function unquote(value: string): string {
+  const trimmed = value.trim()
+  if (trimmed.length >= 2 && ((trimmed.startsWith('"') && trimmed.endsWith('"')) || (trimmed.startsWith("'") && trimmed.endsWith("'")))) {
+    return trimmed.slice(1, -1)
+  }
+  return trimmed
+}
+
+/**
+ * Parse the top-level `sections` declaration from skill frontmatter.
+ * Malformed declarations are dropped, leaving the group whole-skill.
+ * @param front - frontmatter text without the `---` fences.
+ * @returns validated sections, or undefined when absent or malformed.
+ */
+export function parseSkillSections(front: string): readonly SkillSectionMetadata[] | undefined {
+  const lines = front.split(/\r?\n/u)
+  const start = lines.findIndex(line => /^sections\s*:/u.test(line))
+  if (start < 0) return undefined
+  const header = lines[start] ?? ''
+  if (/^sections\s*:\s*\[\s*\]\s*$/u.test(header)) return []
+  if (!/^sections\s*:\s*$/u.test(header)) return undefined
+  const entries: Array<{ ref?: string; tools?: string[] }> = []
+  let current: { ref?: string; tools?: string[] } | undefined
+  for (let index = start + 1; index < lines.length; index += 1) {
+    const line = lines[index] ?? ''
+    if (line.trim() === '' || line.trimStart().startsWith('#')) continue
+    if (!/^\s/u.test(line)) break
+    const item = /^\s*-\s+ref:\s*(.+?)\s*$/u.exec(line)
+    if (item !== null) {
+      if (current !== undefined) entries.push(current)
+      current = { ref: unquote(item[1] ?? '') }
+      continue
+    }
+    const tools = /^\s+tools:\s*\[(.*)\]\s*$/u.exec(line)
+    if (tools !== null && current !== undefined) {
+      const raw = tools[1] ?? ''
+      const parts = raw.split(',')
+      const values = parts.map(part => unquote(part)).filter(part => part !== '')
+      if (raw.trim() !== '' && (values.length !== parts.length || parts.some(part => part.trim() === ''))) return undefined
+      current.tools = values
+      continue
+    }
+    return undefined
+  }
+  if (current !== undefined) entries.push(current)
+  const sections: SkillSectionMetadata[] = []
+  for (const entry of entries) {
+    if (entry.ref === undefined || !isSkillRelativeRef(entry.ref) || entry.tools === undefined) return undefined
+    if (!entry.tools.every(tool => tool.length > 0)) return undefined
+    sections.push({ ref: entry.ref, tools: entry.tools })
+  }
+  return sections
+}
+
+/** Frontmatter metadata a candidate or definition exposes to the skill registry. */
+function metadataOf(raw: string): { readonly metadata?: Readonly<Record<string, unknown>> } {
+  const sections = parseSkillSections(splitFrontmatter(raw).front)
+  return sections === undefined ? {} : { metadata: { sections } }
+}
+
 /**
  * A catalog entry with the optional display summary.
  *
@@ -95,11 +170,13 @@ type BundledCandidate = SkillCandidate & { readonly summary?: string }
 
 function candidateOf(name: BundledSkillName): BundledCandidate {
   const summary = summaryOf(name)
+  const metadata = metadataOf(readFileSync(skillFile(name), 'utf8'))
   return {
     name,
     path: skillFile(name),
     description: descriptionOf(name),
     ...summary === undefined ? {} : { summary },
+    ...metadata,
     invocation: INVOCATION,
     provider: `officecli-${name}`,
     source: 'bundled',
@@ -127,6 +204,7 @@ export function createSkillProviders(): SkillProvider[] {
           provider: candidate.provider,
           source: candidate.source,
           resourceBase: candidate.resourceBase,
+          ...metadataOf(raw),
           content: splitFrontmatter(raw).body.trim(),
         }
       },

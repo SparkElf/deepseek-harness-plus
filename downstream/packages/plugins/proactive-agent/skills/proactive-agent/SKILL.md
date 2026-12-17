@@ -7,9 +7,14 @@ description: |
   触发：心跳会话收到 proactive: 前缀的 schedule/巡检唤醒消息时加载本技能执行本轮任务；
   用户要求执行、检查、补投主动助手任务时也加载。不写记忆——记忆处理请求投递记忆守护会话。
   Do NOT trigger for: 记忆抽取/dream/冲突复核（归 memory 技能与守护会话）、普通会话内答疑。
+sections:
+  - ref: references/tools.md
+    tools: [proactive]
 ---
 
 # proactive-agent（后台任务技能 · 中文权威）
+
+> **工具解锁**：调用 `proactive_ledger` / `proactive_deliver` 前，先执行 `skill({ name: "proactive-agent", ref: "references/tools.md" })` 读取 [references/tools.md](references/tools.md)；读取后这两个工具才会解锁并出现在工具列表中。心跳会话加载本技能后先完成这一步再记账或投递。
 
 > 设计合同：仓库 `docs/design/proactive-agent.md` 与 `reports/proactive-agent-final-plan.md`（§二 触发和调度 / §四 决策 / §六 交付）。汇总索引：仓库 `docs/design/proactive-agent-task-prompts.md`。逐件生产级 prompt 见本技能 `references/tasks/`（25 件 × 8 类文件夹，编号跳过 06：记忆演进类归守护不建），仅启用任务按需加载对应 reference。
 

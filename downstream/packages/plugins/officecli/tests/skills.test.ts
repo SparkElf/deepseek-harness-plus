@@ -8,6 +8,7 @@ import {
   bundledSkillText,
   createSkillProviders,
   genreReferenceFile,
+  parseSkillSections,
   skillFile,
   type GenreReferenceName,
 } from '../src/skills.js'
@@ -69,6 +70,23 @@ describe('exposed carrier skills', () => {
       expect((definition as { summary?: string }).summary).toBe((candidate as { summary?: string }).summary)
       expect(definition!.description).toBe(candidate!.description)
     }
+  })
+
+  it('exposes the frontmatter sections binding the officecli group to its tool reference', async () => {
+    for (const provider of createSkillProviders()) {
+      const [candidate] = candidatesOf(await provider.list({}))
+      const definition = await provider.get(candidate!, {})
+      if (candidate!.name === 'data-dashboard') {
+        expect(candidate!.metadata?.sections).toBeUndefined()
+        expect(definition!.metadata?.sections).toBeUndefined()
+        continue
+      }
+      expect(candidate!.metadata?.sections).toEqual([
+        { ref: 'references/officecli-tools.md', tools: ['officecli'] },
+      ])
+      expect(definition!.metadata?.sections).toEqual(candidate!.metadata?.sections)
+    }
+    expect(parseSkillSections('name: x\nsections:\n  - ref: ../escape.md\n    tools: [officecli]')).toBeUndefined()
   })
 
   it('keeps every retired genre trigger word in the carrier description', () => {

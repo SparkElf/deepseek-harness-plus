@@ -222,6 +222,8 @@ export function apply(ctx: Context, config: Config): void {
   const tier = config.tier ?? DEFAULT_TIER
   ctx.tools.register(defineTool({
     name: 'mineru_parse_pdf',
+    group: 'mineru',
+    disclosure: { default: 'hidden', unlockBy: ['skill:pdf'] },
     description: 'Parse a PDF with MinerU. Pass the exact read-only file path shown in the uploaded-file message. Use this for PDF text, tables, reading order, and OCR; use OfficeCLI for DOCX, XLSX, and PPTX files.',
     parameters: {
       file_path: {

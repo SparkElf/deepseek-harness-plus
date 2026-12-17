@@ -128,12 +128,10 @@ describe('tool visibility declarations', () => {
     }
   })
 
-  it('keeps retrieval entry points and the workflow plaza visible; every other group hides behind its skill', () => {
+  it('keeps only retrieval entry points visible; every other group hides behind its skill', () => {
     const visible = DECLARED_TOOL_NAMES.filter(name => TOOL_VISIBILITY[name].disclosure.default === 'visible')
     expect(visible.sort()).toEqual([
       'kb_chunk_get', 'kb_outline', 'kb_search', 'memory_context', 'memory_search',
-      'workflow_list', 'workflow_publish', 'workflow_review_decide', 'workflow_review_list',
-      'workflow_review_scan', 'workflow_unpublish', 'workflow_update',
     ])
     for (const name of DECLARED_TOOL_NAMES) {
       const { group, disclosure } = TOOL_VISIBILITY[name]
@@ -223,6 +221,7 @@ describe('SKILL.md sections frontmatter', () => {
       { ref: 'references/organize.md', tools: ['kb-files'] },
       { ref: 'references/summarize.md', tools: ['kb-files'] },
       { ref: 'references/graph.md', tools: ['kg'] },
+      { ref: 'references/workflow-plaza.md', tools: ['workflow'] },
     ])
     expect(memorySections).toEqual([
       { ref: 'references/guardian.md', tools: ['mem-write'] },
@@ -241,9 +240,9 @@ describe('fixture host projection (base-layer contract)', () => {
     'workflow_list', 'workflow_publish', 'workflow_update', 'workflow_unpublish',
     'workflow_review_list', 'workflow_review_scan', 'workflow_review_decide',
   ]
-  const alwaysVisible = [...entryPoints, ...workflowNames]
+  const alwaysVisible = [...entryPoints]
 
-  it('default session: only the entry points, the workflow plaza and undeclared tools are visible', () => {
+  it('default session: only the entry points and undeclared tools are visible', () => {
     const visible = projectVisible(definitions())
     expect(visible.sort()).toEqual([...alwaysVisible, 'other_plugin_tool'].sort())
   })
@@ -253,7 +252,18 @@ describe('fixture host projection (base-layer contract)', () => {
     expect(visible).toContain('kb_sync')
     expect(visible).not.toContain('kb_file_write')
     expect(visible).not.toContain('kg_add')
+    expect(visible).not.toContain('workflow_publish')
     expect(visible).toHaveLength(alwaysVisible.length + 10 + 1)
+  })
+
+  it('reading workflow-plaza.md unlocks the workflow plaza group', () => {
+    const visible = projectVisible(definitions(), {
+      loadedSkills: ['knowledge-base'],
+      readRefs: [{ skill: 'knowledge-base', ref: 'references/workflow-plaza.md' }],
+    })
+    expect(visible).toContain('workflow_publish')
+    expect(visible).toContain('workflow_review_decide')
+    expect(visible).toHaveLength(alwaysVisible.length + 10 + workflowNames.length + 1)
   })
 
   it('reading graph.md unlocks only the kg group; reading a file ref unlocks kb-files', () => {

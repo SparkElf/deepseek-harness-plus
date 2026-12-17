@@ -9,6 +9,8 @@ sections:
     tools: [kb-files]
   - ref: references/graph.md
     tools: [kg]
+  - ref: references/workflow-plaza.md
+    tools: [workflow]
 ---
 
 # 知识库 — 增删改查
@@ -44,6 +46,7 @@ skill({ name: "knowledge-base", ref: "references/graph.md" })
 - **显式生成文档摘要**：[references/summarize.md](references/summarize.md)
 - **定向建立/补齐向量索引**：[references/vectorize.md](references/vectorize.md)
 - **知识图谱主题卡与关系文档**：[references/graph.md](references/graph.md)
+- **Workflow Plaza 发布/维护/审核**：[references/workflow-plaza.md](references/workflow-plaza.md)（读取该参考会解锁 `workflow_*` 工具）
 
 ## 一、查（Agentic RAG：先检索，再验证，最后引用）
 

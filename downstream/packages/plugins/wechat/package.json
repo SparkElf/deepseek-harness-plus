@@ -40,7 +40,9 @@
     "windows",
     "README.md",
     "README.zh.md",
-    "LICENSE"
+    "LICENSE",
+    "skills/wechat/SKILL.md",
+    "skills/wechat/references/**/*"
   ],
   "scripts": {
     "build": "rm -rf lib && tsdown",

@@ -228,6 +228,75 @@ interface HostContext {
 
 /** The skill directory shipped with this package. */
 const SKILL_DIR = fileURLToPath(new URL('../skills/proactive-agent/', import.meta.url))
+
+/** One reference-bound tool group from the skill's frontmatter `sections`. */
+interface SkillSectionMetadata {
+  readonly ref: string
+  readonly tools: readonly string[]
+}
+
+/** Whether a sections reference stays inside its skill directory. */
+function isSkillRelativeRef(ref: string): boolean {
+  if (ref.length === 0 || ref.startsWith('/') || ref.startsWith('\\') || /^[a-zA-Z]:/.test(ref) || ref.includes('\0')) return false
+  return ref.split(/[\\/]/).every(segment => segment.length > 0 && segment !== '.' && segment !== '..')
+}
+
+/** Unquote one simple YAML scalar. */
+function unquoteYaml(value: string): string {
+  const trimmed = value.trim()
+  if (trimmed.length >= 2 && ((trimmed.startsWith('"') && trimmed.endsWith('"')) || (trimmed.startsWith("'") && trimmed.endsWith("'")))) {
+    return trimmed.slice(1, -1)
+  }
+  return trimmed
+}
+
+/**
+ * Parse the top-level `sections` declaration from a skill's frontmatter.
+ * Malformed declarations are dropped, leaving groups whole-skill.
+ * @param source - full SKILL.md text.
+ * @returns validated sections, or undefined when absent or malformed.
+ */
+function skillSectionsOf(source: string): readonly SkillSectionMetadata[] | undefined {
+  const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u.exec(source)
+  if (match === null) return undefined
+  const lines = (match[1] ?? '').split(/\r?\n/u)
+  const start = lines.findIndex(line => /^sections\s*:/u.test(line))
+  if (start < 0) return undefined
+  const header = lines[start] ?? ''
+  if (/^sections\s*:\s*\[\s*\]\s*$/u.test(header)) return []
+  if (!/^sections\s*:\s*$/u.test(header)) return undefined
+  const entries: Array<{ ref?: string; tools?: string[] }> = []
+  let current: { ref?: string; tools?: string[] } | undefined
+  for (let index = start + 1; index < lines.length; index += 1) {
+    const line = lines[index] ?? ''
+    if (line.trim() === '' || line.trimStart().startsWith('#')) continue
+    if (!/^\s/u.test(line)) break
+    const item = /^\s*-\s+ref:\s*(.+?)\s*$/u.exec(line)
+    if (item !== null) {
+      if (current !== undefined) entries.push(current)
+      current = { ref: unquoteYaml(item[1] ?? '') }
+      continue
+    }
+    const tools = /^\s+tools:\s*\[(.*)\]\s*$/u.exec(line)
+    if (tools !== null && current !== undefined) {
+      const raw = tools[1] ?? ''
+      const parts = raw.split(',')
+      const values = parts.map(part => unquoteYaml(part)).filter(part => part !== '')
+      if (raw.trim() !== '' && (values.length !== parts.length || parts.some(part => part.trim() === ''))) return undefined
+      current.tools = values
+      continue
+    }
+    return undefined
+  }
+  if (current !== undefined) entries.push(current)
+  const sections: SkillSectionMetadata[] = []
+  for (const entry of entries) {
+    if (entry.ref === undefined || !isSkillRelativeRef(entry.ref) || entry.tools === undefined) return undefined
+    if (!entry.tools.every(tool => tool.length > 0)) return undefined
+    sections.push({ ref: entry.ref, tools: entry.tools })
+  }
+  return sections
+}
 const SKILL_FILE = join(SKILL_DIR, 'SKILL.md')
 
 /** Outcome of a fallback round summary: the turn failure, else the model's own exit marker. */
@@ -600,6 +669,7 @@ export function apply(ctx: Context, config: Config): void {
   const skillEntry = async () => {
     const source = await readFile(SKILL_FILE, 'utf8')
     const { fields } = parseFrontmatter(source)
+    const sections = skillSectionsOf(source)
     return {
       name: 'proactive-agent',
       description: fields.description ?? '',
@@ -611,6 +681,7 @@ export function apply(ctx: Context, config: Config): void {
       rank: BUNDLED_SKILL_RANK,
       locator: new URL('../skills/proactive-agent/SKILL.md', import.meta.url),
       path: SKILL_FILE,
+      ...sections === undefined ? {} : { metadata: { sections } },
     } as const
   }
   ctx.skills.registerProvider(() => ({
@@ -636,6 +707,8 @@ export function apply(ctx: Context, config: Config): void {
 
   ctx.tools.register(defineTool({
     name: 'proactive_deliver',
+    group: 'proactive',
+    disclosure: { default: 'hidden', unlockBy: ['skill:proactive-agent'] },
     description: 'Deliver one proactive-agent decision/briefing text to another session (typically the super-assistant user session) through the official auto-resume shape: resolveAgent → followup(agent-message) → flush. Refused while proactive.enabled is off. NO_ACTION results are never delivered.',
     parameters: {
       session_id: { type: 'string', required: true, description: 'Target session id (the super-assistant user session).' },
@@ -674,6 +747,8 @@ export function apply(ctx: Context, config: Config): void {
   const taskRequiredActions = new Set(['summary', 'proposal', 'report'])
   ctx.tools.register(defineTool({
     name: 'proactive_ledger',
+    group: 'proactive',
+    disclosure: { default: 'hidden', unlockBy: ['skill:proactive-agent'] },
     description: 'Read and write the proactive-agent/ filesystem ledger (zero new tables). Write actions (summary/proposal/report/inbox/archive/cursor_write) are refused while proactive.enabled is off; reads and user feedback stay available so existing proposals remain queryable. Dedupe before creating: action=active checks pending proposals by task/thread_ref.',
     parameters: {
       action: {

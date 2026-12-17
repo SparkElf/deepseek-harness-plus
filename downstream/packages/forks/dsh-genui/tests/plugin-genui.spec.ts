@@ -475,6 +475,7 @@ describe('genui:fence section', () => {
       provider: 'dsh-genui',
       source: 'bundled',
     })
+    expect(skill?.metadata).toEqual({ sections: [{ ref: 'references/tools.md', tools: ['genui'] }] })
     expect(skill?.description).toBe(summary?.description)
     expect(skill?.description).toContain('Preserve conversation language')
     expect(skill?.description).not.toMatch(/[\u3400-\u9fff]/u)

@@ -20,7 +20,7 @@ describe('proactive-agent composition', () => {
   it('activates through a real cordis Context and registers both tools', async () => {
     const root = await mkdtemp(join(tmpdir(), 'proactive-composition-'))
     try {
-      const tools: Array<{ name: string }> = []
+      const tools: Array<{ name: string; group?: string; disclosure?: unknown }> = []
       const providers: string[] = []
       const ctx = new Context()
       ctx.provide('skills', {
@@ -44,6 +44,10 @@ describe('proactive-agent composition', () => {
       const fiber = ctx.plugin(proactive, { enabled: false, usersRoot: root, userId: 'local', cwd: root, enabledTasks: [], archiveDays: 90 })
       await fiber.await()
       expect(tools.map(tool => tool.name).sort()).toEqual(['proactive_deliver', 'proactive_ledger'])
+      for (const tool of tools) {
+        expect(tool.group).toBe('proactive')
+        expect(tool.disclosure).toEqual({ default: 'hidden', unlockBy: ['skill:proactive-agent'] })
+      }
       expect(providers).toEqual(['proactive-agent'])
       expect(ctx.get('proactiveAgent')).toBeDefined()
       await fiber.dispose()

@@ -218,6 +218,8 @@ export function apply(ctx: Context): void {
 
   ctx.tools.register(defineTool({
     name: 'officecli',
+    group: 'officecli',
+    disclosure: { default: 'hidden', unlockBy: ['skill:word', 'skill:excel', 'skill:pptx', 'skill:officecli'] },
     description: 'Run the official OfficeCLI binary to create, read, validate, and modify original DOCX, XLSX, or PPTX files. Pass a pre-split argv array without the leading officecli command. `create` of a .docx defaults to the gbt9704-2012 style-pack template (GB/T 9704-2012 page geometry, fonts, black headings); pass --style-pack <name> to switch, or --minimal for the raw Word baseline. Before editing, load the matching bundled skill (`word`, `excel`, `pptx`, or `data-dashboard` for HTML data reports) through the DSH skill loader; genre guides (academic-paper, word-form, financial-model, pitch-deck, morph-ppt) are references inside those skills, and `officecli load_skill <name>` still answers with the same Wanxiang-customized text for carriers and genres alike. Use help for element schemas. Use absolute workspace file paths. Do not create HTML, PNG, PDF, or Univer preview copies. End a completed workflow with save and include each original file path in the final response.',
     parameters: {
       command: {
@@ -242,6 +244,8 @@ export function apply(ctx: Context): void {
 
   ctx.tools.register(defineTool({
     name: 'officecli-create',
+    group: 'officecli',
+    disclosure: { default: 'hidden', unlockBy: ['skill:word', 'skill:excel', 'skill:pptx', 'skill:officecli'] },
     description: 'Create a blank DOCX from an OfficeCLI style-pack template, then edit it with the officecli tool. Default style pack gbt9704-2012 (GB/T 9704-2012: A4, 37/35/28/26 mm margins, 3号仿宋 body, 2号小标宋 title, black Heading 1–6/Title, 22 lines × 28 chars, page-number footer). Use --style-pack red-header for 红头文件. This is the preferred create path for Chinese government and ordinary Word documents: default gbt9704-2012, --style-pack gbt9704-letter for 函, --style-pack gbt9704-minutes for 纪要, --style-pack red-header for 红头文件. Use officecli create only for xlsx/pptx or an explicit --minimal raw baseline.',
     parameters: {
       file: { type: 'string', description: 'Absolute (or workspace-relative) .docx path to create.' },

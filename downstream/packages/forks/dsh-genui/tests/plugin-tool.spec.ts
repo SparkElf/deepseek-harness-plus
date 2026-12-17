@@ -36,6 +36,14 @@ describe('validated fence delivery', () => {
 })
 
 describe('render_ui tool definition', () => {
+  it('declares the hidden genui group unlocked by the genui skill', () => {
+    expect(tool.group).toBe('genui')
+    expect(tool.disclosure).toEqual({ default: 'hidden', unlockBy: ['skill:genui'] })
+    const validate = createValidateDshUiTool()
+    expect(validate.group).toBe('genui')
+    expect(validate.disclosure).toEqual({ default: 'hidden', unlockBy: ['skill:genui'] })
+  })
+
   it('keeps channel selection independent of usage frequency and state persistence', () => {
     const description = JSON.stringify({ description: tool.description, parameters: tool.parameters })
     expect(description).toContain('current usage preference')

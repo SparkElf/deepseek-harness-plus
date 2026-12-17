@@ -152,7 +152,8 @@ const metadatalessProvider = () => {
 
 const foreign = { name: 'other_plugin_tool' }
 const definitions = () => [...declareToolVisibility(toolDefinitions()), foreign]
-const ALWAYS_VISIBLE_COUNT = 12 // 5 retrieval entry points + 7 workflow plaza tools
+const ALWAYS_VISIBLE_COUNT = 5 // 5 retrieval entry points
+const WORKFLOW_COUNT = 7
 const KB_ADMIN_COUNT = 10
 const KG_COUNT = 4
 const KB_FILES_COUNT = 7
@@ -186,7 +187,7 @@ describe('provider exposes frontmatter sections as metadata', () => {
 })
 
 describe('base ref-gating progression with the real provider metadata', () => {
-  it('staged unlock: 12 → 22 on skill load → 26 on graph ref → 33 on a file ref', async () => {
+  it('staged unlock: 5 → 15 on skill load → 19 on graph ref → 26 on a file ref → 33 on the workflow ref', async () => {
     const provider = knowledgeBaseSkillProvider()
     const initial = await projectVisible(definitions(), [], provider)
     expect(initial).toHaveLength(ALWAYS_VISIBLE_COUNT + 1)
@@ -196,6 +197,7 @@ describe('base ref-gating progression with the real provider metadata', () => {
     expect(skillLoaded).toContain('kb_sync')
     expect(skillLoaded).not.toContain('kb_file_write')
     expect(skillLoaded).not.toContain('kg_add')
+    expect(skillLoaded).not.toContain('workflow_publish')
 
     const graphRead = await projectVisible(definitions(), [
       'skill:knowledge-base',
@@ -214,6 +216,16 @@ describe('base ref-gating progression with the real provider metadata', () => {
     expect(fileRefRead).toContain('kb_file_write')
     expect(fileRefRead).toContain('kb_outline_save')
     expect(fileRefRead).not.toContain('memory_record')
+    expect(fileRefRead).not.toContain('workflow_publish')
+
+    const workflowRead = await projectVisible(definitions(), [
+      'skill:knowledge-base',
+      'ref:knowledge-base:references/workflow-plaza.md',
+    ], provider)
+    expect(workflowRead).toHaveLength(ALWAYS_VISIBLE_COUNT + KB_ADMIN_COUNT + WORKFLOW_COUNT + 1)
+    expect(workflowRead).toContain('workflow_publish')
+    expect(workflowRead).toContain('workflow_review_decide')
+    expect(workflowRead).not.toContain('kb_file_write')
   })
 
   it('either file reference unlocks kb-files; summarize works without organize', async () => {
@@ -244,6 +256,7 @@ describe('base ref-gating progression with the real provider metadata', () => {
       'ref:knowledge-base:references/organize.md',
       'skill:memory',
       'ref:memory:references/guardian.md',
+      'ref:knowledge-base:references/workflow-plaza.md',
     ], provider)
     expect(guardianRef).toContain('memory_record')
     expect(guardianRef).toContain('memory_scenes')
@@ -258,12 +271,12 @@ describe('base ref-gating progression with the real provider metadata', () => {
 })
 
 describe('whole-skill fallback when sections are absent', () => {
-  it('a metadata-less provider (0.6.76 shape) jumps 12 → 33 on skill load', async () => {
+  it('a metadata-less provider (0.6.76 shape) jumps 5 → 33 on skill load', async () => {
     const provider = metadatalessProvider()
     const initial = await projectVisible(definitions(), [], provider)
     expect(initial).toHaveLength(ALWAYS_VISIBLE_COUNT + 1)
     const skillLoaded = await projectVisible(definitions(), ['skill:knowledge-base'], provider)
-    expect(skillLoaded).toHaveLength(ALWAYS_VISIBLE_COUNT + KB_ADMIN_COUNT + KG_COUNT + KB_FILES_COUNT + 1)
+    expect(skillLoaded).toHaveLength(ALWAYS_VISIBLE_COUNT + KB_ADMIN_COUNT + KG_COUNT + KB_FILES_COUNT + WORKFLOW_COUNT + 1)
     expect(skillLoaded).toContain('kb_file_write')
     expect(skillLoaded).toContain('kg_add')
     expect(skillLoaded).not.toContain('memory_record')

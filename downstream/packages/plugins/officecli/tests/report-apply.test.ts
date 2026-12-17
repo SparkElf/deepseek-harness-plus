@@ -10,7 +10,7 @@ import { apply } from '../src/index.js'
  * apply() survives a Host where neither neighbour is declared or available.
  */
 
-interface RegisteredTool { name: string }
+interface RegisteredTool { name: string; group?: string; disclosure?: unknown }
 interface RegisteredProvider { name: string }
 
 /** A Host double whose service property reads throw exactly like cordis. */
@@ -43,6 +43,13 @@ describe('apply survives the cordis proxy for undeclared services', () => {
     const { ctx, tools, providers, injections } = hostileContext()
     expect(() => apply(ctx as never)).not.toThrow()
     expect(tools.map(tool => tool.name)).toEqual(['officecli', 'officecli-create'])
+    for (const tool of tools) {
+      expect(tool.group).toBe('officecli')
+      expect(tool.disclosure).toEqual({
+        default: 'hidden',
+        unlockBy: ['skill:word', 'skill:excel', 'skill:pptx', 'skill:officecli'],
+      })
+    }
     expect(providers.map(provider => provider.name)).toEqual([
       'officecli-word', 'officecli-excel', 'officecli-pptx', 'officecli-data-dashboard',
     ])

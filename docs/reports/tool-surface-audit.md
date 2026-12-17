@@ -3,7 +3,7 @@
 English | [中文](tool-surface-audit.zh.md)
 
 - Date: 2026-12-17 (Asia/Shanghai).
-- Status: audit report; read-only measurement, no deployment or source changes made.
+- Status: audit report; baseline measurement was read-only. Round 2 source changes and the live profile MCP setting are recorded at the end; runtime measurement after release and restart is pending.
 - Scope: running DSH on port 3080, Plus release plus-291 (`/root/.dsh/releases/plus/plus-291`), profile plus (`/root/.dsh/profiles/plus`).
 - Evidence: the model-visible `tools` array in the latest `request/header` event of a standard main session (`session-2d355441-195d-46ca-891d-7ae48a9f6f47`); all four sampled standard sessions carry the same 150-tool schema.
 
@@ -149,6 +149,15 @@ These eight packages total 34 tools and 21,246 schema characters, about 5,311 to
 | Total | 92 full tool schemas removed from the always-on list | 16,228 | -37,603 (69.8%) |
 
 These figures count tool schema tokens only; after a skill loads or the model calls `load_tools`, the unlocked tool definitions return to that session's tool list and cost their schema again. Estimates use DSH's /4 heuristic; real provider tokenization differs.
+
+## Round 2 changes (2026-12-17)
+
+Round 2 implements the P0 and P1 tool-loading changes in the `feat/tool-surface-governance` worktree; the packages are not released yet.
+
+- **cua-driver MCP on-demand loading**: `packages/bundle/plus/src/capabilities.ts` now writes `toolLoading: on-demand` into the `computer-use-cua-driver-mcp` row when creating or editing a profile, and the live `/root/.dsh/profiles/plus/cordis.patch.yml` row has the same setting (backed up before the edit). The MCP server contributes one loader tool plus one catalog line per driver tool instead of all 51 schemas; the expected saving is about 30,142 tokens once the profile is restarted.
+- **Skill-gated plugin groups**: model-facing tools in `@sparkelf/dsh-sql-workbench` (group `sql`), `@sparkelf/dsh-api-client` (`api`), `@sparkelf/dsh-ssh-manager` (`ssh`), `@sparkelf/dsh-wechat` (`wechat`), `@sparkelf/dsh-officecli` (`officecli`), `@sparkelf/dsh-proactive-agent` (`proactive`), `@sparkelf/dsh-genui` (`genui`), `@sparkelf/dsh-mineru` (`mineru`), and the seven knowledge-base `workflow_*` tools (`workflow`) declare `disclosure: { default: 'hidden', unlockBy }`. Each owning package ships or already ships a skill whose frontmatter `sections` binds the group to a reference (`references/tools.md` for the new skills and the Word/Excel/PPTX carriers, `references/workflow-plaza.md` for the knowledge-base workflow tools, and `references/tools.md` for proactive-agent and genui); reading that reference unlocks the group for the session. The skill providers expose the parsed `metadata.sections` to the skill registry; `mineru` unlocks on loading the existing external `pdf` skill.
+- **Expected reduction**: the gated plugin groups remove about 5,311 tokens and the knowledge-base workflow group about 1,255 tokens from the resident tool surface; together with the MCP switch the resident surface is expected to drop by about 36.7k tokens (from 53.8k to roughly 17.1k). `memory_context` remains visible in this round. Loading a skill or reference adds those tool schemas back for that session.
+- **Verification status**: package tests cover the new tool declarations, the parsed skill sections metadata, and the hidden-by-default behavior. Measuring the restarted deployment is pending package release and profile restart.
 
 ## Method and limitations
 

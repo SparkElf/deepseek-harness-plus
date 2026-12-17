@@ -2,9 +2,14 @@
 name: word
 summary: 创建/编辑/校验中文公文与正式 Word 文档（.docx）
 description: "Use this skill any time a .docx file is involved -- as input, output, or both. This includes: creating Word documents, reports, letters, memos, or proposals; reading, parsing, or extracting text from any .docx file; editing, modifying, or updating existing documents; working with templates, tracked changes, comments, headers/footers, or tables of contents. Trigger whenever the user mentions 'Word doc', 'document', 'report', 'letter', 'memo', or references a .docx filename. 中文公文与正式 Word 文档先按本技能内的 15 文种与 4 版式包选择表确定版式。体裁深规则已并入本技能 references（触发词保留）：学术论文/期刊/会议/学位论文 -- 'research paper', 'journal paper', 'conference paper', 'manuscript', 'thesis', 'APA', 'MLA', 'Chicago', 'IEEE two-column', 'GB 7714', 'bibliography', 'hanging indent', 'citation style', 'abstract + keywords', 'equation numbering', 'cross-reference', 脚注/尾注, 论文 --> references/academic-paper.md；可填写表单 -- 'fillable form', 'form fields', 'content controls', 'SDT', 'word form', 'fill in', 'only editable fields', 'protect document', 'onboarding form', 'HR intake', 'survey template', 'contract / SOW template', 'mail-merge template', 'compliance checklist', 'medical intake questionnaire', 表单, 邮件合并, 内容控件 --> references/word-form.md；月度进度报告/月报（零散素材转写公文风月报）--> references/monthly-progress-report.md。"
+sections:
+  - ref: references/officecli-tools.md
+    tools: [officecli]
 ---
 
 # OfficeCLI DOCX Skill
+
+> **工具解锁**：调用 `officecli` / `officecli-create` 前，先执行 `skill({ name: "word", ref: "references/officecli-tools.md" })` 读取 [references/officecli-tools.md](references/officecli-tools.md)，读取后这两个工具才会解锁并出现在工具列表中。
 
 ## 体裁路由与共享层（先读再动手）
 
