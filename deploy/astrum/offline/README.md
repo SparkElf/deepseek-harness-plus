@@ -66,7 +66,7 @@ Note: the image is `linux/amd64`; on an ARM host enable Docker's amd64 emulation
 
 ## 2. Export npm / PyPI Packages Externally
 
-Offline dependencies are driven by a **manifest with fixed versions**. Lock dependencies in an external-network project first, then export from the lockfile; all tarballs/wheels go into one seed directory and are uploaded to Astrum by `import-packages.sh`.
+Offline dependencies are driven by a **manifest with fixed versions**. Lock dependencies in an external-network project first, then export from the lockfile; all tarballs/wheels go into one seed directory and are uploaded to Astrum by `import-packages.sh`. Real pinned manifests for the AI workspace image build and the desktop primary runtime ship under `offline/manifests/` (section 5); the `.example` files show the format only.
 
 ### 2.1 npm tarballs
 
@@ -269,3 +269,23 @@ curl -s "http://<host>:8081/service/rest/v1/search?repository=pypi-hosted" | hea
 ```
 
 If clients return 401, anonymous access is off and no credentials were sent; if 404, check the repository name and confirm the package was uploaded (the search endpoints above list components).
+
+## 5. Bundled Dependency Manifests (offline/manifests/)
+
+The deployment bundle carries real pinned manifests extracted from the AI workspace image and the desktop primary-runtime lock; the `.example` files are format samples only.
+
+| Manifest | Target and contents | Export command |
+|---|---|---|
+| `workspace-python-py312-linux.txt` | AI workspace image Python dependencies (Linux amd64, Python 3.12; 56 exact distributions from `pip freeze` of `dataops-ai-workspace:final-20261216-rc2-trixie`) | on a Linux x86_64 host with Python 3.12: `./offline/export-packages.sh --out seed-workspace --skip-npm --pip-requirements offline/manifests/workspace-python-py312-linux.txt --native` |
+| `workspace-npm-globals.txt` | npm packages installed directly by the AI workspace image build: pnpm 11.28.5, npm 12.0.2, tsx 4.23.1, playwright 1.57.0, `@sparkelf/dsh-plus` 0.2.9-alpha.288, `@xmanrui/dsh-im` 5.10.0, `@deepseek-ai/dsh-web-search-exa` 0.2.2-rc.1 | `./offline/export-packages.sh --out seed-workspace --npm-list offline/manifests/workspace-npm-globals.txt --skip-pip` |
+| `workspace-npm-lock.txt` | complete npm closure of the DSH source and profile lockfiles inside the workspace image (2212 unique `name@version` entries including transitive dependencies) | `./offline/export-packages.sh --out seed-workspace-npm --npm-list offline/manifests/workspace-npm-lock.txt --skip-pip` |
+| `desktop-primary-runtime-win-x64.txt` | desktop primary-runtime Python distributions for Windows x64 / Python 3.12 (numpy, pandas, Pillow, lxml and pure-Python packages such as python-docx, python-pptx, openpyxl, XlsxWriter, pypdf) | `./offline/export-packages.sh --out seed-desktop --skip-npm --pip-requirements offline/manifests/desktop-primary-runtime-win-x64.txt --platform win_amd64 --python-version 3.12` |
+| `desktop-primary-runtime-win-x64.json` | exact wheel URLs and SHA-256 hashes for the Windows x64 target plus Node 24.22.3 and Python 3.12.14 archive hashes (from `scripts/primary-runtime/lock.json`) | verify exported wheels and fetch the Node/Python archives with these URLs and hashes |
+| `workspace-build-binaries.txt` | non-npm/non-PyPI build inputs: base images, LibreOffice 25.8.7, OfficeCLI 1.0.147, Playwright Chromium, DSH source/Plus/vendor tarballs, Debian apt packages | fetch externally and bring in with the build context or offline image tar |
+
+Notes:
+
+- The AI workspace image runs Node 26.13.1 and Python 3.12 on Debian trixie; the wheels from `workspace-python-py312-linux.txt` are Linux manylinux wheels, not Windows wheels.
+- Desktop Windows targets use `--platform win_amd64 --python-version 3.12`, matching `scripts/primary-runtime/lock.json`.
+- Point intranet workspace image builds at Astrum with the build arguments `NPM_CONFIG_REGISTRY=http://<host>:8081/repository/npm-group/` and `PIP_INDEX_URL=http://<host>:8081/repository/pypi-group/simple` (plus `PIP_TRUSTED_HOST=<host>` for plain HTTP).
+- To include exported payloads in the deployment archive, pass `--seed-dir <seed>` to `make-bundle.sh`; it copies the seed directory into the bundle as `seed/`.

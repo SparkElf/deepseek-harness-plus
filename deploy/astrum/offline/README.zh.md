@@ -66,7 +66,7 @@ skopeo copy --override-os linux --override-arch amd64 \
 
 ## 二、外网导出 npm / PyPI 离线包
 
-Astrum 的离线依赖由**固定版本的依赖清单**驱动。推荐先在外网项目里把依赖锁死，再按锁文件导出；所有下载的 tarball/wheel 都放在同一个 seed 目录，最后由 `import-packages.sh` 灌入 Astrum。
+Astrum 的离线依赖由**固定版本的依赖清单**驱动。推荐先在外网项目里把依赖锁死，再按锁文件导出；所有下载的 tarball/wheel 都放在同一个 seed 目录，最后由 `import-packages.sh` 灌入 Astrum。AI 工作区镜像构建和桌面 primary runtime 的真实固定版本清单已随包放在 `offline/manifests/`（见第 5 节）；`.example` 文件只用于演示格式。
 
 ### 2.1 npm tarball
 
@@ -272,3 +272,23 @@ curl -s "http://<host>:8081/service/rest/v1/search?repository=pypi-hosted" | hea
 ```
 
 若客户端提示 401，说明匿名访问未开启且未带凭据；若提示 404，检查仓库名和包是否真的上传成功（上面的 search 接口能列出组件）。
+
+## 五、随包依赖清单（offline/manifests/）
+
+部署包已经带上从 AI 工作区镜像和桌面 primary-runtime 锁文件提取的真实固定版本清单；`.example` 文件只用于演示格式。
+
+| 清单 | 目标与内容 | 导出命令 |
+|---|---|---|
+| `workspace-python-py312-linux.txt` | AI 工作区镜像的 Python 依赖（Linux amd64、Python 3.12；来自 `dataops-ai-workspace:final-20261216-rc2-trixie` 的 `pip freeze`，共 56 个精确版本包） | 在 Linux x86_64 且 Python 3.12 的外网机执行：`./offline/export-packages.sh --out seed-workspace --skip-npm --pip-requirements offline/manifests/workspace-python-py312-linux.txt --native` |
+| `workspace-npm-globals.txt` | AI 工作区镜像构建时直接安装的 npm 包：pnpm 11.28.5、npm 12.0.2、tsx 4.23.1、playwright 1.57.0、`@sparkelf/dsh-plus` 0.2.9-alpha.288、`@xmanrui/dsh-im` 5.10.0、`@deepseek-ai/dsh-web-search-exa` 0.2.2-rc.1 | `./offline/export-packages.sh --out seed-workspace --npm-list offline/manifests/workspace-npm-globals.txt --skip-pip` |
+| `workspace-npm-lock.txt` | 工作区镜像内 DSH 源码与 profile 锁文件的完整 npm 依赖闭包（去重后 2212 个 `name@version`，含传递依赖） | `./offline/export-packages.sh --out seed-workspace-npm --npm-list offline/manifests/workspace-npm-lock.txt --skip-pip` |
+| `desktop-primary-runtime-win-x64.txt` | 桌面版 primary-runtime 的 Windows x64 / Python 3.12 Python 依赖（numpy、pandas、Pillow、lxml，以及 python-docx、python-pptx、openpyxl、XlsxWriter、pypdf 等纯 Python 包） | `./offline/export-packages.sh --out seed-desktop --skip-npm --pip-requirements offline/manifests/desktop-primary-runtime-win-x64.txt --platform win_amd64 --python-version 3.12` |
+| `desktop-primary-runtime-win-x64.json` | Windows x64 目标 wheel 的精确 URL 与 SHA-256，以及 Node 24.22.3、Python 3.12.14 压缩包哈希（来自 `scripts/primary-runtime/lock.json`） | 用这些 URL 与哈希校验导出的 wheel，并下载 Node/Python 压缩包 |
+| `workspace-build-binaries.txt` | 非 npm/非 PyPI 的构建输入：基础镜像、LibreOffice 25.8.7、OfficeCLI 1.0.147、Playwright Chromium、DSH 源码/Plus/vendor tarball、Debian apt 包 | 外网下载后随构建上下文或离线镜像带入内网 |
+
+注意事项：
+
+- AI 工作区镜像在 Debian trixie 上运行 Node 26.13.1 与 Python 3.12；`workspace-python-py312-linux.txt` 导出的是 Linux manylinux wheel，不是 Windows wheel。
+- 桌面 Windows 目标使用 `--platform win_amd64 --python-version 3.12`，与 `scripts/primary-runtime/lock.json` 一致。
+- 内网重建工作区镜像时，用构建参数 `NPM_CONFIG_REGISTRY=http://<host>:8081/repository/npm-group/` 与 `PIP_INDEX_URL=http://<host>:8081/repository/pypi-group/simple` 指向 Astrum（纯 HTTP 还需 `PIP_TRUSTED_HOST=<host>`）。
+- 需要把导出的离线包 payload 也打进部署压缩包时，给 `make-bundle.sh` 传 `--seed-dir <seed>`，它会把 seed 目录复制到包内 `seed/`。

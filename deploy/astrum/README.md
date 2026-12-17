@@ -27,6 +27,13 @@ astrum-deploy-bundle-<version>/
     import-packages.sh      Intranet machine: create hosted/group repos and upload seed packages
     npm-packages.txt.example
     requirements.txt.example
+    manifests/
+      workspace-python-py312-linux.txt   AI workspace image Python deps (Linux amd64, Python 3.12)
+      workspace-npm-globals.txt          npm tools and runtime plugins installed by the workspace build
+      workspace-npm-lock.txt             full npm closure of DSH source and profile lockfiles (2212 packages)
+      desktop-primary-runtime-win-x64.txt  desktop primary-runtime Python deps (Windows x64, Python 3.12)
+      desktop-primary-runtime-win-x64.json exact wheel URLs and sha256 hashes
+      workspace-build-binaries.txt       non-npm/non-PyPI build inputs
   image/
     astrum-repository.tar   Offline image (present when the bundle was built with an image)
     IMAGE-INFO.txt          Image reference, version, sha256, and build metadata
@@ -99,6 +106,7 @@ Skip this step if only the repository service is needed for now.
 
 - npm: prepare a project directory with `package-lock.json` (recommended), or a plain list with one `name@version` per line (see `offline/npm-packages.txt.example`).
 - Python: prepare `requirements.txt` (see `offline/requirements.txt.example`) and export wheels for Windows (`win_amd64`) and each supported Python 3.x version.
+- Real pinned manifests for the AI workspace image build and the desktop primary runtime are bundled in `offline/manifests/`; see `offline/README.md` section 5.
 
 Export both in one command:
 
