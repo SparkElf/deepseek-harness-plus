@@ -58,6 +58,8 @@ export const BOT_API = {
   memoryTaskDelete: 'memory-task-delete',
   /** Copy one memory task (built-in or user) into a new editable user task. */
   memoryTaskCopy: 'memory-task-copy',
+  /** Install one built-in market task into a local user task copy. */
+  memoryTaskInstall: 'memory-task-install',
 } as const
 
 /**
@@ -103,6 +105,8 @@ export interface MemoryTaskWire {
   enabled: boolean
   /** Built-in tasks are read-only; copy one to edit it. */
   builtin: boolean
+  /** Built-in catalog task this local copy was installed from, when installed from the market. */
+  installedFrom?: string | undefined
   createdAt: number
   updatedAt?: number | undefined
 }

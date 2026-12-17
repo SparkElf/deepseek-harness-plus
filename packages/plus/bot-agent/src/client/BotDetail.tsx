@@ -10,11 +10,12 @@ import { BackLink, Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import {
   DEFAULT_MEMORY_POLICY_TASK_IDS,
   type BotDraftWire, type BotKbScopeWire, type BotPolicyWire, type BotSelfProfileWire, type BotWire,
-  type MemoryTaskKindWire, type MemoryTaskWire,
+  type MemoryTaskWire,
 } from '../api.ts'
 import { BotAvatar } from './BotAvatar.tsx'
 import { BotAvatarPicker } from './BotAvatarPicker.tsx'
 import { BotScopeSection } from './BotScopeSection.tsx'
+import { MemoryTaskPicker } from './MemoryTaskPicker.tsx'
 import type { BotLocaleKey } from './locales.ts'
 import css from './BotDetail.module.css'
 
@@ -30,13 +31,6 @@ const PROFILE_FIELDS = [
   ['habits', 'selfProfileHabits'],
   ['notes', 'selfProfileNotes'],
 ] as const satisfies ReadonlyArray<readonly [keyof BotSelfProfileWire, BotLocaleKey]>
-
-/** Kind label keys shown beside each bindable memory task. */
-const TASK_KIND_LABEL: Record<MemoryTaskKindWire, BotLocaleKey> = {
-  perception: 'memoryTaskKindPerception',
-  extract: 'memoryTaskKindExtract',
-  organize: 'memoryTaskKindOrganize',
-}
 
 /** Props of the detail form. */
 export interface BotDetailProps {
@@ -97,10 +91,6 @@ export function BotDetail({ bot, t, saving, onSave, onDelete, onStartSession, on
     bot?.memoryPolicy?.taskIds ?? [...DEFAULT_MEMORY_POLICY_TASK_IDS],
   )
   const [error, setError] = useState<string | null>(null)
-
-  const toggleTask = (id: string): void => {
-    setTaskIds(ids => ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id])
-  }
 
   const submit = (): void => {
     if (name.trim() === '') { setError(t('nameRequired')); return }
@@ -164,24 +154,9 @@ export function BotDetail({ bot, t, saving, onSave, onDelete, onStartSession, on
 
       <div className={css.section}>{t('taskPolicySection')}</div>
       <p className={css.note}>{t('taskPolicyHint')}</p>
-      {memoryTasks.length === 0
-        ? <p className={css.note}>{t('taskPolicyEmpty')}</p>
-        : (
-          <div className={css.taskGrid} data-task-policy>
-            {memoryTasks.map(task => (
-              <label key={task.id} className={css.taskOption}>
-                <input
-                  type="checkbox"
-                  checked={taskIds.includes(task.id)}
-                  onChange={() => { toggleTask(task.id) }}
-                />
-                <span>{task.name}</span>
-                {task.builtin && <span className={css.badge}>{t('memoryTaskBuiltin')}</span>}
-                <span className={css.taskMeta}>{t(TASK_KIND_LABEL[task.kind])}</span>
-              </label>
-            ))}
-          </div>
-        )}
+      <div data-task-policy>
+        <MemoryTaskPicker t={t} tasks={memoryTasks} value={taskIds} onChange={setTaskIds} />
+      </div>
 
       {bot !== null && (
         <>

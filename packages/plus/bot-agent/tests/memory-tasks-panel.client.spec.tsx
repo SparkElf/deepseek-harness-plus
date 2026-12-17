@@ -14,6 +14,10 @@ const BUILTIN: MemoryTaskWire = {
   dims: [1, 5], types: [], prompt: '执行任务 14', trigger: { kind: 'daily', time: '08:30' },
   enabled: true, builtin: true, createdAt: 0,
 }
+const GUARDIAN: MemoryTaskWire = {
+  id: 'memory-guardian', name: '记忆守护（整理）', kind: 'organize', dims: [], types: ['fact'],
+  prompt: '整理记忆', trigger: { kind: 'daily', time: '03:00' }, enabled: true, builtin: true, createdAt: 0,
+}
 const USER_TASK: MemoryTaskWire = {
   id: 'task-1', name: '我的整理', kind: 'organize', dims: [], types: ['fact', 'sop'], prompt: '整理',
   trigger: { kind: 'weekly', weekday: 7, time: '20:30' }, enabled: false, builtin: false, createdAt: 1,
@@ -22,33 +26,75 @@ const USER_TASK: MemoryTaskWire = {
 function props(over: Partial<MemoryTasksPanelProps> = {}): MemoryTasksPanelProps {
   return {
     t,
-    list: vi.fn(async () => [BUILTIN, USER_TASK]),
+    list: vi.fn(async () => [BUILTIN, GUARDIAN, USER_TASK]),
     create: vi.fn(async draft => ({ ...USER_TASK, ...draft, id: 'task-new', builtin: false })),
     update: vi.fn(async (_id, draft) => ({ ...USER_TASK, ...draft })),
     remove: vi.fn(async () => {}),
     copy: vi.fn(async task => ({ ...task, id: 'task-copy', builtin: false })),
+    install: vi.fn(async id => ({ ...BUILTIN, id: 'task-installed', builtin: false, installedFrom: id })),
     ...over,
   }
 }
 
+function tab(value: 'builtin' | 'personal' | 'market'): HTMLElement {
+  return document.querySelector(`[data-memory-task-tab-button="${value}"]`) as HTMLElement
+}
+
+async function openMenu(id: string): Promise<void> {
+  const card = document.querySelector(`[data-memory-task="${id}"]`) as HTMLElement
+  const trigger = card.querySelector('button[aria-label="' + zh.memoryTaskMore + '"]') as HTMLElement
+  fireEvent.click(trigger)
+}
+
 describe('memory tasks panel', () => {
-  it('lists tasks with built-in badge, Copy on every row, and edit/delete only on user tasks', async () => {
+  it('renders built-in, personal, and market tabs with a card grid', async () => {
     render(<MemoryTasksPanel {...props()} />)
+    expect(await screen.findByText(BUILTIN.name)).toBeTruthy()
+    expect(tab('builtin').textContent).toContain(zh.memoryTasksTabBuiltin)
+    expect(tab('builtin').textContent).toContain('2')
+    expect(tab('personal').textContent).toContain('1')
+    expect(tab('market').textContent).toContain('2')
+    expect(document.querySelector('[data-memory-task-tab="builtin"]')).toBeTruthy()
+    expect(document.querySelector('[data-memory-task-icon="perception"]')).toBeTruthy()
+    expect(document.querySelector('[data-memory-task="task-1"]')).toBeNull()
+
+    fireEvent.click(tab('personal'))
     expect(await screen.findByText(USER_TASK.name)).toBeTruthy()
-    const builtinRow = document.querySelector('[data-memory-task="proactive-14"]')!
-    expect(builtinRow.textContent).toContain(zh.memoryTaskBuiltin)
-    expect(builtinRow.textContent).toContain(zh.memoryTaskCopy)
-    expect(builtinRow.textContent).not.toContain(zh.memoryTaskEdit)
-    const userRow = document.querySelector('[data-memory-task="task-1"]')!
-    expect(userRow.textContent).toContain(zh.memoryTaskEdit)
-    expect(userRow.textContent).toContain(zh.memoryTaskDelete)
+    expect(document.querySelector('[data-memory-task="proactive-14"]')).toBeNull()
+
+    fireEvent.click(tab('market'))
+    expect(await screen.findByText(BUILTIN.name)).toBeTruthy()
+    const card = document.querySelector('[data-memory-task="proactive-14"]') as HTMLElement
+    expect(card.querySelector('button')?.textContent).not.toBeUndefined()
+    expect(card.textContent).toContain(zh.memoryTaskInstall)
   })
 
-  it('creates a perception task from the form with selected dims and trigger', async () => {
+  it('filters cards with search text and category pills', async () => {
+    render(<MemoryTasksPanel {...props()} />)
+    await screen.findByText(BUILTIN.name)
+    fireEvent.click(tab('personal'))
+    await screen.findByText(USER_TASK.name)
+
+    fireEvent.change(screen.getByPlaceholderText(zh.memoryTaskSearchPlaceholder), { target: { value: '不存在的任务' } })
+    expect(screen.getByText(zh.memoryTaskNoMatches)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: zh.memoryTaskSearchClear }))
+    expect(screen.getByText(USER_TASK.name)).toBeTruthy()
+
+    fireEvent.click(tab('builtin'))
+    await screen.findByText(BUILTIN.name)
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(zh.memoryTaskKindExtract) }))
+    expect(screen.getByText(zh.memoryTaskNoMatches)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(zh.memoryTaskKindPerception) }))
+    expect(screen.getByText(BUILTIN.name)).toBeTruthy()
+    expect(screen.queryByText(GUARDIAN.name)).toBeNull()
+  })
+
+  it('creates a perception task from the dialog with selected dims and trigger', async () => {
     const create = vi.fn(async draft => ({ ...USER_TASK, ...draft, id: 'task-new', builtin: false }))
     render(<MemoryTasksPanel {...props({ create })} />)
-    await screen.findByText(USER_TASK.name)
+    await screen.findByText(BUILTIN.name)
     fireEvent.click(screen.getByText(zh.memoryTaskCreate))
+    expect(screen.getByRole('dialog')).toBeTruthy()
     fireEvent.change(screen.getByPlaceholderText(zh.memoryTaskNamePlaceholder), { target: { value: '我的观察' } })
     fireEvent.change(screen.getByLabelText(zh.memoryTaskPrompt), { target: { value: '看主线' } })
     fireEvent.click(screen.getByLabelText(/主线与目标/))
@@ -61,9 +107,9 @@ describe('memory tasks panel', () => {
     })
   })
 
-  it('validates required name, prompt, dims, and types', async () => {
+  it('validates required name, prompt, and dims', async () => {
     render(<MemoryTasksPanel {...props()} />)
-    await screen.findByText(USER_TASK.name)
+    await screen.findByText(BUILTIN.name)
     fireEvent.click(screen.getByText(zh.memoryTaskCreate))
     fireEvent.click(screen.getByText(zh.memoryTaskSave))
     expect((await screen.findByRole('alert')).textContent).toBe(zh.memoryTaskNameRequired)
@@ -73,22 +119,59 @@ describe('memory tasks panel', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(zh.memoryTaskDimsRequired)
   })
 
-  it('copies a built-in and edits/deletes a user task', async () => {
+  it('copies a built-in task and edits, toggles, and deletes a user task through its menu', async () => {
     const copy = vi.fn(async task => ({ ...task, id: 'task-copy', builtin: false }))
-    const remove = vi.fn(async () => {})
     const update = vi.fn(async (_id, draft) => ({ ...USER_TASK, ...draft }))
-    render(<MemoryTasksPanel {...props({ copy, remove, update })} />)
-    await screen.findByText(USER_TASK.name)
-    const builtinRow = document.querySelector('[data-memory-task="proactive-14"]')!
-    fireEvent.click(Array.from(builtinRow.querySelectorAll('button')).find(button => button.textContent === zh.memoryTaskCopy)!)
+    const remove = vi.fn(async () => {})
+    render(<MemoryTasksPanel {...props({ copy, update, remove })} />)
+    await screen.findByText(BUILTIN.name)
+    await openMenu('proactive-14')
+    fireEvent.click(await screen.findByText(zh.memoryTaskCopy))
     await waitFor(() => { expect(copy).toHaveBeenCalledWith('proactive-14') })
 
-    fireEvent.click(screen.getByText(zh.memoryTaskEdit))
+    fireEvent.click(tab('personal'))
+    await screen.findByText(USER_TASK.name)
+    const card = document.querySelector('[data-memory-task="task-1"]') as HTMLElement
+    const toggle = card.querySelector('button[role="switch"]') as HTMLButtonElement
+    fireEvent.click(toggle)
+    await waitFor(() => {
+      expect(update).toHaveBeenCalledWith('task-1', expect.objectContaining({ enabled: true }))
+    })
+
+    await openMenu('task-1')
+    fireEvent.click(await screen.findByText(zh.memoryTaskEdit))
     fireEvent.change(screen.getByPlaceholderText(zh.memoryTaskNamePlaceholder), { target: { value: '改过的整理' } })
     fireEvent.click(screen.getByText(zh.memoryTaskSave))
     await waitFor(() => { expect(update).toHaveBeenCalledWith('task-1', expect.objectContaining({ name: '改过的整理' })) })
+    await waitFor(() => { expect(screen.queryByRole('dialog')).toBeNull() })
 
-    fireEvent.click(screen.getByText(zh.memoryTaskDelete))
+    await openMenu('task-1')
+    fireEvent.click(await screen.findByText(zh.memoryTaskDelete))
     await waitFor(() => { expect(remove).toHaveBeenCalledWith('task-1') })
+  })
+
+  it('installs a market task into a local copy and shows it under Personal', async () => {
+    let tasks = [BUILTIN, GUARDIAN, USER_TASK]
+    const install = vi.fn(async (id: string) => {
+      const copy: MemoryTaskWire = { ...BUILTIN, id: 'task-installed', builtin: false, installedFrom: id }
+      tasks = [...tasks, copy]
+      return copy
+    })
+    render(<MemoryTasksPanel {...props({ list: vi.fn(async () => tasks), install })} />)
+    await screen.findByText(BUILTIN.name)
+    fireEvent.click(tab('market'))
+    await screen.findByText(BUILTIN.name)
+    const card = document.querySelector('[data-memory-task="proactive-14"]') as HTMLElement
+    fireEvent.click(Array.from(card.querySelectorAll('button')).find(button => button.textContent?.includes(zh.memoryTaskInstall))!)
+    await waitFor(() => { expect(install).toHaveBeenCalledWith('proactive-14') })
+    await waitFor(() => { expect(screen.getByText(zh.memoryTaskInstalledNotice)).toBeTruthy() })
+    await waitFor(() => {
+      expect(document.querySelector('[data-market-installed]')).toBeTruthy()
+    })
+    fireEvent.click(tab('personal'))
+    await waitFor(() => {
+      expect(document.querySelector('[data-memory-task="task-installed"]')).toBeTruthy()
+      expect(document.querySelector('[data-installed-task]')).toBeTruthy()
+    })
   })
 })

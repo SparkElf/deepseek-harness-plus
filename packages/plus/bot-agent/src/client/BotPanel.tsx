@@ -44,6 +44,7 @@ export interface BotPanelInjected {
   updateMemoryTask?: (id: string, draft: MemoryTaskDraftWire) => Promise<MemoryTaskWire>
   removeMemoryTask?: (id: string) => Promise<void>
   copyMemoryTask?: (id: string) => Promise<MemoryTaskWire>
+  installMemoryTask?: (id: string) => Promise<MemoryTaskWire>
 }
 
 /** Full page props: the main seat, the shared store, the locale seat, and the host callbacks. */
@@ -67,7 +68,7 @@ function botKeys(bot: BotWire): SearchKeys {
  */
 export function BotPanel({
   t, useStore, actions, refresh, createBot, updateBot, removeBot, startSession, resolveText, addTemplate,
-  listMemoryTasks, createMemoryTask, updateMemoryTask, removeMemoryTask, copyMemoryTask,
+  listMemoryTasks, createMemoryTask, updateMemoryTask, removeMemoryTask, copyMemoryTask, installMemoryTask,
 }: BotPanelProps): ReactNode {
   const allBots = useStore(state => state.bots)
   // Hidden bots (the proactive resident) bind sessions and avatars but stay out
@@ -176,6 +177,7 @@ export function BotPanel({
           update={updateMemoryTask ?? (async () => { throw new Error(t('error')) })}
           remove={removeMemoryTask ?? (async () => { throw new Error(t('error')) })}
           copy={copyMemoryTask ?? (async () => { throw new Error(t('error')) })}
+          install={installMemoryTask}
         />
       </div></div>
     )

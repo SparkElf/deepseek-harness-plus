@@ -10,6 +10,8 @@
  *
  * @module @sparkelf/dsh-bot-agent/memory-tasks
  */
+import { randomBytes } from 'node:crypto'
+import { brandString } from '@deepseek-ai/dsh-brand'
 import {
   DEFAULT_MEMORY_GUARDIAN_PROMPT,
   MEMORY_GUARDIAN_TIMING,
@@ -20,6 +22,12 @@ import type {
   MemoryTaskTriggerWire,
   MemoryTaskWire,
 } from './api.ts'
+import type { MemoryTaskId } from './storage.ts'
+
+/** A fresh user memory task id: `task-` plus 12 random hex digits. */
+export function newMemoryTaskId(): MemoryTaskId {
+  return brandString<MemoryTaskId>(`task-${randomBytes(6).toString('hex')}`)
+}
 
 /** The five semantic memory types a memory task can cover. */
 export const MEMORY_TASK_TYPES = ['preference', 'lesson', 'fact', 'episodic', 'sop'] as const

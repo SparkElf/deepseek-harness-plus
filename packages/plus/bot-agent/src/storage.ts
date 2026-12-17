@@ -120,7 +120,7 @@ export const memoryTaskTriggerSchema = z.discriminatedUnion('kind', [
 ])
 
 /** One stored memory task record. */
-const memoryTaskFields = z.object({
+export const memoryTaskSchema = z.object({
   id: memoryTaskIdSchema,
   name: z.string().min(1),
   kind: z.enum(['perception', 'extract', 'organize']),
@@ -130,12 +130,14 @@ const memoryTaskFields = z.object({
   trigger: memoryTaskTriggerSchema,
   enabled: z.boolean().default(true),
   builtin: z.boolean().default(false),
+  /** Built-in catalog task id this local copy was installed from. */
+  installedFrom: z.string().min(1).optional(),
   createdAt: z.number().int().nonnegative(),
   updatedAt: z.number().int().nonnegative().optional(),
 }).strict()
 
 /** One memory task entity: built-in catalog row or user-defined task. */
-export type MemoryTask = z.infer<typeof memoryTaskFields>
+export type MemoryTask = z.infer<typeof memoryTaskSchema>
 
 /**
  * Durable identity of the built-in assistant's dedicated pinned session.
@@ -175,5 +177,5 @@ export const agentsDomain = defineDomain({
 export const memoryTasksDomain = defineDomain({
   name: 'memory_tasks',
   version: 1,
-  tables: { tasks: domainTable<MemoryTaskId, MemoryTask>(memoryTaskFields) },
+  tables: { tasks: domainTable<MemoryTaskId, MemoryTask>(memoryTaskSchema) },
 })

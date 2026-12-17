@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-17-memory-task-market-ui.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-17-memory-task-market-ui.md
+/agent-note-memory-task-market-ui-durable-local-installs-and-disclosed-memory-task-tools:
+  en: f6ea2118e36d3d77
+  zh: eb16304d68469dc4
+/agent-note-memory-task-market-ui-durable-local-installs-and-disclosed-memory-task-tools/problem:
+  en: fc438dbf179ef4ea
+  zh: dd9c1d109d3b76c3
+/agent-note-memory-task-market-ui-durable-local-installs-and-disclosed-memory-task-tools/decision:
+  en: 54d85255448de955
+  zh: b966cb339586bfca
+/agent-note-memory-task-market-ui-durable-local-installs-and-disclosed-memory-task-tools/alternatives-considered:
+  en: 95153c3de01b1372
+  zh: d5a370dde98214e0
+/agent-note-memory-task-market-ui-durable-local-installs-and-disclosed-memory-task-tools/consequences:
+  en: d1311341690714bc
+  zh: 7f53076f9182c7f1
+/agent-note-memory-task-market-ui-durable-local-installs-and-disclosed-memory-task-tools/testing:
+  en: b2e82e0594597b9d
+  zh: 215fbc58545e710e

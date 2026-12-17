@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">
+  <defs>
+    <linearGradient id="memory-task-shell" x1="4" y1="5" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5EEAD4"/>
+      <stop offset="48%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#4F46E5"/>
+    </linearGradient>
+    <linearGradient id="memory-task-panel" x1="9" y1="9" x2="27" y2="28" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#DBEAFE"/>
+    </linearGradient>
+    <linearGradient id="memory-task-spark" x1="23" y1="2" x2="35" y2="14" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="100%" stop-color="#FB7185"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="5" width="30" height="27" rx="9" fill="url(#memory-task-shell)"/>
+  <rect x="8" y="10" width="20" height="17" rx="5.5" fill="url(#memory-task-panel)"/>
+  <path d="M13 15H23M13 19H20M13 23H17" stroke="#2563EB" stroke-width="2" stroke-linecap="round"/>
+  <path d="M30.5 2.5C31 5.3 32 6.3 34.8 6.8C32 7.3 31 8.3 30.5 11.1C30 8.3 29 7.3 26.2 6.8C29 6.3 30 5.3 30.5 2.5Z" fill="url(#memory-task-spark)"/>
+</svg>

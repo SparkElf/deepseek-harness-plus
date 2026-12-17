@@ -94,9 +94,10 @@ export function apply(ctx: Context): void {
   const updateMemoryTask: BotPanelInjected['updateMemoryTask'] = (id, draft) => api.updateMemoryTask(id, draft)
   const removeMemoryTask: BotPanelInjected['removeMemoryTask'] = id => api.deleteMemoryTask(id)
   const copyMemoryTask: BotPanelInjected['copyMemoryTask'] = id => api.copyMemoryTask(id)
+  const installMemoryTask: BotPanelInjected['installMemoryTask'] = id => api.installMemoryTask(id)
   const injected = (): BotPanelInjected => ({
     refresh, createBot, updateBot, removeBot, startSession, resolveText, addTemplate,
-    listMemoryTasks, createMemoryTask, updateMemoryTask, removeMemoryTask, copyMemoryTask,
+    listMemoryTasks, createMemoryTask, updateMemoryTask, removeMemoryTask, copyMemoryTask, installMemoryTask,
   })
 
   ctx.slots.inject('main', () => ctx.slots.register({

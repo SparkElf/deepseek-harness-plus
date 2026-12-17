@@ -12,14 +12,14 @@
   en: c9fc765b169fa05a
   zh: 75955a3afbf7a150
 /sparkelf-dsh-bot-agent/what-it-does:
-  en: 9204576497ba62d9
-  zh: 35c3c67c26e67144
+  en: 8d695580fb9a8ef9
+  zh: 291395f41d66ddd4
 /sparkelf-dsh-bot-agent/table-of-contents:
   en: 2abb0860d627c200
   zh: d45d22f250c2e4a1
 /sparkelf-dsh-bot-agent/design:
-  en: 4924a1f96d3087d2
-  zh: 44171b319d88770d
+  en: 8394de9092352739
+  zh: 281677797d834afa
 /sparkelf-dsh-bot-agent/install:
   en: 379dc5e644527b39
   zh: 7385c7ab8a4160a8
@@ -65,6 +65,18 @@
 /sparkelf-dsh-bot-agent/model-experience/greeting-prompt/kv-cache-effect:
   en: 73595ef98a973fe1
   zh: 1dd76df5f24be6d8
+/sparkelf-dsh-bot-agent/model-experience/memory-task-tools:
+  en: 6a6fa2e1c9bb7d1d
+  zh: fd27e234244bda00
+/sparkelf-dsh-bot-agent/model-experience/memory-task-tools/what-the-model-sees:
+  en: fec837ff1636e5fe
+  zh: 93a2e3efa6bf26ca
+/sparkelf-dsh-bot-agent/model-experience/memory-task-tools/token-effect:
+  en: 73399f910cb47329
+  zh: 38373321a4528966
+/sparkelf-dsh-bot-agent/model-experience/memory-task-tools/kv-cache-effect:
+  en: 48464b8274ee04ec
+  zh: e87e05bb22877375
 /sparkelf-dsh-bot-agent/known-limitations-and-deferred-work:
   en: 5a384ab7356da6f8
   zh: cead926e69114550
