@@ -171,6 +171,9 @@ function baseProps(overrides: Partial<KnowledgeMemoryViewProps> = {}): Knowledge
     typeFilter: '',
     onQueryChange: () => undefined,
     onTypeFilterChange: () => undefined,
+    agents: [],
+    agentId: undefined,
+    onAgentChange: () => undefined,
     onToggleRequest: () => undefined,
     toggleBusy: false,
     onCancelToggle: () => undefined,
@@ -206,13 +209,18 @@ function firstRow(html: string): string {
 }
 
 describe('memory list', () => {
-  it('renders the four-track single-line list, with privacy beside the actions', () => {
+  it('renders a real table with five aligned columns including privacy', () => {
     const html = render()
-    const headers = [...html.matchAll(/role="columnheader"[^>]*>([^<]*)</g)].map(match => match[1])
-    expect(headers).toEqual(['记忆', '来源', '更新时间', '操作'])
+    expect(html).toContain('data-testid="memory-table"')
+    expect(html).toMatch(/<table[^>]*data-testid="memory-table"/)
+    expect(html).toContain('<thead>')
+    expect(html).toContain('<tbody>')
+    const headers = [...html.matchAll(/<th[^>]*>([^<]*)<\/th>/g)].map(match => match[1])
+    expect(headers).toEqual(['记忆', '来源', '更新时间', '隐私', '操作'])
 
     const row = firstRow(html)
-    expect((row.match(/role="cell"/g) ?? [])).toHaveLength(5)
+    expect(row).toContain('data-testid="memory-row"')
+    expect((row.match(/<td\b/g) ?? [])).toHaveLength(5)
     // Title and type chip share the first cell, inline on one line.
     expect(row).toContain('结论先行')
     expect(row).toContain('偏好')
@@ -268,6 +276,42 @@ describe('memory list', () => {
     expect(render({ typeFilter: 'lesson' })).toContain('文件写入路径错误')
     expect(render({ typeFilter: 'lesson' })).not.toContain('结论先行')
     expect(render({ query: '没有这个' })).toContain('没有匹配的记忆。')
+  })
+
+  it('shows the total memory count and the filtered count', () => {
+    expect(render()).toContain('共 4 条记忆')
+    expect(render({ query: '结论' })).toContain('显示 1 / 共 4 条')
+    expect(render({ typeFilter: 'lesson' })).toContain('显示 1 / 共 4 条')
+    expect(render({ query: '没有这个' })).toContain('显示 0 / 共 4 条')
+  })
+
+  it('offers the bot-agent namespaces with legacy as the explicit fallback', () => {
+    const agents = [
+      { id: 'bot-super', name: '超级助手' },
+      { id: 'bot-helper', name: '协作助手' },
+    ]
+    const selected = render({ agents, agentId: 'bot-super' })
+    expect(selected).toContain('data-testid="memory-agent-select"')
+    expect(selected).toContain('智能体')
+    expect(selected).toContain('超级助手')
+    expect(selected).toContain('协作助手')
+    expect(selected).toContain('旧个人记忆（未归属）')
+    expect(selected).toMatch(/<option value="bot-super"[^>]*selected/)
+    const legacy = render({ agents, agentId: undefined })
+    expect(legacy).toMatch(/<option value=""[^>]*selected/)
+    expect(render({ agents: [], agentId: undefined })).not.toContain('data-testid="memory-agent-select"')
+  })
+
+  it('scopes every memory request to the selected agent query', async () => {
+    const source = await readFile(new URL('../src/client/KnowledgeMemory.tsx', import.meta.url), 'utf8')
+    expect(source).toContain("memoryRequest('memory.agents')")
+    expect(source).toContain('?agentId=${encodeURIComponent(agentId)}')
+    expect(source).toContain("memoryRequest('memory.list', {}, scopeAgentId)")
+    expect(source).toContain("memoryRequest('memory.get', { id: entry.id }, agentId)")
+    expect(source).toContain("memoryRequest('memory.settings', {}, scopeAgentId)")
+    expect(source).toContain("memoryRequest('memory.update', { id: editing.id, content: editing.content }, agentId)")
+    expect(source).toContain("memoryRequest('memory.forget', { id: forgetTarget.id }, agentId)")
+    expect(source).not.toContain("memoryRequest('memory.list')")
   })
 
   it('shows the paused state and the empty state by default', () => {
@@ -424,7 +468,7 @@ describe('memory confirmations', () => {
     expect(save).toContain('setSettingsSaveError(failureText(error))')
     // The toggle path must not silently save a half-edited interval.
     const confirm = source.slice(source.indexOf('const confirmToggle'), source.indexOf('const openSettings'))
-    expect(confirm).toContain("memoryRequest('memory.set-enabled', { enabled: target })")
+    expect(confirm).toContain("memoryRequest('memory.set-enabled', { enabled: target }, agentId)")
     expect(confirm).not.toContain('consolidationIntervalMinutes:')
   })
 
@@ -439,7 +483,7 @@ describe('memory confirmations', () => {
   it('persists the Git remote switch through one save-settings call', async () => {
     const source = await readFile(new URL('../src/client/KnowledgeMemory.tsx', import.meta.url), 'utf8')
     const save = source.slice(source.indexOf('const saveGitRemote'), source.indexOf('const runQuickConfig'))
-    expect(save).toContain("memoryRequest('memory.save-settings', { gitRemoteEnabled: next })")
+    expect(save).toContain("memoryRequest('memory.save-settings', { gitRemoteEnabled: next }, agentId)")
     // A failed save must not flip the stored switch optimistically.
     expect(save).toContain('setGitRemoteError(failureText(error))')
   })
@@ -576,10 +620,10 @@ describe('memory promotion surface', () => {
     onReview: () => undefined,
   }
 
-  it('shows the review status next to the memory without changing the four tracks', () => {
+  it('shows the review status next to the memory without changing the five columns', () => {
     const html = render({ promotion: basePromotion, promotionActions: actions })
-    const headers = [...html.matchAll(/role="columnheader"[^>]*>([^<]*)</g)].map(match => match[1])
-    expect(headers).toEqual(['记忆', '来源', '更新时间', '操作'])
+    const headers = [...html.matchAll(/<th[^>]*>([^<]*)<\/th>/g)].map(match => match[1])
+    expect(headers).toEqual(['记忆', '来源', '更新时间', '隐私', '操作'])
     expect(html).toContain('待审核')
     // Only the promotable (normal privacy) row offers the action.
     expect(html).toContain('晋升')

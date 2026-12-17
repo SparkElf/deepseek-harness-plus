@@ -6,6 +6,7 @@ import { MemorySettingsStore } from '../src/memorySettings.ts'
 import { MemoryStore, memoryEntryRelPath } from '../src/memoryStore.ts'
 import { handleMemoryRoute, type MemoryRouteResponse } from '../src/memoryRoutes.ts'
 import { permissionForKbRoute } from '../src/index.ts'
+import type { MemoryAgentOption } from '../src/api.ts'
 
 const roots: string[] = []
 
@@ -47,7 +48,7 @@ const call = (
   method: string,
   body: Record<string, unknown> = {},
   userId = 'u1',
-  options: { defaultEnabled?: boolean; locale?: string } = {},
+  options: { defaultEnabled?: boolean; locale?: string; agents?: readonly MemoryAgentOption[] } = {},
 ): Promise<MemoryRouteResponse> => handleMemoryRoute({
   method,
   body,
@@ -56,6 +57,7 @@ const call = (
   settings: f.settings,
   ...(options.defaultEnabled === undefined ? {} : { defaultEnabled: options.defaultEnabled }),
   ...(options.locale === undefined ? {} : { locale: options.locale }),
+  ...(options.agents === undefined ? {} : { agents: options.agents }),
   graphWriter: { syncAll: f.graphSync as never },
 })
 
@@ -112,6 +114,39 @@ async function seed(f: Fixture): Promise<Seeded> {
     sopId: sop.sop.id,
   }
 }
+
+describe('memory.agents', () => {
+  it('lists the visible bots with bot-super as the explicit default', async () => {
+    const f = await fixture()
+    const agents = [
+      { id: 'bot-helper', name: '协作助手' },
+      { id: 'bot-super', name: '超级助手' },
+    ]
+
+    const result = await call(f, 'memory.agents', {}, 'u1', { agents })
+
+    expect(result.status).toBe(200)
+    expect(result.body.agents).toEqual(agents)
+    expect(result.body.defaultAgentId).toBe('bot-super')
+  })
+
+  it('falls back to the legacy tree when bot-agent is absent or unsafe ids are offered', async () => {
+    const f = await fixture()
+    const empty = await call(f, 'memory.agents')
+    expect(empty.status).toBe(200)
+    expect(empty.body.agents).toEqual([])
+    expect(empty.body.defaultAgentId).toBeUndefined()
+
+    const filtered = await call(f, 'memory.agents', {}, 'u1', {
+      agents: [
+        { id: '../escape', name: 'bad' },
+        { id: 'bot-a', name: '助手 A' },
+      ],
+    })
+    expect(filtered.body.agents).toEqual([{ id: 'bot-a', name: '助手 A' }])
+    expect(filtered.body.defaultAgentId).toBe('bot-a')
+  })
+})
 
 describe('memory.list', () => {
   it('returns the paused default plus table rows with no raw session id', async () => {
@@ -528,6 +563,7 @@ describe('caller safety and route permissions', () => {
   it('maps each method to the memory permission', () => {
     expect(permissionForKbRoute('memory.list')).toBe('kb:file:read')
     expect(permissionForKbRoute('memory.get')).toBe('kb:file:read')
+    expect(permissionForKbRoute('memory.agents')).toBe('kb:file:read')
     expect(permissionForKbRoute('memory.settings')).toBe('kb:file:read')
     expect(permissionForKbRoute('memory.update')).toBe('kb:file:write')
     expect(permissionForKbRoute('memory.set-enabled')).toBe('kb:file:write')

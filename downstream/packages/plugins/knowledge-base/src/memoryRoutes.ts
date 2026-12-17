@@ -16,13 +16,15 @@
  * - list rows NEVER expose the raw session id. `memory.get` includes it under
  *   `source.sessionId` only because the detail drawer needs it for 「查看原文」.
  *
- * Methods: `memory.list`, `memory.get`, `memory.update`, `memory.forget`,
- * `memory.settings`, `memory.set-enabled`, `memory.save-settings`.
+ * Methods: `memory.agents`, `memory.list`, `memory.get`, `memory.update`,
+ * `memory.forget`, `memory.settings`, `memory.set-enabled`, `memory.save-settings`.
  *
  * @module @sparkelf/dsh-knowledge-base/memory-routes
  */
 
 import type { MemoryGraphWriter } from './memoryGraphWriter.ts'
+import type { MemoryAgentOption } from './api.ts'
+import { BUILTIN_SUPER_AGENT_ID, isSafeAgentId } from './memoryAgentScope.ts'
 import {
   MemoryStore,
   MemoryStoreError,
@@ -82,6 +84,11 @@ export interface MemoryRouteInput {
    * `false` is a real value and must not be confused with "not supplied".
    */
   defaultEnabled?: boolean
+  /**
+   * Visible bot namespaces from the optional bot-agent service. The Host
+   * resolves and sanitizes them; absent means only the legacy tree exists.
+   */
+  agents?: readonly MemoryAgentOption[]
   /** Manifest reconciliation after a write/delete; failure never undoes the memory write. */
   graphWriter: Pick<MemoryGraphWriter, 'syncAll'>
   /**
@@ -432,6 +439,19 @@ export async function handleMemoryRoute(input: MemoryRouteInput): Promise<Memory
 
   try {
     switch (method) {
+      case 'memory.agents': {
+        const agents = (input.agents ?? []).filter(agent => (
+          isSafeAgentId(agent.id) && agent.name.trim() !== ''
+        ))
+        const defaultAgentId = agents.some(agent => agent.id === BUILTIN_SUPER_AGENT_ID)
+          ? BUILTIN_SUPER_AGENT_ID
+          : agents[0]?.id
+        return ok({
+          agents,
+          ...(defaultAgentId === undefined ? {} : { defaultAgentId }),
+        })
+      }
+
       case 'memory.list': {
         const [settingsState, entries] = await Promise.all([
           settings.read(caller.userId, readOptions(input.defaultEnabled)),

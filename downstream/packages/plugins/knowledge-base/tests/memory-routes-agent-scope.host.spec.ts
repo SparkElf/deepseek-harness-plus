@@ -40,12 +40,12 @@ const BASE: Config = {
   publishDir: '',
 }
 
-async function boot(root: string, indexDir: string) {
+async function boot(root: string, indexDir: string, services: Record<string, unknown> = {}) {
   const routes = []
   const tools = []
   const disposers = []
   const ctx = {
-    ...fakeContextServices(),
+    ...fakeContextServices(services),
     effect(factory) { disposers.push(factory()) },
     inject() {},
     credentials: { async resolve() { return { value: 'token' } } },
@@ -156,6 +156,44 @@ describe('memory HTTP routes scope to ?agentId=', () => {
       const otherAgent = await call(route, 'memory.list?agentId=bot-b')
       expect(otherAgent.status).toBe(200)
       expect(otherAgent.body.entries).toEqual([])
+    } finally {
+      for (const dispose of disposers) { try { dispose() } catch {} }
+    }
+  })
+
+  it('reports the visible bot namespaces from the optional botAgent service', async () => {
+    const { root, indexDir } = await setup()
+    const { route, disposers } = await boot(root, indexDir, {
+      botAgent: {
+        listAgents: () => [
+          { id: 'bot-super', name: '超级助手' },
+          { id: 'bot-a', name: '助手 A' },
+          { id: '../escape', name: 'bad' },
+          { id: 'bot-a', name: '重复' },
+        ],
+      },
+    })
+    try {
+      const listed = await call(route, 'memory.agents')
+      expect(listed.status).toBe(200)
+      expect(listed.body.agents).toEqual([
+        { id: 'bot-super', name: '超级助手' },
+        { id: 'bot-a', name: '助手 A' },
+      ])
+      expect(listed.body.defaultAgentId).toBe('bot-super')
+    } finally {
+      for (const dispose of disposers) { try { dispose() } catch {} }
+    }
+  })
+
+  it('answers an empty agent list when bot-agent is not mounted', async () => {
+    const { root, indexDir } = await setup()
+    const { route, disposers } = await boot(root, indexDir)
+    try {
+      const listed = await call(route, 'memory.agents')
+      expect(listed.status).toBe(200)
+      expect(listed.body.agents).toEqual([])
+      expect(listed.body.defaultAgentId).toBeUndefined()
     } finally {
       for (const dispose of disposers) { try { dispose() } catch {} }
     }
