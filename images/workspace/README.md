@@ -95,7 +95,7 @@ The script chains the layers by image ID, passes `--network host`, and writes `d
 | `dataops-workspace-pip` | `/root/.cache/pip` | base Python packages |
 | `dataops-sidecars-npm` | `/root/.npm` | sidecar install |
 
-The caches are host-local. There is no `docker buildx bake`, no registry cache and no multi-architecture build definition; a different machine starts cold. See the [migration gap record](../../docs/workspace-image-migration-gap.md).
+The caches are host-local. `docker-bake.hcl` and `scripts/build-workspace-bake.sh` provide an alternative sequential bake entry (see [BAKE.md](BAKE.md)); registry cache is opt-in and a different machine starts cold. See the [migration gap record](../../docs/workspace-image-migration-gap.md).
 
 ## Acceptance
 

@@ -95,7 +95,7 @@ cd images/workspace
 | `dataops-workspace-pip` | `/root/.cache/pip` | base Python 包 |
 | `dataops-sidecars-npm` | `/root/.npm` | sidecar 安装 |
 
-这些缓存都在宿主机本地。没有 `docker buildx bake`、没有 registry cache、没有多架构构建定义；换一台机器就是冷构建。见[迁移缺口记录](../../docs/workspace-image-migration-gap.zh.md)。
+这些缓存都在宿主机本地。`docker-bake.hcl` 与 `scripts/build-workspace-bake.sh` 提供另一条顺序 bake 入口（见 [BAKE.md](BAKE.md)）；registry cache 可选，换一台机器就是冷构建。见[迁移缺口记录](../../docs/workspace-image-migration-gap.zh.md)。
 
 ## 验收
 

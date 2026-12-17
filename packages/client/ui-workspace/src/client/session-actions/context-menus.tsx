@@ -78,54 +78,6 @@ export function registerSessionMenus(ctx: Context, actions: Actions): void {
     id: 'session.id', target: 'sessionHeader', order: 200, observe: () => [ctx.locale],
     resolve: ({ sessionId }) => [copyId(sessionId, false)],
   }), 'ui-workspace: header id menu')
-  // The Session header's more-menu offers the same pin toggle as the row context menu.
-  ctx.effect(() => ctx.contextMenus.register({
-    id: 'session.pin.header', target: 'sessionHeader', order: 50,
-    observe: ({ sessionId }) => [
-      ctx.workspaces.list, ctx.locale,
-      ctx.remoteAccess.source('session', sessionId, 'workspace/pinSession'),
-      ctx.remoteAccess.source('session', sessionId, 'workspace/unpinSession'),
-    ],
-    resolve: ({ sessionId }) => {
-      const snapshot = ctx.workspaces.list.getSnapshot()
-      if (snapshot.archivedSessionIds.includes(sessionId)) return []
-      const pinned = snapshot.pinnedSessionIds.includes(sessionId)
-      const action = pinned ? 'workspace/unpinSession' : 'workspace/pinSession'
-      if (!ctx.remoteAccess.source('session', sessionId, action).getSnapshot()) return []
-      return [{
-        id: 'pin', label: t(pinned ? 'menu.unpinSession' : 'menu.pinSession'),
-        icon: { key: pinned ? 'workspace.unpin' : 'workspace.pin' },
-        run: () => { (pinned ? actions.unpinSession : actions.pinSession)(sessionId) },
-      }]
-    },
-  }), 'ui-workspace: header pin menu')
-  ctx.effect(() => ctx.contextMenus.register({
-    id: 'session.fork.header', target: 'sessionHeader', order: 300,
-    observe: ({ sessionId }) => [ctx.locale, ctx.remoteAccess.source('session', sessionId, 'session/fork')],
-    resolve: ({ sessionId }) => ctx.remoteAccess.source('session', sessionId, 'session/fork').getSnapshot() ? [{
-      id: 'fork', label: t('menu.fork'), icon: { key: 'workspace.fork' }, commandId: 'session.fork' as ShortcutCommandId,
-      run: () => { actions.forkSession(sessionId) },
-    }] : [],
-  }), 'ui-workspace: header fork menu')
-  ctx.effect(() => ctx.contextMenus.register({
-    id: 'session.archive.header', target: 'sessionHeader', order: 400,
-    observe: ({ sessionId }) => [
-      ctx.workspaces.list, ctx.locale,
-      ctx.remoteAccess.source('session', sessionId, 'workspace/archiveSession'),
-      ctx.remoteAccess.source('session', sessionId, 'workspace/unarchiveSession'),
-    ],
-    resolve: ({ sessionId }) => {
-      const restoring = ctx.workspaces.list.getSnapshot().archivedSessionIds.includes(sessionId)
-      const action = restoring ? 'workspace/unarchiveSession' : 'workspace/archiveSession'
-      if (!ctx.remoteAccess.source('session', sessionId, action).getSnapshot()) return []
-      return [{
-        id: 'archive', label: t(restoring ? 'menu.unarchiveSession' : 'menu.archiveSession'),
-        icon: { key: restoring ? 'workspace.unarchive' : 'workspace.archive' }, separatorBefore: true, afterContent: true,
-        ...restoring ? {} : { commandId: 'session.archive' as ShortcutCommandId },
-        run: () => { (restoring ? actions.unarchiveSession : actions.archiveSession)(sessionId) },
-      }]
-    },
-  }), 'ui-workspace: header archive menu')
   register('archive', 600, ['workspace/archiveSession', 'workspace/unarchiveSession'], (target) => {
     const restoring = archived(target)
     if (!allowed(target, restoring ? 'workspace/unarchiveSession' : 'workspace/archiveSession')) return []
