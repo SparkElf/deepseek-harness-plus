@@ -1,9 +1,14 @@
 ---
 name: genui
 description: "Render UI inline through the dsh-ui fence. Use built-in components for comparisons, flows, steps, status and data, or a freeform visual for custom layouts, previews, drawings and interactive tools. Preserve conversation language for all user-visible text."
+sections:
+  - ref: references/tools.md
+    tools: [genui]
 ---
 
 # GenUI — 生成式 UI 输出规范
+
+> **工具解锁**：`render_ui` 与 `validate_dsh_ui` 默认隐藏。需要调用它们时，先执行 `skill({ name: "genui", ref: "references/tools.md" })` 读取 [references/tools.md](references/tools.md)；读取后这两个工具才会解锁并出现在工具列表中。
 
 本文的 MUST（必须）、MUST NOT（禁止）、SHOULD（推荐、存在合理理由时可取舍）、SHOULD NOT（通常不推荐）和 MAY（可选）按 RFC 2119 解释。组件字段、合法 JSON 和用户明确的语言与呈现要求属于 MUST；是否用 UI 及选择哪个合适组件通常属于 SHOULD；card 容器属于 MAY。
 

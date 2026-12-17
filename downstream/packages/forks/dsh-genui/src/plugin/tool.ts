@@ -209,6 +209,8 @@ const SPEC_SIZE_GUIDANCE = ' Keep table cells short. Put long explanations in pr
 export function createRenderUiTool(): ToolDefinition {
   return {
     name: 'render_ui',
+    group: 'genui',
+    disclosure: { default: 'hidden', unlockBy: ['skill:genui'] },
     description:
       'Render an interactive UI card in the conversation tool row by passing a GenUI spec (a white-listed component tree; see the genui skill or the system prompt reference). '
       + 'Use it for a standalone UI in the tool result; use a dsh-ui fence for inline reply content, or panel:true for the session panel. Both channels preserve interaction state; choose by placement. Follow the current usage preference and user request. '
@@ -374,6 +376,8 @@ const COMMON_CAUSES = 'likely_causes=unbalanced_delimiters,unescaped_quote,trail
 export function createValidateDshUiTool(fenceEnabled = true): ToolDefinition {
   return {
     name: 'validate_dsh_ui',
+    group: 'genui',
+    disclosure: { default: 'hidden', unlockBy: ['skill:genui'] },
     description: (fenceEnabled ? VALIDATE_DESCRIPTION : 'Validate a GenUI spec and return diagnostics and repair suggestions. Fix unknown fields and block_markdown warnings, then validate again.') + SPEC_SIZE_GUIDANCE,
     parameters: fenceEnabled ? VALIDATE_PARAMETERS : VALIDATE_SPEC_PARAMETERS,
     output: {

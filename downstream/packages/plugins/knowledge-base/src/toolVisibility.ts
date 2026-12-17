@@ -52,6 +52,9 @@ const MEMORY_SKILL = 'skill:memory'
 const VISIBLE: ToolDisclosureRule = Object.freeze({ default: 'visible' })
 const KB_HIDDEN: ToolDisclosureRule = Object.freeze({ default: 'hidden', unlockBy: Object.freeze([KB_SKILL]) })
 const MEMORY_HIDDEN: ToolDisclosureRule = Object.freeze({ default: 'hidden', unlockBy: Object.freeze([MEMORY_SKILL]) })
+// Workflow plaza tools stay hidden until the workflow-plaza reference is read:
+// the knowledge-base skill's `sections` binds the group to that reference.
+const WORKFLOW_HIDDEN: ToolDisclosureRule = KB_HIDDEN
 
 /**
  * Visibility declaration for every model-facing tool this package registers.
@@ -67,10 +70,10 @@ const MEMORY_HIDDEN: ToolDisclosureRule = Object.freeze({ default: 'hidden', unl
  * - `mem-write` is the guardian write surface, bound to the memory skill's
  *   guardian/reorg references. Guardian sessions skip the mask entirely at
  *   the coordinator, so their full surface is unaffected by these defaults.
- * - `workflow` stays visible: scheduled workflow sessions and plaza tasks call
- *   these tools without loading the knowledge-base skill, and no reliable
- *   unlock trigger exists yet. The separate group leaves room for a future
- *   trigger binding without re-declaring the tools.
+ * - `workflow` is the Workflow Plaza publish/review surface, unlocked when the
+ *   model reads references/workflow-plaza.md through the `skill` loader's ref
+ *   parameter (the knowledge-base skill's `sections` binds this group to that
+ *   reference).
  *
  * The map is the single list of what is declared; {@link declareToolVisibility}
  * rejects a definition without a declaration and a declaration without a
@@ -106,15 +109,14 @@ export const TOOL_VISIBILITY: Readonly<Record<string, ToolVisibilityDeclaration>
   kb_index_rebuild: { group: 'kb-admin', disclosure: KB_HIDDEN },
   kb_vectorize: { group: 'kb-admin', disclosure: KB_HIDDEN },
 
-  // Workflow plaza: visible until a reliable trigger skill exists (scheduled
-  // workflow sessions call these without loading the knowledge-base skill).
-  workflow_list: { group: 'workflow', disclosure: VISIBLE },
-  workflow_publish: { group: 'workflow', disclosure: VISIBLE },
-  workflow_update: { group: 'workflow', disclosure: VISIBLE },
-  workflow_unpublish: { group: 'workflow', disclosure: VISIBLE },
-  workflow_review_list: { group: 'workflow', disclosure: VISIBLE },
-  workflow_review_scan: { group: 'workflow', disclosure: VISIBLE },
-  workflow_review_decide: { group: 'workflow', disclosure: VISIBLE },
+  // Workflow plaza: unlocked by reading references/workflow-plaza.md.
+  workflow_list: { group: 'workflow', disclosure: WORKFLOW_HIDDEN },
+  workflow_publish: { group: 'workflow', disclosure: WORKFLOW_HIDDEN },
+  workflow_update: { group: 'workflow', disclosure: WORKFLOW_HIDDEN },
+  workflow_unpublish: { group: 'workflow', disclosure: WORKFLOW_HIDDEN },
+  workflow_review_list: { group: 'workflow', disclosure: WORKFLOW_HIDDEN },
+  workflow_review_scan: { group: 'workflow', disclosure: WORKFLOW_HIDDEN },
+  workflow_review_decide: { group: 'workflow', disclosure: WORKFLOW_HIDDEN },
 
   // Knowledge graph (graph ref unlocks it).
   kg_add: { group: 'kg', disclosure: KB_HIDDEN },

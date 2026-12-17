@@ -13,6 +13,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-connector-account'
 import type { Domain } from '@deepseek-ai/dsh-storage-domain'
 import type SettingsForms from '@deepseek-ai/dsh-settings'
 import { WeChatServiceClient, ServiceError } from './service-client.ts'
+import { wechatSkillProvider } from './skill.ts'
 import { admitEvent, checkVersionPin, nextBackoffMs, normalizeInboundEvent, RateLimiter, resolveAtWxids, resolveQuoteTarget, type GroupInfo, type ServiceStatus } from './protocol.ts'
 import { BridgeRouter, resolveRoomAgentId, type RouterSessionFace } from './router.ts'
 import { DomainStore, wechatDomain, type GroupRecord } from './storage.ts'
@@ -465,14 +466,25 @@ export function apply(ctx: Context, config: WechatConfig): void {
     }, 'dsh-wechat: connector account')
   })
 
+  // ---- bundled skill registration ----
+  ctx.inject(['skills'], (scope) => {
+    const skills = (scope as unknown as { skills?: { registerProvider: (provider: () => unknown) => unknown } }).skills
+    if (skills !== undefined) skills.registerProvider(() => wechatSkillProvider() as never)
+  })
+
   // ---- model-facing tools ----
   ctx.inject(['tools'], (scope) => {
+    const WECHAT_TOOL_DISCLOSURE = {
+      group: 'wechat',
+      disclosure: { default: 'hidden', unlockBy: ['skill:wechat'] },
+    } as const
+    const registerTool = (tool: ReturnType<typeof defineTool>): () => void => scope.tools.register({ ...tool, ...WECHAT_TOOL_DISCLOSURE })
     const requireRunning = (): void => {
       if (!current().enabled) throw new Error('wechat bridge is disabled (enabled=false); operation refused')
       if (state.phase !== 'running') throw new Error(`wechat bridge is not running (phase=${state.phase}${state.reason === '' ? '' : `: ${state.reason}`})`)
     }
     const registrations: Array<() => void> = []
-    registrations.push(scope.tools.register(defineTool({
+    registrations.push(registerTool(defineTool({
       name: 'wechat_send_group_message',
       description: 'Send one text message to a whitelisted WeChat group through the Windows bridge service. Optionally @ one member or several via at_wxids, or @all via at_all (or the @all entry in at_wxids). Optionally quote the latest message in the room via quote_msg_id (svrid) and/or quote_text; on the hook4 transport the target chat must be open in the WeChat client, the quote cannot be combined with at_wxids/at_all, and only the logged-in account\'s own latest message can be located. Refused while the bridge is disabled or not running. Rate-limited; use only for replies the user asked for.',
       parameters: {
@@ -533,7 +545,7 @@ export function apply(ctx: Context, config: WechatConfig): void {
         }
       },
     })))
-    registrations.push(scope.tools.register(defineTool({
+    registrations.push(registerTool(defineTool({
       name: 'wechat_list_groups',
       description: 'List the WeChat groups the bridge service can see, merged with the whitelist state (whitelisted/enabled/session binding). Requires a configured endpoint and a logged-in account.',
       parameters: {},
@@ -548,7 +560,7 @@ export function apply(ctx: Context, config: WechatConfig): void {
         return { groups: mergeGroups(groups, store?.listGroups() ?? []).map(row => ({ ...row })) }
       },
     })))
-    registrations.push(scope.tools.register(defineTool({
+    registrations.push(registerTool(defineTool({
       name: 'wechat_read_group_messages',
       description: 'Read the bounded cache of messages the bridge observed in one whitelisted group (inbound and outbound, oldest first). Only messages received while the bridge ran are cached; this is not the full WeChat history.',
       parameters: {
@@ -566,7 +578,7 @@ export function apply(ctx: Context, config: WechatConfig): void {
         return { messages: store?.listMessages(args.room_id, limit) ?? [] }
       },
     })))
-    registrations.push(scope.tools.register(defineTool({
+    registrations.push(registerTool(defineTool({
       name: 'wechat_get_login_status',
       description: 'Read the WeChat bridge status: master switch, bridge phase, login state, account nickname, WeChat/WeChatFerry versions, transport mode, and the current failure reason. Always available, even while stopped.',
       parameters: {},

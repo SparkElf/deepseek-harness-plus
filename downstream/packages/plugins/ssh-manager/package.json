@@ -36,7 +36,9 @@
     "lib/index.d.ts",
     "lib/client.js",
     "cordis.patch.yml",
-    "README.md"
+    "README.md",
+    "skills/ssh-manager/SKILL.md",
+    "skills/ssh-manager/references/**/*"
   ],
   "scripts": {
     "build": "tsdown",

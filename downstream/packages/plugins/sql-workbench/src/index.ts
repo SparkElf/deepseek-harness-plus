@@ -3,6 +3,7 @@ import type { Duplex } from 'node:stream'
 import { WebSocket, WebSocketServer } from 'ws'
 import type { SqlContext } from './context.ts'
 import { SqlWorkbenchRuntime } from './runtime.ts'
+import { sqlWorkbenchSkillProvider } from './skill.ts'
 import { registerSqlTools } from './tools.ts'
 import type { CatalogObject, ConnectionConfig, ObjectPreviewRequest } from './types.ts'
 
@@ -112,6 +113,14 @@ export function apply(ctx: SqlContext): void {
   const logger = loggerOf(ctx)
   const sockets = new Map<string, Set<WebSocket>>()
   const wss = new WebSocketServer({ noServer: true })
+  const hostWithInject = ctx as unknown as {
+    inject?: (deps: readonly string[], run: (scoped: { skills: { registerProvider: (provider: () => unknown) => unknown } }) => void) => void
+  }
+  if (typeof hostWithInject.inject === 'function') {
+    hostWithInject.inject(['skills'], (scoped) => {
+      scoped.skills.registerProvider(() => sqlWorkbenchSkillProvider() as never)
+    })
+  }
 
   const sendState = async (sessionId: string, socket: WebSocket): Promise<void> => {
     socket.send(JSON.stringify({ type: 'state', value: await runtime.state(sessionId) }))

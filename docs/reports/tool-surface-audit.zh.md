@@ -3,7 +3,7 @@
 [English](tool-surface-audit.md) | 中文
 
 - 日期：2026-12-17（Asia/Shanghai）。
-- 状态：审计报告；只读实测，未改运行部署与源码。
+- 状态：审计报告；基线测量为只读实测。第二轮源码改动与在线 profile 的 MCP 配置记录见文末；发布并重启后的运行时测量待补。
 - 范围：运行在 3080 端口的 DSH，Plus 发布 plus-291（`/root/.dsh/releases/plus/plus-291`），profile plus（`/root/.dsh/profiles/plus`）。
 - 证据：标准主会话最新 `request/header` 事件中的模型可见 `tools` 数组（`session-2d355441-195d-46ca-891d-7ae48a9f6f47`）；抽样的 4 个标准会话工具 schema 完全相同（150 个工具）。
 
@@ -149,6 +149,15 @@ mcp-client 约定里的注意事项：加载后的工具只加入调用方 agent
 | 合计 | 常驻列表移除 92 个完整工具 schema | 16,228 | -37,603（69.8%） |
 
 这些数字只计工具 schema tokens；技能加载后或模型调用 `load_tools` 后，解锁的工具定义会回到该会话的工具列表并重新计费。估算使用 DSH 的 /4 启发式，真实提供方分词结果会不同。
+
+## 第二轮改动（2026-12-17）
+
+第二轮在 `feat/tool-surface-governance` 分支实现了 P0 与 P1 的工具加载改动；相关包尚未发布。
+
+- **cua-driver MCP 按需加载**：`packages/bundle/plus/src/capabilities.ts` 在新建或编辑 profile 时给 `computer-use-cua-driver-mcp` 行写入 `toolLoading: on-demand`，在线 `/root/.dsh/profiles/plus/cordis.patch.yml` 的同一行也已设置（修改前已备份）。该 MCP 服务器只贡献一个加载工具与每个驱动工具一行的目录，不再常驻 51 个 schema；重启 profile 后预期节省约 30,142 tokens。
+- **技能门控的插件组**：`@sparkelf/dsh-sql-workbench`（组 `sql`）、`@sparkelf/dsh-api-client`（`api`）、`@sparkelf/dsh-ssh-manager`（`ssh`）、`@sparkelf/dsh-wechat`（`wechat`）、`@sparkelf/dsh-officecli`（`officecli`）、`@sparkelf/dsh-proactive-agent`（`proactive`）、`@sparkelf/dsh-genui`（`genui`）、`@sparkelf/dsh-mineru`（`mineru`）的模型工具，以及 knowledge-base 的 7 个 `workflow_*` 工具（`workflow`）都声明了 `disclosure: { default: 'hidden', unlockBy }`。所属包各自随包发布（或已有）一个技能，其 frontmatter `sections` 把工具组绑定到参考文件（新技能及 Word/Excel/PPTX 载体为 `references/tools.md`，knowledge-base 的 workflow 工具为 `references/workflow-plaza.md`，proactive-agent 与 genui 为 `references/tools.md`）；读取该参考文件后，该工具组在本会话解锁。各技能提供方把解析后的 `metadata.sections` 暴露给技能注册表；`mineru` 在加载现有的外部 `pdf` 技能时解锁。
+- **预期减少**：被门控的插件组从常驻工具面移除约 5,311 tokens，knowledge-base 的 workflow 组约 1,255 tokens；加上 MCP 开关，常驻工具面预期减少约 36.7k tokens（从 53.8k 降到约 17.1k）。本轮 `memory_context` 保持可见。加载技能或参考文件后，这些工具 schema 会在该会话重新加入。
+- **验证状态**：各包测试覆盖新增的工具声明、技能 sections 元数据解析与默认隐藏行为；重启后的部署测量待包发布与 profile 重启后补做。
 
 ## 方法与限制
 

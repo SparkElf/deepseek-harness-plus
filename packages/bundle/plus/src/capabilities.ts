@@ -75,6 +75,24 @@ export const OPTIONAL_CAPABILITY_PACKAGES: readonly string[] = [
   '@deepseek-ai/dsh-experimental-computer-use-cua-driver-mcp',
 ]
 
+/**
+ * The two plugin rows the computer-use capability mounts.
+ *
+ * The MCP provider loads its 51 driver tools on demand: the prompt carries only
+ * the loader tool and one catalog line per driver tool, and an agent pays the
+ * full tool schemas only after it calls the loader. The registry row and the
+ * provider row always travel together because mounting either alone leaves the
+ * capability unusable.
+ */
+const COMPUTER_USE_ROWS: readonly string[] = [
+  '    - id: computer-use',
+  "      name: '@deepseek-ai/dsh-computer-use'",
+  '    - id: computer-use-cua-driver-mcp',
+  "      name: '@deepseek-ai/dsh-experimental-computer-use-cua-driver-mcp'",
+  '      config:',
+  '        toolLoading: on-demand',
+]
+
 /** The answers one interview produced. */
 export interface CapabilityAnswers {
   /** Capability ids the user kept selected. */
@@ -263,30 +281,50 @@ function foreignPatchRows(existing: string): string[] {
   // `web` row that routes search. A block whose head is not one of them belongs to the
   // deployment; a block that is one of them is replaced by the current selection whole.
   const ownedHeads = new Set(['insert', 'web'])
-  return rows
-    .filter((row) => {
-      const head = row[0] ?? ''
-      const id = /^-\s+id:\s*(\S+)/.exec(head)?.[1]
-      if (id !== undefined) return !ownedHeads.has(id)
-      // A block keyed by something else, such as `- insert:`, is this module's when the
-      // module is what writes it. Only its own capability rows are recognised, so a
-      // deployment block that happens to use `insert` is the one ambiguous case; the
-      // module resolves it by removing only the rows it names.
-      if (/^-\s+insert:\s*$/.test(head)) {
-        // `web-search-exa` is retired; the name stays owned so a layer written by an earlier
-        // release loses the row instead of mounting a package the profile no longer installs.
-        const ownedChildren = new Set(['web-search-exa', 'computer-use', 'computer-use-cua-driver-mcp', 'mineru'])
-        const kept = row.filter((line, index) => {
-          if (index === 0) return false
-          const childId = /^\s+-\s+id:\s*(\S+)/.exec(line)?.[1]
-          return childId === undefined || !ownedChildren.has(childId)
-        })
-        // Nothing but the block head is left: the module wrote it and now mounts nothing.
-        return kept.some(line => /^\s+-\s+/.test(line))
+  const result: string[] = []
+  for (const row of rows) {
+    const head = row[0] ?? ''
+    const id = /^-\s+id:\s*(\S+)/.exec(head)?.[1]
+    if (id !== undefined) {
+      if (!ownedHeads.has(id)) result.push(row.join('\n').trimEnd())
+      continue
+    }
+    // A block keyed by something else, such as `- insert:`, is this module's when the
+    // module is what writes it. Only its own capability rows are recognised, so a
+    // deployment block that happens to use `insert` is the one ambiguous case; the
+    // module resolves it by removing only the rows it names and their continuation lines.
+    if (/^-\s+insert:\s*$/.test(head)) {
+      // `web-search-exa` is retired; the name stays owned so a layer written by an earlier
+      // release loses the row instead of mounting a package the profile no longer installs.
+      const ownedChildren = new Set(['web-search-exa', 'computer-use', 'computer-use-cua-driver-mcp', 'officecli', 'mineru'])
+      const kept: string[] = []
+      let skipIndent: number | undefined
+      for (const line of row.slice(1)) {
+        const child = /^(\s+)- id:\s*(\S+)\s*$/.exec(line)
+        if (child !== null) {
+          const indent = (child[1] ?? '').length
+          if (skipIndent !== undefined && indent <= skipIndent) skipIndent = undefined
+          if (ownedChildren.has(child[2] ?? '')) {
+            skipIndent = indent
+            continue
+          }
+          kept.push(line)
+          continue
+        }
+        if (skipIndent !== undefined) {
+          const indent = /^\s*/.exec(line)?.[0].length ?? 0
+          if (line.trim() === '' || indent > skipIndent) continue
+          skipIndent = undefined
+        }
+        kept.push(line)
       }
-      return true
-    })
-    .map(row => row.join('\n').trimEnd())
+      // Nothing but the block head is left: the module wrote it and now mounts nothing.
+      if (kept.some(line => /^\s+-\s+/.test(line))) result.push([head, ...kept].join('\n').trimEnd())
+      continue
+    }
+    result.push(row.join('\n').trimEnd())
+  }
+  return result
 }
 
 export function capabilityPatchLayer(answers: CapabilityAnswers, existing = ''): string {
@@ -297,12 +335,7 @@ export function capabilityPatchLayer(answers: CapabilityAnswers, existing = ''):
   // own patch layer, so enabling the capability writes no row: the provider serves the
   // anonymous quota without a key, and the answer reaches it through the deployment env file.
   if (enabled.has('computer-use')) {
-    rows.push(
-      '    - id: computer-use',
-      "      name: '@deepseek-ai/dsh-computer-use'",
-      '    - id: computer-use-cua-driver-mcp',
-      "      name: '@deepseek-ai/dsh-experimental-computer-use-cua-driver-mcp'",
-    )
+    rows.push(...COMPUTER_USE_ROWS)
   }
   if (enabled.has('officecli')) {
     // The plugin ships inside the mounted bundle and carries its own binary, so the
@@ -441,12 +474,7 @@ function capabilityRows(id: string): readonly string[] | undefined {
     ]
   }
   if (id === 'computer-use') {
-    return [
-      '    - id: computer-use',
-      "      name: '@deepseek-ai/dsh-computer-use'",
-      '    - id: computer-use-cua-driver-mcp',
-      "      name: '@deepseek-ai/dsh-experimental-computer-use-cua-driver-mcp'",
-    ]
+    return COMPUTER_USE_ROWS
   }
   return undefined
 }

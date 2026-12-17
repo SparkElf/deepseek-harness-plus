@@ -110,6 +110,40 @@ describe('capability patch layer', () => {
     const layer = capabilityPatchLayer({ enabled: ['computer-use'] })
     expect(layer).toContain("name: '@deepseek-ai/dsh-computer-use'")
     expect(layer).toContain("name: '@deepseek-ai/dsh-experimental-computer-use-cua-driver-mcp'")
+    // The MCP provider loads its driver tools on demand so a fresh profile does not
+    // pay for all 51 tool schemas in every session.
+    expect(layer).toContain('toolLoading: on-demand')
+  })
+
+  it('keeps on-demand tool loading when the capability is edited in place', () => {
+    const layer = editCapabilityPatchLayer('- id: llm-pi-ai\n', 'computer-use', true)
+    expect(layer).toContain('- id: computer-use-cua-driver-mcp')
+    expect(layer).toContain('toolLoading: on-demand')
+  })
+
+  it('rewrites a mixed insert block without duplicating or orphaning capability rows', () => {
+    const existing = [
+      '- insert:',
+      '    - id: officecli',
+      "      name: '@sparkelf/dsh-officecli'",
+      '    - id: computer-use',
+      "      name: '@deepseek-ai/dsh-computer-use'",
+      '    - id: computer-use-cua-driver-mcp',
+      "      name: '@deepseek-ai/dsh-experimental-computer-use-cua-driver-mcp'",
+      '      config:',
+      '        args: [mcp]',
+      '        toolLoading: on-demand',
+      '    - id: custom-row',
+      '      name: example',
+      '',
+    ].join('\n')
+    const layer = capabilityPatchLayer({ enabled: ['officecli'] }, existing)
+    expect(layer.match(/id: officecli/g)?.length).toBe(1)
+    expect(layer).not.toContain('computer-use')
+    expect(layer).not.toContain('toolLoading')
+    expect(layer).not.toContain('args: [mcp]')
+    expect(layer).toContain('id: custom-row')
+    expect(layer).toContain("name: '@sparkelf/dsh-officecli'")
   })
 
   it('carries the MinerU endpoint as plugin config rather than an environment variable', () => {

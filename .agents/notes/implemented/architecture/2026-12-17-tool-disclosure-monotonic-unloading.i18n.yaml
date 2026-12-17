@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-17-tool-disclosure-monotonic-unloading.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-17-tool-disclosure-monotonic-unloading.md
+/agent-note-monotonic-tool-disclosure-and-deferred-mid-session-unloading:
+  en: b82bc15ed086bd53
+  zh: 0e47902968ec9a8d
+/agent-note-monotonic-tool-disclosure-and-deferred-mid-session-unloading/problem:
+  en: 31d09219a039bbd8
+  zh: 181bff298dbc1230
+/agent-note-monotonic-tool-disclosure-and-deferred-mid-session-unloading/decision:
+  en: b27f4ae2f31a5ed2
+  zh: 000d6837017b77ff
+/agent-note-monotonic-tool-disclosure-and-deferred-mid-session-unloading/alternatives-considered:
+  en: 473d02ec2abbed2a
+  zh: 32bb690f454f5240
+/agent-note-monotonic-tool-disclosure-and-deferred-mid-session-unloading/consequences:
+  en: 387d50d97cbd36d6
+  zh: 38719ebd82662be1

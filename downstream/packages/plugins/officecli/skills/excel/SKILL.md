@@ -2,9 +2,14 @@
 name: excel
 summary: 创建/编辑/校验 .xlsx 表格与公式
 description: "Use this skill any time a .xlsx file is involved -- as input, output, or both. This includes: creating spreadsheets, financial models, dashboards, or trackers; reading, parsing, or extracting data from any .xlsx file; editing, modifying, or updating existing workbooks; working with formulas, charts, pivot tables, or templates; importing CSV/TSV data into Excel format. Trigger whenever the user mentions 'spreadsheet', 'workbook', 'Excel', 'financial model', 'tracker', 'dashboard', or references a .xlsx/.csv filename. 万相企业模板优先：中文微软雅黑、主色 #2563EB、禁止默认 Calibri 与彩虹配色。财务模型深规则已并入本技能 references（触发词保留）：'financial model', '3-statement model', 'P&L + BS + CF', 'DCF', 'WACC', 'NPV', 'terminal value', 'LBO', 'debt schedule', 'cash sweep', 'MOIC', 'IRR / XIRR', 'sensitivity table', 'scenario analysis', 'ARR model', 'unit economics', 'CAC / LTV', 'cap table forecast', 三表联动, 估值, 债务计划, 融资预测, 敏感性分析 --> references/financial-model.md。"
+sections:
+  - ref: references/officecli-tools.md
+    tools: [officecli]
 ---
 
 # OfficeCLI XLSX Skill
+
+> **工具解锁**：调用 `officecli` / `officecli-create` 前，先执行 `skill({ name: "excel", ref: "references/officecli-tools.md" })` 读取 [references/officecli-tools.md](references/officecli-tools.md)，读取后这两个工具才会解锁并出现在工具列表中。
 
 ## 体裁路由与共享层（先读再动手）
 

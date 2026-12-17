@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/reports/tool-surface-audit.md
 /tool-surface-audit-model-visible-tools-on-dsh-3080-plus-291:
-  en: d00a75336a48a329
-  zh: 59f8469e0715eeb2
+  en: 3841418e4a0d34a4
+  zh: c780c1e2e9e46653
 /tool-surface-audit-model-visible-tools-on-dsh-3080-plus-291/summary:
   en: 9e97bbc7d90ffdd3
   zh: 74f147cb92c2bac5
@@ -35,6 +35,9 @@
 /tool-surface-audit-model-visible-tools-on-dsh-3080-plus-291/expected-savings:
   en: 33af2671911e0ed1
   zh: 64b102311c63c2ed
+/tool-surface-audit-model-visible-tools-on-dsh-3080-plus-291/round-2-changes-2026-12-17:
+  en: 18f97bcf8415ae9b
+  zh: 125fd32fd647cf54
 /tool-surface-audit-model-visible-tools-on-dsh-3080-plus-291/method-and-limitations:
   en: af841c7aaf18a5d0
   zh: 975125a28a541645

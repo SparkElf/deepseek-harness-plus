@@ -238,4 +238,14 @@ describe('mineru_parse_pdf', () => {
       images: [],
     })
   })
+
+  it('declares the hidden mineru group unlocked by the pdf skill', async () => {
+    const tools = new Map<string, { group?: string; disclosure?: unknown }>()
+    MinerU.apply({
+      tools: { register: (tool: { name: string }) => { tools.set(tool.name, tool); return () => undefined } },
+    } as never, { endpoint: 'http://mineru.test/file_parse' })
+    const definition = tools.get('mineru_parse_pdf')
+    expect(definition?.group).toBe('mineru')
+    expect(definition?.disclosure).toEqual({ default: 'hidden', unlockBy: ['skill:pdf'] })
+  })
 })

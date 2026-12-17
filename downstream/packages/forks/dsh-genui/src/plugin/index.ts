@@ -210,6 +210,73 @@ function frontmatterField(front: string, key: string): string | undefined {
   return line?.[1]?.replace(/^['"]|['"]$/gu, '')
 }
 
+/** One reference-bound tool group from a skill's frontmatter `sections` declaration. */
+interface SkillSectionMetadata {
+  readonly ref: string
+  readonly tools: readonly string[]
+}
+
+/** Whether a sections reference stays inside its skill directory. */
+function isSkillRelativeRef(ref: string): boolean {
+  if (ref.length === 0 || ref.startsWith('/') || ref.startsWith('\\') || /^[a-zA-Z]:/.test(ref) || ref.includes('\0')) return false
+  return ref.split(/[\\/]/).every(segment => segment.length > 0 && segment !== '.' && segment !== '..')
+}
+
+/** Unquote one simple YAML scalar. */
+function unquoteYaml(value: string): string {
+  const trimmed = value.trim()
+  if (trimmed.length >= 2 && ((trimmed.startsWith('"') && trimmed.endsWith('"')) || (trimmed.startsWith("'") && trimmed.endsWith("'")))) {
+    return trimmed.slice(1, -1)
+  }
+  return trimmed
+}
+
+/**
+ * Parse the top-level `sections` declaration from skill frontmatter.
+ * Malformed declarations are dropped, leaving the group whole-skill.
+ * @param front - frontmatter text without the `---` fences.
+ * @returns validated sections, or undefined when absent or malformed.
+ */
+function skillSectionsOf(front: string): readonly SkillSectionMetadata[] | undefined {
+  const lines = front.split(/\r?\n/u)
+  const start = lines.findIndex(line => /^sections\s*:/u.test(line))
+  if (start < 0) return undefined
+  const header = lines[start] ?? ''
+  if (/^sections\s*:\s*\[\s*\]\s*$/u.test(header)) return []
+  if (!/^sections\s*:\s*$/u.test(header)) return undefined
+  const entries: Array<{ ref?: string; tools?: string[] }> = []
+  let current: { ref?: string; tools?: string[] } | undefined
+  for (let index = start + 1; index < lines.length; index += 1) {
+    const line = lines[index] ?? ''
+    if (line.trim() === '' || line.trimStart().startsWith('#')) continue
+    if (!/^\s/u.test(line)) break
+    const item = /^\s*-\s+ref:\s*(.+?)\s*$/u.exec(line)
+    if (item !== null) {
+      if (current !== undefined) entries.push(current)
+      current = { ref: unquoteYaml(item[1] ?? '') }
+      continue
+    }
+    const tools = /^\s+tools:\s*\[(.*)\]\s*$/u.exec(line)
+    if (tools !== null && current !== undefined) {
+      const raw = tools[1] ?? ''
+      const parts = raw.split(',')
+      const values = parts.map(part => unquoteYaml(part)).filter(part => part !== '')
+      if (raw.trim() !== '' && (values.length !== parts.length || parts.some(part => part.trim() === ''))) return undefined
+      current.tools = values
+      continue
+    }
+    return undefined
+  }
+  if (current !== undefined) entries.push(current)
+  const sections: SkillSectionMetadata[] = []
+  for (const entry of entries) {
+    if (entry.ref === undefined || !isSkillRelativeRef(entry.ref) || entry.tools === undefined) return undefined
+    if (!entry.tools.every(tool => tool.length > 0)) return undefined
+    sections.push({ ref: entry.ref, tools: entry.tools })
+  }
+  return sections
+}
+
 /** 获取随插件发布的 GenUI Skill 路径。 */
 function bundledSkillPath(): string {
   const moduleDirectory = dirname(fileURLToPath(new URL(import.meta.url)))
@@ -258,13 +325,17 @@ function bundledSkillProvider(): SkillProvider {
   const raw = readFileSync(path, 'utf8')
   const end = raw.indexOf('\n---\n', 4)
   if (!raw.startsWith('---\n') || end < 0) throw new Error('genui SKILL.md has invalid frontmatter')
-  const description = frontmatterField(raw.slice(4, end), 'description')
+  const front = raw.slice(4, end)
+  const description = frontmatterField(front, 'description')
   if (description === undefined) throw new Error('genui SKILL.md frontmatter has no description')
+  const sections = skillSectionsOf(front)
+  const metadata = sections === undefined ? {} : { metadata: { sections } }
   return {
     name: BUNDLED_SKILL_PROVIDER,
     list: () => Promise.resolve([{
       name: 'genui',
       description,
+      ...metadata,
       invocation: BUNDLED_SKILL_INVOCATION,
       source: 'bundled',
       provider: BUNDLED_SKILL_PROVIDER,
@@ -276,6 +347,7 @@ function bundledSkillProvider(): SkillProvider {
     get: () => Promise.resolve({
       name: 'genui',
       description,
+      ...metadata,
       invocation: BUNDLED_SKILL_INVOCATION,
       source: 'bundled',
       provider: BUNDLED_SKILL_PROVIDER,

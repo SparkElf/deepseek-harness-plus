@@ -20,6 +20,8 @@
     "lib",
     "src",
     "cordis.patch.yml",
+    "skills/sql-workbench/SKILL.md",
+    "skills/sql-workbench/references/**/*",
     "README.md",
     "LICENSE"
   ],
