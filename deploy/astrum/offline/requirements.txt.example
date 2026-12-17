@@ -1,0 +1,5 @@
+# Windows 目标机的 Python 依赖清单（requirements.txt 示例）。
+# export-packages.sh 会用 pip download --only-binary=:all: --platform win_amd64
+# 按指定 Python 版本下载 wheel；只有 sdist 的包需要先找到对应 win_amd64/纯 Python wheel。
+requests==2.32.3
+packaging==24.2

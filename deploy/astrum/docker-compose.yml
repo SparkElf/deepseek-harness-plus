@@ -1,0 +1,41 @@
+# Astrum 内网部署（HTTP only）
+#
+# 说明:
+# - 复用现有 PostgreSQL 16+：本文件不启动 PostgreSQL 服务。
+# - 镜像从外网导出后拷入内网并 `docker load -i image/astrum-repository.tar`。
+# - 数据目录默认 /data/astrum，需要归 uid:gid 200:200 所有:
+#     sudo mkdir -p /data/astrum && sudo chown 200:200 /data/astrum
+# - 复制 .env.example 为 .env 并填写 ASTRUM_DATABASE_URL；HTTP 端口由 ASTRUM_PORT 控制（默认 8081）。
+# - 使用本文件与 deploy.sh 二选一，不要同时用两者管理同一个容器名 astrum。
+#
+# 数据库准备（在已有 PostgreSQL 16+ 上，由 DBA 执行一次）:
+#   CREATE ROLE astrum LOGIN PASSWORD 'change-me';
+#   CREATE DATABASE astrum OWNER astrum ENCODING 'UTF8' TEMPLATE template0;
+#   \c astrum
+#   CREATE SCHEMA IF NOT EXISTS astrum AUTHORIZATION astrum;
+#   CREATE EXTENSION IF NOT EXISTS pg_trgm SCHEMA astrum;
+#   -- 注意: Astrum 迁移的 search_path 只有 astrum；如果 pg_trgm 已装在 public，
+#   -- 需要 DBA 确认无其他依赖后执行 ALTER EXTENSION pg_trgm SET SCHEMA astrum;
+#   -- （不预建时 Astrum 启动迁移会在 astrum schema 中自动创建 pg_trgm，需要属主/超级用户权限）
+#
+services:
+  astrum:
+    image: ${ASTRUM_IMAGE:-docker.io/globalartltd/astrum-repository:latest}
+    container_name: ${ASTRUM_CONTAINER_NAME:-astrum}
+    restart: unless-stopped
+    ports:
+      - "${ASTRUM_PORT:-8081}:8081"
+    environment:
+      ASTRUM_DATABASE_URL: "${ASTRUM_DATABASE_URL:?请设置 ASTRUM_DATABASE_URL，例如 postgres://astrum:change-me@db.example.com:5432/astrum}"
+      ASTRUM_DATABASE_SCHEMA: "${ASTRUM_DATABASE_SCHEMA:-astrum}"
+    volumes:
+      - ${ASTRUM_DATA_DIR:-/data/astrum}:/astrum-data
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    healthcheck:
+      test: ["CMD", "astrum", "check"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 60s
+    stop_grace_period: 3m

@@ -1,0 +1,73 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write deploy/astrum/README.md
+/astrum-intranet-deployment-bundle:
+  en: ef346930bdef95a3
+  zh: 5db112c0555f4d38
+/astrum-intranet-deployment-bundle/bundle-contents:
+  en: be13d6ef02502319
+  zh: 492f0debfe621234
+/astrum-intranet-deployment-bundle/1-preparation-pre-deployment-checklist:
+  en: c0f4bf835429bf2b
+  zh: c945d29cac0ac9d7
+/astrum-intranet-deployment-bundle/1-preparation-pre-deployment-checklist/prepare-the-database-run-once-on-the-existing-postgresql:
+  en: 990b098545012a4f
+  zh: 5aa668b913bf871e
+/astrum-intranet-deployment-bundle/2-prepare-the-image-and-packages-on-an-external-network-machine:
+  en: 3802a4dc4347f2f7
+  zh: faa47275db9e628d
+/astrum-intranet-deployment-bundle/2-prepare-the-image-and-packages-on-an-external-network-machine/1-export-the-image-externally:
+  en: 34a0a1b2bcc2a81f
+  zh: 8f8de878c21c255e
+/astrum-intranet-deployment-bundle/2-prepare-the-image-and-packages-on-an-external-network-machine/2-export-npm-pypi-packages-externally-optional-needed-for-desktop-dependencies:
+  en: 9550b1f58eeb186d
+  zh: 4319dd2fa559760d
+/astrum-intranet-deployment-bundle/2-prepare-the-image-and-packages-on-an-external-network-machine/3-build-the-bundle-archive-optional:
+  en: 99b4b666a562addc
+  zh: 7b19dba8f08ed397
+/astrum-intranet-deployment-bundle/3-copy-into-the-intranet:
+  en: 0e8d200805624443
+  zh: b0d573361ec02915
+/astrum-intranet-deployment-bundle/4-run-the-deployment:
+  en: 4849cb17a884d69e
+  zh: 9fb35b4948e6d9ed
+/astrum-intranet-deployment-bundle/4-run-the-deployment/option-a-deploy-sh-recommended-ssh-or-local:
+  en: aef797336fc97c72
+  zh: 45bfa6d8d52e72cc
+/astrum-intranet-deployment-bundle/4-run-the-deployment/option-a-deploy-sh-recommended-ssh-or-local/ssh-remote-deployment-run-from-the-operator-machine:
+  en: b055a83c66ba2c98
+  zh: 14a5c11910a69b3a
+/astrum-intranet-deployment-bundle/4-run-the-deployment/option-a-deploy-sh-recommended-ssh-or-local/local-deployment-on-the-target-host-local:
+  en: fadfdce198386450
+  zh: f78e9063c5e8f367
+/astrum-intranet-deployment-bundle/4-run-the-deployment/option-a-deploy-sh-recommended-ssh-or-local/re-running-upgrading:
+  en: 45cba756c883d093
+  zh: 249bb034fd8e6512
+/astrum-intranet-deployment-bundle/4-run-the-deployment/option-b-docker-compose-reusing-external-postgresql:
+  en: 44b6ff7f618866af
+  zh: b9ef30e37fec26b9
+/astrum-intranet-deployment-bundle/5-verification:
+  en: bf15724f1b94f544
+  zh: a170628316eb758c
+/astrum-intranet-deployment-bundle/5-verification/seeding-verification-after-importing-offline-packages:
+  en: adfbe3333ae3a86f
+  zh: f4d17143d1c21ee2
+/astrum-intranet-deployment-bundle/6-client-configuration:
+  en: 1529a6d65e23119c
+  zh: 316571906495a9cc
+/astrum-intranet-deployment-bundle/6-client-configuration/1-npm:
+  en: 68756626c605cce4
+  zh: b9cb0f7df4d7ab58
+/astrum-intranet-deployment-bundle/6-client-configuration/2-pip:
+  en: 52024abc4de76adf
+  zh: da117e71be32bce7
+/astrum-intranet-deployment-bundle/6-client-configuration/3-publishing-uploading-by-operators:
+  en: 51cc86e6359da4ed
+  zh: e98e2e9da65a74f0
+/astrum-intranet-deployment-bundle/7-troubleshooting:
+  en: 9c555f40489db1ab
+  zh: e8734ef9bfc21fc3
+/astrum-intranet-deployment-bundle/8-backup-upgrade-and-scope-boundaries:
+  en: 3f8596c5ccfbae6b
+  zh: 384818b372002db2

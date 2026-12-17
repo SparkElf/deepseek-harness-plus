@@ -1,0 +1,4 @@
+# 每行一个 npm 包，格式 name@version；# 开头为注释。
+# 更推荐用 --npm-lock package-lock.json，自动导出完整依赖闭包（含传递依赖）。
+typescript@5.6.3
+@types/node@22.10.2
