@@ -221,5 +221,62 @@ class NonTextContentTests(unittest.TestCase):
         self.assertEqual(service._format_message_content("1", "你好"), ("你好", {}))
 
 
+class QuoteSendTests(unittest.TestCase):
+    def test_parse_quote_request_normalizes_svrid_and_text(self):
+        self.assertEqual(service._parse_quote_request(None), (None, ""))
+        self.assertEqual(
+            service._parse_quote_request({"svrid": " 42 ", "text": " 原文 "}),
+            ({"svrid": "42", "text": "原文"}, ""),
+        )
+        self.assertEqual(service._parse_quote_request({"svrid": 42}), ({"svrid": "42", "text": ""}, ""))
+        self.assertEqual(service._parse_quote_request({"text": "原文"}), ({"svrid": "", "text": "原文"}, ""))
+
+    def test_parse_quote_request_rejects_malformed_payloads(self):
+        for value in ("42", [], {}, {"svrid": True}, {"svrid": []}, {"text": 5}, {"svrid": "  "}):
+            with self.subTest(value=value):
+                quote, error = service._parse_quote_request(value)
+                self.assertIsNone(quote)
+                self.assertNotEqual(error, "")
+        self.assertIn("quote requires", service._parse_quote_request({})[1])
+
+    def test_quote_matches_latest_by_svrid_or_text(self):
+        self.assertTrue(service._quote_matches_latest({"svrid": "757283427021768634", "text": ""}, 757283427021768634, "x"))
+        self.assertFalse(service._quote_matches_latest({"svrid": "1", "text": ""}, 757283427021768634, "x"))
+        self.assertTrue(service._quote_matches_latest({"svrid": "", "text": "真@测试5"}, 1, "真@测试5"))
+        self.assertTrue(service._quote_matches_latest({"svrid": "", "text": "真@测试5"}, 1, b"\xe7\x9c\x9f@\xe6\xb5\x8b\xe8\xaf\x955"))
+        self.assertFalse(service._quote_matches_latest({"svrid": "", "text": "不存在"}, 1, "真@测试5"))
+
+    def test_group_row_bands_and_quote_menu_row(self):
+        rows = list(range(900, 910)) + list(range(920, 930)) + [935, 936]
+        self.assertEqual(service._group_row_bands(rows), [(900, 909), (920, 929)])
+        bands = [(i * 60, i * 60 + 20) for i in range(11)]
+        self.assertEqual(service._quote_menu_row(bands), bands[8])
+        self.assertIsNone(service._quote_menu_row(bands[:8]))
+
+    def test_is_quote_reply_for_detects_type_57_and_refermsg_svrid(self):
+        xml = (
+            '<msg><appmsg><title>引用测试A</title><type>57</type>'
+            '<refermsg><content>被引用</content><svrid>757283427021768634</svrid></refermsg>'
+            '</appmsg></msg>'
+        )
+        self.assertTrue(service._is_quote_reply_for(xml, "757283427021768634", "引用测试A"))
+        self.assertTrue(service._is_quote_reply_for(xml.encode("utf-8"), "757283427021768634"))
+        self.assertFalse(service._is_quote_reply_for(xml, "999", "引用测试A"))
+        self.assertFalse(service._is_quote_reply_for(xml, "757283427021768634", "别的文字"))
+        plain_appmsg = '<msg><appmsg><title>链接</title><type>5</type></appmsg></msg>'
+        self.assertFalse(service._is_quote_reply_for(plain_appmsg, "757283427021768634"))
+        self.assertFalse(service._is_quote_reply_for("纯文本", "757283427021768634"))
+
+    def test_send_refuses_quote_combined_with_mentions_and_bad_quote(self):
+        bridge = object.__new__(service.Hook4Bridge)
+        bridge.kill_switch = False
+        bridge.ready = True
+        self.assertEqual(
+            bridge.send("room@chatroom", "hi", ["wxid_a"], quote={"svrid": "1"}),
+            {"ok": False, "error": "quote cannot be combined with atWxids/atNames"},
+        )
+        self.assertIn("quote requires", bridge.send("room@chatroom", "hi", [], quote={})["error"])
+
+
 if __name__ == "__main__":
     unittest.main()

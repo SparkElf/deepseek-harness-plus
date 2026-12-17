@@ -46,7 +46,7 @@ C:\wechat-bridge\venv\Scripts\python.exe C:\wechat-bridge\wechat_bridge_service.
 | `GET /groups` | `[{roomId, name, memberCount}]`（登录后可用） |
 | `GET /login/qr` | `{qrBase64}`（未登录时；来自微信客户端） |
 | `GET /events?cursor=&timeout=` | 长轮询 `{events:[{seq,id,ts,roomId,senderWxid,senderName,type,text,atList,isAtSelf,quote?,appmsg?,image?}], nextCursor}`；服务端环形缓冲 2000 条 |
-| `POST /send` | `{roomId, text, atWxids?, atNames?}` → `{ok, msgId?, error?}`；`atWxids` 支持多个 wxid 及 `@all`（WeChatFerry 映射为 `notify@all`，hook4 映射为 `所有人`）；无引用回复参数 |
+| `POST /send` | `{roomId, text, atWxids?, atNames?, quote?}` → `{ok, msgId?, error?}`；`atWxids` 支持多个 wxid 及 `@all`（WeChatFerry 映射为 `notify@all`，hook4 映射为 `所有人`）。hook4 的 `quote: {svrid?, text?}` 通过消息右键菜单引用当前已打开会话的最新一条消息（仅自己的消息；不能与 `atWxids` 同时使用），并校验落库的 appmsg type 57 行带有目标 `refermsg` svrid；WeChatFerry 拒绝引用请求 |
 | `POST /kill` | `{enabled}` → 服务侧硬停（收＋发） |
 
 非文本内容由服务归一化：appmsg XML 输出标题/描述/URL 文本行，并附带可选的 `appmsg`（`title`、`des`、`url`、`subtype`、`image`）与 `quote`（`title`、`ref`）；图片 XML 保留 `[图片]` 占位并附带 `image`（`md5`、`size`）；其他非文本类型使用占位标签（`[语音]`、`[视频]`、`[表情]`、`[名片]`、`[位置]`、`[其他消息]`）；sysmsg XML 原样传递，插件可据其解析撤回通知。入站方向＝插件拨出（长轮询）；不要求 Windows→WSL 可达。插件持久化游标、重启续读；插件侧 msgId 去重集合防止重复回复。

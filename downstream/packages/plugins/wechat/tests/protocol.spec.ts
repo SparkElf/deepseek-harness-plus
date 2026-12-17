@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   admitEvent, checkVersionPin, isGroupRoom, nextBackoffMs, normalizeInboundEvent, normalizeVersion,
-  parseAppmsgXml, parseImageXml, RateLimiter, resolveAtWxids, SeenIds, type InboundEvent,
+  parseAppmsgXml, parseImageXml, RateLimiter, resolveAtWxids, resolveQuoteTarget, SeenIds, type InboundEvent,
 } from '../src/protocol.ts'
 
 const event = (overrides: Partial<InboundEvent> = {}): InboundEvent => ({
@@ -51,6 +51,16 @@ describe('admission (T5 logic)', () => {
   it('admits a normalized appmsg title and revoke notices', () => {
     expect(admitEvent(event({ type: 'appmsg', text: '标题' }), rule)).toBe(true)
     expect(admitEvent(event({ type: 'revoke', text: '"张三" 撤回了一条消息' }), rule)).toBe(true)
+  })
+})
+
+describe('outbound quote target', () => {
+  it('resolves trimmed svrid and text inputs into the bridge payload', () => {
+    expect(resolveQuoteTarget(undefined, undefined)).toBeUndefined()
+    expect(resolveQuoteTarget('  ', '')).toBeUndefined()
+    expect(resolveQuoteTarget(' 757283427021768634 ', undefined)).toEqual({ svrid: '757283427021768634' })
+    expect(resolveQuoteTarget(undefined, ' 原文 ')).toEqual({ text: '原文' })
+    expect(resolveQuoteTarget(' 42 ', ' 原文 ')).toEqual({ svrid: '42', text: '原文' })
   })
 })
 

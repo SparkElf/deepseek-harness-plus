@@ -9,8 +9,9 @@ the WeChatFerry SDK (v39.5.2). Exposes the HTTP contract the DSH plugin dials:
     GET  /groups      -> [{roomId,name,memberCount}]
     GET  /login/qr    -> {qrBase64}
     GET  /events?cursor=&timeout=  -> long-poll {events,nextCursor}
-    POST /send {roomId,text,atWxids?,atNames?} -> {ok,msgId?,error?}
-        (atWxids accepts several wxids; '@all' maps to the transport's @all token)
+    POST /send {roomId,text,atWxids?,atNames?,quote?} -> {ok,msgId?,error?}
+        (atWxids accepts several wxids; '@all' maps to the transport's @all token;
+         hook4 quote={svrid?,text?} quotes the latest message in the open chat via UI)
     POST /revoke {roomId} -> {ok,clicked?,error?}   (hook4: UI-automated recall of newest own message; chat must be open)
     POST /kill {enabled} -> {ok}
 
@@ -272,9 +273,11 @@ class Bridge:
                 name = ""
         return name or self.contacts.get(wxid, "") or ""
 
-    def send(self, room_id, text, at_wxids, at_names=None):
+    def send(self, room_id, text, at_wxids, at_names=None, quote=None):
         if self.kill_switch:
             return {"ok": False, "error": "service kill switch engaged"}
+        if quote is not None:
+            return {"ok": False, "error": "quote is only supported in hook4 mode"}
         if self.wx is None or not self.logged_in():
             return {"ok": False, "error": "not logged in"}
         try:
@@ -706,6 +709,79 @@ def _compose_wcf_at(text, at_wxids, name_for):
         mentions.append("@" + name + "\u2005")
         tokens.append(token)
     return "".join(mentions) + text, tokens
+
+
+# WeChat 4.2.1.53 message context menu order: 复制, 放大阅读, 翻译, 搜一搜,
+# 转发..., 收藏, 多选, 提醒, 引用, (置顶,). 「引用」 is the 9th item both for
+# group chats (11 items with 置顶) and private chats (10 items without it).
+QUOTE_MENU_INDEX = 8
+QUOTE_MENU_DOWN_PRESSES = QUOTE_MENU_INDEX + 1
+
+
+def _parse_quote_request(value):
+    """Validate the optional /send quote payload into ({svrid, text} or None, error)."""
+    if value is None:
+        return None, ""
+    if not isinstance(value, dict):
+        return None, "quote must be an object with svrid and/or text"
+    raw_svrid = value.get("svrid")
+    raw_text = value.get("text")
+    if isinstance(raw_svrid, bool) or (raw_svrid is not None and not isinstance(raw_svrid, (str, int))):
+        return None, "quote.svrid must be a string"
+    if raw_text is not None and not isinstance(raw_text, str):
+        return None, "quote.text must be a string"
+    svrid = str(raw_svrid).strip() if raw_svrid is not None else ""
+    text = raw_text.strip() if isinstance(raw_text, str) else ""
+    if not svrid and not text:
+        return None, "quote requires svrid or text"
+    return {"svrid": svrid, "text": text}, ""
+
+
+def _quote_matches_latest(quote, server_id, content):
+    """Whether the normalized quote guard identifies the latest message row."""
+    svrid = (quote or {}).get("svrid", "")
+    if svrid:
+        return str(server_id if server_id is not None else "") == svrid
+    expected = (quote or {}).get("text", "").strip()
+    if not expected:
+        return False
+    if isinstance(content, (bytes, bytearray, memoryview)):
+        decoded = _hook4_decode_content(content)
+    else:
+        decoded = str(content or "")
+    return decoded == expected or expected in decoded
+
+
+def _group_row_bands(rows):
+    """Group sorted bright screenshot row indices into context-menu text bands."""
+    bands = []
+    for y in rows:
+        if bands and y - bands[-1][1] <= 3:
+            bands[-1][1] = y
+        else:
+            bands.append([y, y])
+    return [(start, end) for start, end in bands if end - start >= 8]
+
+
+def _quote_menu_row(rows):
+    """Return the (start, end) band of the 「引用」 context-menu item, or None."""
+    return rows[QUOTE_MENU_INDEX] if len(rows) > QUOTE_MENU_INDEX else None
+
+
+def _is_quote_reply_for(content, target_svrid, text=""):
+    """Whether a stored message body is a type-57 quote reply referencing target_svrid."""
+    if isinstance(content, (bytes, bytearray, memoryview)):
+        raw = _hook4_decode_content(content)
+    else:
+        raw = str(content or "")
+    appmsg, quote = _parse_appmsg_xml(raw)
+    if appmsg.get("subtype") != 57 or quote is None:
+        return False
+    if str(quote.get("ref", "")) != str(target_svrid):
+        return False
+    if text and appmsg.get("title", "") != text:
+        return False
+    return True
 
 
 def _health_payload(status, *, watcher_alive, receiving, last_poll_at, last_event_at, queued, seq, started_at, poll_error=""):
@@ -1443,19 +1519,313 @@ class Hook4Bridge:
             time.sleep(0.1)
         return None
 
-    def send(self, room_id, text, at_wxids, at_names=None):
+    def _latest_message_row(self, room_id):
+        """Latest stored message of room_id as {localId, serverId, sender, content}, or None."""
+        table = "Msg_" + _hashlib.md5(room_id.encode("utf-8")).hexdigest()
+        latest = None
+        with self._db_lock:
+            for conn, name2id in self._shards:
+                try:
+                    row = conn.execute(
+                        'SELECT local_id, server_id, real_sender_id, message_content FROM "%s" ORDER BY local_id DESC LIMIT 1' % table
+                    ).fetchone()
+                except Exception:  # noqa: BLE001 - table missing in this shard
+                    continue
+                if row is None:
+                    continue
+                local_id = int(row[0])
+                if latest is None or local_id > latest[0]:
+                    latest = (local_id, row[1], name2id.get(row[2], ""), row[3])
+        if latest is None:
+            return None
+        return {"localId": latest[0], "serverId": latest[1], "sender": latest[2], "content": latest[3]}
+
+    def _wait_quote_sent(self, table, before, text, target_svrid, timeout=4.0):
+        """Wait for a new type-57 quote reply; returns (msg_id or None, plain_text_seen)."""
+        deadline = time.monotonic() + timeout
+        plain_seen = False
+        while time.monotonic() < deadline:
+            with self._db_lock:
+                for index, (conn, _name2id) in enumerate(self._shards):
+                    floor = before[index] if index < len(before) else 0
+                    try:
+                        rows = conn.execute(
+                            'SELECT local_id, server_id, local_type, message_content FROM "%s" WHERE local_id > ?' % table,
+                            (max(floor, 0),),
+                        ).fetchall()
+                    except Exception:  # noqa: BLE001
+                        continue
+                    for local_id, server_id, local_type, raw in rows:
+                        decoded = _hook4_decode_content(raw)
+                        if _is_quote_reply_for(decoded, target_svrid, text):
+                            return str(server_id or local_id), False
+                        if (int(local_type) & 0xFFFFFFFF) == 1 and decoded == text:
+                            plain_seen = True
+            time.sleep(0.1)
+        return None, plain_seen
+
+    def _quote_ui_send_raw(self, room_id, text, target_svrid):
+        """Quote the latest message in the open room via the context menu, type text, press Enter.
+
+        The target chat must be the currently open chat with the newest message
+        at the bottom; the bubble is located as the lowest green (own) bubble.
+        """
+        import struct
+        from ctypes import wintypes
+
+        try:
+            from PIL import ImageGrab
+        except Exception as error:  # noqa: BLE001
+            return {"ok": False, "error": "ui automation unavailable: %s" % error}
+        this_file = os.environ.get("WECHAT_HOOK4_THIS_FILE", r"D:\tmp\wxbridge\this.txt")
+        try:
+            parts = open(this_file, "r", encoding="utf-8").read().split()
+            pid, this_ptr = int(parts[0]), int(parts[1], 16)
+        except Exception as error:  # noqa: BLE001
+            return {"ok": False, "error": "sender anchor missing: %s" % error}
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        try:
+            user32.SetProcessDPIAware()
+        except Exception:  # noqa: BLE001
+            pass
+        k32.OpenProcess.restype = wintypes.HANDLE
+        hproc = k32.OpenProcess(0x10 | 0x8 | 0x20 | 0x400, False, pid)
+        if not hproc:
+            return {"ok": False, "error": "cannot open WeChat process"}
+
+        def rd(addr, n):
+            buf = ctypes.create_string_buffer(n)
+            got = ctypes.c_size_t(0)
+            if not k32.ReadProcessMemory(hproc, ctypes.c_void_p(addr), buf, n, ctypes.byref(got)):
+                raise OSError("ReadProcessMemory failed")
+            return buf.raw[:got.value]
+
+        try:
+            base = this_ptr + 0x270
+            raw = rd(base, 0x20)
+            ptr = struct.unpack_from("<Q", raw, 0)[0]
+            size = struct.unpack_from("<Q", raw, 0x10)[0]
+            cap = struct.unpack_from("<Q", raw, 0x18)[0]
+            buf = ptr if cap >= 16 else base
+            current = rd(buf, size).decode("utf-8", "ignore") if size else ""
+        finally:
+            k32.CloseHandle(hproc)
+        if current != room_id:
+            return {"ok": False, "error": "quote send requires the target chat to be open; current chat is %r" % current}
+
+        found = []
+        cb = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
+
+        def collect(hwnd, _lp):
+            owner = wintypes.DWORD()
+            user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+            if owner.value == pid and user32.IsWindowVisible(hwnd) and user32.GetWindowTextLengthW(hwnd) > 0:
+                found.append(hwnd)
+            return True
+
+        user32.EnumWindows(cb(collect), 0)
+        hwnd = None
+        rect = wintypes.RECT()
+        best_area = 0
+        for candidate in found:
+            r = wintypes.RECT()
+            if user32.GetWindowRect(candidate, ctypes.byref(r)):
+                area = (r.right - r.left) * (r.bottom - r.top)
+                if area > best_area:
+                    best_area = area
+                    hwnd = candidate
+                    rect = r
+        if hwnd is None:
+            return {"ok": False, "error": "WeChat window not found"}
+
+        user32.SetWindowPos.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint]
+        user32.ShowWindow.argtypes = [ctypes.c_void_p, ctypes.c_int]
+        user32.IsIconic.restype = ctypes.c_bool
+        if user32.IsIconic(hwnd) or rect.left < -1000 or (rect.right - rect.left) < 200:
+            user32.ShowWindow(hwnd, 9)
+            time.sleep(0.35)
+            r2 = wintypes.RECT()
+            if user32.GetWindowRect(hwnd, ctypes.byref(r2)):
+                rect = r2
+        user32.SetWindowPos(hwnd, ctypes.c_void_p(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040)
+        time.sleep(0.2)
+        try:
+            user32.SetForegroundWindow(hwnd)
+            time.sleep(0.25)
+            if user32.GetForegroundWindow() != hwnd:
+                fg = user32.GetForegroundWindow()
+                fg_tid = user32.GetWindowThreadProcessId(fg, None)
+                cur_tid = k32.GetCurrentThreadId()
+                user32.AttachThreadInput(cur_tid, fg_tid, True)
+                user32.SetForegroundWindow(hwnd)
+                user32.BringWindowToTop(hwnd)
+                user32.AttachThreadInput(cur_tid, fg_tid, False)
+                time.sleep(0.2)
+
+            width = rect.right - rect.left
+            height = rect.bottom - rect.top
+            user32.SetCursorPos(rect.left + int(width * 0.55), rect.top + int(height * 0.45))
+            time.sleep(0.1)
+            for _ in range(20):
+                user32.mouse_event(0x0800, 0, 0, -120, 0)
+                time.sleep(0.02)
+            time.sleep(0.35)
+
+            def is_green(r, g, b):
+                return abs(r - 53) < 45 and abs(g - 210) < 45 and abs(b - 141) < 45
+
+            def grab_window():
+                return ImageGrab.grab(bbox=(rect.left, rect.top, rect.right, rect.bottom))
+
+            img = grab_window()
+            px = img.load()
+            img_w, img_h = img.size
+            bubble = None
+            for y in range(img_h - 140, 140, -3):
+                xs = []
+                for x in range(int(img_w * 0.35), img_w - 4, 3):
+                    r, g, b = px[x, y][:3]
+                    if is_green(r, g, b):
+                        xs.append(x)
+                if len(xs) > 10:
+                    runs = []
+                    start = prev = xs[0]
+                    for xx in xs[1:]:
+                        if xx - prev > 30:
+                            runs.append((start, prev))
+                            start = xx
+                        prev = xx
+                    runs.append((start, prev))
+                    run = max(runs, key=lambda pair: pair[1] - pair[0])
+                    if run[1] - run[0] > 50:
+                        bubble = (run[0], run[1], y)
+                        break
+            if bubble is None:
+                return {"ok": False, "error": "no own message bubble found in the open chat"}
+            bx = (bubble[0] + bubble[1]) // 2
+            top_y = bubble[2]
+            while top_y > 140 and sum(
+                1 for x in range(bubble[0], bubble[1], 4)
+                if is_green(*px[x, min(img_h - 1, top_y - 2)][:3])
+            ) >= 4:
+                top_y -= 3
+            by = (top_y + bubble[2]) // 2
+
+            user32.SetCursorPos(rect.left + bx, rect.top + by)
+            time.sleep(0.15)
+            user32.mouse_event(0x0008, 0, 0, 0, 0)
+            time.sleep(0.05)
+            user32.mouse_event(0x0010, 0, 0, 0, 0)
+            time.sleep(0.4)
+
+            menu = grab_window()
+            mpx = menu.load()
+            mw, mh = menu.size
+            min_x = min_y = 1 << 30
+            max_x = max_y = -1
+            for y in range(mh // 4, mh):
+                for x in range(mw // 2, mw):
+                    r, g, b = mpx[x, y][:3]
+                    if r == g == b and 34 <= r <= 40:
+                        if x < min_x:
+                            min_x = x
+                        if x > max_x:
+                            max_x = x
+                        if y < min_y:
+                            min_y = y
+                        if y > max_y:
+                            max_y = y
+            if max_x < 0 or (max_x - min_x) < 80 or (max_y - min_y) < 200:
+                return {"ok": False, "error": "quote context menu did not open"}
+            bright_rows = []
+            for y in range(min_y + 5, max_y - 4):
+                count = 0
+                for x in range(min_x + 30, max_x - 10, 2):
+                    r, g, b = mpx[x, y][:3]
+                    if r > 200 or g > 200 or b > 200:
+                        count += 1
+                if count > 1:
+                    bright_rows.append(y)
+            rows = _group_row_bands(bright_rows)
+            if _quote_menu_row(rows) is None:
+                user32.keybd_event(0x1B, 0, 0, 0)
+                time.sleep(0.04)
+                user32.keybd_event(0x1B, 0, 2, 0)
+                return {"ok": False, "error": "quote menu item not found (detected %d menu rows)" % len(rows)}
+
+            if user32.GetForegroundWindow() != hwnd:
+                fg = user32.GetForegroundWindow()
+                fg_tid = user32.GetWindowThreadProcessId(fg, None)
+                cur_tid = k32.GetCurrentThreadId()
+                user32.AttachThreadInput(cur_tid, fg_tid, True)
+                user32.SetForegroundWindow(hwnd)
+                user32.BringWindowToTop(hwnd)
+                user32.AttachThreadInput(cur_tid, fg_tid, False)
+                time.sleep(0.2)
+            for _ in range(QUOTE_MENU_DOWN_PRESSES):
+                user32.keybd_event(0x28, 0, 0, 0)
+                time.sleep(0.04)
+                user32.keybd_event(0x28, 0, 2, 0)
+                time.sleep(0.06)
+            time.sleep(0.15)
+            user32.keybd_event(0x0D, 0, 0, 0)
+            time.sleep(0.05)
+            user32.keybd_event(0x0D, 0, 2, 0)
+            time.sleep(0.5)
+
+            payload = text.encode("utf-16-le")
+            for i in range(0, len(payload), 2):
+                user32.PostMessageW(hwnd, 0x0102, int.from_bytes(payload[i:i + 2], "little"), 0)
+                time.sleep(0.02)
+            time.sleep(0.05)
+            user32.PostMessageW(hwnd, 0x0100, 0x0D, 0x001C0001)
+            user32.PostMessageW(hwnd, 0x0101, 0x0D, 0xC01C0001)
+            time.sleep(0.5)
+            return {"ok": True}
+        finally:
+            user32.SetWindowPos(hwnd, ctypes.c_void_p(-2), 0, 0, 0, 0, 0x0001 | 0x0002)
+
+    def send(self, room_id, text, at_wxids, at_names=None, quote=None):
         if self.kill_switch:
             return {"ok": False, "error": "service kill switch engaged"}
         if not self.ready:
             return {"ok": False, "error": "bridge is not ready"}
+        normalized_quote, quote_error = _parse_quote_request(quote)
+        if quote_error:
+            return {"ok": False, "error": quote_error}
         at_wxids = _normalize_at_list(at_wxids)
+        table = "Msg_" + _hashlib.md5(room_id.encode("utf-8")).hexdigest()
+        if normalized_quote is not None:
+            if at_wxids:
+                return {"ok": False, "error": "quote cannot be combined with atWxids/atNames"}
+            latest = self._latest_message_row(room_id)
+            if latest is None:
+                return {"ok": False, "error": "no message found in the room to quote"}
+            if not _quote_matches_latest(normalized_quote, latest["serverId"], latest["content"]):
+                return {"ok": False, "error": "quote target does not match the latest message in the room; only the latest message can be quoted"}
+            if str(latest["serverId"] or "").strip() in ("", "0"):
+                return {"ok": False, "error": "latest message has no server id to quote yet"}
+            if latest["sender"] != self.self_wxid:
+                return {"ok": False, "error": "quoting another member's message is not supported by the hook4 UI transport; only the logged-in account's latest message can be quoted"}
+            target_svrid = str(latest["serverId"])
+            before = self._table_snapshot(table)
+            result = self._quote_ui_send_raw(room_id, text, target_svrid)
+            if not result.get("ok"):
+                return result
+            msg_id, plain_seen = self._wait_quote_sent(table, before, text, target_svrid)
+            if msg_id is None:
+                return {"ok": False, "error": "message sent as plain text without the quote" if plain_seen else "quote reply not observed in database"}
+            if not hasattr(self, "_last_send"):
+                self._last_send = {}
+            self._last_send[room_id] = time.time()
+            return {"ok": True, "msgId": msg_id}
         names = []
         for wxid in at_wxids:
             name = self._room_nickname(room_id, wxid, at_names)
             if name:
                 names.append(name)
         payload = "".join("@%s\u2005" % name for name in names) + text
-        table = "Msg_" + _hashlib.md5(room_id.encode("utf-8")).hexdigest()
         before = self._table_snapshot(table)
         result = self._ui_send_raw(room_id, text, at_wxids, at_names)
         if not result.get("ok"):
@@ -2083,10 +2453,11 @@ def make_handler(bridge):
                     text = str(body.get("text", ""))
                     at_wxids = body.get("atWxids") or []
                     at_names = body.get("atNames") or None
+                    quote = body.get("quote")
                     if not room_id or not text:
                         self.reply(400, {"error": "roomId and text are required"})
                         return
-                    self.reply(200, bridge.send(room_id, text, at_wxids, at_names))
+                    self.reply(200, bridge.send(room_id, text, at_wxids, at_names, quote=quote))
                 elif parsed.path == "/send_file":
                     room_id = str(body.get("roomId", ""))
                     path = str(body.get("path", ""))

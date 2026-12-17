@@ -44,11 +44,11 @@ Connectors tab 的 Install 按钮从 npm 解析同一 pin 版本规格。包的 
 
 ### 群路由与 tools
 
-每个白名单群或个人 wxid 一个持久 DSH 会话：首条放行消息创建会话（可配智能体 ID、旧版预设兜底与工作目录，支持每群覆盖），把绑定存入 `wechat_bridge` storage 域，后续消息 resume 该会话；会话被删除时重新绑定新会话。入站投递复用 webhook source 归因（`provider: 'wechat'`），不涉及 session-format 改动。appmsg（类型 49）事件会解析 XML 标题、描述、目标 URL、数字子类型与 `refermsg` 引用信息，并把标题/描述/URL 合并进投递文本；图片事件从 `<img>` 属性解析 `md5` 与字节大小，同时保留 `[图片]` 占位；其他非文本事件以占位标签呈现（`[语音]`、`[视频]`、`[表情]`、`[名片]`、`[位置]`）。revokemsg sysmsg 事件以缓存类型 `revoke` 呈现且不启动回合。消息 id 经持久化轮询游标与有界 seen-id 集合跨重启去重。四个 tools 服务模型：`wechat_send_group_message`（`at_wxids` 支持多个 wxid 与 `@all`，另有 `at_all` 简写；条目交给桥接并把 `@all` 映射为该传输的 token）、`wechat_list_groups`、`wechat_read_group_messages`（有界桥接缓存，非完整微信历史）、`wechat_get_login_status`。`GET /api/wechat/health` 返回简要插件健康摘要。桥接停用或未运行时发送被拒绝；手动发送与入站回复共享同一限速器。
+每个白名单群或个人 wxid 一个持久 DSH 会话：首条放行消息创建会话（可配智能体 ID、旧版预设兜底与工作目录，支持每群覆盖），把绑定存入 `wechat_bridge` storage 域，后续消息 resume 该会话；会话被删除时重新绑定新会话。入站投递复用 webhook source 归因（`provider: 'wechat'`），不涉及 session-format 改动。appmsg（类型 49）事件会解析 XML 标题、描述、目标 URL、数字子类型与 `refermsg` 引用信息，并把标题/描述/URL 合并进投递文本；图片事件从 `<img>` 属性解析 `md5` 与字节大小，同时保留 `[图片]` 占位；其他非文本事件以占位标签呈现（`[语音]`、`[视频]`、`[表情]`、`[名片]`、`[位置]`）。revokemsg sysmsg 事件以缓存类型 `revoke` 呈现且不启动回合。消息 id 经持久化轮询游标与有界 seen-id 集合跨重启去重。四个 tools 服务模型：`wechat_send_group_message`（`at_wxids` 支持多个 wxid 与 `@all`，另有 `at_all` 简写；条目交给桥接并把 `@all` 映射为该传输的 token；另有可选 `quote_msg_id`/`quote_text`，在 hook4 传输上引用房间最新一条消息，要求目标会话已打开且不能与 @ 同时使用）、`wechat_list_groups`、`wechat_read_group_messages`（有界桥接缓存，非完整微信历史）、`wechat_get_login_status`。`GET /api/wechat/health` 返回简要插件健康摘要。桥接停用或未运行时发送被拒绝；手动发送与入站回复共享同一限速器。
 
 ### 操作审计
 
-`auditLog` 默认 false，在连接器页或配置里开启前不会写任何文件。开启后，插件把每次操作追加为一行 JSON 到 `auditLogPath`（默认 `$DSH_HOME/wechat-audit.jsonl`，未设 DSH_HOME 时为 `~/.dsh/wechat-audit.jsonl`）。记录包含 `time`（ISO-8601）、`action`（`send`、`inbound`、入站撤回通知的 `revoke`、`whitelist.add`/`remove`/`enable`/`disable`/`reset`/`setAgent`、`config.update`），以及可选的 `roomId`、`agentId`、`text`（前 200 个字符）、`atWxids`、`msgId`、`fields`（`config.update` 改动的配置键）、`ok` 与失败时的 `error`。配置修改只记录改动的字段名，绝不记录服务令牌等值。写入按提交顺序异步尽力执行：文件或目录不可写只记一条警告，不会让发送、白名单修改或配置保存失败或等待。插件目前未暴露 `send_image`、`send_file` 与主动 `revoke` 操作，因此只记录插件实际执行的动作；桥接服务侧的操作不在审计范围内。
+`auditLog` 默认 false，在连接器页或配置里开启前不会写任何文件。开启后，插件把每次操作追加为一行 JSON 到 `auditLogPath`（默认 `$DSH_HOME/wechat-audit.jsonl`，未设 DSH_HOME 时为 `~/.dsh/wechat-audit.jsonl`）。记录包含 `time`（ISO-8601）、`action`（`send`、`inbound`、入站撤回通知的 `revoke`、`whitelist.add`/`remove`/`enable`/`disable`/`reset`/`setAgent`、`config.update`），以及可选的 `roomId`、`agentId`、`text`（前 200 个字符）、`atWxids`、`quote`、`msgId`、`fields`（`config.update` 改动的配置键）、`ok` 与失败时的 `error`。配置修改只记录改动的字段名，绝不记录服务令牌等值。写入按提交顺序异步尽力执行：文件或目录不可写只记一条警告，不会让发送、白名单修改或配置保存失败或等待。插件目前未暴露 `send_image`、`send_file` 与主动 `revoke` 操作，因此只记录插件实际执行的动作；桥接服务侧的操作不在审计范围内。
 
 ### 已知限制
 
@@ -56,7 +56,7 @@ Connectors tab 的 Install 按钮从 npm 解析同一 pin 版本规格。包的 
 - wxauto 备选以配置开关＋手动运行手册交付；完整第二适配器延后到后续版本。
 - `wechat_read_group_messages` 仅返回桥接运行期间观察到的消息，且每群有界。
 - 入站非文本消息以占位标签（`[图片]`、`[语音]`、`[视频]` 等）呈现，不下载媒体文件；语音/视频发送未实现。仅 hook4 模式提供实验性的 `/send_image` 与 `/send_file` 剪贴板路由。微信 4 的 `.dat` 图片解密未实现：在没有真实数据库的情况下文件格式算法无法验证，因此只解析 XML 里的 `md5` 与大小信息。
-- 出站引用回复未实现：pin 版 WeChatFerry 客户端没有经过验证的引用/回复 API（其 `send_xml` 没有文档化的 refermsg 约定），hook4 的 UI 投递也无法可靠定位任意一条历史消息气泡。入站引用会解析并交给模型，但回复无法引用指定消息。
+- 出站引用回复仅支持 hook4 且有范围限制：`/send` 接受 `quote: {svrid?, text?}`，tool 暴露 `quote_msg_id`/`quote_text`，但 hook4 的 UI 自动化只能引用当前已打开会话里最新的一条消息、只能定位登录账号自己的绿色气泡、不能与 `at_wxids`/`at_all` 同时使用、依赖锁定版微信 4.2.1.53 中文右键菜单布局（「引用」是第 9 项），并在发送后校验数据库行（appmsg type 57 且 `refermsg` 的 svrid 匹配目标）。WeChatFerry 传输拒绝引用请求，因为其 `send_xml` 没有经过验证的 refermsg 约定。
 - 白名单群的每位成员共享该群会话上下文；群本身即隐私边界。
 - 卸载清理经安装期间的 `POST /api/wechat/purge`（或文档化的手动路径）；单纯停用保留白名单与绑定，群会话本体是用户数据，插件永不删除。
 - 共享同一 `$DSH_HOME` 的两个进程会同时轮询服务；每个部署只跑一个桥接。
