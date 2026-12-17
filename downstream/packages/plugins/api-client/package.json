@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-api-client",
-  "version": "0.5.5",
+  "version": "0.5.6",
   "description": "API collection, request, environment, history, and response workbench for the official DSH right Sidebar.",
   "type": "module",
   "main": "./lib/index.js",

@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-sql-workbench",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "SQL connection, catalog, query, and result workbench for the official DSH right Sidebar.",
   "type": "module",
   "main": "lib/index.js",
