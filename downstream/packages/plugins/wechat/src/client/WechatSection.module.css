@@ -5,7 +5,7 @@
 }
 
 .risk {
-  border: 1px solid var(--dsh-color-border-warning, #d97706);
+  border: 1px solid var(--dsw-alias-state-warn-primary, #d97706);
   border-radius: 8px;
   padding: 12px 14px;
   display: flex;
@@ -16,12 +16,13 @@
 .riskTitle {
   font-size: 13px;
   font-weight: 500;
+  color: var(--dsw-alias-label-primary, inherit);
 }
 
 .riskBody {
   font-size: 13px;
   line-height: 1.6;
-  opacity: 0.85;
+  color: var(--dsw-alias-label-secondary, inherit);
 }
 
 .card {
@@ -33,12 +34,13 @@
 .cardTitle {
   font-size: 13px;
   font-weight: 500;
+  color: var(--dsw-alias-label-primary, inherit);
 }
 
 .hint {
   font-size: 12px;
-  opacity: 0.7;
   line-height: 1.5;
+  color: var(--dsw-alias-label-tertiary, rgba(128, 128, 128, 0.85));
 }
 
 .statusRow {
@@ -54,12 +56,12 @@
   flex-wrap: wrap;
   gap: 6px 16px;
   font-size: 12px;
-  opacity: 0.8;
+  color: var(--dsw-alias-label-secondary, rgba(128, 128, 128, 0.9));
 }
 
 .reason {
   font-size: 12px;
-  color: var(--dsh-color-text-danger, #dc2626);
+  color: var(--dsw-alias-state-error-primary, #dc2626);
   word-break: break-all;
 }
 
@@ -71,6 +73,7 @@
 
 .fieldLabel {
   font-size: 13px;
+  color: var(--dsw-alias-label-primary, inherit);
 }
 
 .control {
@@ -84,6 +87,35 @@
   gap: 12px;
 }
 
+.select {
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 8px;
+  border: 0.5px solid var(--dsw-alias-border-l4, rgba(128, 128, 128, 0.35));
+  border-radius: var(--dsw-radius-md, 8px);
+  background: var(--dsw-alias-bg-layer-1, transparent);
+  color: var(--dsw-alias-label-primary, inherit);
+  font: inherit;
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.select:focus-visible {
+  outline: none;
+  border-color: var(--dsw-alias-state-business-primary, #3b73e0);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-state-business-primary, #3b73e0) 16%, transparent);
+}
+
+.select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.selectCompact {
+  min-width: 180px;
+  max-width: 100%;
+}
+
 .actions {
   display: flex;
   align-items: center;
@@ -91,8 +123,15 @@
   flex-wrap: wrap;
 }
 
-.notice {
+.noticeSuccess {
   font-size: 12px;
+  color: var(--dsw-alias-state-success-primary, #16a34a);
+}
+
+.noticeError {
+  font-size: 12px;
+  color: var(--dsw-alias-state-error-primary, #dc2626);
+  word-break: break-all;
 }
 
 .qr {
@@ -133,7 +172,7 @@
   align-items: stretch;
   gap: 6px;
   padding: 8px 0;
-  border-bottom: 1px solid var(--dsh-color-border, rgba(128, 128, 128, 0.2));
+  border-bottom: 1px solid var(--dsw-alias-border-l2, rgba(128, 128, 128, 0.2));
   font-size: 13px;
 }
 
@@ -159,10 +198,11 @@
 
 .groupAgentLabel {
   font-size: 12px;
-  opacity: 0.8;
+  color: var(--dsw-alias-label-secondary, rgba(128, 128, 128, 0.9));
 }
 
-.groupAgentInput {
+.groupAgentInput,
+.groupAgentSelect {
   flex: 1 1 160px;
   min-width: 0;
   width: auto;
@@ -178,5 +218,10 @@
 
 .groupMeta {
   font-size: 12px;
-  opacity: 0.7;
+  color: var(--dsw-alias-label-tertiary, rgba(128, 128, 128, 0.85));
+}
+
+.code {
+  font-family: var(--ds-font-family-code, ui-monospace, SFMono-Regular, monospace);
+  font-size: 11px;
 }
