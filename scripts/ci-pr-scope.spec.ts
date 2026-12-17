@@ -1,5 +1,7 @@
 // @ts-expect-error The classifier is runtime JavaScript without declaration artifacts.
-import { isBumpOnlyChangeSet, isDocsOnlyChangeSet, isPackSkippableChangeSet } from './ci-pr-scope.mjs'
+import { isBumpOnlyChangeSet, isDocsOnlyChangeSet, isInstallChainChangeSet, isPackSkippableChangeSet } from './ci-pr-scope.mjs'
+// @ts-expect-error The rehearsal entry is runtime JavaScript without declaration artifacts.
+import { INSTALL_CHAIN_STATUS_CONTEXT } from './deploy/rehearse-team-image.mjs'
 import { readFileSync } from 'node:fs'
 import yaml from 'js-yaml'
 import { describe, expect, it } from 'vitest'
@@ -159,11 +161,80 @@ describe('isDocsOnlyChangeSet', () => {
   })
 })
 
+/**
+ * The install-chain path list of governance proposal B: every path the team image's
+ * install chain consumes. Each admitted path is pinned individually so a classifier
+ * edit cannot quietly drop one; the rejected neighbors pin the detection boundary.
+ */
+const INSTALL_CHAIN_FILES = [
+  'packages/bundle/plus/src/apply.ts',
+  'packages/bundle/plus/src/profile.ts',
+  'packages/bundle/plus/src/profile-pnpmfile.ts',
+  'packages/bundle/plus/tests/install-merge.spec.ts',
+  'packages/bundle/plus/profile-lockfile/intranet-team/pnpm-lock.yaml',
+  'packages/bundle/plus/profile-lockfile/personal/package.json',
+  'scripts/release/generate-profile-lockfile.mjs',
+  'scripts/release/generate-profile-lockfile.spec.ts',
+  'scripts/deploy/build-personal-release.sh',
+  'scripts/deploy/build-release-scripts.spec.ts',
+  'images/workspace/context/apply-plus.sh',
+  'images/workspace/context/Dockerfile.plus-cli-src',
+]
+
+describe('isInstallChainChangeSet', () => {
+  it.each(INSTALL_CHAIN_FILES)('admits the install-chain path %s', path => {
+    expect(isInstallChainChangeSet([path], [])).toBe(true)
+  })
+
+  it('admits a mixed set: one install-chain path beside unrelated files still requires the rehearsal', () => {
+    expect(isInstallChainChangeSet(['docs/architecture.md', 'packages/bundle/plus/src/apply.ts', 'README.md'], [])).toBe(true)
+  })
+
+  it.each([
+    'packages/bundle/plus/src/cli.ts',
+    'packages/bundle/plus/src/manifest.ts',
+    'packages/bundle/plus/tests/apply.spec.ts',
+    'packages/bundle/plus/package.json',
+    'packages/bundle/plus/patches/residual-packages-session-query-session-query.patch',
+    'scripts/release/publish-plus.mjs',
+    'scripts/release/rehearse-release.mjs',
+    'scripts/deploy/rehearse-team-image.mjs',
+    'images/workspace/context/Dockerfile',
+    'images/workspace/context/Dockerfile.runtime-cli',
+    'images/workspace/scripts/build-workspace-final.sh',
+    'images/workspace/scripts/prepare-inputs.sh',
+    'images/workspace/inputs.lock.json',
+    'docs/architecture.md',
+    'pnpm-lock.yaml',
+  ])('rejects the neighboring path %s', path => {
+    expect(isInstallChainChangeSet([path], [])).toBe(false)
+  })
+
+  it('rejects an empty change set', () => {
+    expect(isInstallChainChangeSet([], [])).toBe(false)
+  })
+
+  it('lets the base-upgrade label require the rehearsal: a source-base advance re-runs the image source install', () => {
+    expect(isInstallChainChangeSet(['docs/architecture.md'], ['base-upgrade'])).toBe(true)
+    expect(isInstallChainChangeSet([], ['base-upgrade'])).toBe(true)
+  })
+
+  it('honors the install-chain label as the author assertion for an off-list install surface', () => {
+    expect(isInstallChainChangeSet(['images/workspace/scripts/build-workspace-final.sh'], ['install-chain'])).toBe(true)
+  })
+
+  it('does not let bump-only hide a listed install-chain path', () => {
+    expect(isInstallChainChangeSet(['packages/bundle/plus/src/apply.ts'], ['bump-only'])).toBe(true)
+    expect(isInstallChainChangeSet(['packages/bundle/plus/profile-lockfile/team/pnpm-lock.yaml'], ['bump-only'])).toBe(true)
+  })
+})
+
 interface WorkflowJob {
   name?: string
   if?: string
   needs?: string | string[]
   outputs?: Record<string, string>
+  permissions?: Record<string, string>
   steps?: Array<{ id?: string; name?: string; if?: string; uses?: string; run?: string; env?: Record<string, string>; with?: Record<string, unknown> }>
 }
 
@@ -177,12 +248,13 @@ const SCOPE_RUN = 'node scripts/ci-pr-scope.mjs "$RUNNER_TEMP/changed-files.txt"
 describe('ci.yml skip filters', () => {
   const jobs = loadWorkflow('ci.yml')
 
-  it('publishes both classifier outputs from the pr-scope job', () => {
+  it('publishes every classifier output from the pr-scope job', () => {
     const scope = jobs['pr-scope']!
     expect(scope.outputs).toEqual({
       'bump-only': '${{ steps.scope.outputs.bump-only }}',
       'docs-only': '${{ steps.scope.outputs.docs-only }}',
       'pack-skippable': '${{ steps.scope.outputs.pack-skippable }}',
+      'install-chain': '${{ steps.scope.outputs.install-chain }}',
     })
     const step = scope.steps!.find(entry => entry.id === 'scope')!
     expect(step.run).toContain('git fetch --depth=1 origin "$BASE_SHA" "$HEAD_SHA"')
@@ -211,6 +283,43 @@ describe('ci.yml skip filters', () => {
     expect(testGovernance.if).toBeUndefined()
     expect(testGovernance.run).toContain('pnpm run verify-verify-kit-usage')
     expect(testGovernance.run).toContain('pnpm run test:lint')
+  })
+})
+
+describe('ci.yml install-chain rehearsal publisher', () => {
+  const jobs = loadWorkflow('ci.yml')
+
+  it('posts the shared context from the pr-scope job with statuses write', () => {
+    const scope = jobs['pr-scope']!
+    expect(scope.permissions).toEqual({ 'contents': 'read', 'statuses': 'write' })
+    const step = scope.steps!.find(entry => entry.name === 'Publish the install-chain rehearsal status')!
+    expect(step.env!.GH_TOKEN).toBe('${{ github.token }}')
+    expect(step.env!.HEAD_SHA).toBe('${{ github.event.pull_request.head.sha }}')
+    expect(step.env!.INSTALL_CHAIN).toBe('${{ steps.scope.outputs.install-chain }}')
+    expect(step.run).toContain("context='" + INSTALL_CHAIN_STATUS_CONTEXT + "'")
+    expect(step.run).toContain('repos/${{ github.repository }}/statuses/$HEAD_SHA')
+  })
+
+  it('keeps install-chain PRs pending for the local rehearsal and passes every other PR', () => {
+    const step = jobs['pr-scope']!.steps!.find(entry => entry.name === 'Publish the install-chain rehearsal status')!
+    expect(step.run).toContain('if [ "$INSTALL_CHAIN" = "true" ]; then')
+    expect(step.run).toContain('state=pending')
+    expect(step.run).toContain('scripts/deploy/rehearse-team-image.mjs --post-status')
+    expect(step.run).toContain('state=success')
+    expect(step.run).toContain('not install-chain')
+  })
+
+  it('runs no heavy image work on the hosted pipeline: the rehearsal stays local under serial-heavy', () => {
+    for (const job of Object.values(jobs)) {
+      for (const step of job.steps ?? []) {
+        const run = step.run ?? ''
+        // The pending description names the rehearsal entry as guidance; an invocation would
+        // execute it. Pin that no step executes the entry, the image build, or any docker work.
+        expect(run).not.toMatch(/node\s+scripts\/deploy\/rehearse-team-image\.mjs/u)
+        expect(run).not.toContain('build-workspace-final.sh ')
+        expect(run).not.toMatch(/docker\s+(build|run|buildx)/u)
+      }
+    }
   })
 })
 
