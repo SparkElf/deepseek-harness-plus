@@ -5697,7 +5697,7 @@ importers:
         specifier: ^0.35.2-sparkelf.1
         version: link:../../../downstream/packages/forks/dsh-better-sidebar
       '@sparkelf/dsh-bot-agent':
-        specifier: ^0.2.9-alpha.294
+        specifier: ^0.2.9-alpha.295
         version: link:../../plus/bot-agent
       '@sparkelf/dsh-client-ui-skill-center':
         specifier: ^0.2.9-alpha.286
@@ -5715,7 +5715,7 @@ importers:
         specifier: ^0.1.5
         version: link:../../../downstream/packages/plugins/frontend-dev-skills
       '@sparkelf/dsh-genui':
-        specifier: ^0.18.2-sparkelf.2
+        specifier: ^0.18.2-sparkelf.3
         version: link:../../../downstream/packages/forks/dsh-genui
       '@sparkelf/dsh-knowledge-base':
         specifier: ^0.6.83
@@ -5742,7 +5742,7 @@ importers:
         specifier: ^0.1.24
         version: link:../../../downstream/packages/plugins/supervisor
       '@sparkelf/dsh-proactive-agent':
-        specifier: ^0.1.15
+        specifier: ^0.1.16
         version: link:../../../downstream/packages/plugins/proactive-agent
       '@sparkelf/dsh-proactive-toggle':
         specifier: ^0.2.9-alpha.288
@@ -5768,6 +5768,9 @@ importers:
       '@sparkelf/dsh-workbench-vault':
         specifier: ^0.1.2
         version: link:../../../downstream/packages/plugins/workbench-vault
+      '@sparkelf/dsh-xiaohongshu':
+        specifier: ^0.1.0
+        version: link:../../../downstream/packages/plugins/xiaohongshu
       dsh-sql-workbench:
         specifier: npm:@sparkelf/dsh-sql-workbench@^0.6.1
         version: link:../../../downstream/packages/plugins/sql-workbench
