@@ -13,8 +13,8 @@ FROM ${BASE_IMAGE} AS source-deps
 # equal to dshPlus.sourceBase. These ARGs record that pin; the build entry resolves the revision
 # dynamically from the distribution manifest and passes it as a build-arg.
 ARG DSH_SOURCE_REPOSITORY=https://github.com/SparkElf/deepseek-harness-plus.git
-ARG DSH_SOURCE_REVISION=dc5f963368f836f45ddcfa1d58e7cace3e98b50d
-ARG DSH_PLUS_VERSION=0.2.9-alpha.172
+ARG DSH_SOURCE_REVISION=3c8592f5417a5cb74e52832ac656260f3a3b58ee
+ARG DSH_PLUS_VERSION=0.2.9-alpha.293
 ARG DSH_PNPM_VERSION=11.28.5
 ARG DSH_SOURCE_REGISTRY=https://registry.npmmirror.com
 ARG DSH_PLUS_INSTALL_REGISTRY=https://mirrors.cloud.tencent.com/npm
@@ -22,7 +22,7 @@ ARG DSH_PLUS_INSTALL_REGISTRY=https://mirrors.cloud.tencent.com/npm
 # the installed manifest declares this name.
 ARG DSH_OMITTED_PACKAGE=@sparkelf/dsh-omitted
 # Optional runtime prune, default off. `1` deletes only the build-only candidates in
-# RUNTIME-PRUNE.md after the profile phase has finished; the source-build stage never prunes.
+# RUNTIME-PRUNE.md in the same layer as the build.
 ARG RUNTIME_PRUNE=0
 ARG HTTP_PROXY
 ARG HTTPS_PROXY
@@ -129,7 +129,7 @@ RUN node /usr/local/lib/stage-gates.mjs source-install --source /opt/dsh-source
 # tarball or plugin pins; keeping it in a separate stage lets a pin-only rebuild reuse the
 # 2.66GB pnpm install above instead of reinstalling it.
 FROM source-deps AS plus-inputs
-ARG DSH_PLUS_VERSION=0.2.9-alpha.172
+ARG DSH_PLUS_VERSION=0.2.9-alpha.293
 ARG DSH_PLUS_INSTALL_REGISTRY=https://mirrors.cloud.tencent.com/npm
 
 # The sidebar pin is the registry-published 0.33.0-sparkelf.2, carried by the tarball's own
@@ -153,75 +153,16 @@ COPY vendor/${DATAOPS_VENDORED_DATAOPS_MANAGED} /opt/dataops-vendor/${DATAOPS_VE
 RUN echo "${DATAOPS_VENDORED_DATAOPS_MANAGED_SHA256}  /opt/dataops-vendor/${DATAOPS_VENDORED_DATAOPS_MANAGED}" | sha256sum -c -
 
 COPY sparkelf-dsh-plus-${DSH_PLUS_VERSION}.tgz /tmp/sparkelf-dsh-plus.tgz
-# Official packages (`@deepseek-ai/*`) come directly from `/opt/dsh-source` via `dsh-plus apply`;
-# the current tarballs keep the real scoped sidebar package name; no image-side alias rewrite is needed.
-# AnySearch is DataOps-only: its bundle patch selects the domestic search/fetch provider.
-# Add it to the team edition so the profile projection, `dsh-plus apply` bundle rows,
-# and the pinned dependency table all agree. The source distribution carries the same rows; this keeps an older reviewed tarball
-# installable without republishing plus.
-RUN set -eux; \
-    mkdir -p /tmp/plus-anysearch; \
-    tar -xzf /tmp/sparkelf-dsh-plus.tgz -C /tmp/plus-anysearch; \
-    node -e "const fs=require('fs');const f='/tmp/plus-anysearch/package/package.json';const j=JSON.parse(fs.readFileSync(f,'utf8'));const deps=j.dshPlus?.profile?.dependencies;if(deps===undefined)throw new Error('dshPlus.profile.dependencies is missing');if(deps['@anysearch/anysearch-dsh']===undefined)deps['@anysearch/anysearch-dsh']='0.1.8';const e=j.dshPlus.editions?.['team'];if(e===undefined)throw new Error('team edition is missing');for(const field of ['packages','bundles']){if(!Array.isArray(e[field]))throw new Error('team.'+field+' is missing');if(!e[field].includes('@anysearch/anysearch-dsh'))e[field].push('@anysearch/anysearch-dsh')}fs.writeFileSync(f,JSON.stringify(j,null,2)+'\n');"; \
-    tar -czf /tmp/sparkelf-dsh-plus.tgz -C /tmp/plus-anysearch package; \
-    rm -rf /tmp/plus-anysearch; \
-    tar -xOf /tmp/sparkelf-dsh-plus.tgz package/package.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);const e=j.dshPlus.editions["team"];for(const field of ["packages","bundles"])if(!e[field].includes("@anysearch/anysearch-dsh"))throw new Error("anysearch missing from "+field);if(j.dshPlus.profile.dependencies["@anysearch/anysearch-dsh"]===undefined)throw new Error("anysearch missing from profile dependencies");console.log("anysearch joined the team edition")})'
-# Plugin versions are owned by the distribution: the image installs the tarball's own
-# dshPlus.profile.dependencies table with no image-side override.
-# `@sparkelf/dsh-dataops-im` is DataOps-only: the reviewed team edition installs the pinned package
-# but does not mount it, so nothing would load its settings page. Add it to the one edition this
-# image installs, in both lists — the package list makes the profile install it, and the bundle
-# list makes `apply-plus.sh` restore its row into `dsh.profile.bundles`. The admin-mode config
-# itself ships in `profile-defaults/cordis.patch.yml`.
-RUN set -eux; \
-    mkdir -p /tmp/plus-im; \
-    tar -xzf /tmp/sparkelf-dsh-plus.tgz -C /tmp/plus-im; \
-    node -e "const fs=require('fs');const f='/tmp/plus-im/package/package.json';const j=JSON.parse(fs.readFileSync(f,'utf8'));const e=j.dshPlus.editions['team'];if(e===undefined)throw new Error('team edition is missing');for(const field of ['packages','bundles']){if(!Array.isArray(e[field]))throw new Error('team.'+field+' is missing');if(!e[field].includes('@sparkelf/dsh-dataops-im'))e[field].push('@sparkelf/dsh-dataops-im')}fs.writeFileSync(f,JSON.stringify(j,null,2)+'\n');"; \
-    tar -czf /tmp/sparkelf-dsh-plus.tgz -C /tmp/plus-im package; \
-    rm -rf /tmp/plus-im; \
-    tar -xOf /tmp/sparkelf-dsh-plus.tgz package/package.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const e=JSON.parse(s).dshPlus.editions["team"];for(const field of ["packages","bundles"])if(!e[field].includes("@sparkelf/dsh-dataops-im"))throw new Error("dataops-im missing from "+field);console.log("dataops-im joined the team edition")})'
-# The edition validator walks every edition and requires each bundle/package row to resolve to
-# its install key. The shipped editions now spell the real scoped package name, matching the
-# profile dependency key and the client module scanner's package-name check.
-RUN tar -xOf /tmp/sparkelf-dsh-plus.tgz package/package.json | grep -q '"@sparkelf/dsh-better-sidebar"'
-# npm refuses the `workspace:` ranges a published tarball carries outside a pnpm workspace:
-# measured 2026-11-01 on 0.2.2-alpha.2.30 and .31, `npm install -g` exits with
-# EUNSUPPORTEDPROTOCOL "Unsupported URL Type \"workspace:\": workspace:>=0.2.2-alpha.2".
-# `publish-plus.mjs` expands those ranges before publishing from 0.2.2-alpha.2.32 on, so a current
-# tarball reaches this step already clean and the rewrite below is a no-op guard: it keeps an older
-# or hand-made tarball installable instead of failing the build at npm's URL parser. The tarball is
-# repacked because `npm install -g <dir>` links the directory instead of installing its dependencies.
-# The rewrite also pins every CLI npm dependency that the profile pins to the profile's exact
-# version: an open CLI range (dshmarket >=1.66.7) otherwise resolves to a publication newer than
-# the profile pin once one exists, and `dsh-plus apply` refuses the mismatch between the
-# distribution's installed graph and the profile it composes.
-RUN set -eux; \
-    mkdir -p /tmp/dsh-plus-pkg; \
-    tar -xzf /tmp/sparkelf-dsh-plus.tgz -C /tmp/dsh-plus-pkg; \
-    node -e "const fs=require('fs');const f='/tmp/dsh-plus-pkg/package/package.json';const j=JSON.parse(fs.readFileSync(f,'utf8'));for(const k of ['dependencies','devDependencies','optionalDependencies','peerDependencies'])for(const [n,v] of Object.entries(j[k]||{}))if(String(v).startsWith('workspace:'))j[k][n]=String(v).slice(10)||'*';const pins=j.dshPlus?.profile?.dependencies||{};for(const [n,v] of Object.entries(pins))if(j.dependencies&&j.dependencies[n]!==undefined&&j.dependencies[n]!==v)j.dependencies[n]=v;fs.writeFileSync(f,JSON.stringify(j,null,2));"; \
-    tar -czf /tmp/sparkelf-dsh-plus-repacked.tgz -C /tmp/dsh-plus-pkg package; \
-    npm install -g /tmp/sparkelf-dsh-plus-repacked.tgz --ignore-scripts \
-      --registry "${DSH_PLUS_INSTALL_REGISTRY}" --no-audit --no-fund; \
-    # The profile installs the distribution itself as a dependency, and the registry serves a
-    # publication of the same version that predates this build. Keeping the repacked tarball
-    # lets the profile install these exact bytes, so the metadata it reads back (and that
-    # `dsh-plus apply` re-reads) matches the release under build. \
-    cp /tmp/sparkelf-dsh-plus-repacked.tgz /opt/sparkelf-dsh-plus.tgz; \
-    rm -rf /tmp/dsh-plus-pkg /tmp/sparkelf-dsh-plus.tgz /tmp/sparkelf-dsh-plus-repacked.tgz; \
-    dsh-plus --version
-
-# The carrier is extracted straight into the profile's node_modules, not declared as a profile
-# manifest dependency: the shipped edition lockfile resolves only plugins and third-party packages
-# (the distribution is the carrier, not a registry-resolved dependency), so a frozen-offline profile
-# install must not list it. The dry-run projects the edition; the tar below delivers the carrier bytes.
-# The team edition's profile fact is `plus`; the workspace runtime keeps the `dataops-web`
-# profile directory name, so move the materialized profile to that path.
-RUN --mount=type=cache,target=/root/.local/share/pnpm/store,id=dsh-pnpm-store,sharing=locked \
-    npm_config_ignore_scripts=true DSH_PLUS_INSTALL_REGISTRY="${DSH_PLUS_INSTALL_REGISTRY}" \
-      dsh-plus install --edition team --dry-run \
- && mv /opt/dsh-home/profiles/plus /opt/dsh-home/profiles/dataops-web \
- && mkdir -p /opt/dsh-home/profiles/dataops-web/node_modules/@sparkelf/dsh-plus \
- && tar -xzf /opt/sparkelf-dsh-plus.tgz --strip-components=1 -C /opt/dsh-home/profiles/dataops-web/node_modules/@sparkelf/dsh-plus
+# The published tarball carries the native-alignment distribution: top-level ranges for the
+# personal plugins, dshPlus.profile.dependencies for the team extras, and a team edition whose
+# packages and bundles name the reviewed plugin set (the profile carrier is a manifest dependency).
+# `publish-plus` expands `workspace:` ranges before publishing, so the CLI installs from the
+# tarball as shipped: no tarball rewrite, no repack, and no manual carrier extraction.
+RUN --mount=type=cache,target=/root/.npm,id=dsh-npm-cache,sharing=shared \
+    npm install -g /tmp/sparkelf-dsh-plus.tgz --ignore-scripts --legacy-peer-deps \
+      --registry "${DSH_PLUS_INSTALL_REGISTRY}" --no-audit --no-fund \
+    && rm -f /tmp/sparkelf-dsh-plus.tgz \
+    && dsh-plus --version
 
 # The post-apply install resolves the CDN URL straight from the package manifest, so rewrite the
 # dependency itself before apply runs. A pnpmfile hook would change the workspace checksum and the
@@ -231,37 +172,33 @@ RUN sed -i 's#https://cdn\.sheetjs\.com/xlsx-0\.20\.3/xlsx-0\.20\.3\.tgz#file:/o
 
 COPY apply-plus.sh /usr/local/bin/apply-plus.sh
 COPY runtime-prune.sh /usr/local/bin/runtime-prune.sh
-# The edition pins every plugin once, in the distribution's dependency table, and the profile
-# copies those pins. The three `sed` rewrites that used to align stale edition versions are gone
-# with the table that drifted. `apply-plus` remains the step that applies the reviewed source
-# patches and relinks the profile at the source builds it materializes.
-#
-# Two-stage split: the source half owns the patches, the official build and its marker; the
-# profile half reruns only the profile work and verifies that marker (`--skip-build`). The final
-# stage keeps the `plus-build` name, so the existing build entry and target are unchanged. A
-# source-only rebuild can stop at `--target source-build`; a profile-only rebuild starts there.
-FROM plus-inputs AS source-build
-ARG RUNTIME_PRUNE=0
-# A2 — follow-up-batch enable-state, NOT enabled this batch (B-now): COPY the host-pre-materialized
-# official-caliber profile (node_modules + rewritten deps + lockfile + cordis patch) so the image
-# runs zero pnpm / zero apply. Precondition: rebuild the base on node:24-trixie so the host-built
-# native addon ABI (v24 / 137) matches the image; the current base is node:26 (ABI 147) and would
-# reject host-built addons. Enable together with the COPY-only plus-cli-src stage in the follow-up
-# batch (node24 base rebuild + A2 COPY-only + HOST materialization + dest=tar + verify).
-# COPY profile-materialized/ /opt/dsh-home/profiles/dataops-web/
-RUN --mount=type=cache,target=/root/.local/share/pnpm/store,id=dsh-pnpm-store,sharing=locked \
-    --mount=type=cache,target=/root/.cache/pnpm,id=dsh-pnpm-meta,sharing=locked \
-    --mount=type=cache,target=/root/.npm,id=dsh-npm-cache,sharing=shared \
-    RUNTIME_PRUNE="${RUNTIME_PRUNE}" \
-    bash /usr/local/bin/apply-plus.sh --phase source
-
-FROM source-build AS plus-build
-ARG DSH_PLUS_VERSION=0.2.9-alpha.172
+# The new mechanism is one-shot: `dsh-plus install --edition team` creates the profile from the
+# edition projection, applies the distribution patch set to the official source, runs one official
+# build, installs the profile (the manifest declares @sparkelf/dsh-plus itself), and relinks the
+# source-built official packages. apply-plus.sh owns only the DataOps-specific source edits and
+# post-install repairs around that command. The final stage keeps the existing `plus-build` name,
+# so the build entry and tags are unchanged.
+FROM plus-inputs AS plus-build
+ARG DSH_PLUS_VERSION=0.2.9-alpha.293
 ARG DSH_PLUS_INSTALL_REGISTRY=https://mirrors.cloud.tencent.com/npm
+ARG RUNTIME_PRUNE=0
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store,id=dsh-pnpm-store,sharing=locked \
     --mount=type=cache,target=/root/.cache/pnpm,id=dsh-pnpm-meta,sharing=locked \
     --mount=type=cache,target=/root/.npm,id=dsh-npm-cache,sharing=shared \
-    bash /usr/local/bin/apply-plus.sh --phase profile
+    DSH_PLUS_INSTALL_REGISTRY="${DSH_PLUS_INSTALL_REGISTRY}" \
+    RUNTIME_PRUNE="${RUNTIME_PRUNE}" \
+    bash /usr/local/bin/apply-plus.sh prepare \
+ && PNPM_CONFIG_REGISTRY="${DSH_PLUS_INSTALL_REGISTRY}" \
+    npm_config_registry="${DSH_PLUS_INSTALL_REGISTRY}" \
+    PNPM_CONFIG_MINIMUM_RELEASE_AGE=0 \
+    NODE_OPTIONS="${NODE_OPTIONS} --max-old-space-size=3072" \
+    npm_config_workspace_concurrency=1 \
+    dsh-plus install --edition team --dsh-root /opt/dsh-source \
+ && rm -rf /opt/dsh-home/profiles/dataops-web \
+ && mv /opt/dsh-home/profiles/plus /opt/dsh-home/profiles/dataops-web \
+ && DSH_PLUS_INSTALL_REGISTRY="${DSH_PLUS_INSTALL_REGISTRY}" \
+    RUNTIME_PRUNE="${RUNTIME_PRUNE}" \
+    bash /usr/local/bin/apply-plus.sh repair
 # Shift-left stage gate (apply + profile-install): every bundle row resolves to an installed package,
 # the reviewed plugin pins hold, and every mounted plugin ships its host face with resolvable peers.
 RUN node /usr/local/lib/stage-gates.mjs apply --profile /opt/dsh-home/profiles/dataops-web \
@@ -301,9 +238,9 @@ RUN set -eux; \
 COPY disable-sidebar-plugin-manager.py /usr/local/bin/disable-sidebar-plugin-manager.py
 RUN python3 /usr/local/bin/disable-sidebar-plugin-manager.py /opt/dsh-home/profiles/dataops-web
 
-# `dsh-plus apply` re-materializes the baseline `profile.dependencies`, so the two runtime
-# packages the team edition no longer mounts (mobile bridge, quant) still land on disk. They are
-# inert, but an unused package is a maintenance and audit liability, so they are pruned here.
+# The distribution still resolves the top-level runtime packages, so the two packages the team
+# edition no longer mounts (mobile bridge, quant) can land on disk. They are inert, but an unused
+# package is a maintenance and audit liability, so they are pruned here.
 # The script refuses to prune anything the profile still mounts and fails when a trace remains.
 #
 # `@xmanrui/dsh-im` is the connector the admin-only `@sparkelf/dsh-dataops-im` wrapper declares as
@@ -316,8 +253,8 @@ COPY prune-inactive-runtime-packages.py /usr/local/bin/prune-inactive-runtime-pa
 RUN python3 /usr/local/bin/prune-inactive-runtime-packages.py --profile /opt/dsh-home/profiles/dataops-web \
       --package @sparkelf/dsh-mobile-bridge --unmount --package @xmanrui/dsh-im
 
-# The team edition declares the workspace's bundle rows itself, so no post-install
-# script adds or removes one: the list the client module system reads is the edition's list.
+# The team edition provides the profile bundle rows; apply-plus.sh adds only the workspace-specific
+# @sparkelf/dsh-dataops-im admin row after install.
 
 RUN set -eux; \
     rm -rf /opt/dsh-plus /opt/dataops-dsh-profile-template; \

@@ -14,14 +14,13 @@ images/workspace/
 │   └── xlsx-0.20.3.tgz        tracked copy of the pinned SheetJS tarball for the public path
 ├── context/                   docker build context, mirrors infra/docker-workspace
 │   ├── Dockerfile             base layer (Node 26 + Python 3.12 + LibreOffice + Playwright)
-│   ├── Dockerfile.plus-cli-src  plus-inputs + source-build + plus-build
+│   ├── Dockerfile.plus-cli-src  plus-inputs + plus-build
 │   ├── Dockerfile.runtime-cli   runtime layer
-│   ├── apply-plus.sh          phased source patches/build and profile install
+│   ├── apply-plus.sh          DataOps source preparation and post-install repairs
 │   ├── runtime-prune.sh       optional build-only prune (RUNTIME_PRUNE=1)
 │   └── ...                    scripts and inputs copied by those three files
 ├── scripts/
 │   ├── build-workspace-final.sh  three-layer build entry
-│   ├── build-plus-staged.sh      source-build / plus-build measurement entry
 │   ├── prepare-inputs.sh         supply and verify the untracked build artifacts
 │   └── check-parity.sh           digest comparison against the DataOps source tree
 └── acceptance/
@@ -47,15 +46,15 @@ base            Dockerfile --target workspace-base
                 Python 3.12 + Node 26.13.1 + npm 12 + LibreOffice 25.8.7
                 + Playwright 1.57.0/Chromium r1200 + OfficeCLI + Python libraries
   -> source-deps  Dockerfile.plus-cli-src stage 1: unpack dsh-src.tar.gz, pnpm install
-  -> plus-inputs  Plus tarball metadata edits and global install
-  -> source-build apply-plus.sh --phase source: patches -> one official build -> marker
-  -> plus-build   apply-plus.sh --phase profile: profile install/link, no rebuild
+  -> plus-inputs  npm install -g <Plus tarball> (CLI) + xlsx CDN→vendor sed
+  -> plus-build   apply-plus.sh prepare -> dsh-plus install --edition team --dsh-root /opt/dsh-source
+                  -> mv profiles/plus profiles/dataops-web -> apply-plus.sh repair
                   (the final stage keeps the existing name and tags)
   -> runtime      Dockerfile.runtime-cli: entrypoint, workspace gateway, dataops-dsh-service, sshd
   -> final-YYYYMMDD-HHMM, plus final and local aliases
 ```
 
-base 不安装任何 DSH 包。profile 只在 `plus-build` 中装配一次，runtime 层只补运行时文件；改 gateway 或 entrypoint 不会重建 DSH 树。LibreOffice 放在 base，Plus 重建因此复用该层，不再重复下载 790MB。
+base 不安装任何 DSH 包。profile 只在 `plus-build` 中由发行包的 `dsh-plus install --edition team` 一条命令装配一次（投影 profile、打补丁、构建官方源码、安装 profile 并重链官方包）；runtime 层只补运行时文件，改 gateway 或 entrypoint 不会重建 DSH 树。LibreOffice 放在 base，Plus 重建因此复用该层，不再重复下载 790MB。旧机制到新机制的构建差异见[工作区镜像新机制设计](../../docs/design/workspace-image-new-mechanism.zh.md)。
 
 ## 构建
 
@@ -64,10 +63,10 @@ cd images/workspace
 
 # Resolve every command and list missing inputs; never builds.
 ./scripts/prepare-inputs.sh
-./scripts/build-workspace-final.sh 0.2.9-alpha.106 --print
+./scripts/build-workspace-final.sh 0.2.9-alpha.293 --print
 
 # Full build, once the eight inputs are supplied.
-./scripts/build-workspace-final.sh 0.2.9-alpha.106
+./scripts/build-workspace-final.sh 0.2.9-alpha.293
 ```
 
 脚本按镜像 ID 串接各层，传 `--network host`，并写出 `dataops-ai-workspace:base-py312`、`:plus-cli-py312-<version>`、`:runtime-files`、`:final-<stamp>`、`:final` 与 `:local`。用 `IMAGE_REPOSITORY` 可换一个仓库名构建。
@@ -108,7 +107,7 @@ cd images/workspace
 | Plus 层增量 | 比 LibreOffice 迁入 base 前低 >= 700MB | plus 11.5GB，base 4.84GB |
 | 可写层 | < 50MB，测量前排除 `/tmp/dsh-workspace-changes-*` | 2.2GB，其中约 2.09GB 是运行期 `/tmp` |
 | 每用户 `/workspace` volume | < 2GB | 3.2GB |
-| 只改 pin 构建 | <= 5 分钟；`--skip-build` 已实现，分阶段耗时仍未测 | 拆分已实现，pin-only 路径未测 |
+| 只改 pin 构建 | 单层重建 Plus（`dsh-plus install --edition team` 走完整构建） | 未测 |
 | 源码/patch 构建 | 热缓存 <= 15 分钟 | 未测 |
 | base 构建 | 热缓存 <= 25 分钟 | 未测 |
 | DSH ready | 热节点 10-15 秒，冷节点 30-60 秒 | 未测 |

@@ -14,14 +14,13 @@ images/workspace/
 │   └── xlsx-0.20.3.tgz        tracked copy of the pinned SheetJS tarball for the public path
 ├── context/                   docker build context, mirrors infra/docker-workspace
 │   ├── Dockerfile             base layer (Node 26 + Python 3.12 + LibreOffice + Playwright)
-│   ├── Dockerfile.plus-cli-src  plus-inputs + source-build + plus-build
+│   ├── Dockerfile.plus-cli-src  plus-inputs + plus-build
 │   ├── Dockerfile.runtime-cli   runtime layer
-│   ├── apply-plus.sh          phased source patches/build and profile install
+│   ├── apply-plus.sh          DataOps source preparation and post-install repairs
 │   ├── runtime-prune.sh       optional build-only prune (RUNTIME_PRUNE=1)
 │   └── ...                    scripts and inputs copied by those three files
 ├── scripts/
 │   ├── build-workspace-final.sh  three-layer build entry
-│   ├── build-plus-staged.sh      source-build / plus-build measurement entry
 │   ├── prepare-inputs.sh         supply and verify the untracked build artifacts
 │   └── check-parity.sh           digest comparison against the DataOps source tree
 └── acceptance/
@@ -47,15 +46,15 @@ base            Dockerfile --target workspace-base
                 Python 3.12 + Node 26.13.1 + npm 12 + LibreOffice 25.8.7
                 + Playwright 1.57.0/Chromium r1200 + OfficeCLI + Python libraries
   -> source-deps  Dockerfile.plus-cli-src stage 1: unpack dsh-src.tar.gz, pnpm install
-  -> plus-inputs  Plus tarball metadata edits and global install
-  -> source-build apply-plus.sh --phase source: patches -> one official build -> marker
-  -> plus-build   apply-plus.sh --phase profile: profile install/link, no rebuild
+  -> plus-inputs  npm install -g <Plus tarball> (CLI) + xlsx CDN→vendor sed
+  -> plus-build   apply-plus.sh prepare -> dsh-plus install --edition team --dsh-root /opt/dsh-source
+                  -> mv profiles/plus profiles/dataops-web -> apply-plus.sh repair
                   (the final stage keeps the existing name and tags)
   -> runtime      Dockerfile.runtime-cli: entrypoint, workspace gateway, dataops-dsh-service, sshd
   -> final-YYYYMMDD-HHMM, plus final and local aliases
 ```
 
-The base installs no DSH package. The profile is assembled once, in `plus-build`, and the runtime layer only adds runtime files; a gateway or entrypoint change does not rebuild the DSH tree. `base` carries LibreOffice so a Plus rebuild reuses that layer instead of downloading 790MB again.
+The base installs no DSH package. The profile is assembled once, in `plus-build`, by the distribution's one-shot `dsh-plus install --edition team` (profile projection, patch set, official build, profile install and relinking); the runtime layer only adds runtime files, so a gateway or entrypoint change does not rebuild the DSH tree. `base` carries LibreOffice so a Plus rebuild reuses that layer instead of downloading 790MB again. The old-to-new build differences are recorded in [the workspace image new mechanism design](../../docs/design/workspace-image-new-mechanism.md).
 
 ## Build
 
@@ -64,10 +63,10 @@ cd images/workspace
 
 # Resolve every command and list missing inputs; never builds.
 ./scripts/prepare-inputs.sh
-./scripts/build-workspace-final.sh 0.2.9-alpha.106 --print
+./scripts/build-workspace-final.sh 0.2.9-alpha.293 --print
 
 # Full build, once the eight inputs are supplied.
-./scripts/build-workspace-final.sh 0.2.9-alpha.106
+./scripts/build-workspace-final.sh 0.2.9-alpha.293
 ```
 
 The script chains the layers by image ID, passes `--network host`, and writes `dataops-ai-workspace:base-py312`, `:plus-cli-py312-<version>`, `:runtime-files`, `:final-<stamp>`, `:final` and `:local`. Set `IMAGE_REPOSITORY` to build under another name.
@@ -108,7 +107,7 @@ Measure sizes with one stated method: `docker images` visible size is the number
 | Plus layer delta | >= 700MB below the pre-LibreOffice-move build | 11.5GB plus, 4.84GB base |
 | Writable layer | < 50MB, measured after excluding `/tmp/dsh-workspace-changes-*` | 2.2GB, about 2.09GB of it runtime `/tmp` |
 | Per-user `/workspace` volume | < 2GB | 3.2GB |
-| Pin-only build | <= 5min; `--skip-build` is implemented, stage timings still unmeasured | split implemented, pin-only path unmeasured |
+| Pin-only build | single plus layer rebuild (`dsh-plus install --edition team` runs the full build) | timing unmeasured |
 | Source/patch build | <= 15min warm | unmeasured |
 | Base build | <= 25min warm | unmeasured |
 | DSH ready | 10-15s warm, 30-60s cold | unmeasured |

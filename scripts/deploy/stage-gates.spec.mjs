@@ -210,13 +210,14 @@ describe('Dockerfile stage-gate wiring', () => {
     expect(gate).toBeGreaterThan(install)
   })
 
-  it('runs the apply and profile-install gates after the profile phase', () => {
-    const sourcePhase = plus.indexOf('apply-plus.sh --phase source')
-    const profilePhase = plus.indexOf('apply-plus.sh --phase profile')
+  it('runs the apply and profile-install gates after the one-shot install and profile rename', () => {
+    const install = plus.indexOf('dsh-plus install --edition team --dsh-root /opt/dsh-source')
+    const rename = plus.indexOf('mv /opt/dsh-home/profiles/plus /opt/dsh-home/profiles/dataops-web')
     const applyGate = plus.indexOf('stage-gates.mjs apply')
     const profileGate = plus.indexOf('stage-gates.mjs profile-install')
-    expect(profilePhase).toBeGreaterThan(sourcePhase)
-    expect(applyGate).toBeGreaterThan(profilePhase)
+    expect(install).toBeGreaterThan(-1)
+    expect(rename).toBeGreaterThan(install)
+    expect(applyGate).toBeGreaterThan(rename)
     expect(profileGate).toBeGreaterThan(applyGate)
   })
 

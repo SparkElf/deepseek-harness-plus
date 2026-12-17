@@ -63,7 +63,6 @@ describe('functional build-pin exemption', () => {
     for (const file of [
       'images/workspace/inputs.lock.json',
       'images/workspace/docker-bake.hcl',
-      'images/workspace/scripts/build-plus-staged.sh',
       'images/workspace/context/Dockerfile.plus-cli-src',
       'images/workspace/context/host-panel-patches.sh',
       'images/workspace/acceptance/release-binding.json',

@@ -154,23 +154,20 @@ describe('workspace image profile-lockfile reconciliation', () => {
     expect(dockerfile).not.toMatch(/^COPY rewrite-profile-deps\.mjs/m)
   })
 
-  it('apply-plus.sh delegates source phase to --source-only and leaves the fetch to apply', () => {
-    expect(applyPlus).toContain('if [ -f /opt/profile-lockfile/pnpm-lock.yaml ]; then')
-    // apply owns the fetch after it materializes the npm patches; a premature fetch here would
-    // refuse on the shipped lockfile's patchedDependencies before the patch payload exists.
+  it('apply-plus.sh repairs around the one-shot install and leaves install/fetch to dsh-plus', () => {
+    // The image runs `dsh-plus install --edition team` once; apply-plus.sh only prepares the
+    // DataOps source edits and repairs the installed profile. No phased apply, shipped lockfile,
+    // premature fetch, or staged-carrier restore remains in the image path.
+    expect(dockerfile).toContain('dsh-plus install --edition team --dsh-root /opt/dsh-source')
+    expect(dockerfile).toContain('mv /opt/dsh-home/profiles/plus /opt/dsh-home/profiles/dataops-web')
+    expect(dockerfile).not.toContain('apply-plus.sh --phase')
+    expect(applyPlus).not.toMatch(/--phase|--dry-run|--source-only|--skip-build/)
     expect(applyPlus).not.toMatch(/pnpm fetch/)
-    expect(applyPlus).toContain('cp "$lockdir/pnpm-lock.yaml" "$lockdir/package.json"')
-    expect(applyPlus).toContain('apply_args+=(--source-only)')
-    // The online fallback branch runs apply without the fetch/frozen copy.
-    expect(applyPlus).toMatch(/else\s*\n\s*PNPM_CONFIG_REGISTRY/)
-    // pnpm 11 reads PNPM_CONFIG_*, not npm_config_*; the frozen/offline mode travels on the CLI.
-    expect(applyPlus).not.toMatch(/npm_config_frozen_lockfile/)
-    expect(applyPlus).not.toMatch(/npm_config_offline/)
-    expect(applyPlus).toContain('PNPM_CONFIG_STORE_DIR=/opt/pnpm-store-profile')
-    // The frozen install moves the staged carrier (excluded from the shipped lockfile) to
-    // .ignored; apply-plus.sh restores it idempotently so the profile keeps its launcher.
-    expect(applyPlus).toContain('node_modules/.ignored/@sparkelf/dsh-plus')
-    expect(applyPlus).toMatch(/mv "\$profile_dir\/node_modules\/\.ignored\/@sparkelf\/dsh-plus"/u)
+    expect(applyPlus).not.toContain('/opt/profile-lockfile')
+    expect(applyPlus).not.toContain('node_modules/.ignored/@sparkelf/dsh-plus')
+    expect(applyPlus).toContain('prepare)')
+    expect(applyPlus).toContain('repair)')
+    expect(applyPlus).toContain('ensure_dataops_im_bundle')
   })
 
   it('build-personal-release.sh stages @sparkelf/dsh-plus in registry mode and leaves the fetch to apply', () => {

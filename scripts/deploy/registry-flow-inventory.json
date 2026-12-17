@@ -106,7 +106,7 @@
         {
           "file": "scripts/deploy/build-release-scripts.spec.ts",
           "tests": [
-            "apply-plus.sh delegates source phase to --source-only and leaves the fetch to apply",
+            "apply-plus.sh repairs around the one-shot install and leaves install/fetch to dsh-plus",
             "build-personal-release.sh stages @sparkelf/dsh-plus in registry mode and leaves the fetch to apply"
           ]
         }
@@ -134,7 +134,7 @@
         {
           "file": "scripts/deploy/build-release-scripts.spec.ts",
           "tests": [
-            "apply-plus.sh delegates source phase to --source-only and leaves the fetch to apply",
+            "apply-plus.sh repairs around the one-shot install and leaves install/fetch to dsh-plus",
             "build-personal-release.sh stages @sparkelf/dsh-plus in registry mode and leaves the fetch to apply"
           ]
         }
@@ -147,13 +147,9 @@
         {
           "file": "scripts/deploy/build-personal-release.sh",
           "marker": "node_modules/.ignored/@sparkelf/dsh-plus"
-        },
-        {
-          "file": "images/workspace/context/apply-plus.sh",
-          "marker": "node_modules/.ignored/@sparkelf/dsh-plus"
         }
       ],
-      "remarks": "The builder restore markers stand as annotated belt-and-braces duplicates per the carrier staged-dep ownership decision (2026-12-15-carrier-staged-dep-ownership.md); the dedup batch that removes them retargets these markers to the apply-owned restore in the same change."
+      "remarks": "The team workspace image now installs the carrier as a profile manifest dependency, so its apply-plus.sh no longer stages or restores the carrier; the personal release builder keeps its staged-carrier restore."
     },
     {
       "id": "F6",

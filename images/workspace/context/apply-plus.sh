@@ -1,122 +1,25 @@
 #!/bin/bash
-# Materialize the Plus profile and its patched official source tree.
+# DataOps-specific preparation and repair around the one-shot Plus install.
 #
-# Phases (APPLY_PLUS_PHASE, or --phase):
-#   full     the existing chain: source patches, official build, profile install/link,
-#            post-apply repairs, build-only cleanup. Default when no phase is given.
-#   source   the source half only: source patches, one official build + marker, and the
-#            compiled-bundle repair (`--source-only`). Neither fetches nor installs the profile,
-#            leaving the profile phase to run apply's fetch + frozen/offline install once.
-#   profile  the profile half only: `dsh-plus apply --skip-build` verifies the marker
-#            from the source phase, then installs, relinks and repairs the profile in one pass.
-#            It never runs pnpm install in the source tree or build:official.
+# `dsh-plus install --edition team --dsh-root /opt/dsh-source` (run by the Dockerfile between the
+# two modes) owns the profile creation, source patch set, official build, profile install and
+# official package relinking. This script keeps only the DataOps-specific source edits and
+# post-install repairs that the distribution does not own:
 #
-# RUNTIME_PRUNE=1 enables the optional runtime prune from context/runtime-prune.sh. It runs at the
-# end of the source phase (and of a full run), in the same layer that created the build output, so
-# the deleted bytes do not survive as whiteouts in a later stage. The profile phase must work on
-# the pruned tree, where `.git` is gone: `dsh-plus apply --skip-build` authenticates the prebuilt
-# source with the build marker instead.
-#
-# Equivalent arguments: --skip-build selects the profile phase; --phase <name> selects one
-# explicitly. APPLY_PLUS_SKIP_BUILD=1 is the environment spelling of --skip-build.
+#   prepare  source text patches that must land before build:official
+#   repair   compiled chat-bundle repair, dataops-im bundle row, slots flattening, build-only
+#            cleanup, and the optional runtime prune (RUNTIME_PRUNE=1, same layer as the build so
+#            deleted bytes do not survive as whiteouts in a later stage).
 set -eux
 
-phase="${APPLY_PLUS_PHASE:-full}"
-skip_build="${APPLY_PLUS_SKIP_BUILD:-0}"
+source_root=/opt/dsh-source
+profile_dir=/opt/dsh-home/profiles/dataops-web
+mode="${1:-}"
+phase_started="$(date +%s)"
 
 usage() {
-  echo "usage: apply-plus.sh [--phase full|source|profile] [--skip-build]" >&2
+  echo "usage: apply-plus.sh prepare|repair" >&2
   exit 2
-}
-
-while [ "$#" -gt 0 ]; do
-  case "$1" in
-    --phase)
-      [ "$#" -ge 2 ] || usage
-      phase="$2"
-      shift
-      ;;
-    --skip-build)
-      skip_build=1
-      ;;
-    -h|--help)
-      usage
-      ;;
-    *)
-      usage
-      ;;
-  esac
-  shift
-done
-
-case "$phase" in
-  full|source|profile) ;;
-  *) usage ;;
-esac
-case "$skip_build" in
-  0|1) ;;
-  *) usage ;;
-esac
-if [ "$skip_build" = "1" ]; then
-  if [ "$phase" = "source" ]; then
-    echo "error: --skip-build cannot be combined with --phase source" >&2
-    exit 2
-  fi
-  phase="profile"
-fi
-if [ "$phase" = "profile" ]; then
-  skip_build=1
-fi
-
-export npm_config_fetch_timeout=300000
-export npm_config_fetch_retries=3
-export npm_config_fetch_retry_mintimeout=5000
-export npm_config_fetch_retry_maxtimeout=30000
-export npm_config_network_concurrency=8
-# `dsh-plus apply` builds the official tree in place. On the 16 GB WSL VM that build has already
-# killed the Docker Desktop engine twice (measured 2026-11-18 08:16 and 21:29: the client reported
-# `failed to receive status: ... EOF` and the engine stayed down), so cap each Node heap and run two
-# workspace builds at a time. The limits only bound the spike; the build itself is unchanged.
-export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=3072}"
-export npm_config_workspace_concurrency="${npm_config_workspace_concurrency:-1}"
-cd /opt/dsh-home/profiles/dataops-web
-
-prepare_profile_workspace() {
-  printf 'registry=%s\n' "${DSH_PLUS_INSTALL_REGISTRY:-https://registry.npmmirror.com}" > /opt/dsh-source/.npmrc
-  if [ "$phase" = "source" ]; then
-    return 0
-  fi
-
-  node -e "const fs=require('fs');const p='pnpm-workspace.yaml';let t=fs.readFileSync(p,'utf8');t=/^autoInstallPeers:/m.test(t)?t.replace(/^autoInstallPeers:.*$/m,'autoInstallPeers: false'):'autoInstallPeers: false\n'+t;fs.writeFileSync(p,t)"
-  # The release being installed is minutes old; the release-age window would refuse it and
-  # silently resolve an older version that satisfies the same range. Nothing here needs the
-  # window: every version is chosen by the release under build.
-  node -e "const fs=require('fs');const p='pnpm-workspace.yaml';let t=fs.readFileSync(p,'utf8');if(!/^minimumReleaseAge:/m.test(t))t+='minimumReleaseAge: 0\n';fs.writeFileSync(p,t)"
-  printf 'registry=%s\n' "${DSH_PLUS_INSTALL_REGISTRY:-https://registry.npmmirror.com}" > .npmrc
-
-  # An official plugin declares `xlsx@0.20.3` as a tarball URL on cdn.sheetjs.com, and this host cannot
-  # reach that CDN. The source tree's lockfile is vendorised in the Dockerfile; the profile install is a
-  # second, independent resolution, and it reads `.pnpmfile.cjs` from this directory -- pnpm's documented
-  # hook for rewriting a dependency before resolution. Both halves point at the same vendored tarball.
-  cat > .pnpmfile.cjs <<'PNPMFILE'
-'use strict'
-
-// `@deepseek-ai/dsh-client-ui-sidebar-documentpreview` depends on xlsx through a CDN URL. The mirror
-// in `package.json` is kept for the lockfile's identity, but the resolver is pointed at the tarball
-// shipped in the image, because that CDN is unreachable from the build network.
-module.exports = {
-  hooks: {
-    readPackage(pkg) {
-      const spec = pkg.dependencies && pkg.dependencies.xlsx
-      if (typeof spec === 'string' && spec.includes('cdn.sheetjs.com')) {
-        pkg.dependencies.xlsx = 'file:/opt/dsh-vendor/xlsx-0.20.3.tgz'
-      }
-      return pkg
-    },
-  },
-}
-PNPMFILE
-  test -s .pnpmfile.cjs
 }
 
 patch_source_inputs() {
@@ -124,9 +27,8 @@ patch_source_inputs() {
   # required (line 191), but the `conversation.chat.node` host renders that entry without the prop, so
   # the user-message bubble crashed with "TypeError: renderSlotChain is not a function" and the slot
   # entry was dropped (measured 2026-11-05, aarch64 + x86). Default it to the file's own
-  # NO_MESSAGE_SOURCE no-op: the seat renders empty instead of throwing. The build fails when the
-  # anchor is gone, so an upstream rewrite cannot silently retire the patch.
-  message_item=/opt/dsh-source/packages/client/ui-chat/src/client/chat/MessageItem.tsx
+  # NO_MESSAGE_SOURCE no-op: the seat renders empty instead of throwing.
+  message_item="$source_root/packages/client/ui-chat/src/client/chat/MessageItem.tsx"
   test -f "$message_item"
   if ! grep -q 'renderSlotChain' "$message_item"; then
     # The fork moved renderSlotChain out of MessageItem (TurnTailNodeView owns it now), so the
@@ -146,7 +48,7 @@ patch_source_inputs() {
   # silently became /workspace/kb/report.zip even when the file lived elsewhere.
   # Resolve bare links from the workspace root; only explicit `./`, `../`, rooted, or
   # drive paths keep the live-cwd base. The anchor check fails the build on upstream drift.
-  file_path=/opt/dsh-source/packages/client/ui-chat/src/client/file-path.ts
+  file_path="$source_root/packages/client/ui-chat/src/client/file-path.ts"
   test -f "$file_path"
   node - "$file_path" <<'NODE'
 const fs = require('node:fs')
@@ -174,111 +76,26 @@ NODE
   echo "  patched Chat bare file links to resolve from the workspace root"
 }
 
-apply_distribution() {
-  echo "[post-build] profile rewrite (dsh-plus apply) START $(date +%H:%M:%S)"
-  local edition="${DSH_PLUS_EDITION:-team}"
-  local apply_args=(apply --dsh-root /opt/dsh-source --edition "$edition")
-  if [ "$phase" = "source" ]; then
-    apply_args+=(--source-only)
-    dsh-plus "${apply_args[@]}"
-    echo "[post-build] source phase (dsh-plus apply --source-only) DONE $(date +%H:%M:%S)"
-    return 0
-  fi
-  if [ "$skip_build" = "1" ]; then
-    apply_args+=(--skip-build)
-  fi
-  # pnpm 11 reads the PNPM_CONFIG_* spelling and ignores npm_config_*; the frozen/offline mode is
-  # passed on the CLI by `dsh-plus apply` (profileInstallArgs) because a CLI --no-frozen-lockfile
-  # would override PNPM_CONFIG_FROZEN_LOCKFILE. Only registry/store/release-age travel by env here.
-  # Lockfile source, in priority order: the build-context /opt/profile-lockfile (legacy host input),
-  # else the per-edition lockfile shipped inside the installed distribution tarball. Either present
-  # selects the frozen/offline branch; neither present falls back to the online install (which warns).
-  local lockdir=""
-  if [ -f /opt/profile-lockfile/pnpm-lock.yaml ]; then
-    lockdir=/opt/profile-lockfile
-  else
-    local dist=/usr/local/lib/node_modules/@sparkelf/dsh-plus
-    if [ -f "$dist/profile-lockfile/$edition/pnpm-lock.yaml" ]; then
-      lockdir="$dist/profile-lockfile/$edition"
-    fi
-  fi
-  if [ -n "$lockdir" ]; then
-    cp "$lockdir/pnpm-lock.yaml" "$lockdir/package.json" \
-      /opt/dsh-home/profiles/dataops-web/
-    PNPM_CONFIG_REGISTRY="${DSH_PLUS_INSTALL_REGISTRY:-https://registry.npmjs.org}" \
-      PNPM_CONFIG_STORE_DIR=/opt/pnpm-store-profile \
-      PNPM_CONFIG_MINIMUM_RELEASE_AGE=0 \
-      dsh-plus "${apply_args[@]}"
-  else
-    PNPM_CONFIG_REGISTRY="${DSH_PLUS_INSTALL_REGISTRY:-https://registry.npmjs.org}" \
-      PNPM_CONFIG_STORE_DIR=/opt/pnpm-store-profile \
-      PNPM_CONFIG_MINIMUM_RELEASE_AGE=0 \
-      dsh-plus "${apply_args[@]}"
-  fi
-  # Restore the carrier if the frozen install moved it to .ignored (excluded from the shipped
-  # lockfile). Idempotent: only acts when the carrier is absent and present under .ignored.
-  local profile_dir=/opt/dsh-home/profiles/dataops-web
-  if [ -d "$profile_dir/node_modules/.ignored/@sparkelf/dsh-plus" ] && [ ! -e "$profile_dir/node_modules/@sparkelf/dsh-plus" ]; then
-    mkdir -p "$profile_dir/node_modules/@sparkelf"
-    mv "$profile_dir/node_modules/.ignored/@sparkelf/dsh-plus" "$profile_dir/node_modules/@sparkelf/dsh-plus"
-  fi
-  echo "[post-build] profile rewrite (dsh-plus apply) DONE $(date +%H:%M:%S)"
+ensure_dataops_im_bundle() {
+  # The reviewed team edition installs @sparkelf/dsh-dataops-im as a package but does not mount it;
+  # the workspace mounts its admin settings page through the bundle row. The package is already a
+  # profile dependency (team.packages), so only the bundle row is added here.
+  node - "$profile_dir" <<'NODE'
+const fs = require('node:fs')
+const path = require('node:path')
+const directory = process.argv[2]
+const manifestPath = path.join(directory, 'package.json')
+const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
+manifest.dsh = manifest.dsh && typeof manifest.dsh === 'object' ? manifest.dsh : {}
+manifest.dsh.profile = manifest.dsh.profile && typeof manifest.dsh.profile === 'object' ? manifest.dsh.profile : {}
+const bundles = Array.isArray(manifest.dsh.profile.bundles) ? manifest.dsh.profile.bundles : []
+if (!bundles.includes('@sparkelf/dsh-dataops-im')) {
+  bundles.push('@sparkelf/dsh-dataops-im')
+  manifest.dsh.profile.bundles = bundles
+  fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n')
+  console.log('  added @sparkelf/dsh-dataops-im bundle row')
 }
-
-marker_revision() {
-  node -e '
-const fs = require("node:fs")
-const marker = JSON.parse(fs.readFileSync("/opt/dsh-source/.dataops-official-build.json", "utf8"))
-if (typeof marker.sourceRevision !== "string" || !/^[0-9a-f]{40}$/.test(marker.sourceRevision)) process.exit(1)
-process.stdout.write(marker.sourceRevision)
-'
-}
-
-assert_source_checkout() {
-  # The source phase hands two artifacts to the profile phase: the build marker and, while the
-  # checkout still has it, a `.git` HEAD naming the same revision. A source phase that pruned
-  # either half fails here instead of after the expensive profile install. A pruned checkout is
-  # accepted because the profile phase authenticates the revision from the marker when `.git` is
-  # gone (the final phase deletes `.git` on purpose).
-  local marker=/opt/dsh-source/.dataops-official-build.json
-  test -s "$marker" || {
-    echo "missing build marker: $marker" >&2
-    exit 1
-  }
-  local revision
-  revision="$(marker_revision)" || {
-    echo "build marker has no 40-hex sourceRevision: $marker" >&2
-    exit 1
-  }
-  if [ -d /opt/dsh-source/.git ]; then
-    local head
-    head="$(git -C /opt/dsh-source rev-parse HEAD)"
-    [ "$head" = "$revision" ] || {
-      echo "source HEAD $head differs from build marker $revision" >&2
-      exit 1
-    }
-    echo "  source checkout intact: HEAD $head matches marker"
-  else
-    echo "  source checkout has no .git; the marker authenticates $revision"
-  fi
-}
-
-source_build_stamp() {
-  stat -c '%Y:%s' /opt/dsh-source/apps/cli/lib/bin.js
-}
-
-assert_no_source_build() {
-  # `--skip-build` must leave the prebuilt official entry untouched. A profile phase that
-  # accidentally ran build:official would rewrite it; the marker would then describe bytes the
-  # profile does not link.
-  local before="$1"
-  local after
-  after="$(source_build_stamp)"
-  [ "$after" = "$before" ] || {
-    echo "--skip-build changed the official build output ($before -> $after)" >&2
-    exit 1
-  }
-  echo "  official build output untouched (${after})"
+NODE
 }
 
 patch_compiled_chat_bundle() {
@@ -287,9 +104,9 @@ patch_compiled_chat_bundle() {
   # build recompiles ui-chat; in the image the prebuilt `lib/` is what ships, so a box rebuilt from
   # this script kept the old bare-link base until it was repaired by hand in
   # `lib/types/client/apply.js`. Patch the emitted modules and the bundle here as well, after
-  # apply, so the repair is reproducible. Every replacement is anchor-checked and idempotent: a
+  # install, so the repair is reproducible. Every replacement is anchor-checked and idempotent: a
   # build that did recompile from the patched TS already contains the fixed calls and is left alone.
-  node - /opt/dsh-source/packages/client/ui-chat <<'NODE'
+  node - "$source_root/packages/client/ui-chat" <<'NODE'
 const fs = require('node:fs')
 const path = require('node:path')
 const root = process.argv[2]
@@ -332,13 +149,13 @@ flatten_slots() {
   # `renderSlotChain` and the `conversation.chat.node` slot crashed with
   # "TypeError: renderSlotChain is not a function" (measured 2026-11-05 on aarch64 and x86).
   # Flatten every nested copy onto the top-level one, the same way the sidebar fork is linked.
-  slots_link=/opt/dsh-home/profiles/dataops-web/node_modules/@deepseek-ai/dsh-client-ui-slots
+  slots_link="$profile_dir/node_modules/@deepseek-ai/dsh-client-ui-slots"
   test -e "$slots_link"
   slots_real=$(readlink -f "$slots_link")
   # The top-level copy may itself be a symlink into the pnpm store, so "one real directory" is not
   # the right assertion; every copy must RESOLVE to the same target instead.
   find_slots() {
-    find /opt/dsh-home/profiles/dataops-web/node_modules \
+    find "$profile_dir/node_modules" \
       -path "*/node_modules/@deepseek-ai/dsh-client-ui-slots" \( -type d -o -type l \) 2>/dev/null
   }
   for d in $(find_slots); do
@@ -359,18 +176,15 @@ cleanup_build_only() {
   # and are never loaded by DSH at runtime. This runs in the same BuildKit layer as the build, so
   # the deleted bytes do not remain in a lower layer as whiteouts.
   echo "  pruning build-only source maps/tests and Python caches"
-  find /opt/dsh-source -type f -name '*.map' -delete 2>/dev/null || true
-  # `benchmarks/` is an official workspace package (`@deepseek-ai/dsh-benchmarks`): the profile
-  # phase lists this source tree's workspace roster to write its `.pnpmfile.cjs`, and the frozen
-  # profile install compares that pnpmfile's checksum with the lockfile shipped in the
-  # distribution. Deleting the workspace directory drops the package from the roster (485 vs 486
-  # names) and fails the install with ERR_PNPM_LOCKFILE_CONFIG_MISMATCH (pnpmfileChecksum).
-  # Prune nested benchmark directories only; keep the top-level workspace manifest.
+  find "$source_root" -type f -name '*.map' -delete 2>/dev/null || true
+  # `benchmarks/` is an official workspace package (`@deepseek-ai/dsh-benchmarks`): apply lists
+  # this source tree's workspace roster to write the profile `.pnpmfile.cjs`. Prune nested
+  # benchmark directories only; keep the top-level workspace manifest.
   for name in tests docs coverage; do
-    find /opt/dsh-source -type d -name "$name" -prune -exec rm -rf {} + 2>/dev/null || true
+    find "$source_root" -type d -name "$name" -prune -exec rm -rf {} + 2>/dev/null || true
   done
-  find /opt/dsh-source -mindepth 2 -type d -name benchmarks -prune -exec rm -rf {} + 2>/dev/null || true
-  find /opt/dsh-source -type f -name '*.pyc' -delete 2>/dev/null || true
+  find "$source_root" -mindepth 2 -type d -name benchmarks -prune -exec rm -rf {} + 2>/dev/null || true
+  find "$source_root" -type f -name '*.pyc' -delete 2>/dev/null || true
   find /usr/local/lib/python3.12/site-packages -type d -name tests -prune -exec rm -rf {} + 2>/dev/null || true
   find /usr/local/lib/python3.12/site-packages -type f -name '*.pyc' -delete 2>/dev/null || true
 }
@@ -381,44 +195,26 @@ runtime_prune() {
     return 0
   fi
   echo "  runtime prune enabled: deleting only RUNTIME-PRUNE.md delete candidates"
-  bash /usr/local/bin/runtime-prune.sh --root /opt/dsh-source --apply
+  bash /usr/local/bin/runtime-prune.sh --root "$source_root" --apply
 }
 
-phase_started="$(date +%s)"
-prepare_profile_workspace
-build_stamp=""
-if [ "$phase" = "profile" ]; then
-  # Refuse a tree that carries neither `.git` nor the source phase's marker before touching the
-  # profile: `--skip-build` cannot authenticate such a checkout.
-  assert_source_checkout
-  build_stamp="$(source_build_stamp)"
-fi
-if [ "$phase" != "profile" ]; then
-  patch_source_inputs
-fi
-apply_distribution
-if [ "$phase" = "profile" ]; then
-  assert_no_source_build "$build_stamp"
-fi
-if [ "$phase" != "profile" ]; then
-  patch_compiled_chat_bundle
-fi
-if [ "$phase" != "source" ]; then
-  test -f /opt/dsh-home/profiles/dataops-web/.dsh-plus/patchset.lock.json
-  flatten_slots
-fi
-if [ "$phase" != "profile" ]; then
-  cleanup_build_only
-  # The cleaned source artifact is the profile phase's input: it must still carry `.git` (or, if
-  # a later run prunes it, at least the marker) and the two must name the same revision.
-  assert_source_checkout
-fi
-if [ "$phase" = "full" ] || [ "$phase" = "source" ]; then
-  runtime_prune
-  if [ "$phase" = "source" ]; then
-    # The prune deletes `.git`; the marker must survive it, because that is all the profile
-    # stage has left to authenticate the prebuilt source.
-    assert_source_checkout
-  fi
-fi
-echo "apply-plus phase=${phase} skip_build=${skip_build} seconds=$(( $(date +%s) - phase_started ))"
+case "$mode" in
+  prepare)
+    printf 'registry=%s\n' "${DSH_PLUS_INSTALL_REGISTRY:-https://registry.npmjs.org}" > "$source_root/.npmrc"
+    patch_source_inputs
+    ;;
+  repair)
+    printf 'registry=%s\n' "${DSH_PLUS_INSTALL_REGISTRY:-https://registry.npmjs.org}" > "$profile_dir/.npmrc"
+    test -f "$profile_dir/.dsh-plus/patchset.lock.json"
+    test -f "$source_root/.dataops-official-build.json"
+    ensure_dataops_im_bundle
+    patch_compiled_chat_bundle
+    flatten_slots
+    cleanup_build_only
+    runtime_prune
+    ;;
+  *)
+    usage
+    ;;
+esac
+echo "apply-plus mode=${mode} seconds=$(( $(date +%s) - phase_started ))"

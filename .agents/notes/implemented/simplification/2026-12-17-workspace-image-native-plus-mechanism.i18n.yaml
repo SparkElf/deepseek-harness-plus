@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 2026-12-17-workspace-image-native-plus-mechanism.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/simplification/2026-12-17-workspace-image-native-plus-mechanism.md
+/agent-note-workspace-plus-image-build-follows-the-native-dsh-plus-mechanism:
+  en: 7237481faa170c1f
+  zh: 0ca13cc9fe756c3d
+/agent-note-workspace-plus-image-build-follows-the-native-dsh-plus-mechanism/problem:
+  en: 8f85bca3778e5bd4
+  zh: 2fddfe307dea4056
+/agent-note-workspace-plus-image-build-follows-the-native-dsh-plus-mechanism/decision:
+  en: d769cdffa096e05e
+  zh: af44f39c3f206a29
+/agent-note-workspace-plus-image-build-follows-the-native-dsh-plus-mechanism/alternatives-considered:
+  en: b1cb1e56af28514b
+  zh: 47200dbbd6c877cd
+/agent-note-workspace-plus-image-build-follows-the-native-dsh-plus-mechanism/consequences:
+  en: a4842d2443dbb360
+  zh: a0c3219e50df0d1b
+/agent-note-workspace-plus-image-build-follows-the-native-dsh-plus-mechanism/verification:
+  en: 9bc59f7cf14a92cb
+  zh: f78493d237986ca4
+/agent-note-workspace-plus-image-build-follows-the-native-dsh-plus-mechanism/related:
+  en: 7c1e90fb8376164a
+  zh: 2f09bccae2d8206e

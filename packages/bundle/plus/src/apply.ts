@@ -825,11 +825,15 @@ function prepareSelection(
 
   const profileDependencies = Object.keys(profileDependencySpecs).sort().map((name) => {
     const installedPath = resolve(profileDirectory, 'node_modules', name, 'package.json')
+    const spec = profileDependencySpecs[name] ?? ''
     const version = existsSync(installedPath)
       ? resolveInstalledPackage(profileDirectory, name).version
-      : (pinnedVersionFromSpec(profileDependencySpecs[name] ?? '')
+      : (pinnedVersionFromSpec(spec)
         ?? lockfileResolvedVersion(profileDirectory, name)
-        ?? resolveInstalledPackage(profileDirectory, name).version)
+        ?? (existsSync(resolve(distributionDirectory, 'node_modules', name, 'package.json'))
+          || existsSync(resolve(distributionDirectory, '..', '..', name, 'package.json'))
+          ? resolveInstalledPackage(distributionDirectory, name).version
+          : resolveInstalledPackage(profileDirectory, name).version))
     return { name, version }
   })
   const runtimePackages = [
@@ -1101,7 +1105,12 @@ function writeProfileRequirements(
     }
   }
   if (dropLegacySidebarAlias(dependencies, dependencySpecs)) manifestChanged = true
-  for (const name of staleDistributionDependencies(distributionDirectory, new Set(Object.keys(dependencySpecs)))) {
+  // The profile declares the distribution itself as a dependency so pnpm installs the carrier.
+  // staleDistributionDependencies also sees the carrier in the bundle list; keep the distribution
+  // self-pin alongside the projected plugin dependencies, matching ensureProfile's owned set.
+  const distributionName = readDistributionFacts(distributionDirectory).name
+  const keepDependencies = new Set([distributionName, ...Object.keys(dependencySpecs)])
+  for (const name of staleDistributionDependencies(distributionDirectory, keepDependencies)) {
     if (dependencies[name] !== undefined) {
       delete dependencies[name]
       manifestChanged = true
@@ -1639,7 +1648,17 @@ function parseApplyArguments(argv: readonly string[]): {
   return { dshRoot, profileDirectory, edition, exclude, skipBuild, sourceOnly }
 }
 
-function resolveProfileDistribution(profileDirectory: string): string | undefined {
+/**
+ * Locate the installed distribution from a profile tree.
+ *
+ * A fresh profile created by `dsh-plus install` declares `@sparkelf/dsh-plus` before its first
+ * install, so a missing `node_modules` resolution returns undefined and the caller falls back to
+ * the CLI's own distribution package.
+ *
+ * @param profileDirectory - profile root to inspect.
+ * @returns the installed distribution directory, or undefined when the profile has none yet.
+ */
+export function resolveProfileDistribution(profileDirectory: string): string | undefined {
   const unpackedManifest = resolve(profileDirectory, 'node_modules', '@sparkelf', 'dsh-plus', 'package.json')
   if (existsSync(unpackedManifest)) return dirname(unpackedManifest)
   const manifestPath = resolve(profileDirectory, 'package.json')
@@ -1647,7 +1666,12 @@ function resolveProfileDistribution(profileDirectory: string): string | undefine
     const profileManifest = readJsonObject(manifestPath, 'DSH profile manifest')
     const dependencies = requireObject(profileManifest.dependencies, 'DSH profile dependencies')
     if (dependencies['@sparkelf/dsh-plus'] !== undefined) {
-      return dirname(createRequire(manifestPath).resolve('@sparkelf/dsh-plus/package.json'))
+      try {
+        return dirname(createRequire(manifestPath).resolve('@sparkelf/dsh-plus/package.json'))
+      } catch {
+        // A fresh profile declares the carrier before its first install; the caller falls back to
+        // the installed CLI's own distribution directory.
+      }
     }
   }
   return undefined
@@ -1740,10 +1764,10 @@ export function runApply(argv: readonly string[]): void {
     runSourceOnlyApply(distributionDirectory, dshRoot)
     return
   }
-  const distributionDirectory = resolveProfileDistribution(profileDirectory)
-  if (distributionDirectory === undefined) {
-    throw new Error('current directory is not a DSH profile with @sparkelf/dsh-plus installed')
-  }
+  // A fresh profile created by `dsh-plus install` has no node_modules yet: the distribution is
+  // resolved from the installed CLI's own package directory until apply installs the profile from
+  // its manifest (which declares @sparkelf/dsh-plus as a dependency).
+  const distributionDirectory = resolveDistributionFromProfileOrPackage(profileDirectory)
   const selection = prepareSelection(distributionDirectory, profileDirectory, dshRoot, skipBuild, edition, exclude)
   // Composition already ran inside prepareSelection before the single install pass; the install
   // trigger is needsProfileInstall (requirements/missing/composition) plus any npm-patch workspace change.
