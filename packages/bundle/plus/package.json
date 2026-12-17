@@ -1,7 +1,7 @@
 {
   "name": "@sparkelf/dsh-plus",
   "description": "DeepSeek Harness Plus official-base Web distribution profile and ranged compatibility patchset",
-  "version": "0.2.9-alpha.296",
+  "version": "0.2.9-alpha.297",
   "publishConfig": {
     "access": "public"
   },
@@ -3255,7 +3255,8 @@
           "@deepseek-ai/dsh-experimental-auto-review",
           "@deepseek-ai/dsh-client-ui-exec-host",
           "@sparkelf/dsh-dolphinscheduler",
-          "@sparkelf/dsh-wechat"
+          "@sparkelf/dsh-wechat",
+          "@sparkelf/dsh-xiaohongshu"
         ],
         "packages": [
           "@sparkelf/dsh-mineru",
@@ -3291,7 +3292,8 @@
           "@deepseek-ai/dsh-client-ui-exec-host",
           "@sparkelf/dsh-dolphinscheduler",
           "@sparkelf/dsh-proactive-agent",
-          "@sparkelf/dsh-wechat"
+          "@sparkelf/dsh-wechat",
+          "@sparkelf/dsh-xiaohongshu"
         ],
         "omit": [],
         "marketSidebarEntry": false,
@@ -3393,13 +3395,13 @@
     "@anysearch/anysearch-dsh": "0.1.8",
     "@sparkelf/dsh-api-client": "^0.5.6",
     "@sparkelf/dsh-better-sidebar": "^0.35.2-sparkelf.1",
-    "@sparkelf/dsh-bot-agent": "^0.2.9-alpha.294",
+    "@sparkelf/dsh-bot-agent": "^0.2.9-alpha.295",
     "@sparkelf/dsh-client-ui-skill-center": "^0.2.9-alpha.286",
     "@sparkelf/dsh-cockpit-3d-generator": "^0.1.4",
     "@sparkelf/dsh-data-insight": "^0.1.8",
     "@sparkelf/dsh-dolphinscheduler": "^0.1.1",
     "@sparkelf/dsh-frontend-dev": "^0.1.5",
-    "@sparkelf/dsh-genui": "^0.18.2-sparkelf.2",
+    "@sparkelf/dsh-genui": "^0.18.2-sparkelf.3",
     "@sparkelf/dsh-knowledge-base": "^0.6.83",
     "@sparkelf/dsh-mineru": "^0.1.5",
     "@sparkelf/dsh-mobile-bridge": "^0.2.25",
@@ -3408,7 +3410,7 @@
     "@sparkelf/dsh-plugin-backup": "workspace:>=0.2.9-alpha.286",
     "@sparkelf/dsh-plugin-mcp-credentials": "workspace:>=0.2.9-alpha.286",
     "@sparkelf/dsh-plugin-supervisor": "^0.1.24",
-    "@sparkelf/dsh-proactive-agent": "^0.1.15",
+    "@sparkelf/dsh-proactive-agent": "^0.1.16",
     "@sparkelf/dsh-proactive-toggle": "^0.2.9-alpha.288",
     "@sparkelf/dsh-right-bg-anim": "^1.1.2",
     "@sparkelf/dsh-ssh-manager": "^0.7.7",
@@ -3417,6 +3419,7 @@
     "@sparkelf/dsh-web-runtime-compat": "^0.2.9-alpha.287",
     "@sparkelf/dsh-wechat": "^0.1.8",
     "@sparkelf/dsh-workbench-vault": "^0.1.2",
+    "@sparkelf/dsh-xiaohongshu": "^0.1.0",
     "dsh-sql-workbench": "npm:@sparkelf/dsh-sql-workbench@^0.6.1",
     "dsh-video-preview": "^0.1.4",
     "dshmarket": "^1.85.1",
