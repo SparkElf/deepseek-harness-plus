@@ -10,9 +10,32 @@ import type {} from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from './contract.ts'
 import { WechatSection, type ConfigView, type GroupRow, type StatusView, type WechatFace } from './WechatSection.tsx'
 import { en, zh } from './locales.ts'
+import type { AgentOption, PresetOption } from './choices.ts'
 
 const LOCALE_NS = 'wechatConnector' as const
 const PACKAGE_NAME = '@sparkelf/dsh-wechat'
+
+/** One row the bot-agent list route returns; only the fields the select uses. */
+interface BotListRow {
+  id?: unknown
+  name?: unknown
+  hidden?: unknown
+  builtin?: unknown
+}
+
+/** The subset of the agentPresets remote result the connector reads. */
+interface PresetRemoteResult {
+  ok: boolean
+  value?: {
+    presets?: Array<{ id?: unknown; name?: unknown; broken?: unknown; isDefault?: unknown }>
+  }
+  error?: { message?: unknown }
+}
+
+/** The optional agentPresets remote namespace exposed by the client gateway. */
+interface PresetRemote {
+  list?: () => Promise<PresetRemoteResult>
+}
 
 /** Read one JSON route, throwing with the Host error message on failure. */
 async function readJson<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
@@ -42,6 +65,38 @@ export function apply(ctx: Context): void {
     loadConfig: () => readJson<ConfigView>('/api/wechat/config'),
     saveConfig: patch => readJson<ConfigView>('/api/wechat/config', { method: 'POST', body: patch }),
     loadGroups: () => readJson<{ serviceAvailable: boolean; groups: GroupRow[] }>('/api/wechat/groups'),
+    loadAgents: async (): Promise<AgentOption[]> => {
+      const value = await readJson<{ bots?: BotListRow[] }>('/bot-agent/api/list', { method: 'POST', body: {} })
+      const rows = Array.isArray(value.bots) ? value.bots : []
+      return rows.flatMap((row): AgentOption[] => {
+        if (typeof row.id !== 'string' || row.id === '') return []
+        return [{
+          id: row.id,
+          name: typeof row.name === 'string' && row.name !== '' ? row.name : row.id,
+          ...row.hidden === true ? { hidden: true } : {},
+          ...row.builtin === true ? { builtin: true } : {},
+        }]
+      })
+    },
+    loadPresets: async (): Promise<PresetOption[]> => {
+      const remote = ctx.get('remote.agentPresets') as PresetRemote | undefined
+      if (remote?.list === undefined) throw new Error('agent preset list is unavailable')
+      const result = await remote.list()
+      const rows = result.ok ? result.value?.presets : undefined
+      if (rows === undefined) {
+        const message = result.error?.message
+        throw new Error(typeof message === 'string' && message !== '' ? message : 'agent preset list failed')
+      }
+      return rows.flatMap((row): PresetOption[] => {
+        if (typeof row.id !== 'string' || row.id === '') return []
+        return [{
+          id: row.id,
+          name: typeof row.name === 'string' && row.name !== '' ? row.name : row.id,
+          ...typeof row.broken === 'string' ? { broken: row.broken } : {},
+          ...row.isDefault === true ? { isDefault: true } : {},
+        }]
+      })
+    },
     whitelist: async (action, roomId, patch) => {
       await readJson<{ ok: boolean }>('/api/wechat/whitelist', { method: 'POST', body: { action, roomId, ...patch } })
     },
