@@ -37,6 +37,7 @@ astrum-deploy-bundle-<version>/
       desktop-runtime-binaries.txt       egolite installer, Browser Bridge Node, optional Chrome fallback
     binaries/
       egoliteSetup.exe                   ego-lite Windows installer (0.6.4.31, sha256 fdd3b0ea...)
+      Firefox-Latest-Windows-x64.exe     Firefox Windows x64 installer (optional fallback)
   image/
     astrum-repository.tar   Offline image (present when the bundle was built with an image)
     IMAGE-INFO.txt          Image reference, version, sha256, and build metadata
@@ -110,6 +111,7 @@ Skip this step if only the repository service is needed for now.
 - npm: prepare a project directory with `package-lock.json` (recommended), or a plain list with one `name@version` per line (see `offline/npm-packages.txt.example`).
 - Python: prepare `requirements.txt` (see `offline/requirements.txt.example`) and export wheels for Windows (`win_amd64`) and each supported Python 3.x version.
 - Real pinned manifests for the AI workspace image build and the desktop primary runtime are bundled in `offline/manifests/`; see `offline/README.md` section 5.
+- Binary installers (ego-lite, Firefox) are uploaded by `import-packages.sh` from `seed/binaries/` to the `raw-hosted` repository under `/downloads/`, e.g. `http://<host>:8081/repository/raw-hosted/downloads/egoliteSetup.exe`; ego-lite has no npm/Python dependencies. See `offline/README.md` section 6 for intranet DSH ego-browser skill setup.
 
 Export both in one command:
 

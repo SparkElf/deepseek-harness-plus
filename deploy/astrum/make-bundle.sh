@@ -135,7 +135,7 @@ cp "$SCRIPT_DIR/offline/import-packages.sh" "$BUNDLE_DIR/offline/"
 cp "$SCRIPT_DIR/offline/npm-packages.txt.example" "$BUNDLE_DIR/offline/"
 cp "$SCRIPT_DIR/offline/requirements.txt.example" "$BUNDLE_DIR/offline/"
 cp -R "$SCRIPT_DIR/offline/manifests" "$BUNDLE_DIR/offline/"
-if [ -d "$SCRIPT_DIR/binaries" ]; then
+if [ -d "$SCRIPT_DIR/binaries" ] && { [ -z "$SEED_DIR" ] || [ ! -d "$SEED_DIR/binaries" ]; }; then
   cp -R "$SCRIPT_DIR/binaries" "$BUNDLE_DIR/binaries"
 fi
 chmod 755 "$BUNDLE_DIR/deploy.sh" \

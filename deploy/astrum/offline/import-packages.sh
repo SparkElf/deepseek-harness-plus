@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# 把外网导出的 seed 目录（npm/*.tgz、pypi/*.whl）灌入内网 Astrum Repository 的
-# npm/PyPI hosted 仓库，并确保可读的 group 仓库存在。
+# 把外网导出的 seed 目录（npm/*.tgz、pypi/*.whl、binaries/*）灌入内网 Astrum Repository 的
+# npm/PyPI hosted 仓库与 raw hosted 仓库（二进制/安装器走 raw，随路径 /downloads/ 存放）。
 # 仅依赖 bash + curl。
 set -euo pipefail
 
@@ -13,6 +13,7 @@ NPM_REPO="npm-hosted"
 PYPI_REPO="pypi-hosted"
 NPM_GROUP="npm-group"
 PYPI_GROUP="pypi-group"
+RAW_REPO="raw-hosted"
 ENABLE_ANONYMOUS=0
 
 log() { printf '[import-packages] %s\n' "$*" >&2; }
@@ -25,7 +26,7 @@ usage() {
 
 参数:
   --url URL                 必需。Astrum 的 HTTP 地址，例如 http://10.0.0.20:8081
-  --seed-dir DIR            必需。export-packages.sh 产生的 seed 目录（含 npm/*.tgz 与 pypi/*.whl）
+  --seed-dir DIR            必需。seed 目录（含 npm/*.tgz、pypi/*.whl；可选 binaries/*）
   --user USER               登录用户名，默认 admin
   --password-file FILE      从文件读取密码（推荐，避免出现在进程列表/历史）
   --password PASS           直接传密码（也可用环境变量 ASTRUM_PASSWORD）
@@ -33,6 +34,7 @@ usage() {
   --pypi-repo NAME          PyPI hosted 仓库名，默认 pypi-hosted
   --npm-group NAME          npm group 仓库名，默认 npm-group
   --pypi-group NAME         PyPI group 仓库名，默认 pypi-group
+  --raw-repo NAME           raw hosted 仓库名（二进制/安装器，如 egoliteSetup.exe），默认 raw-hosted
   --enable-anonymous        灌包后开启匿名读（等价于在界面 Settings → Security →
                             Anonymous Access 打开；会允许内网匿名 browse/read/search）
   -h, --help                显示帮助
@@ -41,7 +43,9 @@ usage() {
   - 自动创建 hosted 仓库（writePolicy=ALLOW，可重复导入覆盖同一版本）与对应 group 仓库；
     已存在的仓库保持原样。
   - 上传使用 Astrum 官方 REST 接口 POST /service/rest/v1/components?repository=<name>，
-    npm 文件字段为 npm.asset，Python 文件字段为 pypi.asset。
+    npm 文件字段为 npm.asset，Python 文件字段为 pypi.asset；
+    seed/binaries/ 下的文件上传到 raw-hosted 的 /downloads/ 目录
+    （下载地址 http://<host>:8081/repository/raw-hosted/downloads/<文件名>）。
   - 默认不开启匿名访问（Astrum 默认要求登录）；可显式加 --enable-anonymous，或稍后在界面
     创建只读账号/令牌。详见 README.zh.md 的客户端配置一节。
 EOF
@@ -94,6 +98,11 @@ while [ $# -gt 0 ]; do
       PYPI_GROUP="$2"; shift 2 ;;
     --pypi-group=*)
       PYPI_GROUP="${1#*=}"; shift ;;
+    --raw-repo)
+      [ $# -ge 2 ] || die "--raw-repo 需要一个值"
+      RAW_REPO="$2"; shift 2 ;;
+    --raw-repo=*)
+      RAW_REPO="${1#*=}"; shift ;;
     --enable-anonymous)
       ENABLE_ANONYMOUS=1; shift ;;
     -h|--help)
@@ -122,7 +131,7 @@ fi
 [ -n "$PASSWORD" ] || die "缺少密码：请用 --password-file FILE、--password PASS 或环境变量 ASTRUM_PASSWORD"
 [ -n "$AUTH_USER" ] || die "--user 不能为空"
 
-for name in "$NPM_REPO" "$PYPI_REPO" "$NPM_GROUP" "$PYPI_GROUP"; do
+for name in "$NPM_REPO" "$PYPI_REPO" "$NPM_GROUP" "$PYPI_GROUP" "$RAW_REPO"; do
   case "$name" in
     [A-Za-z0-9]*)
       case "$name" in
@@ -131,9 +140,17 @@ for name in "$NPM_REPO" "$PYPI_REPO" "$NPM_GROUP" "$PYPI_GROUP"; do
     *) die "仓库名只能包含字母、数字、-、_、. 且不能以 _ 或 . 开头: $name" ;;
   esac
 done
-if [ "$NPM_REPO" = "$PYPI_REPO" ] || [ "$NPM_REPO" = "$NPM_GROUP" ] || [ "$NPM_REPO" = "$PYPI_GROUP" ] || \
-   [ "$PYPI_REPO" = "$NPM_GROUP" ] || [ "$PYPI_REPO" = "$PYPI_GROUP" ] || [ "$NPM_GROUP" = "$PYPI_GROUP" ]; then
-  die "npm/pypi 的 hosted 与 group 仓库名不能重复"
+for other in "$PYPI_REPO" "$NPM_GROUP" "$PYPI_GROUP" "$RAW_REPO"; do
+  [ "$NPM_REPO" != "$other" ] || die "仓库名不能重复: $NPM_REPO"
+done
+for other in "$NPM_GROUP" "$PYPI_GROUP" "$RAW_REPO"; do
+  [ "$PYPI_REPO" != "$other" ] || die "仓库名不能重复: $PYPI_REPO"
+done
+for other in "$PYPI_GROUP" "$RAW_REPO"; do
+  [ "$NPM_GROUP" != "$other" ] || die "仓库名不能重复: $NPM_GROUP"
+done
+if [ "$PYPI_GROUP" = "$RAW_REPO" ]; then
+  die "仓库名不能重复: $PYPI_GROUP"
 fi
 
 command -v curl >/dev/null 2>&1 || die "本机没有 curl 命令"
@@ -192,6 +209,8 @@ ensure_repo pypi hosted "$PYPI_REPO" \
   "{\"name\":\"$PYPI_REPO\",\"online\":true,\"storage\":{\"blobStoreName\":\"default\",\"strictContentTypeValidation\":true,\"writePolicy\":\"ALLOW\"}}"
 ensure_repo pypi group "$PYPI_GROUP" \
   "{\"name\":\"$PYPI_GROUP\",\"online\":true,\"storage\":{\"blobStoreName\":\"default\",\"strictContentTypeValidation\":true},\"group\":{\"memberNames\":[\"$PYPI_REPO\"]}}"
+ensure_repo raw hosted "$RAW_REPO" \
+  "{\"name\":\"$RAW_REPO\",\"online\":true,\"storage\":{\"blobStoreName\":\"default\",\"strictContentTypeValidation\":false,\"writePolicy\":\"ALLOW\"},\"raw\":{\"contentDisposition\":\"ATTACHMENT\"}}"
 
 UPLOADED=0
 SKIPPED=0
@@ -242,6 +261,55 @@ else
   done
 fi
 
+upload_binary() {
+  local file="$1" name="$2" code
+  code="$(curl --noproxy '*' -sS --connect-timeout 10 -o "$RESP_FILE" -w '%{http_code}' \
+    -u "$AUTH_USER:$PASSWORD" \
+    -F "raw.directory=/downloads" \
+    -F "raw.asset1=@${file}" \
+    -F "raw.asset1.filename=${name}" \
+    "$BASE_URL/service/rest/v1/components?repository=$RAW_REPO" || true)"
+  case "$code" in
+    200|201|204)
+      UPLOADED=$((UPLOADED + 1)) ;;
+    400|409)
+      if grep -qiE 'already exists|conflict|redeploy' "$RESP_FILE" 2>/dev/null; then
+        SKIPPED=$((SKIPPED + 1))
+      else
+        printf '[import-packages] 错误: 上传二进制失败 %s: HTTP %s %s\n' "$name" "$code" "$(cat "$RESP_FILE" 2>/dev/null || true)" >&2
+        FAILURES=$((FAILURES + 1))
+      fi ;;
+    *)
+      printf '[import-packages] 错误: 上传二进制失败 %s: HTTP %s %s\n' "$name" "$code" "$(cat "$RESP_FILE" 2>/dev/null || true)" >&2
+      FAILURES=$((FAILURES + 1)) ;;
+  esac
+}
+
+shopt -s nullglob
+binary_files=("$SEED_DIR"/binaries/*)
+binary_count=0
+for f in "${binary_files[@]}"; do
+  [ -f "$f" ] || continue
+  case "$(basename "$f")" in
+    SHA256SUMS|MANIFEST.txt|README.txt|*.md) continue ;;
+  esac
+  binary_count=$((binary_count + 1))
+done
+if [ "$binary_count" -eq 0 ]; then
+  log "提示: $SEED_DIR/binaries 下没有可上传的二进制（可选放 egoliteSetup.exe 等安装包）"
+else
+  log "上传二进制/安装包 $binary_count 个 -> $RAW_REPO/downloads/"
+  for f in "${binary_files[@]}"; do
+    [ -f "$f" ] || continue
+    name="$(basename "$f")"
+    case "$name" in
+      SHA256SUMS|MANIFEST.txt|README.txt|*.md) continue ;;
+    esac
+    log "  binary: $name"
+    upload_binary "$f" "$name"
+  done
+fi
+
 if [ "$ENABLE_ANONYMOUS" = 1 ]; then
   code="$(api_code PUT "/service/rest/v1/security/anonymous" \
     '{"enabled":true,"userId":"anonymous","realmName":"AstrumAuthorizingRealm"}')"
@@ -258,4 +326,5 @@ cat >&2 <<EOF
 [import-packages] 客户端读取地址:
   npm registry: $BASE_URL/repository/$NPM_GROUP/
   PyPI index:   $BASE_URL/repository/$PYPI_GROUP/simple
+  binaries:     $BASE_URL/repository/$RAW_REPO/downloads/
 EOF

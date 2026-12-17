@@ -10,6 +10,14 @@
 # 现场曾投放的 rolling 包: 19243952 bytes, sha256 03f2e6a75dd070b6467660f0a61f834b9828bb9810b47ff3e18177f966b3fdfe
 # 随包提供: binaries/egoliteSetup.exe（上面的 0.6.4.31 pin，19M）
 egolite_setup: binaries/egoliteSetup.exe
+egolite_astrum_url: http://<host>:8081/repository/raw-hosted/downloads/egoliteSetup.exe
+
+# Firefox（兼容兜底，Windows x64 中文正式版 162.0，已随包提供）
+# 来源: https://download.mozilla.org/?product=firefox-latest-ssl&os=win64&lang=zh-CN
+# bytes: 97525432
+# sha256: a0097ba41295b40262091f24d66aec075d34d16983543edd02814a2ccf06a52e
+firefox_installer: binaries/Firefox-Latest-Windows-x64.exe
+firefox_astrum_url: http://<host>:8081/repository/raw-hosted/downloads/Firefox-Latest-Windows-x64.exe
 
 # 浏览器桥接（Browser Bridge）ego-lite 模式：Companion 零 npm 依赖（直接 spawn ego-browser.exe，使用 node:http）
 # 只需 Node 运行时 + egoliteSetup.exe + companion.mjs 及其模块：
