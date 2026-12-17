@@ -1,0 +1,41 @@
+<svg width="472" height="40" viewBox="0 0 472 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+<style>
+  :root {
+    --dsw-alias-label-primary: #0f1115;
+    --dsw-alias-label-primary-inverted: #fff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --dsw-alias-label-primary: #f9fafb;
+      --dsw-alias-label-primary-inverted: #353638;
+    }
+  }
+</style>
+<g transform="translate(191.08,6) scale(0.4828)">
+  <g stroke="var(--dsw-alias-label-primary)" stroke-width="1.7" stroke-linejoin="round">
+      <g transform="translate(15 0)">
+        <path d="M12 0 24 7 12 14 0 7 12 0Z" fill="none"/>
+        <path d="M0 7 12 14v16L0 23V7Z" fill="var(--dsw-alias-label-primary)"/>
+        <path d="M12 14 24 7v16L12 30V14Z" fill="var(--dsw-alias-label-primary)" fill-opacity=".18"/>
+      </g>
+      <g transform="translate(0 16)">
+        <path d="M12 0 24 7 12 14 0 7 12 0Z" fill="none"/>
+        <path d="M0 7 12 14v16L0 23V7Z" fill="var(--dsw-alias-label-primary)"/>
+        <path d="M12 14 24 7v16L12 30V14Z" fill="var(--dsw-alias-label-primary)" fill-opacity=".18"/>
+      </g>
+      <g transform="translate(30 16)">
+        <path d="M12 0 24 7 12 14 0 7 12 0Z" fill="none"/>
+        <path d="M0 7 12 14v16L0 23V7Z" fill="var(--dsw-alias-label-primary)"/>
+        <path d="M12 14 24 7v16L12 30V14Z" fill="var(--dsw-alias-label-primary)" fill-opacity=".18"/>
+      </g>
+      <g transform="translate(15 27)">
+        <path d="M12 0 24 7 12 14 0 7 12 0Z" fill="none"/>
+        <path d="M0 7 12 14v16L0 23V7Z" fill="var(--dsw-alias-label-primary)"/>
+        <path d="M12 14 24 7v16L12 30V14Z" fill="var(--dsw-alias-label-primary)" fill-opacity=".18"/>
+      </g>
+    </g>
+</g>
+<g transform="translate(226.66,29.89)">
+  <path d="M1.53 -20.31V-17.26H7.62C7.44 -10.95 7.23 -4 0.49 -0.23C1.33 0.36 2.29 1.46 2.76 2.29C7.62 -0.65 9.52 -5.15 10.3 -9.98H18.98C18.69 -4.42 18.3 -1.82 17.6 -1.2C17.26 -0.91 16.95 -0.86 16.38 -0.86C15.6 -0.86 13.83 -0.86 12.01 -1.01C12.61 -0.16 13.05 1.17 13.13 2.05C14.85 2.13 16.64 2.16 17.68 2.03C18.85 1.9 19.68 1.64 20.46 0.73C21.48 -0.44 21.94 -3.59 22.33 -11.62C22.36 -12.04 22.39 -13 22.39 -13H10.69C10.79 -14.43 10.87 -15.86 10.89 -17.26H24.49V-20.31Z M45.08 -11.7H51.22V-8.37H45.08ZM45.08 -14.53V-17.73H51.22V-14.53ZM45.08 -5.56H51.22V-2.24H45.08ZM42.09 -20.7V2.11H45.08V0.6H51.22V1.95H54.34V-20.7ZM34.91 -22.1V-16.72H31.17V-13.78H34.52C33.72 -10.66 32.18 -7.15 30.49 -5.07C30.99 -4.29 31.69 -3.02 31.98 -2.16C33.09 -3.59 34.08 -5.67 34.91 -7.96V2.31H37.9V-8.55C38.63 -7.38 39.36 -6.16 39.78 -5.33L41.57 -7.85C41.05 -8.53 38.79 -11.28 37.9 -12.22V-13.78H41.15V-16.72H37.9V-22.1Z" fill="var(--dsw-alias-label-primary)"/>
+</g>
+</svg>

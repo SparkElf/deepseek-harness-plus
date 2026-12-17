@@ -1,7 +1,8 @@
 diff --git a/apps/desktop/.env.macos.example b/apps/desktop/.env.macos.example
+index 7d2336d546..079edd9644 100644
 --- a/apps/desktop/.env.macos.example
 +++ b/apps/desktop/.env.macos.example
-@@ -4,6 +4,16 @@
+@@ -4,6 +4,17 @@
  DSH_DESKTOP_APP_ID=com.deepseek.dsh
  DSH_DESKTOP_AUTO_UPDATE_ENV=test
  DOWNLOAD_TEST_ORIGIN=
@@ -11,6 +12,7 @@ diff --git a/apps/desktop/.env.macos.example b/apps/desktop/.env.macos.example
 +# of a COS upload. See plus-distribution/README.md.
 +# DSH_DESKTOP_AUTO_UPDATE_ENV=plus
 +# DSH_DESKTOP_BRAND=plus
++# Or choose the 万相 brand preset instead: DSH_DESKTOP_BRAND=wanxiang
 +# DSH_DESKTOP_APP_ID=com.sparkelf.dsh-plus
 +# DOWNLOAD_PLUS_ORIGIN=https://desktop-updates.example.com
 +# Optional self-hosted mandatory-update policy origin; absent disables the policy for plus builds.
@@ -19,9 +21,10 @@ diff --git a/apps/desktop/.env.macos.example b/apps/desktop/.env.macos.example
  # Generate once per release batch; retain it for retries and versions testing upgrades within that batch.
  DOWNLOAD_TEST_RELEASE_ID=
 diff --git a/apps/desktop/.env.windows.example b/apps/desktop/.env.windows.example
+index fd45f0cb32..ad112d1c7c 100644
 --- a/apps/desktop/.env.windows.example
 +++ b/apps/desktop/.env.windows.example
-@@ -3,6 +3,16 @@
+@@ -3,6 +3,17 @@
  DSH_DESKTOP_APP_ID=com.deepseek.dsh
  DSH_DESKTOP_AUTO_UPDATE_ENV=test
  DOWNLOAD_TEST_ORIGIN=
@@ -31,6 +34,7 @@ diff --git a/apps/desktop/.env.windows.example b/apps/desktop/.env.windows.examp
 +# of a COS upload. See plus-distribution/README.md.
 +# DSH_DESKTOP_AUTO_UPDATE_ENV=plus
 +# DSH_DESKTOP_BRAND=plus
++# Or choose the 万相 brand preset instead: DSH_DESKTOP_BRAND=wanxiang
 +# DSH_DESKTOP_APP_ID=com.sparkelf.dsh-plus
 +# DOWNLOAD_PLUS_ORIGIN=https://desktop-updates.example.com
 +# Optional self-hosted mandatory-update policy origin; absent disables the policy for plus builds.
@@ -95,13 +99,15 @@ diff --git a/apps/desktop/electron-builder.config.d.mts b/apps/desktop/electron-
  
  /**
 diff --git a/apps/desktop/package.json b/apps/desktop/package.json
+index 0b12b9b808..c9d1b025c9 100644
 --- a/apps/desktop/package.json
 +++ b/apps/desktop/package.json
-@@ -20,6 +20,8 @@
+@@ -20,6 +20,9 @@
      "test:updates:local": "pnpm run build && node scripts/test-local-updater.mjs",
      "prepare:runtime": "tsx scripts/prepare-runtime.ts",
      "render:tray-icon": "tsx scripts/render-tray-icon.ts",
-+    "render:plus-brand": "tsx scripts/render-plus-brand-assets.ts",
++    "render:plus-brand": "tsx scripts/render-desktop-brand-assets.ts plus",
++    "render:wanxiang-brand": "tsx scripts/render-desktop-brand-assets.ts wanxiang",
 +    "stage:plus-feed": "tsx scripts/stage-plus-feed.ts",
      "prepare:primary-runtime": "tsx scripts/prepare-primary-runtime.ts",
      "sign:primary-runtime": "tsx scripts/sign-primary-runtime.ts",
@@ -175,6 +181,7 @@ index a8121b3..e2b9fd4 100644
  
 diff --git a/apps/desktop/plus-distribution/README.i18n.yaml b/apps/desktop/plus-distribution/README.i18n.yaml
 new file mode 100644
+index 0000000000..3c73e873d8
 --- /dev/null
 +++ b/apps/desktop/plus-distribution/README.i18n.yaml
 @@ -0,0 +1,34 @@
@@ -195,8 +202,8 @@ new file mode 100644
 +  en: ae8b1e89de4bbbdd
 +  zh: 2c63880abac43e0e
 +/dsh-plus-desktop-distribution/branding:
-+  en: 685aafb0c6fc135f
-+  zh: 3f92afc033f49f5c
++  en: b5e194b0159a9338
++  zh: f3840134d7e98d77
 +/dsh-plus-desktop-distribution/build-the-dev-installer:
 +  en: 084f46e51f7d5ecc
 +  zh: 3d0ba8dbd47ac6d1
@@ -214,6 +221,7 @@ new file mode 100644
 +  zh: a75f1bba0cffd1d9
 diff --git a/apps/desktop/plus-distribution/README.md b/apps/desktop/plus-distribution/README.md
 new file mode 100644
+index 0000000000..e11deb0016
 --- /dev/null
 +++ b/apps/desktop/plus-distribution/README.md
 @@ -0,0 +1,82 @@
@@ -242,7 +250,7 @@ new file mode 100644
 +
 +## Branding
 +
-+`DSH_DESKTOP_BRAND=plus` selects `branding/plus/brand.json`: product name `DSH Plus`, artifact prefix `dsh-plus`, protocol display name, original app/tray/installer artwork, installer copy overrides for all eight installer languages, the welcome wordmark, and the macOS microphone usage text. The packaged manifest records `dshDesktopBrand`, and the shell replaces the official product name across every runtime dictionary. Raster assets are committed outputs of `pnpm run render:plus-brand`; the wordmark paths were drawn from the repository-bundled Montserrat Medium (SIL OFL). The application identifier stays an explicit `DSH_DESKTOP_APP_ID` setting; Plus templates use `com.sparkelf.dsh-plus`. Follow [BRAND_GUIDELINES.md](../../../BRAND_GUIDELINES.md): the DSH abbreviation is permitted, official whale artwork and the full trademark are not. The `dsh://` scheme, the `Software\DeepSeekHarness\Command` registry key, the development launcher, and the native C++ restart-banner title keep their official values. Account Sign in stays disabled because the official account service is not connected.
++`DSH_DESKTOP_BRAND=plus` selects `branding/plus/brand.json`: product name `DSH Plus`, artifact prefix `dsh-plus`, protocol display name, original app/tray/installer artwork, installer copy overrides for all eight installer languages, the welcome wordmark, and the macOS microphone usage text. `DSH_DESKTOP_BRAND=wanxiang` selects `branding/wanxiang/brand.json` for the 万相 team brand: product name `万相`, artifact prefix `wanxiang`, the same protocol and installer surfaces, and blue cube artwork derived from the DataOps `logo-mark.svg`. The packaged manifest records `dshDesktopBrand`, and the shell replaces the official product name across every runtime dictionary. Raster assets are committed outputs of `pnpm run render:plus-brand` and `pnpm run render:wanxiang-brand`; the Plus wordmark paths were drawn from the repository-bundled Montserrat Medium (SIL OFL), and the Wanxiang wordmark paths were outlined from Noto Sans CJK SC Bold (SIL OFL). The application identifier stays an explicit `DSH_DESKTOP_APP_ID` setting; Plus templates use `com.sparkelf.dsh-plus`. Follow [BRAND_GUIDELINES.md](../../../BRAND_GUIDELINES.md): the DSH abbreviation is permitted, official whale artwork and the full trademark are not. The `dsh://` scheme, the `Software\DeepSeekHarness\Command` registry key, the development launcher, and the native C++ restart-banner title keep their official values. Account Sign in stays disabled because the official account service is not connected.
 +
 +<a id="dev-installer"></a>
 +
@@ -301,6 +309,7 @@ new file mode 100644
 +The bundled runtime installs the official `@deepseek-ai/dsh` package set from npm at the bound version; the Plus profile is not integrated, so the shell ships the official runtime with Plus branding and channels. Linux is not a release target. macOS packaging requires a macOS host with the signing credentials above. The native C++ restart-banner title and uninstall report filenames keep official text. The official retain/publish/EdgeOne chain is COS-specific and is not used by the plus deployment.
 diff --git a/apps/desktop/plus-distribution/README.zh.md b/apps/desktop/plus-distribution/README.zh.md
 new file mode 100644
+index 0000000000..24c4f83a74
 --- /dev/null
 +++ b/apps/desktop/plus-distribution/README.zh.md
 @@ -0,0 +1,82 @@
@@ -329,7 +338,7 @@ new file mode 100644
 +
 +## 品牌化
 +
-+`DSH_DESKTOP_BRAND=plus` 选择 `branding/plus/brand.json`：产品名 `DSH Plus`、产物前缀 `dsh-plus`、协议显示名、原创应用/托盘/安装器图稿、全部八种安装器语言的文案覆盖、欢迎页字标与 macOS 麦克风用途文案。打包清单记录 `dshDesktopBrand`，壳在全部运行时词典中替换官方产品名。栅格资产是 `pnpm run render:plus-brand` 的提交产物；字标路径取自仓库自带的 Montserrat Medium（SIL OFL）。应用标识符仍是显式的 `DSH_DESKTOP_APP_ID` 配置；Plus 模板使用 `com.sparkelf.dsh-plus`。遵循 [BRAND_GUIDELINES.md](../../../BRAND_GUIDELINES.zh.md)：允许 DSH 缩写，不允许官方鲸鱼图稿与完整商标。`dsh://` scheme、`Software\DeepSeekHarness\Command` 注册表键、开发启动器与原生 C++ 重启横幅标题保留官方值。账号 Sign in 保持禁用，因为官方账号服务未接通。
++`DSH_DESKTOP_BRAND=plus` 选择 `branding/plus/brand.json`：产品名 `DSH Plus`、产物前缀 `dsh-plus`、协议显示名、原创应用/托盘/安装器图稿、全部八种安装器语言的文案覆盖、欢迎页字标与 macOS 麦克风用途文案。`DSH_DESKTOP_BRAND=wanxiang` 选择 `branding/wanxiang/brand.json`，提供万相团队品牌：产品名 `万相`、产物前缀 `wanxiang`、同样的协议与安装器面，以及取自 DataOps `logo-mark.svg` 的蓝色魔方图稿。打包清单记录 `dshDesktopBrand`，壳在全部运行时词典中替换官方产品名。栅格资产是 `pnpm run render:plus-brand` 与 `pnpm run render:wanxiang-brand` 的提交产物；Plus 字标路径取自仓库自带的 Montserrat Medium（SIL OFL），万相字标路径由 Noto Sans CJK SC Bold（SIL OFL）转曲。应用标识符仍是显式的 `DSH_DESKTOP_APP_ID` 配置；Plus 模板使用 `com.sparkelf.dsh-plus`。遵循 [BRAND_GUIDELINES.md](../../../BRAND_GUIDELINES.zh.md)：允许 DSH 缩写，不允许官方鲸鱼图稿与完整商标。`dsh://` scheme、`Software\DeepSeekHarness\Command` 注册表键、开发启动器与原生 C++ 重启横幅标题保留官方值。账号 Sign in 保持禁用，因为官方账号服务未接通。
 +
 +<a id="dev-installer"></a>
 +
@@ -388,6 +397,7 @@ new file mode 100644
 +内置运行时按绑定版本从 npm 安装官方 `@deepseek-ai/dsh` 包集；Plus profile 未接入，因此壳交付官方运行时加 Plus 品牌与渠道。Linux 不是发布目标。macOS 打包需要 macOS 主机与上述签名凭据。原生 C++ 重启横幅标题与卸载报告文件名保留官方文本。官方 retain/publish/EdgeOne 链是 COS 专用，plus 部署不使用。
 diff --git a/apps/desktop/scripts/desktop-brand.d.mts b/apps/desktop/scripts/desktop-brand.d.mts
 new file mode 100644
+index 0000000000..3ee5ac79cc
 --- /dev/null
 +++ b/apps/desktop/scripts/desktop-brand.d.mts
 @@ -0,0 +1,41 @@
@@ -401,7 +411,7 @@ new file mode 100644
 +
 +/** Validated brand preset with absolute asset paths. */
 +export interface DesktopBrand {
-+  id: 'plus'
++  id: 'plus' | 'wanxiang'
 +  /** Brand directory holding brand.json and the asset files. */
 +  directory: string
 +  productName: string
@@ -434,9 +444,10 @@ new file mode 100644
 +export function applyBrandInstallerStrings(locales: InstallerLocale[], brand: DesktopBrand | undefined): InstallerLocale[]
 diff --git a/apps/desktop/scripts/desktop-brand.mjs b/apps/desktop/scripts/desktop-brand.mjs
 new file mode 100644
+index 0000000000..eedb4997df
 --- /dev/null
 +++ b/apps/desktop/scripts/desktop-brand.mjs
-@@ -0,0 +1,128 @@
+@@ -0,0 +1,133 @@
 +/** Resolve the packaging brand preset that replaces official product identity and artwork. */
 +
 +import { readFileSync, statSync } from 'node:fs'
@@ -452,6 +463,9 @@ new file mode 100644
 +export const OFFICIAL_PRODUCT_NAME = 'DeepSeek Harness'
 +
 +const ARTIFACT_PREFIX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u
++
++/** Shipped brand presets under `branding/` selectable through {@link DESKTOP_BRAND_ENV}. */
++const SHIPPED_BRAND_PRESETS = ['plus', 'wanxiang']
 +
 +function text(value, field) {
 +  if (typeof value !== 'string' || value.trim() === '') {
@@ -495,7 +509,9 @@ new file mode 100644
 +export function resolveDesktopBrand(env, appRoot = APP_ROOT) {
 +  const selected = env[DESKTOP_BRAND_ENV]?.trim()
 +  if (selected === undefined || selected === '') return undefined
-+  if (selected !== 'plus') throw new Error(`desktop brand: unknown preset ${JSON.stringify(selected)}; shipped presets: plus`)
++  if (!SHIPPED_BRAND_PRESETS.includes(selected)) {
++    throw new Error(`desktop brand: unknown preset ${JSON.stringify(selected)}; shipped presets: ${SHIPPED_BRAND_PRESETS.join(', ')}`)
++  }
 +  const directory = join(appRoot, 'branding', selected)
 +  let manifest
 +  try {
@@ -959,18 +975,20 @@ diff --git a/apps/desktop/scripts/prepare-windows-installer.ps1 b/apps/desktop/s
      try {
          $bitmap = [Drawing.Bitmap]::new($image.Width, $image.Height, [Drawing.Imaging.PixelFormat]::Format24bppRgb)
          try {
-diff --git a/apps/desktop/scripts/render-plus-brand-assets.ts b/apps/desktop/scripts/render-plus-brand-assets.ts
+diff --git a/apps/desktop/scripts/render-desktop-brand-assets.ts b/apps/desktop/scripts/render-desktop-brand-assets.ts
 new file mode 100644
+index 0000000000..a1410b389d
 --- /dev/null
-+++ b/apps/desktop/scripts/render-plus-brand-assets.ts
-@@ -0,0 +1,61 @@
++++ b/apps/desktop/scripts/render-desktop-brand-assets.ts
+@@ -0,0 +1,75 @@
 +/**
-+ * Render the committed Plus brand raster assets from `branding/plus/src/` vector sources.
++ * Render one shipped desktop brand preset's raster assets from its vector sources.
 + *
-+ * The committed PNG and ICO files under `branding/plus/` are the output; rerun
-+ * `pnpm run render:plus-brand` in `apps/desktop` after changing a vector source.
-+ * The wordmark paths in `welcome-brand.svg` and the installer lockups were drawn
-+ * from the repository-bundled Montserrat Medium (SIL OFL, packages/client/ui-theme).
++ * The committed PNG and ICO files under `branding/<preset>/` are the output; rerun
++ * `pnpm run render:plus-brand` or `pnpm run render:wanxiang-brand` in `apps/desktop`
++ * after changing a vector source. The Plus wordmark paths were drawn from the
++ * repository-bundled Montserrat Medium (SIL OFL, packages/client/ui-theme); the
++ * Wanxiang wordmark paths were outlined from Noto Sans CJK SC Bold (SIL OFL).
 + */
 +
 +import { readFile, writeFile } from 'node:fs/promises'
@@ -979,19 +997,26 @@ new file mode 100644
 +import sharp from 'sharp'
 +import { packIco, TRAY_ICON_SIZES } from './render-tray-icon.ts'
 +
-+const BRAND_ROOT = fileURLToPath(new URL('../branding/plus/', import.meta.url))
++/** Presets with vector sources and their non-shared raster edge lengths. */
++const BRAND_ICON_EDGES = { plus: 1104, wanxiang: 1024 } as const
 +
-+/** Raster outputs and their vector sources, rendered at the declared pixel edge. */
-+const OUTPUTS = [
-+  { source: 'src/icon.svg', output: 'icons/icon.png', edge: 1104 },
-+  { source: 'src/icon.svg', output: 'icons/icon-windows.png', edge: 1024 },
-+  { source: 'src/icon.svg', output: 'icons/icon-macos.png', edge: 1024 },
-+  { source: 'src/installer-brand.svg', output: 'installer-assets/brand.png', width: 600, height: 196 },
-+  { source: 'src/installer-brand.svg', output: 'installer-assets/brand-2x.png', width: 1200, height: 392 },
-+  { source: 'src/installer-brand-dark.svg', output: 'installer-assets/brand-dark.png', width: 600, height: 196 },
-+  { source: 'src/installer-brand-dark.svg', output: 'installer-assets/brand-dark-2x.png', width: 1200, height: 392 },
-+  { source: 'src/uninstaller-sidebar.svg', output: 'installer-assets/uninstaller-sidebar.png', width: 164, height: 314 },
-+] as const
++/**
++ * Raster outputs for one preset and their vector sources.
++ * @param iconEdge - Rendered pixel edge of the shared application icon.
++ * @returns Relative source and output paths with declared pixel sizes.
++ */
++function outputsFor(iconEdge: number) {
++  return [
++    { source: 'src/icon.svg', output: 'icons/icon.png', edge: iconEdge },
++    { source: 'src/icon.svg', output: 'icons/icon-windows.png', edge: 1024 },
++    { source: 'src/icon.svg', output: 'icons/icon-macos.png', edge: 1024 },
++    { source: 'src/installer-brand.svg', output: 'installer-assets/brand.png', width: 600, height: 196 },
++    { source: 'src/installer-brand.svg', output: 'installer-assets/brand-2x.png', width: 1200, height: 392 },
++    { source: 'src/installer-brand-dark.svg', output: 'installer-assets/brand-dark.png', width: 600, height: 196 },
++    { source: 'src/installer-brand-dark.svg', output: 'installer-assets/brand-dark-2x.png', width: 1200, height: 392 },
++    { source: 'src/uninstaller-sidebar.svg', output: 'installer-assets/uninstaller-sidebar.png', width: 164, height: 314 },
++  ] as const
++}
 +
 +/**
 + * Rasterize one vector source at the output's exact pixel size.
@@ -1002,26 +1027,32 @@ new file mode 100644
 + */
 +async function renderPng(source: Buffer, width: number, height: number): Promise<Buffer> {
 +  const viewBox = /viewBox="0 0 (\d+(?:\.\d+)?) (\d+(?:\.\d+)?)"/u.exec(source.toString('utf8'))
-+  if (viewBox === null) throw new Error('plus brand: SVG source requires a numeric viewBox')
++  if (viewBox === null) throw new Error('desktop brand: SVG source requires a numeric viewBox')
 +  const density = 72 * width / Number(viewBox[1])
 +  return sharp(source, { density }).resize(width, height).png().toBuffer()
 +}
 +
 +async function main(): Promise<void> {
-+  for (const output of OUTPUTS) {
-+    const source = await readFile(join(BRAND_ROOT, output.source))
++  const preset = process.argv[2]
++  if (preset === undefined || !Object.hasOwn(BRAND_ICON_EDGES, preset)) {
++    throw new Error(`desktop brand render: expected one of ${Object.keys(BRAND_ICON_EDGES).join(', ')}`)
++  }
++  const brandRoot = fileURLToPath(new URL(`../branding/${preset}/`, import.meta.url))
++  const iconEdge = BRAND_ICON_EDGES[preset as keyof typeof BRAND_ICON_EDGES]
++  for (const output of outputsFor(iconEdge)) {
++    const source = await readFile(join(brandRoot, output.source))
 +    const width = 'edge' in output ? output.edge : output.width
 +    const height = 'edge' in output ? output.edge : output.height
-+    await writeFile(join(BRAND_ROOT, output.output), await renderPng(source, width, height))
-+    console.info(`plus brand: wrote ${output.output} (${String(width)}x${String(height)})`)
++    await writeFile(join(brandRoot, output.output), await renderPng(source, width, height))
++    console.info(`desktop brand (${preset}): wrote ${output.output} (${String(width)}x${String(height)})`)
 +  }
-+  const tray = await readFile(join(BRAND_ROOT, 'src/tray.svg'))
++  const tray = await readFile(join(brandRoot, 'src/tray.svg'))
 +  const entries = await Promise.all(TRAY_ICON_SIZES.map(async size => ({
 +    size,
 +    png: await renderPng(tray, size, size),
 +  })))
-+  await writeFile(join(BRAND_ROOT, 'icons/tray-windows.ico'), packIco(entries))
-+  console.info(`plus brand: wrote icons/tray-windows.ico with ${entries.map(entry => String(entry.size)).join(', ')} px bitmaps`)
++  await writeFile(join(brandRoot, 'icons/tray-windows.ico'), packIco(entries))
++  console.info(`desktop brand (${preset}): wrote icons/tray-windows.ico with ${entries.map(entry => String(entry.size)).join(', ')} px bitmaps`)
 +}
 +
 +await main()
@@ -1920,10 +1951,11 @@ diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
  
 diff --git a/apps/desktop/tests/desktop-brand.spec.ts b/apps/desktop/tests/desktop-brand.spec.ts
 new file mode 100644
+index 0000000000..2a307edc9e
 --- /dev/null
 +++ b/apps/desktop/tests/desktop-brand.spec.ts
-@@ -0,0 +1,152 @@
-+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+@@ -0,0 +1,194 @@
++import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 +import { tmpdir } from 'node:os'
 +import { join } from 'node:path'
 +import { describe, expect, it } from 'vitest'
@@ -1950,7 +1982,8 @@ new file mode 100644
 +  it('keeps official branding when unselected and rejects unknown presets', () => {
 +    expect(resolveDesktopBrand({})).toBeUndefined()
 +    expect(resolveDesktopBrand({ DSH_DESKTOP_BRAND: '' })).toBeUndefined()
-+    expect(() => resolveDesktopBrand({ DSH_DESKTOP_BRAND: 'other' })).toThrow(/unknown preset/u)
++    expect(() => resolveDesktopBrand({ DSH_DESKTOP_BRAND: 'other' }))
++      .toThrow(/unknown preset .*shipped presets: plus, wanxiang/u)
 +  })
 +
 +  it('loads the plus preset with absolute asset paths', () => {
@@ -1960,6 +1993,29 @@ new file mode 100644
 +    expect(brand?.installerAssets.brand.endsWith(join('branding', 'plus', 'installer-assets', 'brand.png'))).toBe(true)
 +    expect(brand?.welcomeBrand.endsWith(join('branding', 'plus', 'src', 'welcome-brand.svg'))).toBe(true)
 +    expect(Object.keys(brand?.installerStrings ?? {})).toHaveLength(8)
++  })
++
++  it('loads the wanxiang preset with its own name, assets, and installer copy', () => {
++    const brand = resolveDesktopBrand({ DSH_DESKTOP_BRAND: 'wanxiang' })
++    expect(brand).toMatchObject({
++      id: 'wanxiang',
++      productName: '万相',
++      artifactPrefix: 'wanxiang',
++      protocolName: '万相',
++    })
++    expect(brand?.icons.windows.endsWith(join('branding', 'wanxiang', 'icons', 'icon-windows.png'))).toBe(true)
++    expect(brand?.icons.macos.endsWith(join('branding', 'wanxiang', 'icons', 'icon-macos.png'))).toBe(true)
++    expect(brand?.icons.icon.endsWith(join('branding', 'wanxiang', 'icons', 'icon.png'))).toBe(true)
++    expect(brand?.icons.trayWindows.endsWith(join('branding', 'wanxiang', 'icons', 'tray-windows.ico'))).toBe(true)
++    for (const path of [...Object.values(brand!.icons), ...Object.values(brand!.installerAssets), brand!.welcomeBrand]) {
++      expect(existsSync(path)).toBe(true)
++    }
++    expect(Object.keys(brand?.installerStrings ?? {})).toHaveLength(8)
++    const branded = applyBrandInstallerStrings(readInstallerLocales(), brand)
++    for (const locale of branded) {
++      expect(locale.strings.INSTALLER_RUNNING).toContain('万相')
++      expect(locale.strings.INSTALLER_RUNNING).not.toContain('DSH Plus')
++    }
 +  })
 +
 +  it('fails loud on a missing asset or malformed manifest', () => {
@@ -1992,6 +2048,24 @@ new file mode 100644
 +})
 +
 +describe('branded electron-builder configuration', () => {
++  it('brands a signed macOS wanxiang build with its product name and artwork', () => {
++    const config = createElectronBuilderConfig({
++      ...plusMacEnvironment(),
++      DSH_DESKTOP_BRAND: 'wanxiang',
++      DSH_DESKTOP_APP_ID: 'com.sparkelf.wanxiang',
++    }, 'darwin', 'arm64')
++    expect(config.productName).toBe('万相')
++    expect(config.protocols).toEqual([{ name: '万相', schemes: ['dsh'] }])
++    expect(config.artifactName.startsWith('wanxiang-${version}')).toBe(true)
++    expect(config.extraMetadata.dshDesktopBrand).toBe('万相')
++    expect(config.mac.icon.endsWith(join('branding', 'wanxiang', 'icons', 'icon-macos.png'))).toBe(true)
++    expect(config.mac.extendInfo.NSMicrophoneUsageDescription).toContain('万相')
++    expect(config.files).toContainEqual({
++      from: expect.stringContaining(join('branding', 'wanxiang', 'src', 'welcome-brand.svg')),
++      to: 'renderer/assets/welcome-brand.svg',
++    })
++  })
++
 +  it('brands the signed macOS plus release and its self-hosted feed', () => {
 +    const config = createElectronBuilderConfig(plusMacEnvironment(), 'darwin', 'arm64')
 +    expect(config.productName).toBe('DSH Plus')

@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -25,7 +25,8 @@ describe('desktop brand preset', () => {
   it('keeps official branding when unselected and rejects unknown presets', () => {
     expect(resolveDesktopBrand({})).toBeUndefined()
     expect(resolveDesktopBrand({ DSH_DESKTOP_BRAND: '' })).toBeUndefined()
-    expect(() => resolveDesktopBrand({ DSH_DESKTOP_BRAND: 'other' })).toThrow(/unknown preset/u)
+    expect(() => resolveDesktopBrand({ DSH_DESKTOP_BRAND: 'other' }))
+      .toThrow(/unknown preset .*shipped presets: plus, wanxiang/u)
   })
 
   it('loads the plus preset with absolute asset paths', () => {
@@ -35,6 +36,29 @@ describe('desktop brand preset', () => {
     expect(brand?.installerAssets.brand.endsWith(join('branding', 'plus', 'installer-assets', 'brand.png'))).toBe(true)
     expect(brand?.welcomeBrand.endsWith(join('branding', 'plus', 'src', 'welcome-brand.svg'))).toBe(true)
     expect(Object.keys(brand?.installerStrings ?? {})).toHaveLength(8)
+  })
+
+  it('loads the wanxiang preset with its own name, assets, and installer copy', () => {
+    const brand = resolveDesktopBrand({ DSH_DESKTOP_BRAND: 'wanxiang' })
+    expect(brand).toMatchObject({
+      id: 'wanxiang',
+      productName: '万相',
+      artifactPrefix: 'wanxiang',
+      protocolName: '万相',
+    })
+    expect(brand?.icons.windows.endsWith(join('branding', 'wanxiang', 'icons', 'icon-windows.png'))).toBe(true)
+    expect(brand?.icons.macos.endsWith(join('branding', 'wanxiang', 'icons', 'icon-macos.png'))).toBe(true)
+    expect(brand?.icons.icon.endsWith(join('branding', 'wanxiang', 'icons', 'icon.png'))).toBe(true)
+    expect(brand?.icons.trayWindows.endsWith(join('branding', 'wanxiang', 'icons', 'tray-windows.ico'))).toBe(true)
+    for (const path of [...Object.values(brand!.icons), ...Object.values(brand!.installerAssets), brand!.welcomeBrand]) {
+      expect(existsSync(path)).toBe(true)
+    }
+    expect(Object.keys(brand?.installerStrings ?? {})).toHaveLength(8)
+    const branded = applyBrandInstallerStrings(readInstallerLocales(), brand)
+    for (const locale of branded) {
+      expect(locale.strings.INSTALLER_RUNNING).toContain('万相')
+      expect(locale.strings.INSTALLER_RUNNING).not.toContain('DSH Plus')
+    }
   })
 
   it('fails loud on a missing asset or malformed manifest', () => {
@@ -67,6 +91,24 @@ describe('desktop brand preset', () => {
 })
 
 describe('branded electron-builder configuration', () => {
+  it('brands a signed macOS wanxiang build with its product name and artwork', () => {
+    const config = createElectronBuilderConfig({
+      ...plusMacEnvironment(),
+      DSH_DESKTOP_BRAND: 'wanxiang',
+      DSH_DESKTOP_APP_ID: 'com.sparkelf.wanxiang',
+    }, 'darwin', 'arm64')
+    expect(config.productName).toBe('万相')
+    expect(config.protocols).toEqual([{ name: '万相', schemes: ['dsh'] }])
+    expect(config.artifactName.startsWith('wanxiang-${version}')).toBe(true)
+    expect(config.extraMetadata.dshDesktopBrand).toBe('万相')
+    expect(config.mac.icon.endsWith(join('branding', 'wanxiang', 'icons', 'icon-macos.png'))).toBe(true)
+    expect(config.mac.extendInfo.NSMicrophoneUsageDescription).toContain('万相')
+    expect(config.files).toContainEqual({
+      from: expect.stringContaining(join('branding', 'wanxiang', 'src', 'welcome-brand.svg')),
+      to: 'renderer/assets/welcome-brand.svg',
+    })
+  })
+
   it('brands the signed macOS plus release and its self-hosted feed', () => {
     const config = createElectronBuilderConfig(plusMacEnvironment(), 'darwin', 'arm64')
     expect(config.productName).toBe('DSH Plus')
