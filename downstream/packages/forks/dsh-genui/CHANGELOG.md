@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### 新增
+
+- 新增 `qrcode` 组件：客户端用 `qrcode.react` 绘制 SVG 二维码（`content` 必填，可选 `size` / `caption` / `alt`）；带 `scan: { message, once? }` 时宿主生成绑定当前会话的扫码链接（`POST /api/genui/qr/mint` 需要登录的 owner 客户端，`GET /api/genui/qr/scan/<token>` 匿名但由随机令牌门控）。手机扫码后把消息作为用户消息发入当前会话并唤醒智能体；令牌默认 10 分钟过期、`once` 默认 true，支持插件配置 `publicOrigin` / `qrScanTtlMs`。
+
 ## [0.18.2-sparkelf.1]
 
 ### 同步上游
