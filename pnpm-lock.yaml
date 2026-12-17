@@ -5642,7 +5642,7 @@ importers:
         specifier: ^0.35.2-sparkelf.1
         version: link:../../../downstream/packages/forks/dsh-better-sidebar
       '@sparkelf/dsh-bot-agent':
-        specifier: ^0.2.9-alpha.293
+        specifier: ^0.2.9-alpha.294
         version: link:../../plus/bot-agent
       '@sparkelf/dsh-client-ui-skill-center':
         specifier: ^0.2.9-alpha.286
@@ -5708,7 +5708,7 @@ importers:
         specifier: workspace:>=0.2.9-alpha.286
         version: link:../../plus/web-search-mixed
       '@sparkelf/dsh-wechat':
-        specifier: ^0.1.6
+        specifier: ^0.1.7
         version: link:../../../downstream/packages/plugins/wechat
       '@sparkelf/dsh-workbench-vault':
         specifier: ^0.1.2
