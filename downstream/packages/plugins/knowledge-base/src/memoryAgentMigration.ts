@@ -8,14 +8,18 @@
  * plus `<actualRoot>/personal/<userId>/agents/<agentId>/.graphs/personal-memory`.
  *
  * The helper defaults to a dry-run (`apply` omitted/false) and never overwrites
- * an existing target. It moves only these two directories; after a real move,
- * re-run the knowledge index sync so FTS rows pick up the new paths. It is not
- * invoked automatically and never runs against real deployment data by itself.
+ * an existing target. With `apply: true` it copies every source directory to a
+ * backup under `<actualRoot>/.memory/migration-backups/` before moving it, then
+ * renames the source into the agent scope. It moves only these two directories;
+ * after a real move, re-run the knowledge index sync so FTS rows pick up the new
+ * paths. The knowledge-base boot path applies it once for the personal deployment
+ * and it is idempotent (a second run reports `skip-missing` with no backup).
  *
  * @module @sparkelf/dsh-knowledge-base/memory-agent-migration
  */
-import { mkdir, rename, stat } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { randomUUID } from 'node:crypto'
+import { cp, mkdir, rename, stat } from 'node:fs/promises'
+import { dirname, join, relative } from 'node:path'
 import { KnowledgeToolError } from './knowledgeTools.ts'
 import { isSafeAgentId } from './memoryAgentScope.ts'
 import { PERSONAL_MEMORY_FOLDER } from './memoryStore.ts'
@@ -31,6 +35,8 @@ export interface LegacyMemoryMigrationOptions {
   agentId: string
   /** Perform the moves; false (the default) only reports the plan. */
   apply?: boolean
+  /** Root directory for pre-move backups; defaults to `<actualRoot>/.memory/migration-backups`. */
+  backupRoot?: string
 }
 
 /** One directory move in a migration plan. */
@@ -40,6 +46,8 @@ export interface MemoryMigrationMove {
   to: string
   /** `planned` (dry-run), `moved`, `skip-missing` when no legacy directory exists, or `conflict`. */
   action: 'planned' | 'moved' | 'skip-missing' | 'conflict'
+  /** Pre-move backup copy created when the move was applied. */
+  backupPath?: string
 }
 
 /** Result of one migration plan/run. */
@@ -50,6 +58,8 @@ export interface LegacyMemoryMigrationResult {
   legacyScopeRoot: string
   agentScopeRoot: string
   moves: MemoryMigrationMove[]
+  /** Backup directory created by an applied move; absent for dry-run or no-op runs. */
+  backupDir?: string
 }
 
 async function pathExists(path: string): Promise<boolean> {
@@ -105,27 +115,58 @@ export async function migrateLegacyPersonalMemoryToAgent(
     }
     const hasTarget = await pathExists(pair.to)
     if (hasTarget) {
-      if (apply) {
-        throw new KnowledgeToolError('invalid', `migration target already exists: ${pair.to}`)
-      }
       moves.push({ ...pair, action: 'conflict' })
       continue
     }
-    if (!apply) {
-      moves.push({ ...pair, action: 'planned' })
-      continue
-    }
-    await mkdir(dirname(pair.to), { recursive: true })
-    await rename(pair.from, pair.to)
-    moves.push({ ...pair, action: 'moved' })
+    moves.push({ ...pair, action: 'planned' })
   }
 
-  return {
-    applied: apply,
-    userId,
-    agentId,
-    legacyScopeRoot,
-    agentScopeRoot,
-    moves,
+  const conflicts = moves.filter(move => move.action === 'conflict')
+  if (apply && conflicts.length > 0) {
+    throw new KnowledgeToolError('invalid', `migration target already exists: ${conflicts[0]!.to}`)
   }
+  if (!apply) {
+    return { applied: false, userId, agentId, legacyScopeRoot, agentScopeRoot, moves }
+  }
+
+  const planned = moves.filter(move => move.action === 'planned')
+  if (planned.length === 0) {
+    return { applied: true, userId, agentId, legacyScopeRoot, agentScopeRoot, moves }
+  }
+
+  const backupDir = join(
+    options.backupRoot ?? join(options.actualRoot, '.memory', 'migration-backups'),
+    `legacy-${userId}-${new Date().toISOString().replace(/[:.]/g, '-')}-${randomUUID().slice(0, 8)}`,
+  )
+  try {
+    for (const move of planned) {
+      const backupPath = join(backupDir, relative(legacyScopeRoot, move.from))
+      await mkdir(dirname(backupPath), { recursive: true })
+      await cp(move.from, backupPath, { recursive: true, preserveTimestamps: true })
+      move.backupPath = backupPath
+    }
+  } catch (error) {
+    // Nothing has moved yet: a failed backup aborts the migration.
+    throw error
+  }
+
+  const moved: MemoryMigrationMove[] = []
+  try {
+    for (const move of planned) {
+      await mkdir(dirname(move.to), { recursive: true })
+      await rename(move.from, move.to)
+      move.action = 'moved'
+      moved.push(move)
+    }
+  } catch (error) {
+    // Roll back any already moved source so a partial failure leaves the legacy
+    // tree in place; the backup stays available for manual recovery.
+    for (const move of moved.reverse()) {
+      await rename(move.to, move.from).catch(() => undefined)
+      move.action = 'planned'
+    }
+    throw error
+  }
+
+  return { applied: true, userId, agentId, legacyScopeRoot, agentScopeRoot, moves, backupDir }
 }

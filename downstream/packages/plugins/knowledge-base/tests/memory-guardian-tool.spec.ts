@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { KB_TOOL_ACCESS } from '../src/toolDisclosure.ts'
 import {
+  type AgentGuardianTaskRef,
   GUARDIAN_SESSION_TITLE,
   GuardianSessionStore,
   type CreateGuardianAgentInput,
@@ -23,6 +24,8 @@ class FakeGuardianHost implements GuardianSessionHost {
   readonly deliveries: Array<{ sessionId: string; text: string }> = []
   queued = false
   nextSessionId = 'session-guardian-1'
+  readonly agentTasks = new Map<string, AgentGuardianTaskRef>()
+  readonly warnings: string[] = []
 
   constructor(usersRoot: string) {
     this.usersRoot = usersRoot
@@ -52,6 +55,14 @@ class FakeGuardianHost implements GuardianSessionHost {
 
   newSessionId(): string {
     return this.nextSessionId
+  }
+
+  resolveAgentGuardian(agentId: string): AgentGuardianTaskRef | undefined {
+    return this.agentTasks.get(agentId)
+  }
+
+  warn(message: string): void {
+    this.warnings.push(message)
   }
 }
 
@@ -126,6 +137,33 @@ describe('memory_guardian_send tool', () => {
       code: 'forbidden',
     })
     expect(host.created).toHaveLength(0)
+  })
+
+  it('routes an agent-bound caller to the guardian bound to its agentId', async () => {
+    host.agentTasks.set('bot-a', {
+      taskId: 'task-a',
+      sessionId: 'session-agent-guardian',
+      agentId: 'bot-a',
+      title: `${GUARDIAN_SESSION_TITLE} · Helper`,
+      sessionExists: true,
+    })
+    host.agents.set('session-agent-guardian', { id: 'session-agent-guardian', status: 'idle' })
+    const [tool] = createMemoryGuardianTools({
+      resolveCaller: async agentId => ({ userId: 'u1', ...(agentId === undefined ? {} : { agentId }) }),
+      guardian: host,
+    })
+    const exec = { agent: { id: 'session-source', session: { header: { agentId: 'bot-a' } } } }
+    const result = await tool!.execute({ reason: 'manual', note: 'per-agent' }, exec) as unknown as MemoryGuardianSendValue
+    expect(result).toMatchObject({
+      ok: true,
+      sessionId: 'session-agent-guardian',
+      created: false,
+      delivered: true,
+    })
+    expect(host.deliveries.at(-1)?.sessionId).toBe('session-agent-guardian')
+    expect(host.deliveries.at(-1)?.text).toContain('note: per-agent')
+    expect((await new GuardianSessionStore(root).readAgent('u1', 'bot-a'))?.sessionId).toBe('session-agent-guardian')
+    expect((await new GuardianSessionStore(root).read('u1'))?.sessionId).toBeUndefined()
   })
 
   it('rejects an unknown reason and an unauthenticated caller', async () => {

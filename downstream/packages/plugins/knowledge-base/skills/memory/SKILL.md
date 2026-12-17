@@ -42,7 +42,7 @@ sections:
 - **不保存秘密**：密钥、Token、密码只记“哪份凭据、什么用途、用于哪个系统”，实际值归凭据管理器。
 - **隐私分级**：`normal` / `private` / `sensitive` / `secret`；拿不准按 `private` 处理。`private` 与 `sensitive` 不进部门提炼、不进共享摘要、不导出。
 - **通用必须优先**：部门/全局的通用必须条目（strength=must，authority 为 canonical 或 redline）压过个人记忆；冲突时标记冲突，不要悄悄覆盖。redline 仍标 nonOverridable。通用必须已常驻 AGENTS.md，`memory_search` 默认不返回它们（`includeUniversal=true` 才拉取）。
-- **串行处理**：守护会话按消息到达顺序一轮一轮处理；上一轮没收尾，不开始下一轮。一个用户只有一个守护会话。
+- **串行处理**：守护会话按消息到达顺序一轮一轮处理；上一轮没收尾，不开始下一轮。每个智能体只有一个守护会话，绑定由该智能体的守护自动化任务和会话头部 `agentId` 决定，跨智能体不复用。
 - **评判价值不做机械计数**：SOP 评估与记忆取舍靠轨迹与原文证据做整体判断，不数使用次数、不设评分阈值。规则治理的 miss/violation 计数是另一回事：那是交付与违规的观测信号，按 [references/guardian.md](references/guardian.md) 的「规则治理采样」记录。
 - **删除是真遗忘**：用户要求删除、偏好过期或长期低价值时，真正删除并写清原因；删除不是隐藏。
 

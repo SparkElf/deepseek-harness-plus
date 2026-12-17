@@ -1,102 +1,195 @@
-import { GUARDIAN_SESSION_TITLE, GuardianSessionStore } from './guardianSession.ts'
+/**
+ * Per-agent memory guardian schedule task resolution.
+ *
+ * The legacy user-level guardian schedule is retired: bot-agent creates one
+ * daily `new_once` automation task per visible agent, whose `target.create`
+ * carries the agent id (before first delivery) and whose Session header carries
+ * the agent id afterwards. This module reads those tasks, binds them to the
+ * explicit agent id (never by title alone), and records the resolved session id
+ * in the per-agent guardian binding file so recognition and routing stay cheap.
+ *
+ * @module @sparkelf/dsh-knowledge-base/guardian-schedule
+ */
+import { GUARDIAN_SESSION_TITLE, type AgentGuardianTaskRef, type GuardianSessionState, type GuardianSessionStore } from './guardianSession.ts'
 
-/** Schedule surface the guardian binding reconciliation needs (host `schedule` service). */
-export interface GuardianScheduleFace {
-  list(request?: { limit?: number }): Promise<{ items: Array<{ id: string; title: string; target: { kind: string; sessionId?: string } }> }>
-  create(request: {
-    title: string
-    prompt: string
-    timing: { kind: 'daily'; daily: { time: string; time_zone: string } }
-    target: { kind: 'new_once'; create: { cwd: string } } | { kind: 'session'; sessionId: string }
-  }): Promise<{ id: string; target: { kind: string; sessionId?: string } }>
-  edit(request: {
-    id: string
-    action: 'update'
-    patch: { target: { kind: 'session'; sessionId: string } }
-  }): Promise<{ id?: string; code?: string; target?: { kind: string; sessionId?: string } }>
-  run(request: { id: string }): Promise<unknown>
+/** One schedule task row as this module reads it. */
+export interface GuardianScheduleTask {
+  readonly id: string
+  readonly title: string
+  readonly target: {
+    readonly kind: string
+    readonly sessionId?: string
+    readonly create?: {
+      readonly agentId?: string
+      readonly cwd?: string
+      readonly agentPreset?: string
+    }
+  }
 }
 
-export interface GuardianBindingDeps {
+/** Schedule management surface the guardian binding sync needs. */
+export interface GuardianScheduleFace {
+  list(request?: { readonly limit?: number; readonly offset?: number }): Promise<{
+    readonly items: readonly GuardianScheduleTask[]
+    readonly total?: number
+  }>
+}
+
+/** Resolve a Session header's agent id (live Agent or persistence stat). */
+export type GuardianSessionAgentIdResolver = (sessionId: string) => Promise<string | undefined> | string | undefined
+
+/** Logger seam for binding sync diagnostics. */
+export interface GuardianBindingLogger {
+  info?(message: string): void
+  warn?(message: string): void
+}
+
+const TASK_PAGE_LIMIT = 500
+const TASK_PAGE_MAX_ROWS = 10_000
+
+/**
+ * Whether a schedule title has the guardian task title format.
+ *
+ * @param title - schedule task title.
+ * @returns true for the bare guardian title or its `· <suffix>` form.
+ */
+export function isGuardianTaskTitle(title: string): boolean {
+  return title === GUARDIAN_SESSION_TITLE || title.startsWith(`${GUARDIAN_SESSION_TITLE} · `)
+}
+
+/** Read every schedule task across pages so an agent's guardian is never missed. */
+async function listAllTasks(schedule: GuardianScheduleFace): Promise<GuardianScheduleTask[]> {
+  const tasks: GuardianScheduleTask[] = []
+  for (let offset = 0; offset < TASK_PAGE_MAX_ROWS; offset += TASK_PAGE_LIMIT) {
+    const page = await schedule.list({ limit: TASK_PAGE_LIMIT, offset })
+    tasks.push(...page.items)
+    if (page.items.length < TASK_PAGE_LIMIT) break
+    if (page.total !== undefined && offset + page.items.length >= page.total) break
+  }
+  return tasks
+}
+
+/**
+ * Agent id explicitly bound to one guardian task.
+ *
+ * A `new_once`/`new` target names its agent in `target.create.agentId`; a
+ * delivered `session` target is resolved from the Session header's agent id.
+ */
+async function boundAgentId(
+  task: GuardianScheduleTask,
+  sessionAgentId?: GuardianSessionAgentIdResolver,
+): Promise<string | undefined> {
+  if (task.target.kind === 'session') {
+    if (task.target.sessionId === undefined || sessionAgentId === undefined) return undefined
+    const value = await Promise.resolve(sessionAgentId(task.target.sessionId)).catch(() => undefined)
+    return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined
+  }
+  const raw = task.target.create?.agentId
+  return typeof raw === 'string' && raw.trim() !== '' ? raw.trim() : undefined
+}
+
+function resolvedGuardianTask(
+  task: GuardianScheduleTask,
+  agentId: string,
+): AgentGuardianTaskRef | undefined {
+  const sessionId = task.target.sessionId
+  if (typeof sessionId !== 'string' || sessionId === '') return undefined
+  return {
+    taskId: task.id,
+    sessionId,
+    agentId,
+    title: task.title,
+    ...(task.target.create?.cwd === undefined ? {} : { cwd: task.target.create.cwd }),
+    ...(task.target.create?.agentPreset === undefined ? {} : { agentPreset: task.target.create.agentPreset }),
+    sessionExists: task.target.kind === 'session',
+  }
+}
+
+/**
+ * Find the guardian task explicitly bound to one agent.
+ *
+ * @param schedule - schedule service listing tasks.
+ * @param agentId - source agent id to match.
+ * @param sessionAgentId - resolver for delivered `session` target headers.
+ * @returns the resolved task destination, or undefined when the agent has none.
+ */
+export async function resolveAgentGuardianTask(
+  schedule: GuardianScheduleFace,
+  agentId: string,
+  sessionAgentId?: GuardianSessionAgentIdResolver,
+): Promise<AgentGuardianTaskRef | undefined> {
+  const wanted = agentId.trim()
+  if (wanted === '') return undefined
+  for (const task of await listAllTasks(schedule)) {
+    if (!isGuardianTaskTitle(task.title)) continue
+    if (await boundAgentId(task, sessionAgentId) !== wanted) continue
+    const resolved = resolvedGuardianTask(task, wanted)
+    if (resolved !== undefined) return resolved
+  }
+  return undefined
+}
+
+/**
+ * List every guardian task explicitly bound to an agent.
+ *
+ * @param schedule - schedule service listing tasks.
+ * @param sessionAgentId - resolver for delivered `session` target headers.
+ * @returns bound guardian task destinations in schedule order.
+ */
+export async function listAgentGuardianTasks(
+  schedule: GuardianScheduleFace,
+  sessionAgentId?: GuardianSessionAgentIdResolver,
+): Promise<AgentGuardianTaskRef[]> {
+  const resolved: AgentGuardianTaskRef[] = []
+  for (const task of await listAllTasks(schedule)) {
+    if (!isGuardianTaskTitle(task.title)) continue
+    const agentId = await boundAgentId(task, sessionAgentId)
+    if (agentId === undefined) continue
+    const ref = resolvedGuardianTask(task, agentId)
+    if (ref !== undefined) resolved.push(ref)
+  }
+  return resolved
+}
+
+/**
+ * Reconcile per-agent guardian binding files with the guardian schedule tasks.
+ * The schedule task's target is authoritative for the bound session id; existing
+ * bindings for agents without a task remain (they may be lazily created).
+ *
+ * @param options - binding store, owner user id, schedule service and session-agent resolver.
+ * @returns the resolved guardian tasks and the number of binding files written.
+ */
+export async function syncAgentGuardianBindings(options: {
   store: GuardianSessionStore
   userId: string
   schedule: GuardianScheduleFace
-  cwd: string
-  prompt: string
-  logger?: { info?: (message: string) => void; warn?: (message: string) => void }
-}
-
-export interface GuardianBindingResult {
-  taskId: string
-  sessionId: string
-  /** `session` target: the session already exists; `new_once`: reserved, first delivery creates it. */
-  sessionExists: boolean
-  action: 'consistent' | 'retargeted' | 'adopted' | 'created'
-}
-
-const GUARDIAN_TIMING = { kind: 'daily', daily: { time: '03:00:00', time_zone: 'Asia/Shanghai' } } as const
-
-/**
- * Reconcile the dream schedule target with the durable guardian binding.
- * guardian.json is the authority: the schedule target follows it through the
- * scheduler's own edit API, and an orphaned schedule target never overwrites
- * the binding. Only a missing/corrupt guardian.json falls back to the schedule
- * target, and that adoption is audited. Every outcome leaves a startup log.
- */
-export async function reconcileGuardianScheduleBinding(deps: GuardianBindingDeps): Promise<GuardianBindingResult> {
-  const prior = await deps.store.read(deps.userId).catch(() => undefined)
-  const existing = (await deps.schedule.list({ limit: 200 })).items
-    .find(item => item.title === GUARDIAN_SESSION_TITLE && item.target.sessionId !== undefined)
-  if (prior !== undefined) {
-    const sessionId = prior.sessionId
-    if (existing === undefined) {
-      const entry = await deps.schedule.create({
-        title: GUARDIAN_SESSION_TITLE,
-        prompt: deps.prompt,
-        timing: GUARDIAN_TIMING,
-        target: { kind: 'session', sessionId },
-      })
-      deps.logger?.info?.(`knowledge-base: guardian schedule ${entry.id} created following guardian.json binding ${sessionId}`)
-      return { taskId: entry.id, sessionId, sessionExists: true, action: 'created' }
+  sessionAgentId?: GuardianSessionAgentIdResolver
+  logger?: GuardianBindingLogger
+}): Promise<{ tasks: AgentGuardianTaskRef[]; written: number }> {
+  const tasks = await listAgentGuardianTasks(options.schedule, options.sessionAgentId)
+  let written = 0
+  const seenAgents = new Set<string>()
+  for (const task of tasks) {
+    if (seenAgents.has(task.agentId)) {
+      options.logger?.warn?.(`knowledge-base: multiple memory guardian tasks bound to agent ${task.agentId}; keeping ${task.taskId}`)
+      continue
     }
-    if (existing.target.sessionId !== sessionId) {
-      const edited = await deps.schedule.edit({
-        id: existing.id,
-        action: 'update',
-        patch: { target: { kind: 'session', sessionId } },
-      })
-      if (edited.code !== undefined) throw new Error(`guardian schedule retarget refused: ${edited.code}`)
-      deps.logger?.info?.(`knowledge-base: guardian schedule ${existing.id} target ${existing.target.sessionId} -> ${sessionId}; guardian.json authoritative and unchanged`)
-      return { taskId: existing.id, sessionId, sessionExists: true, action: 'retargeted' }
+    seenAgents.add(task.agentId)
+    const existing = await options.store.readAgent(options.userId, task.agentId).catch(() => undefined)
+    if (existing !== undefined && existing.sessionId === task.sessionId && existing.title === task.title) continue
+    const now = new Date().toISOString()
+    const state: GuardianSessionState = {
+      version: 1,
+      userId: options.userId,
+      agentId: task.agentId,
+      sessionId: task.sessionId,
+      title: task.title,
+      createdAt: existing?.createdAt === undefined || existing.createdAt === '' ? now : existing.createdAt,
+      updatedAt: now,
     }
-    deps.logger?.info?.(`knowledge-base: guardian binding consistent (session ${sessionId}, schedule ${existing.id}); no writes`)
-    // A matching `new_once` reservation still needs its first delivery.
-    return { taskId: existing.id, sessionId, sessionExists: existing.target.kind === 'session', action: 'consistent' }
+    await options.store.write(state)
+    written += 1
+    options.logger?.info?.(`knowledge-base: guardian binding for agent ${task.agentId} -> session ${task.sessionId} (task ${task.taskId})`)
   }
-  // guardian.json missing or corrupt: adopt the schedule target and audit it.
-  let taskId: string
-  let sessionId: string
-  let sessionExists: boolean
-  if (existing !== undefined && existing.target.sessionId !== undefined) {
-    taskId = existing.id
-    sessionId = existing.target.sessionId
-    // A `session` target means the new_once session was already delivered and
-    // exists; `new_once` means it is reserved but not yet created.
-    sessionExists = existing.target.kind === 'session'
-  } else {
-    const entry = await deps.schedule.create({
-      title: GUARDIAN_SESSION_TITLE,
-      prompt: deps.prompt,
-      timing: GUARDIAN_TIMING,
-      target: { kind: 'new_once', create: { cwd: deps.cwd } },
-    })
-    taskId = entry.id
-    if (entry.target.sessionId === undefined) throw new Error('schedule new_once did not reserve a session id')
-    sessionId = entry.target.sessionId
-    sessionExists = false
-  }
-  const now = new Date().toISOString()
-  await deps.store.write({ version: 1, userId: deps.userId, sessionId, title: GUARDIAN_SESSION_TITLE, createdAt: now, updatedAt: now })
-  deps.logger?.warn?.(`knowledge-base: guardian.json missing or corrupt; adopted schedule ${taskId} target ${sessionId} as the guardian binding (fallback audit)`)
-  return { taskId, sessionId, sessionExists, action: 'adopted' }
+  return { tasks, written }
 }

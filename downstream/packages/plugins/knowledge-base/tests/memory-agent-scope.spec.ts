@@ -390,6 +390,7 @@ describe('legacy personal memory migration helper', () => {
     expect(result.applied).toBe(false)
     expect(result.moves.map(move => move.action)).toEqual(['planned', 'planned'])
     expect(result.agentScopeRoot).toBe(join(root, 'personal', 'u1', 'agents', 'super'))
+    expect(result.backupDir).toBeUndefined()
     expect(await readFile(join(legacyMemory, 'preference', 'mem-1.md'), 'utf8')).toContain('legacy body')
     expect(await stat(legacyGraph)).toBeDefined()
   })
@@ -402,6 +403,9 @@ describe('legacy personal memory migration helper', () => {
     })
     expect(result.applied).toBe(true)
     expect(result.moves.map(move => move.action)).toEqual(['moved', 'moved'])
+    expect(result.backupDir).toBeDefined()
+    expect(await readFile(join(result.backupDir!, '个人记忆图谱', 'preference', 'mem-1.md'), 'utf8')).toContain('legacy body')
+    expect(await readFile(join(result.backupDir!, '.graphs', 'personal-memory', 'graph.rl'), 'utf8')).toContain('graph data')
     const agentScope = join(root, 'personal', 'u1', 'agents', 'super')
     expect(await readFile(join(agentScope, '个人记忆图谱', 'preference', 'mem-1.md'), 'utf8')).toContain('legacy body')
     expect(await readFile(join(agentScope, '.graphs', 'personal-memory', 'graph.rl'), 'utf8')).toContain('graph data')
@@ -410,6 +414,7 @@ describe('legacy personal memory migration helper', () => {
       actualRoot: root, userId: 'u1', agentId: 'super', apply: true,
     })
     expect(rerun.moves.map(move => move.action)).toEqual(['skip-missing', 'skip-missing'])
+    expect(rerun.backupDir).toBeUndefined()
   })
 
   it('refuses to overwrite an existing agent target', async () => {
