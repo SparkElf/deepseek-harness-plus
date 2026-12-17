@@ -33,6 +33,12 @@ export interface GroupInfo {
   memberCount: number
 }
 
+/** One personal contact the service can see. */
+export interface ContactInfo {
+  wxid: string
+  name: string
+}
+
 /** Quoted-message facts exposed on an inbound appmsg when its XML carries a refermsg. */
 export interface QuoteInfo {
   /** Title or text of the referenced message. */

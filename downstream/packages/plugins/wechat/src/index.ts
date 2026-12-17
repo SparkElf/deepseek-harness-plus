@@ -14,7 +14,7 @@ import type { Domain } from '@deepseek-ai/dsh-storage-domain'
 import type SettingsForms from '@deepseek-ai/dsh-settings'
 import { WeChatServiceClient, ServiceError } from './service-client.ts'
 import { wechatSkillProvider } from './skill.ts'
-import { admitEvent, checkVersionPin, nextBackoffMs, normalizeInboundEvent, RateLimiter, resolveAtWxids, resolveQuoteTarget, type GroupInfo, type ServiceStatus } from './protocol.ts'
+import { admitEvent, checkVersionPin, nextBackoffMs, normalizeInboundEvent, RateLimiter, resolveAtWxids, resolveQuoteTarget, type ContactInfo, type GroupInfo, type ServiceStatus } from './protocol.ts'
 import { BridgeRouter, resolveRoomAgentId, type RouterSessionFace } from './router.ts'
 import { DomainStore, wechatDomain, type GroupRecord } from './storage.ts'
 import { WechatAccount, COPY, NOTICES, present, type WechatAccountState } from './account.ts'
@@ -486,9 +486,9 @@ export function apply(ctx: Context, config: WechatConfig): void {
     const registrations: Array<() => void> = []
     registrations.push(registerTool(defineTool({
       name: 'wechat_send_group_message',
-      description: 'Send one text message to a whitelisted WeChat group through the Windows bridge service. Optionally @ one member or several via at_wxids, or @all via at_all (or the @all entry in at_wxids). Optionally quote the latest message in the room via quote_msg_id (svrid) and/or quote_text; on the hook4 transport the target chat must be open in the WeChat client, the quote cannot be combined with at_wxids/at_all, and only the logged-in account\'s own latest message can be located. Refused while the bridge is disabled or not running. Rate-limited; use only for replies the user asked for.',
+      description: 'Send one text message to a whitelisted WeChat room (a group …@chatroom or a one-to-one personal wxid) through the Windows bridge service. In groups, optionally @ one member or several via at_wxids, or @all via at_all (or the @all entry in at_wxids). Optionally quote the latest message in the room via quote_msg_id (svrid) and/or quote_text; on the hook4 transport the target chat must be open in the WeChat client, the quote cannot be combined with at_wxids/at_all, and only the logged-in account\'s own latest message can be located. Refused while the bridge is disabled or not running. Rate-limited; use only for replies the user asked for.',
       parameters: {
-        room_id: { type: 'string', required: true, description: 'The group room id (…@chatroom) from wechat_list_groups.' },
+        room_id: { type: 'string', required: true, description: 'The room id: a group id (…@chatroom) from wechat_list_groups or a personal wxid from wechat_list_contacts.' },
         text: { type: 'string', required: true, description: 'The message text.' },
         at_wxids: { type: 'array', items: { type: 'string' }, description: "Optional wxids to @-mention; pass several entries to @ multiple members. The '@all' entry is passed through to the bridge unchanged." },
         at_all: { type: 'boolean', description: "Optional shorthand to @all group members; equivalent to adding '@all' to at_wxids. Only works where the account and transport permit @all." },
@@ -547,7 +547,7 @@ export function apply(ctx: Context, config: WechatConfig): void {
     })))
     registrations.push(registerTool(defineTool({
       name: 'wechat_list_groups',
-      description: 'List the WeChat groups the bridge service can see, merged with the whitelist state (whitelisted/enabled/session binding). Requires a configured endpoint and a logged-in account.',
+      description: 'List the WeChat group chats (…@chatroom) the bridge service can see, merged with the whitelist state (whitelisted/enabled/session binding). Personal chats are listed by wechat_list_contacts; call that when the user names a person rather than a group. Requires a configured endpoint and a logged-in account.',
       parameters: {},
       output: {
         schema: { type: 'object', additionalProperties: false, properties: { groups: { type: 'array', required: true, items: { type: 'object', additionalProperties: true } } } },
@@ -561,10 +561,26 @@ export function apply(ctx: Context, config: WechatConfig): void {
       },
     })))
     registrations.push(registerTool(defineTool({
-      name: 'wechat_read_group_messages',
-      description: 'Read the bounded cache of messages the bridge observed in one whitelisted group (inbound and outbound, oldest first). Only messages received while the bridge ran are cached; this is not the full WeChat history.',
+      name: 'wechat_list_contacts',
+      description: 'List the personal WeChat contacts (wxids) the bridge service can see and that can be whitelisted as one-to-one rooms, merged with the whitelist state (whitelisted/enabled/session binding). Each wxid works as room_id for wechat_bind_group_agent, wechat_send_group_message, and wechat_read_group_messages. Use query to filter by a case-insensitive name or wxid substring. Requires a configured endpoint and a logged-in account.',
       parameters: {
-        room_id: { type: 'string', required: true, description: 'The group room id.' },
+        query: { type: 'string', description: 'Optional case-insensitive substring to filter contacts by name or wxid.' },
+      },
+      output: {
+        schema: { type: 'object', additionalProperties: false, properties: { contacts: { type: 'array', required: true, items: { type: 'object', additionalProperties: true } } } },
+        render: (_args: unknown, value: { contacts: unknown[] }) => [{ type: 'text', text: JSON.stringify(value) }],
+      },
+      async execute(args: { query?: string }): Promise<{ contacts: Array<Record<string, string | boolean>> }> {
+        if (current().endpoint === '') throw new Error('wechat: endpoint is not configured')
+        const contacts = await client.contacts()
+        return { contacts: mergeContacts(contacts, store?.listGroups() ?? [], args.query).map(row => ({ ...row })) }
+      },
+    })))
+    registrations.push(registerTool(defineTool({
+      name: 'wechat_read_group_messages',
+      description: 'Read the bounded cache of messages the bridge observed in one whitelisted room (a group …@chatroom or a personal wxid; inbound and outbound, oldest first). Only messages received while the bridge ran are cached; this is not the full WeChat history.',
+      parameters: {
+        room_id: { type: 'string', required: true, description: 'The room id: a group id (…@chatroom) or a personal wxid.' },
         limit: { type: 'number', description: 'Maximum messages to return (default 50, max 200).' },
       },
       output: {
@@ -592,7 +608,7 @@ export function apply(ctx: Context, config: WechatConfig): void {
     })))
     registrations.push(registerTool(defineTool({
       name: 'wechat_bind_group_agent',
-      description: 'Bind a WeChat group room (…@chatroom) or one-to-one wxid to a DSH agent (bot). Adds the room to the whitelist when missing: without an explicit name the room must be listed by the bridge service, while a name accepts the room explicitly. Changing the bound agent clears the room\'s current session binding so the next message creates a fresh session with the new agent; binding the same agent keeps it. Set add_if_missing=false to refuse rooms outside the whitelist.',
+      description: 'Bind a WeChat group room (…@chatroom) or one-to-one personal wxid to a DSH agent (bot). Adds the room to the whitelist when missing: without an explicit name the room must be listed by the bridge service group list (for groups) or contact list (for personal wxids), while a name accepts the room explicitly. Use wechat_list_groups or wechat_list_contacts to discover the room id. Changing the bound agent clears the room\'s current session binding so the next message creates a fresh session with the new agent; binding the same agent keeps it. Set add_if_missing=false to refuse rooms outside the whitelist.',
       parameters: {
         room_id: { type: 'string', required: true, description: 'The group room id (…@chatroom) or personal wxid.' },
         agent_id: { type: 'string', required: true, description: 'The agent (bot) id to bind to the room; an empty string clears the per-room override.' },
@@ -632,20 +648,28 @@ export function apply(ctx: Context, config: WechatConfig): void {
             if (args.add_if_missing === false) throw new Error('wechat: room is not in the whitelist')
             let name = args.name
             if (name === undefined) {
-              let serviceGroups: GroupInfo[] = []
+              let reportedName: string | undefined
               if (current().endpoint !== '') {
                 try {
-                  serviceGroups = await client.groups()
+                  const serviceGroups: GroupInfo[] = await client.groups()
                   state.serviceGroups = serviceGroups
+                  reportedName = serviceGroups.find(group => group.roomId === roomId)?.name
                 } catch (error) {
                   log.warn('wechat-bridge: groups read failed', error)
                 }
+                if (reportedName === undefined) {
+                  try {
+                    const serviceContacts: ContactInfo[] = await client.contacts()
+                    reportedName = serviceContacts.find(contact => contact.wxid === roomId)?.name
+                  } catch (error) {
+                    log.warn('wechat-bridge: contacts read failed', error)
+                  }
+                }
               }
-              const match = serviceGroups.find(group => group.roomId === roomId)
-              if (match === undefined) {
-                throw new Error('wechat: room is not in the whitelist and the bridge did not report it; pass name to add it explicitly')
+              if (reportedName === undefined) {
+                throw new Error('wechat: room is not in the whitelist and the bridge reported neither a group nor a contact for it; pass name to add it explicitly')
               }
-              name = match.name
+              name = reportedName
             }
             next = {
               roomId,
@@ -939,4 +963,35 @@ function mergeGroups(serviceGroups: readonly GroupInfo[], stored: readonly Group
     }
   }
   return merged
+}
+
+/** Merge the service's personal contact list with the stored whitelist bindings. */
+function mergeContacts(
+  serviceContacts: readonly ContactInfo[],
+  stored: readonly GroupRecord[],
+  query?: string,
+): Array<ContactInfo & { whitelisted: boolean; enabled: boolean; sessionId: string; agentId: string }> {
+  const byRoom = new Map(stored.map(record => [record.roomId, record]))
+  const contacts = serviceContacts.filter(contact => !contact.wxid.endsWith('@chatroom'))
+  const merged = contacts.map(contact => ({
+    ...contact,
+    whitelisted: byRoom.has(contact.wxid),
+    enabled: byRoom.get(contact.wxid)?.enabled ?? false,
+    sessionId: byRoom.get(contact.wxid)?.sessionId ?? '',
+    agentId: byRoom.get(contact.wxid)?.agentId ?? '',
+  }))
+  for (const record of stored) {
+    if (record.roomId.endsWith('@chatroom') || contacts.some(contact => contact.wxid === record.roomId)) continue
+    merged.push({
+      wxid: record.roomId,
+      name: record.name,
+      whitelisted: true,
+      enabled: record.enabled,
+      sessionId: record.sessionId,
+      agentId: record.agentId,
+    })
+  }
+  const needle = query?.trim().toLowerCase() ?? ''
+  if (needle === '') return merged
+  return merged.filter(contact => contact.wxid.toLowerCase().includes(needle) || contact.name.toLowerCase().includes(needle))
 }

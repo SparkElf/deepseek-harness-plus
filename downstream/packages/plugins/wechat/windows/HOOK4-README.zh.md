@@ -6,7 +6,7 @@
 
 | 部件 | 作用 |
 |---|---|
-| `wechat_bridge_service.py --mode hook4 --key-file <64位hex>` | HTTP 桥（/status /health /groups /events /send /kill），读库收消息 + UI 投递发消息 |
+| `wechat_bridge_service.py --mode hook4 --key-file <64位hex>` | HTTP 桥（/status /health /groups /contacts /events /send /kill），读库收消息 + UI 投递发消息 |
 | `thisprobe*.dll`（注入 Weixin 主进程，hook `0x1b56b80`） | 记录 `this` 指针到 `this.txt`（`<pid> <thishex>`）；`/send` 要用它 |
 | `wx_key.dll` + 登录期 watcher | 抓 SQLCipher 密钥（只在登录瞬间吐；退出→重新登录一次触发）→ 写 `key.txt` |
 | Python 3.13 runtime（WeChatAgent 打包版，含 sqlcipher3 + zstandard） | 读库用（系统 Python 3.12 没有 sqlcipher3 轮子） |

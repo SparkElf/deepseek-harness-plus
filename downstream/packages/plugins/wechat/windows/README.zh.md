@@ -44,6 +44,7 @@ C:\wechat-bridge\venv\Scripts\python.exe C:\wechat-bridge\wechat_bridge_service.
 | `GET /status` | `{service, mode, wechatVersion, wcfVersion, loggedIn, wxid, nickname, killSwitch}` |
 | `GET /health` | 聚合运维健康：`{ok, service, mode, time, uptimeSec, wechat:{version,wcfVersion}, login:{loggedIn,wxid,nickname}, killSwitch, events:{watcherAlive,receiving,lastPollAt,lastEventAt,queued,seq,error}}`；仅当已登录、watcher 存活、kill switch 关闭且无错误时 `ok` 为 true |
 | `GET /groups` | `[{roomId, name, memberCount}]`（登录后可用） |
+| `GET /contacts` | `{contacts:[{wxid, name}]}` 个人联系人，不含 `@chatroom` 行（登录后可用） |
 | `GET /login/qr` | `{qrBase64}`（未登录时；来自微信客户端） |
 | `GET /events?cursor=&timeout=` | 长轮询 `{events:[{seq,id,ts,roomId,senderWxid,senderName,type,text,atList,isAtSelf,quote?,appmsg?,image?}], nextCursor}`；服务端环形缓冲 2000 条 |
 | `POST /send` | `{roomId, text, atWxids?, atNames?, quote?}` → `{ok, msgId?, error?}`；`atWxids` 支持多个 wxid 及 `@all`（WeChatFerry 映射为 `notify@all`，hook4 映射为 `所有人`）。hook4 的 `quote: {svrid?, text?}` 通过消息右键菜单引用当前已打开会话的最新一条消息（仅自己的消息；不能与 `atWxids` 同时使用），并校验落库的 appmsg type 57 行带有目标 `refermsg` svrid；WeChatFerry 拒绝引用请求 |

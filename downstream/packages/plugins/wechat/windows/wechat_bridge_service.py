@@ -242,6 +242,22 @@ class Bridge:
             pass
         return rows
 
+    def contacts_list(self):
+        if self.wx is None or not self.logged_in():
+            return []
+        rows = []
+        try:
+            for row in self.wx.get_contacts() or []:
+                if not isinstance(row, dict):
+                    continue
+                wxid = row.get("wxid", "")
+                if not wxid or wxid.endswith("@chatroom"):
+                    continue
+                rows.append({"wxid": wxid, "name": row.get("name", "") or wxid})
+        except Exception:  # noqa: BLE001 - a contacts read failure answers an empty list, not a crash
+            pass
+        return rows
+
     def qr_base64(self):
         if self.wx is None:
             raise RuntimeError("WeChatFerry SDK is not initialized")
@@ -1323,7 +1339,7 @@ class Hook4Bridge:
     def contacts_list(self):
         if not getattr(self, "ready", False):
             return []
-        return [{"wxid": wxid, "name": name} for wxid, name in self.contacts.items()]
+        return [{"wxid": wxid, "name": name} for wxid, name in self.contacts.items() if wxid and not wxid.endswith("@chatroom")]
 
     def members(self, room_id):
         if not getattr(self, "ready", False):

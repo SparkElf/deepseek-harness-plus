@@ -152,6 +152,33 @@ class HealthPayloadTests(unittest.TestCase):
                 self.assertFalse(health["ok"])
 
 
+class ContactsListTests(unittest.TestCase):
+    def test_hook4_contacts_exclude_chatrooms(self):
+        bridge = object.__new__(service.Hook4Bridge)
+        bridge.ready = True
+        bridge.contacts = {"wxid_a": "张三", "r1@chatroom": "测试群"}
+        self.assertEqual(bridge.contacts_list(), [{"wxid": "wxid_a", "name": "张三"}])
+
+    def test_wcf_contacts_exclude_chatrooms(self):
+        class FakeWx:
+            def is_login(self):
+                return True
+
+            def get_contacts(self):
+                return [
+                    {"wxid": "wxid_a", "name": "张三"},
+                    {"wxid": "wxid_noname", "name": ""},
+                    {"wxid": "r1@chatroom", "name": "测试群"},
+                ]
+
+        bridge = object.__new__(service.Bridge)
+        bridge.wx = FakeWx()
+        self.assertEqual(
+            bridge.contacts_list(),
+            [{"wxid": "wxid_a", "name": "张三"}, {"wxid": "wxid_noname", "name": "wxid_noname"}],
+        )
+
+
 class NonTextContentTests(unittest.TestCase):
     def test_parse_image_xml_md5_and_size(self):
         self.assertEqual(

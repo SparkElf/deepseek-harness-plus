@@ -161,6 +161,7 @@ function mockService() {
       loggedIn: true, wxid: 'wxid_bot', nickname: '牺牲号', killSwitch: false,
     },
     groups: [{ roomId: 'r1@chatroom', name: '测试群', memberCount: 3 }],
+    contacts: [{ wxid: 'wxid_friend', name: '张三' }, { wxid: 'wxid_other', name: '李四' }],
     events: [] as Array<Record<string, unknown>>,
     sent: [] as Array<{ roomId: string; text: string; atWxids?: string[]; quote?: { svrid?: string; text?: string } }>,
     killed: [] as boolean[],
@@ -182,6 +183,8 @@ function installFetchMock(service: ReturnType<typeof mockService>) {
         return json(service.status)
       case '/groups':
         return json(service.groups)
+      case '/contacts':
+        return json({ contacts: service.contacts })
       case '/login/qr':
         return json({ qrBase64: service.qrBase64 })
       case '/events': {
@@ -358,10 +361,10 @@ describe('T6 credentials and cleanup', () => {
 })
 
 describe('T8 tool contracts', () => {
-  it('registers the five disclosed wechat_ tools and the account', async () => {
+  it('registers the six disclosed wechat_ tools and the account', async () => {
     const h = await boot(mockService())
     expect([...h.tools.tools.keys()].sort()).toEqual([
-      'wechat_bind_group_agent', 'wechat_get_login_status', 'wechat_list_groups', 'wechat_read_group_messages', 'wechat_send_group_message',
+      'wechat_bind_group_agent', 'wechat_get_login_status', 'wechat_list_contacts', 'wechat_list_groups', 'wechat_read_group_messages', 'wechat_send_group_message',
     ])
     for (const [name, tool] of h.tools.tools) {
       expect(tool.group, name).toBe('wechat')
@@ -400,15 +403,34 @@ describe('T8 tool contracts', () => {
   it('accepts a room the bridge did not report only with an explicit name', async () => {
     const h = await boot(mockService())
     const bind = h.tools.tools.get('wechat_bind_group_agent')!
-    const added = await bind.execute({ room_id: 'wxid_friend', agent_id: 'bot-g', name: '张三' } as never) as {
+    const added = await bind.execute({ room_id: 'wxid_unreported', agent_id: 'bot-g', name: '王五' } as never) as {
       added: boolean
       group: Record<string, unknown>
     }
-    expect(added).toMatchObject({ added: true, group: { roomId: 'wxid_friend', name: '张三', agentId: 'bot-g' } })
+    expect(added).toMatchObject({ added: true, group: { roomId: 'wxid_unreported', name: '王五', agentId: 'bot-g' } })
     await expect(bind.execute({ room_id: 'unknown@chatroom', agent_id: 'bot-g' } as never))
       .rejects.toThrow('pass name to add it explicitly')
+    await expect(bind.execute({ room_id: 'wxid_unknown', agent_id: 'bot-g' } as never))
+      .rejects.toThrow('reported neither a group nor a contact')
     await expect(bind.execute({ room_id: 'unknown@chatroom', agent_id: 'bot-g', add_if_missing: false } as never))
       .rejects.toThrow('wechat: room is not in the whitelist')
+  })
+  it('binds a personal wxid without a name by resolving it from the bridge contacts', async () => {
+    const h = await boot(mockService())
+    const bind = h.tools.tools.get('wechat_bind_group_agent')!
+    const result = await bind.execute({ room_id: 'wxid_friend', agent_id: ' bot-f ' } as never) as {
+      ok: boolean
+      added: boolean
+      group: Record<string, unknown>
+    }
+    expect(result).toMatchObject({
+      ok: true,
+      added: true,
+      group: { roomId: 'wxid_friend', name: '张三', agentId: 'bot-f', enabled: true, sessionId: '' },
+    })
+    expect(h.storage.domain.tables.groups.get('wxid_friend')).toMatchObject({
+      roomId: 'wxid_friend', name: '张三', agentId: 'bot-f', enabled: true,
+    })
   })
   it('clears the session binding only when the bound agent changes and preserves room fields', async () => {
     const h = await boot(mockService())
@@ -442,6 +464,39 @@ describe('T8 tool contracts', () => {
     await h.call('POST', '/api/wechat/whitelist', { action: 'add', roomId: 'r1@chatroom', name: '测试群' })
     const result = await h.tools.tools.get('wechat_list_groups')!.execute({} as never) as { groups: Array<{ roomId: string; whitelisted: boolean }> }
     expect(result.groups[0]).toMatchObject({ roomId: 'r1@chatroom', whitelisted: true })
+  })
+  it('list_contacts merges the service contacts with whitelist state and filters by query', async () => {
+    const h = await boot(mockService())
+    await h.call('POST', '/api/wechat/whitelist', { action: 'add', roomId: 'wxid_friend', name: '张三', agentId: 'bot-f' })
+    await h.call('POST', '/api/wechat/whitelist', { action: 'add', roomId: 'r1@chatroom', name: '测试群' })
+    const listContacts = h.tools.tools.get('wechat_list_contacts')!
+    const result = await listContacts.execute({} as never) as {
+      contacts: Array<{ wxid: string; name: string; whitelisted: boolean; enabled: boolean; agentId: string; sessionId: string }>
+    }
+    expect(result.contacts).toEqual([
+      { wxid: 'wxid_friend', name: '张三', whitelisted: true, enabled: true, agentId: 'bot-f', sessionId: '' },
+      { wxid: 'wxid_other', name: '李四', whitelisted: false, enabled: false, agentId: '', sessionId: '' },
+    ])
+    const filtered = await listContacts.execute({ query: 'friend' } as never) as { contacts: Array<{ wxid: string }> }
+    expect(filtered.contacts.map(contact => contact.wxid)).toEqual(['wxid_friend'])
+    const byName = await listContacts.execute({ query: '李' } as never) as { contacts: Array<{ wxid: string }> }
+    expect(byName.contacts.map(contact => contact.wxid)).toEqual(['wxid_other'])
+  })
+  it('uses a whitelisted personal wxid as room_id for send and read', async () => {
+    const service = mockService()
+    const h = await boot(service, { enabled: true, sendMinIntervalMs: 0, sendJitterMs: 0 })
+    await h.call('POST', '/api/wechat/whitelist', { action: 'add', roomId: 'wxid_friend', name: '张三' })
+    await h.waitFor('the bridge to run', () => service.eventCalls > 0)
+    const result = await h.tools.tools.get('wechat_send_group_message')!.execute({
+      room_id: 'wxid_friend', text: '私聊你好',
+    } as never)
+    expect(result).toEqual({ ok: true, msg_id: 'out-1' })
+    expect(service.sent[0]).toEqual({ roomId: 'wxid_friend', text: '私聊你好' })
+    const cached = await h.tools.tools.get('wechat_read_group_messages')!.execute({
+      room_id: 'wxid_friend',
+    } as never) as { messages: Array<{ roomId: string; text: string }> }
+    expect(cached.messages).toHaveLength(1)
+    expect(cached.messages[0]).toMatchObject({ roomId: 'wxid_friend', text: '私聊你好' })
   })
   it('passes at_wxids including @all through unchanged', async () => {
     const service = mockService()

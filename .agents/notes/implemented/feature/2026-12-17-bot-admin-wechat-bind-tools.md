@@ -14,7 +14,7 @@ The model could read and update a bot's self-profile through `bot_self_profile_g
 
 **Disclosed bot-admin tools.** `src/bot-admin-tools.ts` registers `bot_list`, `bot_create`, `bot_update`, and `bot_delete` with `group: 'bot-admin'` and `disclosure: { default: 'hidden', unlockBy: ['skill:agent-authoring'] }`. `bot_create` requires `name` with `avatar` defaulting to `super`; `bot_update` requires `id`, `name`, and `avatar` and mirrors the HTTP full-update semantics (omitted `preset`, `kbScope`, `skillPolicy`, and `toolPolicy` fall back to defaults; omitted `summary`, `selfProfile`, and `memoryPolicy` keep stored values). The bundled `agent-authoring` skill adds frontmatter `sections` binding `bot-admin` to `references/tools.md` and documents the gating and tool parameters there, so the schemas appear only after that reference is read.
 
-**WeChat bind tool.** `wechat_bind_group_agent` in `downstream/packages/plugins/wechat/src/index.ts` joins the whitelist `add` and `setAgent` behavior under `group: 'wechat'` with the same hidden disclosure as the other connector tools. It requires `room_id` and `agent_id`, accepts optional `name`, `add_if_missing`, and `enable`, checks the bridge group list before adding a room without an explicit name, updates the stored `GroupRecord` with the trimmed `agentId`, clears `sessionId` only when the bound agent changes, keeps the route's validation and error text, notifies the account state, and audits `whitelist.add` or `whitelist.setAgent`. The bundled `wechat` skill documents the tool in `references/tools.md`.
+**WeChat bind tool.** `wechat_bind_group_agent` in `downstream/packages/plugins/wechat/src/index.ts` joins the whitelist `add` and `setAgent` behavior under `group: 'wechat'` with the same hidden disclosure as the other connector tools. It requires `room_id` and `agent_id`, accepts optional `name`, `add_if_missing`, and `enable`, checks the bridge group list and then the bridge contact list by wxid before adding a room without an explicit name ([personal contact discovery](2026-12-18-wechat-personal-contact-bind.md)), updates the stored `GroupRecord` with the trimmed `agentId`, clears `sessionId` only when the bound agent changes, keeps the route's validation and error text, notifies the account state, and audits `whitelist.add` or `whitelist.setAgent`. The bundled `wechat` skill documents the tool in `references/tools.md`.
 
 ## Alternatives considered
 
@@ -24,7 +24,7 @@ The model could read and update a bot's self-profile through `bot_self_profile_g
 
 **Make `bot_update` accept partial patches.** Rejected: the existing HTTP update contract is a full draft, and changing it only for the tool would let a caller accidentally reset personas or scopes with a partial payload; the tool requires `name` and `avatar` and documents the full-update rules instead.
 
-**Require the bridge service for every bind.** Rejected: the whitelist route works while the bridge is stopped, and an explicit `name` is enough to whitelist a room deliberately; the bridge group list is consulted only when the caller supplies no name.
+**Require the bridge service for every bind.** Rejected: the whitelist route works while the bridge is stopped, and an explicit `name` is enough to whitelist a room deliberately; the bridge group and contact lists are consulted only when the caller supplies no name.
 
 ## Consequences
 

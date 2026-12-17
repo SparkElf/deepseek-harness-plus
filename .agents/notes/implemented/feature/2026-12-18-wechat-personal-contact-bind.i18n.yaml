@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-18-wechat-personal-contact-bind.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-18-wechat-personal-contact-bind.md
+/agent-note-wechat-personal-contact-discovery-and-binding:
+  en: 01482c907419ec5a
+  zh: e9f56339c9ebbc73
+/agent-note-wechat-personal-contact-discovery-and-binding/problem:
+  en: e1aa26a68f7ab21c
+  zh: b9dc81a277e6cb51
+/agent-note-wechat-personal-contact-discovery-and-binding/decision:
+  en: 7d86adac014b801a
+  zh: 9fed883e5f190ec5
+/agent-note-wechat-personal-contact-discovery-and-binding/alternatives-considered:
+  en: 6402da628bda7618
+  zh: 3f521bebf9d8096b
+/agent-note-wechat-personal-contact-discovery-and-binding/consequences:
+  en: 602ed4685d447374
+  zh: b1934b8bf1464bb2
+/agent-note-wechat-personal-contact-discovery-and-binding/testing:
+  en: bc34d3fe9624eb5f
+  zh: babc637b6ecc477b
