@@ -19,6 +19,15 @@ egolite_astrum_url: http://<host>:8081/repository/raw-hosted/downloads/egoliteSe
 firefox_installer: binaries/Firefox-Latest-Windows-x64.exe
 firefox_astrum_url: http://<host>:8081/repository/raw-hosted/downloads/Firefox-Latest-Windows-x64.exe
 
+# Browser Bridge 离线安装包（Windows x64，自带 Node 24.22.2 + Chrome for Testing 158.0.8127.36 + @playwright/mcp 0.0.85）
+# 来源: dataops/.artifacts/browser-bridge/DSH-Browser-Bridge-Setup-Windows-x64-v0.2.0.exe
+# bytes: 177M；sha256: 094f274597c799cc35ab445f4ad831b9f32881920806333d9ee5619970bb3a29
+# 使用: 上传到 Astrum raw-hosted 后，将工作区环境变量设为
+#   DSH_BROWSER_BRIDGE_INSTALLER_URL=http://<host>:8081/repository/raw-hosted/downloads/DSH-Browser-Bridge-Setup-Windows-x64-v0.2.0.exe
+# （或继续用现有的 Nginx /downloads/ 地址；两者选一）
+browser_bridge_setup: binaries/DSH-Browser-Bridge-Setup-Windows-x64-v0.2.0.exe
+browser_bridge_astrum_url: http://<host>:8081/repository/raw-hosted/downloads/DSH-Browser-Bridge-Setup-Windows-x64-v0.2.0.exe
+
 # 浏览器桥接（Browser Bridge）ego-lite 模式：Companion 零 npm 依赖（直接 spawn ego-browser.exe，使用 node:http）
 # 只需 Node 运行时 + egoliteSetup.exe + companion.mjs 及其模块：
 # - Node portable Windows x64 24.22.2（官方签名，https://nodejs.org/dist/v24.22.2/node-v24.22.2-win-x64.zip；也可用桌面 Electron 自带 Node）

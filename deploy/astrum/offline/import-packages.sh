@@ -285,8 +285,17 @@ upload_binary() {
   esac
 }
 
+BINARY_DIR=""
+if [ -d "$SEED_DIR/binaries" ]; then
+  BINARY_DIR="$SEED_DIR/binaries"
+elif [ -d "$(dirname "$SEED_DIR")/binaries" ]; then
+  BINARY_DIR="$(dirname "$SEED_DIR")/binaries"
+fi
 shopt -s nullglob
-binary_files=("$SEED_DIR"/binaries/*)
+binary_files=()
+if [ -n "$BINARY_DIR" ]; then
+  binary_files=("$BINARY_DIR"/*)
+fi
 binary_count=0
 for f in "${binary_files[@]}"; do
   [ -f "$f" ] || continue
@@ -296,7 +305,7 @@ for f in "${binary_files[@]}"; do
   binary_count=$((binary_count + 1))
 done
 if [ "$binary_count" -eq 0 ]; then
-  log "提示: $SEED_DIR/binaries 下没有可上传的二进制（可选放 egoliteSetup.exe 等安装包）"
+  log "提示: 未找到 binaries/（$SEED_DIR/binaries 或包根 binaries/；可选放 egoliteSetup.exe 等安装包）"
 else
   log "上传二进制/安装包 $binary_count 个 -> $RAW_REPO/downloads/"
   for f in "${binary_files[@]}"; do

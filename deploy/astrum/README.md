@@ -38,6 +38,10 @@ astrum-deploy-bundle-<version>/
     binaries/
       egoliteSetup.exe                   ego-lite Windows installer (0.6.4.31, sha256 fdd3b0ea...)
       Firefox-Latest-Windows-x64.exe     Firefox Windows x64 installer (optional fallback)
+      DSH-Browser-Bridge-Setup-Windows-x64-v0.2.0.exe  Browser Bridge installer (Node+Chrome+Playwright MCP)
+  seed/                     Exported npm/PyPI packages (present in the complete bundle)
+    npm/*.tgz               7 npm globals/plugins for the AI workspace build
+    pypi/*.whl              65 wheels (56 Linux workspace + 14 Windows desktop, 5 duplicates merged)
   image/
     astrum-repository.tar   Offline image (present when the bundle was built with an image)
     IMAGE-INFO.txt          Image reference, version, sha256, and build metadata
@@ -111,7 +115,7 @@ Skip this step if only the repository service is needed for now.
 - npm: prepare a project directory with `package-lock.json` (recommended), or a plain list with one `name@version` per line (see `offline/npm-packages.txt.example`).
 - Python: prepare `requirements.txt` (see `offline/requirements.txt.example`) and export wheels for Windows (`win_amd64`) and each supported Python 3.x version.
 - Real pinned manifests for the AI workspace image build and the desktop primary runtime are bundled in `offline/manifests/`; see `offline/README.md` section 5.
-- Binary installers (ego-lite, Firefox) are uploaded by `import-packages.sh` from `seed/binaries/` to the `raw-hosted` repository under `/downloads/`, e.g. `http://<host>:8081/repository/raw-hosted/downloads/egoliteSetup.exe`; ego-lite has no npm/Python dependencies. See `offline/README.md` section 6 for intranet DSH ego-browser skill setup.
+- Binary installers (ego-lite, Firefox, Browser Bridge Setup) are uploaded by `import-packages.sh` from `seed/binaries/` or bundle-root `binaries/` to `raw-hosted` under `/downloads/`, e.g. `http://<host>:8081/repository/raw-hosted/downloads/egoliteSetup.exe`; ego-lite has no npm/Python dependencies. See `offline/README.md` section 6 for intranet DSH ego-browser skill setup and the `DSH_BROWSER_BRIDGE_INSTALLER_URL` option.
 
 Export both in one command:
 
