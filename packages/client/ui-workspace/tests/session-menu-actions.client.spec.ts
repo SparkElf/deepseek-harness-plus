@@ -141,13 +141,25 @@ it('offers Copy Session ID in the Session Header menu for the captured Session',
   const open = () => b.registry.resolve({ kind: 'sessionHeader', value: { sessionId: brandString<SessionId>('header') } })
   const menu = open()
   expect(menu.source.getSnapshot().map(({ id, label, separatorBefore }) => [id, label, separatorBefore]))
-    .toEqual([['session.id/copy', 'Copy Session ID', false]])
+    .toEqual([
+      ['session.pin.header/pin', 'Pin session', undefined],
+      ['session.id/copy', 'Copy Session ID', false],
+      ['session.fork.header/fork', 'Fork session', undefined],
+      ['session.archive.header/archive', 'Archive session', true],
+    ])
   b.locale.setLocale('zh')
-  expect(menu.source.getSnapshot()[0]?.label).toBe('复制 Session ID')
-  menu.select('session.id/copy')
+  expect(menu.source.getSnapshot()[1]?.label).toBe('复制 Session ID')
+  expect(menu.source.getSnapshot()[0]?.label).toBe('置顶会话')
+  menu.select('session.pin.header/pin')
+  expect(b.actions.pinSession).toHaveBeenCalledWith('header')
+  open().select('session.id/copy')
   expect(b.actions.copySessionId).toHaveBeenCalledExactlyOnceWith('header')
+  open().select('session.fork.header/fork')
+  expect(b.actions.forkSession).toHaveBeenCalledWith('header')
+  open().select('session.archive.header/archive')
+  expect(b.actions.archiveSession).toHaveBeenCalledWith('header')
   const later = open()
-  expect(later.source.getSnapshot()).toHaveLength(1)
+  expect(later.source.getSnapshot()).toHaveLength(4)
   await b.fiber.dispose()
   expect(later.source.getSnapshot()).toEqual([])
   later.dispose()
