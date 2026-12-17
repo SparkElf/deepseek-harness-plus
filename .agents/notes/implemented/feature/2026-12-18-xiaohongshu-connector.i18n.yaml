@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-18-xiaohongshu-connector.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-18-xiaohongshu-connector.md
+/agent-note-xiaohongshu-connector-with-qr-login-and-read-only-model-tools:
+  en: e52e2aa39fa5c0e2
+  zh: f17baf4271f4b33d
+/agent-note-xiaohongshu-connector-with-qr-login-and-read-only-model-tools/problem:
+  en: ad67453ca46d97fb
+  zh: a8e05031e36fe05a
+/agent-note-xiaohongshu-connector-with-qr-login-and-read-only-model-tools/decision:
+  en: a399e688b680aa7b
+  zh: 2ce372ad98302358
+/agent-note-xiaohongshu-connector-with-qr-login-and-read-only-model-tools/alternatives-considered:
+  en: d7229441b0204834
+  zh: ec56b3b29ec2d4fe
+/agent-note-xiaohongshu-connector-with-qr-login-and-read-only-model-tools/consequences:
+  en: 3c852536595bc091
+  zh: aa37bd8b9f84974c

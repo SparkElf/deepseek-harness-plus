@@ -1,0 +1,7 @@
+- insert:
+    - id: xiaohongshu
+      name: '@sparkelf/dsh-xiaohongshu'
+      config:
+        enabled: true
+        sessionPath: ''
+        requestDelayMs: 1200
