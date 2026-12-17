@@ -22,8 +22,10 @@ kind: "package-reference"
 - **自画像工具**：`bot_self_profile_get` 读取、`bot_self_profile_update` 写入当前 bot 沉淀的服务设定（称呼、回复风格、详略、禁忌、习惯、备注）。一次更新提交至少一个结构化字段并必填理由，持久化到 bot 实体并刷新 preset，使新会话组成新画像。两个工具都按调用会话 header 的直接 `agentId` 解析 bot（旧会话回落到组成的 preset），仅在 bot 会话内应答，并与其他继承工具一样受该 bot 的 `toolPolicy` 遮蔽。详情表单以只读卡片展示画像，编辑开关复用同一保存草稿。
 - **侧边栏智能体页**：通过官方 `sidebar.panellist` slot 与 keyed `main` 页 slot 注册。网格卡片（头像、名字、简介副标题）打开详情表单，编辑名字、头像、简介、四个预设字段与检索摘要；卡片副标题读 `summary || retrievalSummary || 回落`。
 - **每 bot 一个 preset**：每个 bot 注册一个 agent preset，其组成为部署的基础 preset 替换 persona prefix 为该 bot 的文本。新建会话同时传入直接的 `agentId` 与其 preset id（等于 bot id）来绑定 bot；持久 `agentId` header 记录绑定，使其跨 resume 保留，preset 则提供组成。
-- **记忆任务与记忆策略**：记忆任务存放在 `memory_tasks` 存储域（`id`、`name`、`kind` 主动感知/记忆抽取/整理、`dims` 1–9 或五类记忆 `types`、`prompt`、`trigger` 每日/每周/周期/事件、`enabled`、`builtin`、时间戳）。包内目录含 28 个只读内置任务（25 个 proactive-agent 任务、30 分钟心跳、记忆抽取与记忆守护）；API 可复制内置任务生成可编辑用户任务。bot 的 `memoryPolicy` 携带每智能体主动开关（`proactive`）与绑定任务列表（`taskIds`）；默认 `proactive: true` 且 `[memory-guardian, proactive-heartbeat, proactive-14, proactive-a1, proactive-a2, proactive-b1]`，未存策略的旧记录也读这一默认。绑定可调度任务时确保一条 `new_once` 自动化任务，标题 `记忆任务:<taskId> · <智能体名>`，`target.create` 携带 bot id 作为 `agentId` 与稳定 workspace cwd；boot 与策略同步复用已有任务（含把旧 `记忆守护会话` 复用为 `memory-guardian`）且不覆写提示词。编辑用户记忆任务会把 prompt 与时间同步到绑定的自动化任务，取消绑定只暂停，删除任务会从所有智能体解绑并删除自动化，boot 一次性暂停旧全局 `proactive:` 调度。隐藏 bot 跳过，缺少 schedule 服务时 bot CRUD 仍正常。knowledge-base 从这些任务解析每智能体守护会话（记录每智能体绑定），并在个人版启动时把旧用户记忆树迁入内置超级助手（`bot-super`）。
-- **记忆任务库与策略界面**：管理页新增第三个「记忆任务」页签，列出内置与用户任务并支持新建/编辑/删除与每行复制；智能体详情页新增主动能力开关和任务绑定控件，随保存草稿提交 `memoryPolicy`。
+- **记忆任务与记忆策略**：记忆任务存放在 `memory_tasks` 存储域（`id`、`name`、`kind` 主动感知/记忆抽取/整理、`dims` 1–9 或五类记忆 `types`、`prompt`、`trigger` 每日/每周/周期/事件、`enabled`、`builtin`、可选 `installedFrom`、时间戳）。包内目录含 28 个只读内置任务（25 个 proactive-agent 任务、30 分钟心跳、记忆抽取与记忆守护）；记忆任务市场把内置任务安装为可编辑本地副本（`memory-task-install`，同一来源幂等，带 `installedFrom`），`memory-task-copy` 则生成不继承安装来源的独立副本。只有本地任务（`builtin: false`）可被智能体绑定。bot 的 `memoryPolicy` 携带每智能体主动开关（`proactive`）与绑定任务列表（`taskIds`）；默认 `proactive: true` 且 `[memory-guardian, proactive-heartbeat, proactive-14, proactive-a1, proactive-a2, proactive-b1]`，未存策略的旧记录也读这一默认。绑定可调度任务时确保一条 `new_once` 自动化任务，标题 `记忆任务:<taskId> · <智能体名>`，`target.create` 携带 bot id 作为 `agentId` 与稳定 workspace cwd；boot 与策略同步复用已有任务（含把旧 `记忆守护会话` 复用为 `memory-guardian`）且不覆写提示词。编辑用户记忆任务会把 prompt 与时间同步到绑定的自动化任务，取消绑定只暂停，删除任务会从所有智能体解绑并删除自动化，boot 一次性暂停旧全局 `proactive:` 调度。隐藏 bot 跳过，缺少 schedule 服务时 bot CRUD 仍正常。knowledge-base 从这些任务解析每智能体守护会话（记录每智能体绑定），并在个人版启动时把旧用户记忆树迁入内置超级助手（`bot-super`）。
+- **本地安装持久目录**：可选插件配置 `memoryTasksDir` 让 `memory-task-service` 把每条本地任务镜像写入该目录的 `<taskId>.json`，并在 boot 时补回存储域缺少的本地任务（存储域是权威；损坏文件告警并跳过）。团队 profile 把 `plus-bot-agent.config.memoryTasksDir` 设为 `dshHomePath('memory-tasks')`，即持久工作区卷内的 `$DSH_HOME/memory-tasks`，因此容器重建与 profile 模板替换后本地安装仍能恢复；个人部署可不配置，仅使用存储域。
+- **记忆任务库与策略界面**：管理页第三个「记忆任务」页签按技能中心风格重做：三个页签（内置 / 个人 / 记忆任务市场）、搜索框、类型筛选 pills、两列卡片网格（每类渐变图标、启用开关、「…」菜单）与「新建记忆任务」弹窗。市场展示内置推荐任务并可将推荐任务安装为个人本地副本；个人页签编辑、启停、复制、删除本地任务；内置任务保持只读。智能体详情页新增主动能力开关与可搜索的多选 tag 下拉框「记忆策略」：候选只列出已安装到本地的任务，已选项以可移除 chip 展示并显示已选数量，随保存草稿提交 `memoryPolicy`。
+- **随包技能与隐藏的记忆任务工具**：包通过 `ctx.skills.registerProvider` 注册两个随包技能：`agent-authoring` 与 `memory-task`（SKILL.md + 三份参考 + 图标 + 中文翻译）。`memory-task` 技能 frontmatter 的 `sections` 把工具组 `memory-task` 绑定到参考文件（`tasks.md`、`market.md`、`binding.md`）；`src/skills.ts` 解析该声明并在目录候选与加载定义上都暴露 `metadata.sections`，与披露协调器读取的文件系统 provider 形状一致。七个模型工具（`memory_task_list/create/update/delete/copy/install/bind`）与 HTTP 路由共用同一服务，注册时带 `group: 'memory-task'` 与 `disclosure: { default: 'hidden', unlockBy: ['skill:memory-task'] }`，因此只有会话读到绑定的参考后才会看到工具 schema。
 - **会话行头像**：客户端注册 `ui-workspace` 声明的 `sidebar.session.row.avatar` seat。直接 `agentId`（旧会话回落到记录的 preset）命名了某 bot 的会话在 leading cell 绘制该 bot 头像；每个活动状态都以叠加在头像上的右下角 badge 呈现，ongoing 活动在该 badge 内旋转一个小环，均不替换头像。
 - **子代理目录头像**：同一 occupant 也服务 `ui-subagent` 声明的 `subagent.catalog.row.avatar` seat。工具 spawn 的子代理（其 catalog 条目携带 source tool call）若绑定某 bot（直接 `agentId`，旧会话回落 preset），会在会话面板子代理列表中于活动 badge 旁绘制该 bot 头像。
 - **preset 菜单头像**：`PresetSeatAvatar` 占据 `ui-agent-preset` 声明的 `agentPreset.seat.item.avatar` child slot，当 hero 菜单条目的 preset id 命名本插件拥有的 bot 时，在条目名称左侧绘制 bot 头像；普通 preset 不渲染标记。
@@ -62,6 +64,8 @@ Client 半在管理页与每个头像行之间共享一个 bot store，因此新
 专属会话位于 `super-session.ts`：preset 注册后的延迟、有限重试 setup 创建一个 schedule `new_once` 任务（`agentPreset: bot-super`、`agentId: bot-super`，cwd 由 `selectSessionCreationCwd` 解析：注册表持久的 `defaultWorkspace`，其次 `process.cwd()` 上注册的 workspace——与无 workspace 新建会话同一锚点——再其次注册序中首个非房间 workspace，最后 `process.cwd()`），运行一次以创建并问候会话，把 `{sessionId, greetedAt}` 标记写入 `agents` 域的 global 槽，删除任务，并经 `workspaceRegistry.pinSession` 带有限重试置顶。群聊房间 workspace（路径含 `group-chat/rooms/` 或标题前缀 `群聊·`，与 ui-workspace 浏览器同一识别规则）永不作为创建 cwd：浏览器隐藏这些分组，登记其中的会话没有顶层侧栏行。存活且未归档的标记只做置顶维护，除非房间 workspace 拥有它：setup 随即以 `stopActivity` 归档（内容保留在归档中）并按稳定 cwd 重建，因为 workspace 成员归属按不可变的创建 cwd 校验，无法就地迁移。标记丢失按绑定到该 bot 认领残留任务（首次交付前看创建规格 `agentId`，交付后看 Session header `agentId`）；已删除或已归档的会话重建。`workspace/session-archive-admission` 守护以 `super-session/archive-protected` Remote 码拒绝标记的每种直接归档；顺序写者许可超级会话自身的受准归档（重新初始化与房间 workspace 迁移），`super-reinit` 路由是被许可的替换（强制归档旧会话，再在同一条顺序写者上执行普通的创建/问候/置顶/标记 setup），浏览器半把拒绝变成「重新初始化 / 取消」弹窗。见 [置顶会话 Agent Note](../../../.agents/notes/implemented/feature/2026-12-06-bot-super-pinned-session.zh.md) 与 [归档保护 Agent Note](../../../.agents/notes/implemented/feature/2026-12-06-bot-super-archive-guard.zh.md)。
 
 记忆任务由 `memory-tasks.ts`（模型、校验、内置目录）和 `memory-task-schedule.ts`（稳定标题前缀 `记忆任务:`、触发到时间的映射、同步、暂停、删除、旧调度暂停）实现。`memory-guardian.ts` 保留 `ensureMemoryGuardianTask` 与守护标题常量供旧 `记忆守护会话` 复用路径使用。全部记忆任务变更与 boot 同步走同一条串行链；失败只记警告，不阻塞 bot CRUD。宿主提供 `botAgent.memoryPolicyFor(agentId)` 供其他插件读取每智能体主动开关。
+
+记忆任务操作位于 `memory-task-service.ts`，由 `/bot-agent/api` 路由与 `memory-task-tools.ts` 共享。配置 `config.memoryTasksDir` 时，服务把每条本地任务写成 `<taskId>.json`（先写临时文件再 rename，权限 0600），boot 时补回存储域缺少的文件，删除任务时删除对应文件。模型工具在插件作用域上用 `memory-task` 工具组与 hidden 披露注册，因此 bot 的 `toolPolicy` 与其他继承工具一样对其遮蔽。`skills.ts` 从每个随包技能的 frontmatter 读取 `description`、`summary` 与顶层 `sections`，并在 `list()` 候选与 `get()` 定义上都暴露 `metadata.sections`。
 
 所有颜色、边框与字重均来自共享 alias token（`--dsw-alias-*`）。头像 tile 遵循市场参考：暗底、hairline 与四分之一圆角。页容器采用官方插件页的几何：响应式左右内边距 `clamp(24px, 4vw, 48px)`（≤767px 时 20px）、居中 960px 列、28px 顶部内边距、32px 块间距、48px 底部内边距。市场保留 flat 8px padding 行、列距 16px、分类组以 hairline 分隔。
 
@@ -122,6 +126,20 @@ persona prefix 是系统提示可缓存前缀的一部分。编辑 bot 或写入
 #### KV Cache 影响
 
 指令与回复一次性追加在可复用请求前缀之后；后续回合把它们作为普通历史复用。
+
+### 记忆任务工具
+
+#### 模型看到什么
+
+七个 `memory_task_*` 工具注册时带 `disclosure: { default: 'hidden', unlockBy: ['skill:memory-task'] }` 与 `group: 'memory-task'`。在会话读取 `memory-task` 技能 `sections` 绑定的任一参考（`references/tasks.md`、`references/market.md`、`references/binding.md`）之前，协调器遮蔽全部工具；读到绑定参考后为该会话解锁该工具组。`memory_task_install` 通过拒绝非内置 id 强制市场规则，`memory_task_bind` 拒绝未安装到本地的内置 id。
+
+#### Token 影响
+
+在记忆任务技能参考被读到解锁工具组之前为 0 个 schema token；解锁后出现七个简洁 JSON schema 并在该会话内保持可见。工具结果是 JSON 载荷，渲染文本概括任务或绑定变化。
+
+#### KV Cache 影响
+
+遮罩在 agent 创建时应用，只在持久 skill 参考读取事实追加后更新，因此每个解锁状态下可见工具列表保持稳定。
 
 ## 已知限制与后续工作
 

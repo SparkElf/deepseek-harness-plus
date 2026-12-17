@@ -478,6 +478,14 @@
 - id: plus-skill-center
   config:
     translationRoot: /opt/dataops-skills
+# Local memory task installs persist as one JSON file per task on the durable
+# workspace volume ($DSH_HOME/memory-tasks). DSH_HOME lives inside /workspace in
+# the managed container, so container rebuilds and profile template swaps keep
+# installed tasks; deployments can point memoryTasksDir at another directory on
+# the same persistent volume (for example beside customSkillDirs).
+- id: plus-bot-agent
+  config:
+    memoryTasksDir: !!js dshHomePath('memory-tasks')
 - id: agent-default-model
   name: "@deepseek-ai/dsh-agent-default-model"
   config:

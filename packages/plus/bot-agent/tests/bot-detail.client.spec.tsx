@@ -70,7 +70,7 @@ describe('BotDetail memory policy', () => {
     trigger: { kind: 'daily' as const, time: '08:00' }, enabled: true, builtin, createdAt: 0,
   })
 
-  it('submits the proactive switch and bound memory task ids', () => {
+  it('offers only local tasks as candidates, shows selected chips, and submits the bound ids', async () => {
     const onSave = vi.fn()
     const botWithPolicy: BotWire = {
       ...bot(EMPTY),
@@ -82,15 +82,44 @@ describe('BotDetail memory policy', () => {
     const toggle = screen.getByRole('switch', { name: zh.proactiveToggle })
     expect((toggle as HTMLInputElement).checked).toBe(true)
     fireEvent.click(toggle)
-    fireEvent.click(screen.getByLabelText(/任务乙/))
+    // The legacy bound built-in id renders as a removable chip, but is not a candidate.
+    const picker = document.querySelector('[data-memory-task-picker]')!
+    expect(picker.textContent).toContain('任务甲')
+    expect(picker.textContent).toContain(zh.taskPolicySelectedCount.replace('{n}', '1'))
+    const search = screen.getByPlaceholderText(zh.taskPolicySearchPlaceholder)
+    fireEvent.click(search)
+    expect(screen.getByRole('option', { name: /任务乙/ })).toBeTruthy()
+    expect(screen.queryByRole('option', { name: /任务甲/ })).toBeNull()
+    fireEvent.change(search, { target: { value: '任务乙' } })
+    fireEvent.click(screen.getByRole('option', { name: /任务乙/ }))
+    expect(picker.textContent).toContain(zh.taskPolicySelectedCount.replace('{n}', '2'))
     fireEvent.click(screen.getByText(zh.save))
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
       memoryPolicy: { proactive: false, taskIds: ['task-a', 'task-b'] },
     }))
   })
 
+  it('filters candidates by search text and removes a selected tag', () => {
+    const onSave = vi.fn()
+    const botWithPolicy: BotWire = { ...bot(EMPTY), memoryPolicy: { proactive: true, taskIds: ['task-a'] } }
+    render(<BotDetail
+      {...props({ bot: botWithPolicy, onSave, memoryTasks: [task('task-a', '任务甲', false), task('task-b', '任务乙', false)] })}
+    />)
+    const search = screen.getByPlaceholderText(zh.taskPolicySearchPlaceholder)
+    fireEvent.click(search)
+    fireEvent.change(search, { target: { value: '任务乙' } })
+    expect(screen.queryByRole('option', { name: /任务甲/ })).toBeNull()
+    expect(screen.getByRole('option', { name: /任务乙/ })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: `${zh.taskPolicyRemove} 任务甲` }))
+    expect(document.querySelector('[data-selected-task="task-a"]')).toBeNull()
+    fireEvent.click(screen.getByText(zh.save))
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
+      memoryPolicy: { proactive: true, taskIds: [] },
+    }))
+  })
+
   it('shows the empty policy hint when no memory task is offered', () => {
     render(<BotDetail {...props({ memoryTasks: [] })} />)
-    expect(screen.getByText(zh.taskPolicyEmpty)).toBeTruthy()
+    expect(screen.getByText(zh.taskPolicyEmptyInstall)).toBeTruthy()
   })
 })

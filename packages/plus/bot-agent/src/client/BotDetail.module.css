@@ -140,30 +140,6 @@
   color: var(--dsw-alias-label-primary);
 }
 
-.taskGrid {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 8px;
-  background: var(--dsw-alias-bg-layer-1);
-}
-
-.taskOption {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--dsw-alias-label-primary);
-}
-
-.taskMeta {
-  margin-left: auto;
-  font-size: 11px;
-  color: var(--dsw-alias-label-tertiary);
-}
-
 .error {
   margin: 0;
   font-size: 12px;

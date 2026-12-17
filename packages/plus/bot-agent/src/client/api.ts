@@ -82,6 +82,11 @@ export class BotApi {
     return (await this.request<{ task: MemoryTaskWire }>(BOT_API.memoryTaskCopy, { id })).task
   }
 
+  /** Install one built-in market task into a local editable copy. */
+  async installMemoryTask(id: string): Promise<MemoryTaskWire> {
+    return (await this.request<{ task: MemoryTaskWire }>(BOT_API.memoryTaskInstall, { id })).task
+  }
+
   private async request<T>(method: string, body?: unknown): Promise<T> {
     const response = await fetch(routeUrl(method), {
       method: 'POST',

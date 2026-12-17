@@ -40,6 +40,7 @@ export const kbFilePlugin = new URL('./fixtures/kb-file-tool.js', import.meta.ur
  */
 export async function harness(
   prepare?: (ctx: Context) => Promise<void>,
+  config?: BotAgent.Config,
 ): Promise<{ ctx: Context; routes: WebRoute[]; pool: MemoryMediaPool }> {
   const ctx = new Context()
   // The preset mount resolves bare composition rows (e.g. @deepseek-ai/dsh-persona)
@@ -90,7 +91,7 @@ export async function harness(
   if (prepare !== undefined) await prepare(ctx)
   const routes: WebRoute[] = []
   ctx.provide('webServer', { register: (route: WebRoute) => { routes.push(route); return () => {} } } as never)
-  await ctx.plugin(BotAgent)
+  await ctx.plugin(BotAgent, config)
   // The plugin registers its prefix route inside an async effect that first seeds
   // the built-in bots; wait for the route so callers never race the boot ordering.
   for (let i = 0; i < 200 && !routes.some(route => route.kind === 'prefix'); i += 1) {
