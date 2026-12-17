@@ -1,0 +1,13 @@
+# AI 工作区镜像构建时需要的非 npm / 非 PyPI 外部输入（需外网下载后带入内网）
+# 来源：dataops/infra/docker-workspace/Dockerfile 与 images/workspace/context/Dockerfile.*
+# 这些不是 npm/PyPI 包，Astrum 不托管；请随部署包或离线构建上下文一并拷贝/预加载：
+base_image_node: node:26.13.1-trixie-slim
+base_image_python: python:3.12-slim-trixie
+base_image_playwright_stage: node:24.22.3-bookworm-slim
+playwright_browser: chromium revision for playwright 1.57.0 (PLAYWRIGHT_DOWNLOAD_HOST / playwright install chromium)
+officecli_engine_linux_x64: 1.0.147 sha256=e8bfe04f670139f526fe4e81f11acc1bc8629e421a20c5ba7a6e25f7a54a31f7
+libreoffice_linux_x64: 25.8.7 (LibreOffice_25.8.7_Linux_x86-64_deb.tar.gz) sha256=7f4d7b2e36921eec5122c655249a24cc88935ee357e8261fd3bccd15aa1f7b9f
+dsh_source_tarball: deepseek-harness-plus source tree (downstream/upstream.lock.json revision; with .git for dsh-plus apply)
+dsh_plus_tarball: @sparkelf/dsh-plus@0.2.9-alpha.288 (packed from release or npm pack)
+dsh_vendor_tarballs: xlsx-0.20.3.tgz, sparkelf-dsh-dataops-managed-0.4.11.tgz, sparkelf-dsh-better-sidebar-0.33.0-sparkelf.2.tgz (see images/workspace/inputs.lock.json)
+debian_apt_packages: see dataops/infra/docker-workspace/Dockerfile apt-get install list (ripgrep, tmux, fonts, libreoffice deps, etc.)

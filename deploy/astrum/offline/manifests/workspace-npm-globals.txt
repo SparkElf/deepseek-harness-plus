@@ -1,0 +1,14 @@
+# AI 工作区镜像构建时直接安装的 npm 包（全局工具 / 运行时插件）
+# 来源：当前已部署镜像 dataops-ai-workspace:final-20261216-rc2-trixie 的 npm ls -g 与运行时安装步骤；
+#       Dockerfile 中 pnpm 默认 11.23.0、npm 12.0.2、tsx 4.23.1、playwright 1.57.0，
+#       @xmanrui/dsh-im 由 profile-variants/im-test/variant.json 固定为 5.10.0，
+#       @sparkelf/dsh-plus 随 Plus 发布 tarball 提供（镜像内 0.2.9-alpha.288），
+#       @deepseek-ai/dsh-web-search-exa 由 plus Dockerfile 用 npm pack 单独从 registry 安装（0.2.2-rc.1）。
+# 用法：与 workspace-npm-lock.txt 一起导出；详见 offline/README.md 第 5 节。
+pnpm@11.28.5
+npm@12.0.2
+tsx@4.23.1
+playwright@1.57.0
+@sparkelf/dsh-plus@0.2.9-alpha.288
+@xmanrui/dsh-im@5.10.0
+@deepseek-ai/dsh-web-search-exa@0.2.2-rc.1

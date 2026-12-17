@@ -27,6 +27,13 @@ astrum-deploy-bundle-<version>/
     import-packages.sh      Intranet machine: create hosted/group repos and upload seed packages
     npm-packages.txt.example
     requirements.txt.example
+    manifests/
+      workspace-python-py312-linux.txt   AI workspace image Python deps (Linux amd64, Python 3.12)
+      workspace-npm-globals.txt          npm tools and runtime plugins installed by the workspace build
+      workspace-npm-lock.txt             full npm closure of DSH source and profile lockfiles (2212 packages)
+      desktop-primary-runtime-win-x64.txt  desktop primary-runtime Python deps (Windows x64, Python 3.12)
+      desktop-primary-runtime-win-x64.json exact wheel URLs and sha256 hashes
+      workspace-build-binaries.txt       non-npm/non-PyPI build inputs
   image/
     astrum-repository.tar   Offline image (present when the bundle was built with an image)
     IMAGE-INFO.txt          Image reference, version, sha256, and build metadata
@@ -99,6 +106,7 @@ skopeo copy --override-os linux --override-arch amd64 \
 
 - npm：准备带 `package-lock.json` 的项目目录（推荐），或者写一个每行 `name@version` 的清单文件（见 `offline/npm-packages.txt.example`）。
 - Python：准备 `requirements.txt`（见 `offline/requirements.txt.example`），按 Windows 平台（`win_amd64`）和要支持的 Python 3.x 版本导出 wheel。
+- AI 工作区镜像构建和桌面 primary runtime 的真实固定版本清单已随包放在 `offline/manifests/`，详见 `offline/README.zh.md` 第 5 节。
 
 一条命令同时导出两类包：
 

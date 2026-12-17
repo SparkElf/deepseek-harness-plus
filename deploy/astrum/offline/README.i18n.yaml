@@ -21,8 +21,8 @@
   en: 5d8ccc24427933a9
   zh: e282650c056a5625
 /astrum-offline-preparation-and-seeding-guide/2-export-npm-pypi-packages-externally:
-  en: 8b7a73a38ba9ad72
-  zh: cb5a8e0f0aa2ab07
+  en: c9f28b2e2fb76831
+  zh: 190088fa81de3a77
 /astrum-offline-preparation-and-seeding-guide/2-export-npm-pypi-packages-externally/2-1-npm-tarballs:
   en: af5ba5f049e0b738
   zh: 674bce6a2405d9d1
@@ -50,3 +50,6 @@
 /astrum-offline-preparation-and-seeding-guide/4-point-clients-at-intranet-astrum-http/verify-clients:
   en: 89a610f18424160d
   zh: 674cbb24cc94c6cf
+/astrum-offline-preparation-and-seeding-guide/5-bundled-dependency-manifests-offline-manifests:
+  en: 4b66fd8347a72c47
+  zh: 9d43327fcf58ccb4

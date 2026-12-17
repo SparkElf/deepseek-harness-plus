@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 在可访问外网的机器上导出 npm tarball 与 Windows 平台 Python wheel，
+# 在可访问外网的机器上导出 npm tarball 与 Python wheel（Windows 跨平台或本机 Linux 原生），
 # 形成可拷入内网的 seed 目录（供 import-packages.sh 灌入 Astrum hosted 仓库）。
 set -euo pipefail
 
@@ -10,6 +10,7 @@ NPM_REGISTRY=""
 PLATFORM="win_amd64"
 IMPLEMENTATION="cp"
 ABI=""
+NATIVE=0
 SKIP_NPM=0
 SKIP_PIP=0
 REQ_FILES=()
@@ -35,6 +36,9 @@ usage() {
   --platform PLATFORM       pip 目标平台，默认 win_amd64
   --implementation IMPL     pip 目标实现，默认 cp（CPython）
   --abi ABI                 覆盖 pip --abi（默认按 --python-version 生成 cpXY，如 cp312）
+  --native                  按当前运行环境下载 wheel（不传 --platform/--python-version/--abi；
+                            要求运行环境与目标一致，例如在 Linux x86_64 + Python 3.12 上导出
+                            AI 工作区镜像的 Linux wheel 清单）
   --skip-npm                跳过 npm 导出
   --skip-pip                跳过 Python wheel 导出
   -h, --help                显示帮助
@@ -100,6 +104,8 @@ while [ $# -gt 0 ]; do
       ABI="$2"; shift 2 ;;
     --abi=*)
       ABI="${1#*=}"; shift ;;
+    --native)
+      NATIVE=1; shift ;;
     --skip-npm)
       SKIP_NPM=1; shift ;;
     --skip-pip)
@@ -201,21 +207,36 @@ if [ "$SKIP_PIP" = 0 ]; then
   for req in "${REQ_FILES[@]}"; do
     cp -f "$req" "$PYPI_OUT/requirements-$(basename "$req")"
   done
-  for pyver in "${PY_VERSIONS[@]}"; do
-    abi="${ABI:-cp${pyver//./}}"
+  if [ "$NATIVE" = 1 ]; then
+    host_py="$("$PYTHON_BIN" -c 'import platform; print(platform.python_version())' 2>/dev/null || echo unknown)"
     for req in "${REQ_FILES[@]}"; do
-      log "pip: python $pyver ($IMPLEMENTATION/$abi) $PLATFORM <- $req"
-      pip_args=(download --dest "$PYPI_OUT" --only-binary=:all: --platform "$PLATFORM" \
-        --implementation "$IMPLEMENTATION" --python-version "$pyver" --abi "$abi" -r "$req")
+      log "pip: 本机环境 python $host_py <- $req"
+      pip_args=(download --dest "$PYPI_OUT" --only-binary=:all: -r "$req")
       if [ -n "${PIP_INDEX_URL:-}" ]; then
         pip_args+=(--index-url "$PIP_INDEX_URL")
       fi
       if ! "$PYTHON_BIN" -m pip "${pip_args[@]}"; then
-        printf '[export-packages] 错误: pip download 失败（python %s, %s）\n' "$pyver" "$req" >&2
+        printf '[export-packages] 错误: pip download 失败（本机 native, %s）\n' "$req" >&2
         FAILURES=$((FAILURES + 1))
       fi
     done
-  done
+  else
+    for pyver in "${PY_VERSIONS[@]}"; do
+      abi="${ABI:-cp${pyver//./}}"
+      for req in "${REQ_FILES[@]}"; do
+        log "pip: python $pyver ($IMPLEMENTATION/$abi) $PLATFORM <- $req"
+        pip_args=(download --dest "$PYPI_OUT" --only-binary=:all: --platform "$PLATFORM" \
+          --implementation "$IMPLEMENTATION" --python-version "$pyver" --abi "$abi" -r "$req")
+        if [ -n "${PIP_INDEX_URL:-}" ]; then
+          pip_args+=(--index-url "$PIP_INDEX_URL")
+        fi
+        if ! "$PYTHON_BIN" -m pip "${pip_args[@]}"; then
+          printf '[export-packages] 错误: pip download 失败（python %s, %s）\n' "$pyver" "$req" >&2
+          FAILURES=$((FAILURES + 1))
+        fi
+      done
+    done
+  fi
 else
   log "按 --skip-pip 跳过 Python wheel 导出"
 fi
@@ -251,9 +272,15 @@ npm_count="$(find "$NPM_OUT" -maxdepth 1 -type f -name '*.tgz' | wc -l | tr -d '
 wheel_count="$(find "$PYPI_OUT" -maxdepth 1 -type f -name '*.whl' | wc -l | tr -d ' ')"
 {
   echo "exported_at: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  echo "platform: $PLATFORM"
-  echo "implementation: $IMPLEMENTATION"
-  echo "python_versions: ${PY_VERSIONS[*]}"
+  if [ "$NATIVE" = 1 ]; then
+    echo "platform: native"
+    echo "implementation: native"
+    echo "python_versions: host"
+  else
+    echo "platform: $PLATFORM"
+    echo "implementation: $IMPLEMENTATION"
+    echo "python_versions: ${PY_VERSIONS[*]}"
+  fi
   echo "npm_source: ${NPM_LOCK:-${NPM_LIST:-skipped}}"
   echo "npm_registry: ${NPM_REGISTRY:-default}"
   echo "npm_tarballs: $npm_count"
