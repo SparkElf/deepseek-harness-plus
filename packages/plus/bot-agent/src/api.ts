@@ -48,7 +48,83 @@ export const BOT_API = {
   dispatch: 'dispatch',
   /** Archive the dedicated super-assistant session and create a fresh greeted one. */
   superReinit: 'super-reinit',
+  /** Every memory task: read-only built-ins first, then user tasks. */
+  memoryTaskList: 'memory-task-list',
+  /** Create one user memory task. */
+  memoryTaskCreate: 'memory-task-create',
+  /** Update one user memory task and sync its bound automation tasks. */
+  memoryTaskUpdate: 'memory-task-update',
+  /** Delete one user memory task, unbind it, and clean its automation tasks. */
+  memoryTaskDelete: 'memory-task-delete',
+  /** Copy one memory task (built-in or user) into a new editable user task. */
+  memoryTaskCopy: 'memory-task-copy',
 } as const
+
+/**
+ * Memory task ids bound by the default memory policy (the built-in super
+ * assistant's initial policy, also copied to a new agent). It mirrors the
+ * proactive defaults (heartbeat + A1/A2/B1/14) plus the daily memory guardian.
+ */
+export const DEFAULT_MEMORY_POLICY_TASK_IDS: readonly string[] = [
+  'memory-guardian',
+  'proactive-heartbeat',
+  'proactive-14',
+  'proactive-a1',
+  'proactive-a2',
+  'proactive-b1',
+]
+
+/** Memory task kinds: proactive perception, memory extraction, or memory organizing. */
+export type MemoryTaskKindWire = 'perception' | 'extract' | 'organize'
+
+/**
+ * When a memory task runs. Daily and weekly carry an Asia/Shanghai wall clock
+ * time (`HH:MM`); interval is a fixed-rate period in minutes; event tasks are
+ * driven by their runtime hook and create no schedule automation.
+ */
+export type MemoryTaskTriggerWire =
+  | { kind: 'daily'; time: string }
+  | { kind: 'weekly'; weekday: number; time: string }
+  | { kind: 'interval'; minutes: number }
+  | { kind: 'event'; event: string }
+
+/** One memory task as the browser receives it. */
+export interface MemoryTaskWire {
+  id: string
+  name: string
+  kind: MemoryTaskKindWire
+  /** Perception dimensions 1–9; empty for extract/organize tasks. */
+  dims: number[]
+  /** Five semantic memory types covered by an extract/organize task; empty for perception tasks. */
+  types: string[]
+  prompt: string
+  trigger: MemoryTaskTriggerWire
+  /** Task-level switch; a disabled task stays bound but its automation is paused. */
+  enabled: boolean
+  /** Built-in tasks are read-only; copy one to edit it. */
+  builtin: boolean
+  createdAt: number
+  updatedAt?: number | undefined
+}
+
+/** Fields a memory task create or update accepts; the Host fills id, createdAt, and builtin. */
+export interface MemoryTaskDraftWire {
+  name: string
+  kind: MemoryTaskKindWire
+  dims?: number[]
+  types?: string[]
+  prompt: string
+  trigger: MemoryTaskTriggerWire
+  enabled?: boolean
+}
+
+/** Per-agent memory policy: the proactive capability switch and bound memory tasks. */
+export interface BotMemoryPolicyWire {
+  /** Proactive capability switch: gates proactive-perception tasks, writes, and recall for this agent. */
+  proactive: boolean
+  /** Memory tasks bound to this agent; each schedulable task ensures one automation task. */
+  taskIds: string[]
+}
 
 /** One bot's persona prose, composed into its agent preset's system prompt. */
 export interface BotPresetWire {
@@ -107,6 +183,8 @@ export interface BotWire {
   hidden: boolean
   /** Marketplace template this bot was copied from; absent for hand-made bots. */
   templateId?: string
+  /** Per-agent proactive switch and bound memory tasks. */
+  memoryPolicy?: BotMemoryPolicyWire
 }
 
 /** Fields a create or update accepts; the Host fills id, createdAt, and builtin. */
@@ -123,6 +201,8 @@ export interface BotDraftWire {
   toolPolicy?: BotPolicyWire
   /** Marketplace template id when the draft copies a template. */
   templateId?: string
+  /** Per-agent memory policy; an update that omits it keeps the stored policy. */
+  memoryPolicy?: BotMemoryPolicyWire
 }
 
 /** One policy as the detail displays it: the mode, the names it enables, and the names it excludes. */

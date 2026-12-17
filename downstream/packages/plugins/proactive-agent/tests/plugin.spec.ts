@@ -19,7 +19,7 @@ interface FakeTask {
 
 interface RegisteredTool {
   name: string
-  execute: (args: Record<string, unknown>, exec?: { agent?: { id: string } }) => Promise<unknown>
+  execute: (args: Record<string, unknown>, exec?: { agent?: { id: string; session?: { header?: { agentId?: string } } } }) => Promise<unknown>
 }
 
 interface RegisteredProvider {
@@ -153,6 +153,7 @@ function makeHost(settingsValue: { enabled: boolean }, options: { lazyServices?:
         }
         case 'workspaceRegistry': return options.noWorkspaceRegistry === true ? undefined : registry
         case 'sessionTitle': return sessionTitle
+        case 'botAgent': return provided.get('botAgent')
         default: return undefined
       }
     },
@@ -242,6 +243,34 @@ describe('startup reconciliation', () => {
     expect((await host.providers[0].get()).content).toContain('# proactive-agent')
     expect(() => host.tool('proactive_deliver')).not.toThrow()
     expect(() => host.tool('proactive_ledger')).not.toThrow()
+  })
+})
+
+describe('per-agent memory policy mode', () => {
+  it('skips legacy global schedules and pauses leftovers when bot-agent is mounted', async () => {
+    host.provided.set('botAgent', {
+      memoryPolicyFor: (agentId: string) => agentId === 'bot-on' ? { proactive: true } : { proactive: false },
+    })
+    host.tasks.push({ id: 'legacy-1', title: 'proactive:heartbeat', status: 'active', target: { kind: 'session', sessionId: 'old' } })
+    await mount()
+    expect(host.tasks.filter(task => task.title === 'proactive:heartbeat')[0]!.status).toBe('paused')
+    expect(host.tasks.some(task => task.title !== 'proactive:heartbeat')).toBe(false)
+  })
+
+  it('gates proactive tool writes by the calling agent proactive switch', async () => {
+    host.provided.set('botAgent', {
+      memoryPolicyFor: (agentId: string) => agentId === 'bot-on' ? { proactive: true } : { proactive: false },
+    })
+    await mount()
+    const ledger = host.tool('proactive_ledger')
+    const onExec = { agent: { id: 's-on', session: { header: { agentId: 'bot-on' } } } }
+    const offExec = { agent: { id: 's-off', session: { header: { agentId: 'bot-off' } } } }
+    await expect(ledger.execute({ action: 'cursor_write', timestamp: '2026-12-09T00:00:00Z' }, offExec))
+      .rejects.toThrow(/disabled/)
+    await expect(ledger.execute({ action: 'cursor_write', timestamp: '2026-12-09T00:00:00Z' }, onExec))
+      .resolves.toMatchObject({ ok: true })
+    const deliver = host.tool('proactive_deliver')
+    await expect(deliver.execute({ session_id: 'user-1', text: 'x' }, offExec)).rejects.toThrow(/disabled/)
   })
 })
 

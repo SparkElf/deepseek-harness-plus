@@ -8181,12 +8181,14 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
     return graphs
   }
   /**
-   * 主动型智能体总开关读取（settings key `proactive.enabled`，由 @sparkelf/dsh-proactive-toggle
-   * 包声明，cordis entry id='proactive'）。调用时读最新值：settings 服务 describe() 找
-   * ns==='proactive' 的 descriptor → value.enabled；服务/命名空间缺席（未挂载）按默认 true。
-   * kb 侧只读不声明该 key；gate 仅作用于主动感知写入与召回，普通记忆不受影响。
+   * 主动能力开关读取。全局 settings key `proactive.enabled`（由
+   * @sparkelf/dsh-proactive-toggle 声明，cordis entry id='proactive'）是总闸：
+   * 服务/命名空间缺席或 off 时按 false 生效。开启时优先读 bot-agent 提供的
+   * 每智能体 memoryPolicy.proactive（调用会话 header 的 agentId）；bot-agent
+   * 或该智能体缺席时回退全局开关。kb 侧只读不声明该 key；gate 仅作用于主动
+   * 感知写入与召回，普通记忆不受影响。
    */
-  const proactiveEnabled = (): boolean => {
+  const globalProactiveEnabled = (): boolean => {
     const settings = (ctx as unknown as { get(name: string): unknown }).get('settings') as
       | { describe(): Array<{ ns: string; value?: unknown }> }
       | undefined
@@ -8195,6 +8197,16 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
     const value = (descriptor?.value as { enabled?: unknown } | undefined)?.enabled
     return typeof value === 'boolean' ? value : true
   }
+  const agentProactiveEnabled = (agentId: string | undefined): boolean => {
+    if (agentId === undefined) return true
+    const botAgent = (ctx as unknown as { get(name: string): unknown }).get('botAgent') as
+      | { memoryPolicyFor?(id: string): { readonly proactive?: unknown } | undefined }
+      | undefined
+    const policy = botAgent?.memoryPolicyFor?.(agentId)
+    return typeof policy?.proactive === 'boolean' ? policy.proactive : true
+  }
+  const proactiveEnabled = (agentId?: string): boolean =>
+    globalProactiveEnabled() && agentProactiveEnabled(agentId)
   const memoryToolHost: MemoryToolHost = {
     resolveCaller: async agentId => {
       const caller = await managementHost.context()
@@ -8244,7 +8256,7 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
       return hasPermission(caller, 'kb:config:manage')
     },
     isMemoryEnabled: async viewer => memorySettings.isEnabled(viewer.userId),
-    isProactiveEnabled: () => proactiveEnabled(),
+    isProactiveEnabled: viewer => proactiveEnabled(viewer.agentId),
     // query 召回：先增量同步索引（让新写入的记忆 entry 可检索），再走与 kb_search
     // 同套的 FTS/BM25，只在调用者自己的记忆 entry 上检索，返回按相关性排序的 entry id。
     // 三参 GLOB 是记忆根相对路径：映射成索引相对全路径后由 SQL 侧 path GLOB 预过滤。
@@ -8628,7 +8640,7 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
     },
     skillsRootFor: async () => memorySkillsRoot,
     isEnabled: async userId => memorySettings.isEnabled(userId),
-    isProactiveEnabled: () => proactiveEnabled(),
+    isProactiveEnabled: (_userId, agentId) => proactiveEnabled(agentId),
     // 写后增量索引（F2）：与知识文件写路径 indexAfterWrite 同款强制链——绕过
     // 3s 新鲜窗，否则刚写入的记忆 entry（含 主动感知/* 观察）会被紧接着的搜索
     // 用旧快照回答。有界等待：大库扫描超过等待时长时 pass 仍在后台跑完，写入

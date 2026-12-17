@@ -63,3 +63,34 @@ describe('BotDetail self-profile card', () => {
     }))
   })
 })
+
+describe('BotDetail memory policy', () => {
+  const task = (id: string, name: string, builtin = true) => ({
+    id, name, kind: 'perception' as const, dims: [1], types: [], prompt: 'p',
+    trigger: { kind: 'daily' as const, time: '08:00' }, enabled: true, builtin, createdAt: 0,
+  })
+
+  it('submits the proactive switch and bound memory task ids', () => {
+    const onSave = vi.fn()
+    const botWithPolicy: BotWire = {
+      ...bot(EMPTY),
+      memoryPolicy: { proactive: true, taskIds: ['task-a'] },
+    }
+    render(<BotDetail
+      {...props({ bot: botWithPolicy, onSave, memoryTasks: [task('task-a', '任务甲'), task('task-b', '任务乙', false)] })}
+    />)
+    const toggle = screen.getByRole('switch', { name: zh.proactiveToggle })
+    expect((toggle as HTMLInputElement).checked).toBe(true)
+    fireEvent.click(toggle)
+    fireEvent.click(screen.getByLabelText(/任务乙/))
+    fireEvent.click(screen.getByText(zh.save))
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
+      memoryPolicy: { proactive: false, taskIds: ['task-a', 'task-b'] },
+    }))
+  })
+
+  it('shows the empty policy hint when no memory task is offered', () => {
+    render(<BotDetail {...props({ memoryTasks: [] })} />)
+    expect(screen.getByText(zh.taskPolicyEmpty)).toBeTruthy()
+  })
+})

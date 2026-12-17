@@ -12,7 +12,7 @@
  * @module @sparkelf/dsh-bot-agent/builtin
  */
 import { brandString } from '@deepseek-ai/dsh-brand'
-import { EMPTY_SELF_PROFILE, type Bot, type BotId } from './storage.ts'
+import { defaultMemoryPolicy, EMPTY_SELF_PROFILE, type Bot, type BotId } from './storage.ts'
 
 /** Stable id of the built-in bot; also its agent preset id. */
 export const BUILTIN_BOT_ID = 'bot-super'
@@ -70,6 +70,7 @@ export function builtinBot(now: number): Bot {
     createdAt: now,
     builtin: true,
     hidden: false,
+    memoryPolicy: defaultMemoryPolicy(),
   }
 }
 
@@ -116,6 +117,7 @@ export function residentBot(now: number): Bot {
     createdAt: now,
     builtin: true,
     hidden: true,
+    memoryPolicy: defaultMemoryPolicy(),
   }
 }
 

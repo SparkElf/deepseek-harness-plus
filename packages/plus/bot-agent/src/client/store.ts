@@ -13,8 +13,8 @@ import type { BotWire } from '../api.ts'
 /** Load lifecycle of the bot list. */
 export type BotStatus = 'idle' | 'loading' | 'ready' | 'error'
 
-/** Which surface the management page shows: the user's agents or the marketplace. */
-export type BotView = 'mine' | 'market'
+/** Which surface the management page shows: the user's agents, the marketplace, or memory tasks. */
+export type BotView = 'mine' | 'market' | 'tasks'
 
 /** Shared bot viewing state. */
 export interface BotState {

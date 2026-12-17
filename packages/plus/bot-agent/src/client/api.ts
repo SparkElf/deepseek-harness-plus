@@ -4,7 +4,11 @@
  *
  * @module @sparkelf/dsh-bot-agent/client/api
  */
-import { BOT_API, BOT_API_PREFIX, type BotCompositionWire, type BotDispatchWire, type BotDraftWire, type BotSuperReinitWire, type BotWire } from '../api.ts'
+import {
+  BOT_API, BOT_API_PREFIX,
+  type BotCompositionWire, type BotDispatchWire, type BotDraftWire, type BotSuperReinitWire, type BotWire,
+  type MemoryTaskDraftWire, type MemoryTaskWire,
+} from '../api.ts'
 
 /** One thrown API error carrying the host's message. */
 export class BotApiError extends Error {}
@@ -51,6 +55,31 @@ export class BotApi {
   /** Reinitialize the dedicated super-assistant session: the host archives it and creates a fresh greeted one. */
   async superReinit(): Promise<BotSuperReinitWire> {
     return await this.request<BotSuperReinitWire>(BOT_API.superReinit)
+  }
+
+  /** Every memory task: read-only built-ins first, then user tasks. */
+  async listMemoryTasks(): Promise<MemoryTaskWire[]> {
+    return (await this.request<{ tasks: MemoryTaskWire[] }>(BOT_API.memoryTaskList)).tasks
+  }
+
+  /** Create one user memory task. */
+  async createMemoryTask(draft: MemoryTaskDraftWire): Promise<MemoryTaskWire> {
+    return (await this.request<{ task: MemoryTaskWire }>(BOT_API.memoryTaskCreate, draft)).task
+  }
+
+  /** Update one user memory task; the host syncs bound automation tasks. */
+  async updateMemoryTask(id: string, draft: MemoryTaskDraftWire): Promise<MemoryTaskWire> {
+    return (await this.request<{ task: MemoryTaskWire }>(BOT_API.memoryTaskUpdate, { id, ...draft })).task
+  }
+
+  /** Delete one user memory task; the host unbinds it and cleans its automations. */
+  async deleteMemoryTask(id: string): Promise<void> {
+    await this.request<{ ok: boolean }>(BOT_API.memoryTaskDelete, { id })
+  }
+
+  /** Copy one memory task into a new editable user task. */
+  async copyMemoryTask(id: string): Promise<MemoryTaskWire> {
+    return (await this.request<{ task: MemoryTaskWire }>(BOT_API.memoryTaskCopy, { id })).task
   }
 
   private async request<T>(method: string, body?: unknown): Promise<T> {

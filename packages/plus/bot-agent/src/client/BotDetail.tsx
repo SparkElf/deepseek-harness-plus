@@ -7,7 +7,11 @@
  */
 import { useState, type ReactNode } from 'react'
 import { BackLink, Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { BotDraftWire, BotKbScopeWire, BotPolicyWire, BotSelfProfileWire, BotWire } from '../api.ts'
+import {
+  DEFAULT_MEMORY_POLICY_TASK_IDS,
+  type BotDraftWire, type BotKbScopeWire, type BotPolicyWire, type BotSelfProfileWire, type BotWire,
+  type MemoryTaskKindWire, type MemoryTaskWire,
+} from '../api.ts'
 import { BotAvatar } from './BotAvatar.tsx'
 import { BotAvatarPicker } from './BotAvatarPicker.tsx'
 import { BotScopeSection } from './BotScopeSection.tsx'
@@ -27,6 +31,13 @@ const PROFILE_FIELDS = [
   ['notes', 'selfProfileNotes'],
 ] as const satisfies ReadonlyArray<readonly [keyof BotSelfProfileWire, BotLocaleKey]>
 
+/** Kind label keys shown beside each bindable memory task. */
+const TASK_KIND_LABEL: Record<MemoryTaskKindWire, BotLocaleKey> = {
+  perception: 'memoryTaskKindPerception',
+  extract: 'memoryTaskKindExtract',
+  organize: 'memoryTaskKindOrganize',
+}
+
 /** Props of the detail form. */
 export interface BotDetailProps {
   /** The bot being edited, or null for a new one. */
@@ -37,6 +48,8 @@ export interface BotDetailProps {
   onDelete: () => void
   onStartSession: () => void
   onBack: () => void
+  /** Memory tasks offered by the memory-policy binder. */
+  memoryTasks?: MemoryTaskWire[]
 }
 
 /** One labelled textarea field. */
@@ -66,7 +79,7 @@ function Field({ label, placeholder, value, onChange, rows }: {
  * @param props - the bot, copy resolver, and action callbacks.
  * @returns the detail form.
  */
-export function BotDetail({ bot, t, saving, onSave, onDelete, onStartSession, onBack }: BotDetailProps): ReactNode {
+export function BotDetail({ bot, t, saving, onSave, onDelete, onStartSession, onBack, memoryTasks = [] }: BotDetailProps): ReactNode {
   const [name, setName] = useState(bot?.name ?? '')
   const [avatar, setAvatar] = useState(bot?.avatar ?? 'super')
   const [identity, setIdentity] = useState(bot?.preset.identity ?? '')
@@ -79,7 +92,15 @@ export function BotDetail({ bot, t, saving, onSave, onDelete, onStartSession, on
   const [kbScope, setKbScope] = useState<BotKbScopeWire>(bot?.kbScope ?? { mode: 'all', paths: [] })
   const [skillPolicy, setSkillPolicy] = useState<BotPolicyWire>(bot?.skillPolicy ?? { mode: 'all', list: [] })
   const [toolPolicy, setToolPolicy] = useState<BotPolicyWire>(bot?.toolPolicy ?? { mode: 'all', list: [] })
+  const [proactive, setProactive] = useState<boolean>(bot?.memoryPolicy?.proactive ?? true)
+  const [taskIds, setTaskIds] = useState<string[]>(
+    bot?.memoryPolicy?.taskIds ?? [...DEFAULT_MEMORY_POLICY_TASK_IDS],
+  )
   const [error, setError] = useState<string | null>(null)
+
+  const toggleTask = (id: string): void => {
+    setTaskIds(ids => ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id])
+  }
 
   const submit = (): void => {
     if (name.trim() === '') { setError(t('nameRequired')); return }
@@ -89,6 +110,7 @@ export function BotDetail({ bot, t, saving, onSave, onDelete, onStartSession, on
       preset: { identity, duties, workStyle, replyStyle },
       selfProfile,
       kbScope, skillPolicy, toolPolicy,
+      memoryPolicy: { proactive, taskIds },
     })
   }
 
@@ -126,6 +148,40 @@ export function BotDetail({ bot, t, saving, onSave, onDelete, onStartSession, on
       <Field label={t('fieldDuties')} placeholder={t('dutiesPlaceholder')} value={duties} onChange={setDuties} />
       <Field label={t('fieldWorkStyle')} placeholder={t('workStylePlaceholder')} value={workStyle} onChange={setWorkStyle} />
       <Field label={t('fieldReplyStyle')} placeholder={t('replyStylePlaceholder')} value={replyStyle} onChange={setReplyStyle} />
+
+      <div className={css.section}>{t('proactiveSection')}</div>
+      <label className={css.toggleRow}>
+        <input
+          type="checkbox"
+          role="switch"
+          aria-label={t('proactiveToggle')}
+          checked={proactive}
+          onChange={(event) => { setProactive(event.target.checked) }}
+        />
+        <span>{t('proactiveToggle')}</span>
+      </label>
+      <p className={css.note}>{t('proactiveHint')}</p>
+
+      <div className={css.section}>{t('taskPolicySection')}</div>
+      <p className={css.note}>{t('taskPolicyHint')}</p>
+      {memoryTasks.length === 0
+        ? <p className={css.note}>{t('taskPolicyEmpty')}</p>
+        : (
+          <div className={css.taskGrid} data-task-policy>
+            {memoryTasks.map(task => (
+              <label key={task.id} className={css.taskOption}>
+                <input
+                  type="checkbox"
+                  checked={taskIds.includes(task.id)}
+                  onChange={() => { toggleTask(task.id) }}
+                />
+                <span>{task.name}</span>
+                {task.builtin && <span className={css.badge}>{t('memoryTaskBuiltin')}</span>}
+                <span className={css.taskMeta}>{t(TASK_KIND_LABEL[task.kind])}</span>
+              </label>
+            ))}
+          </div>
+        )}
 
       {bot !== null && (
         <>

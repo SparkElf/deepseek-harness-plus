@@ -24,8 +24,24 @@ import type {} from '@deepseek-ai/dsh-skill'
 // Type-only: pull the `ctx.subagents` service merge for the in-session dispatch.
 import type {} from '@deepseek-ai/dsh-subagent'
 import type { SessionId } from '@deepseek-ai/dsh-session'
-import { BOT_API, BOT_API_PREFIX, SUPER_SESSION_ARCHIVE_PROTECTED, type BotCatalogEntryWire, type BotDispatchWire, type BotDraftWire } from './api.ts'
-import { agentsDomain, botSchema, type Bot, type BotId } from './storage.ts'
+import {
+  BOT_API,
+  BOT_API_PREFIX,
+  SUPER_SESSION_ARCHIVE_PROTECTED,
+  type BotCatalogEntryWire,
+  type BotDispatchWire,
+  type BotDraftWire,
+  type MemoryTaskDraftWire,
+} from './api.ts'
+import {
+  agentsDomain,
+  botSchema,
+  memoryTasksDomain,
+  type Bot,
+  type BotId,
+  type MemoryTask,
+  type MemoryTaskId,
+} from './storage.ts'
 import { BUILTIN_BOT_ID, BUILTIN_SUMMARY, RESIDENT_BOT_ID, builtinBot, isUnsetBuiltinSummary, residentBot, upgradeLegacyBuiltin } from './builtin.ts'
 import { buildBotPreset, readBaseDocument } from './presets.ts'
 import { matchBotPreset } from './routing.ts'
@@ -42,12 +58,14 @@ import {
   type SuperSessionRegistryFace,
   type SuperSessionOutcome,
 } from './super-session.ts'
+import { BUILTIN_MEMORY_TASKS, cloneMemoryTask, normalizeMemoryTaskDraft } from './memory-tasks.ts'
 import {
-  DEFAULT_MEMORY_GUARDIAN_PROMPT,
-  ensureMemoryGuardianTask,
-  memoryGuardianTaskTitle,
-  type MemoryGuardianScheduleFace,
-} from './memory-guardian.ts'
+  deleteMemoryTaskAutomations,
+  pauseBotMemoryTaskAutomations,
+  pauseLegacyProactiveSchedules,
+  reconcileBotMemoryTasks,
+  type MemoryTaskScheduleFace,
+} from './memory-task-schedule.ts'
 import { catalogEntries, policyView } from './composition.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { createSkillProviders } from './skills.ts'
@@ -124,6 +142,37 @@ function newBotId(): BotId {
   return brandString<BotId>(`bot-${randomBytes(6).toString('hex')}`)
 }
 
+/** A fresh user memory task id. */
+function newMemoryTaskId(): MemoryTaskId {
+  return brandString<MemoryTaskId>(`task-${randomBytes(6).toString('hex')}`)
+}
+
+/** Every memory task, built-in first then user tasks by creation order. */
+function listMemoryTasks(domain: Domain<typeof memoryTasksDomain>): MemoryTask[] {
+  return [...domain.table('tasks').entries()].map(([, task]) => task)
+    .sort((a, b) => Number(b.builtin) - Number(a.builtin) || a.createdAt - b.createdAt)
+}
+
+/**
+ * Seed or refresh the package-owned built-in memory tasks and drop stale
+ * built-in rows. User tasks are never touched.
+ * @param domain - the open memory-tasks domain.
+ */
+async function seedBuiltinMemoryTasks(domain: Domain<typeof memoryTasksDomain>): Promise<void> {
+  const table = domain.table('tasks')
+  const builtinIds = new Set(BUILTIN_MEMORY_TASKS.map(task => task.id))
+  for (const catalogTask of BUILTIN_MEMORY_TASKS) {
+    const copy = cloneMemoryTask(catalogTask)
+    const id = brandString<MemoryTaskId>(copy.id)
+    const stored = table.get(id)
+    if (stored !== undefined && !stored.builtin) continue
+    await table.put(id, { ...copy, id, builtin: true, createdAt: 0 } as MemoryTask)
+  }
+  for (const [id, stored] of table.entries()) {
+    if (stored.builtin && !builtinIds.has(stored.id)) await table.delete(id)
+  }
+}
+
 /**
  * Validate a draft into a stored record, applying schema defaults.
  * @param draft - the caller's editable fields.
@@ -147,6 +196,7 @@ function draftToBot(draft: BotDraftWire, id: BotId, createdAt: number, builtin: 
     builtin,
     hidden,
     templateId: draft.templateId,
+    ...(draft.memoryPolicy === undefined ? {} : { memoryPolicy: draft.memoryPolicy }),
   })
 }
 
@@ -234,6 +284,15 @@ async function ensureResidentBuiltin(domain: Domain<typeof agentsDomain>): Promi
   return seeded
 }
 
+/** Memory task operations the routes delegate to the plugin's serialized reconciler. */
+interface MemoryTaskRouteHooks {
+  readonly domain: Domain<typeof memoryTasksDomain>
+  readonly reconcileBot: (bot: Bot, options?: { readonly syncTaskId?: string }) => Promise<void>
+  readonly syncTaskBoundBots: (task: MemoryTask) => Promise<void>
+  readonly removeTaskEverywhere: (task: MemoryTask) => Promise<void>
+  readonly pauseBotAutomations: (bot: Bot) => Promise<void>
+}
+
 /** The CRUD and dispatch routes over one open domain. */
 function makeRoutes(
   ctx: Context,
@@ -242,9 +301,10 @@ function makeRoutes(
   basePreset: string | undefined,
   dispatchProvider: string,
   superReinit: () => Promise<SuperSessionOutcome>,
-  ensureGuardianTask: (bot: Bot) => Promise<void>,
+  memoryTasks: MemoryTaskRouteHooks,
 ): WebRoute[] {
   const table = domain.table('bots')
+  const tasksTable = memoryTasks.domain.table('tasks')
   const handler: WebRoute['handler'] = async (req, res) => {
     const method = new URL(req.url ?? '/', 'http://dsh.internal').pathname.slice(BOT_API_PREFIX.length + 1)
     try {
@@ -264,7 +324,7 @@ function makeRoutes(
           const bot = draftToBot(body, newBotId(), Date.now(), false, false)
           await table.put(bot.id, bot)
           await syncPreset(ctx, bot, state, basePreset)
-          await ensureGuardianTask(bot)
+          await memoryTasks.reconcileBot(bot)
           writeJson(res, 200, { bot })
           return
         }
@@ -274,11 +334,17 @@ function makeRoutes(
           const existing = table.get(id)
           if (existing === undefined) { writeJson(res, 404, { error: 'unknown bot' }); return }
           const next = draftToBot(
-            { ...body, summary: body.summary ?? existing.summary, selfProfile: body.selfProfile ?? existing.selfProfile },
+            {
+              ...body,
+              summary: body.summary ?? existing.summary,
+              selfProfile: body.selfProfile ?? existing.selfProfile,
+              memoryPolicy: body.memoryPolicy ?? existing.memoryPolicy,
+            },
             id, existing.createdAt, existing.builtin, existing.hidden,
           )
           await table.put(id, next)
           await syncPreset(ctx, next, state, basePreset)
+          await memoryTasks.reconcileBot(next)
           writeJson(res, 200, { bot: next })
           return
         }
@@ -291,6 +357,7 @@ function makeRoutes(
           await table.delete(id)
           const dispose = state.disposers.get(id)
           if (dispose !== undefined) { state.disposers.delete(id); await dispose() }
+          await memoryTasks.pauseBotAutomations(existing)
           writeJson(res, 200, { ok: true })
           return
         }
@@ -361,6 +428,68 @@ function makeRoutes(
           writeJson(res, 200, await superReinit())
           return
         }
+        case BOT_API.memoryTaskList:
+          writeJson(res, 200, { tasks: listMemoryTasks(memoryTasks.domain) })
+          return
+        case BOT_API.memoryTaskCreate: {
+          const body = await readJson(req, 1 << 18)
+          const draft = normalizeMemoryTaskDraft(body as unknown as MemoryTaskDraftWire)
+          const task = {
+            ...draft,
+            id: newMemoryTaskId(),
+            builtin: false,
+            createdAt: Date.now(),
+          }
+          await tasksTable.put(task.id, task)
+          writeJson(res, 200, { task })
+          return
+        }
+        case BOT_API.memoryTaskUpdate: {
+          const body = await readJson(req, 1 << 18)
+          const id = brandString<MemoryTaskId>(requireString(body.id, 'id'))
+          const existing = tasksTable.get(id)
+          if (existing === undefined) { writeJson(res, 404, { error: 'unknown memory task' }); return }
+          if (existing.builtin) {
+            writeJson(res, 403, { error: 'builtin memory tasks are read-only; copy it to edit' })
+            return
+          }
+          const draft = normalizeMemoryTaskDraft({ ...existing, ...body } as unknown as MemoryTaskDraftWire)
+          const next = { ...existing, ...draft, updatedAt: Date.now() }
+          await tasksTable.put(next.id, next)
+          await memoryTasks.syncTaskBoundBots(next)
+          writeJson(res, 200, { task: next })
+          return
+        }
+        case BOT_API.memoryTaskDelete: {
+          const body = await readJson(req, 1 << 16)
+          const id = brandString<MemoryTaskId>(requireString(body.id, 'id'))
+          const existing = tasksTable.get(id)
+          if (existing === undefined) { writeJson(res, 404, { error: 'unknown memory task' }); return }
+          if (existing.builtin) {
+            writeJson(res, 403, { error: 'builtin memory tasks are read-only' })
+            return
+          }
+          await tasksTable.delete(id)
+          await memoryTasks.removeTaskEverywhere(existing)
+          writeJson(res, 200, { ok: true })
+          return
+        }
+        case BOT_API.memoryTaskCopy: {
+          const body = await readJson(req, 1 << 16)
+          const id = brandString<MemoryTaskId>(requireString(body.id, 'id'))
+          const source = tasksTable.get(id)
+          if (source === undefined) { writeJson(res, 404, { error: 'unknown memory task' }); return }
+          const copy = cloneMemoryTask(source)
+          const task: MemoryTask = {
+            ...copy,
+            id: newMemoryTaskId(),
+            builtin: false,
+            createdAt: Date.now(),
+          }
+          await tasksTable.put(task.id, task)
+          writeJson(res, 200, { task })
+          return
+        }
         default:
           writeJson(res, 404, { error: `unknown method ${method}` })
       }
@@ -380,8 +509,15 @@ export function apply(ctx: Context, config: Config = {}): void {
   const state: PresetState = { disposers: new Map(), disposed: false }
   ctx.effect(async () => {
     const domain = await ctx.storageDomain.open(agentsDomain)
+    const tasksDomain = await ctx.storageDomain.open(memoryTasksDomain)
+    await seedBuiltinMemoryTasks(tasksDomain)
     await ensureBuiltin(domain)
     await ensureResidentBuiltin(domain)
+    // Other plugins (knowledge-base, proactive-agent) read the per-agent
+    // proactive switch through this optional service; no compile-time dependency.
+    ;(ctx as unknown as { provide(name: string, value: unknown): void }).provide('botAgent', {
+      memoryPolicyFor: (agentId: string) => domain.table('bots').get(brandString<BotId>(agentId))?.memoryPolicy,
+    })
     // Narrow each bot's tools and knowledge scope on the agents bound to it
     // (header agentId, falling back to the composed preset).
     installPolicyEnforcement(ctx, botId => domain.table('bots').get(brandString<BotId>(botId)))
@@ -432,42 +568,106 @@ export function apply(ctx: Context, config: Config = {}): void {
       if (host === undefined) throw new Error('bot-agent: super session reinitialization needs the schedule and workspace services')
       return await reinitSuperSession(host)
     })
-    // Per-agent memory guardian task: one daily `new_once` automation bound to
-    // the agent through target.create.agentId. Created bots are seeded in their
-    // create route; existing bots are reconciled on boot after the schedule and
-    // workspace services settle. A missing schedule service leaves bots usable.
-    let guardianTail: Promise<void> = Promise.resolve()
-    const ensureGuardianTask = (bot: Bot): Promise<void> => {
-      const run = guardianTail.then(async () => {
-        if (bot.hidden) return
-        const schedule = ctx.get('schedule') as MemoryGuardianScheduleFace | undefined
-        if (schedule === undefined) return
-        try {
-          const registry = ctx.get('workspaceRegistry') as SuperSessionRegistryFace | undefined
-          const cwd = registry === undefined ? process.cwd() : await selectSessionCreationCwd(registry)
-          const persistence = ctx.get('sessionPersistence') as {
-            stat(id: string): Promise<{ readonly header: { readonly agentId?: string } } | undefined>
-          } | undefined
-          await ensureMemoryGuardianTask(bot.id, {
-            prompt: DEFAULT_MEMORY_GUARDIAN_PROMPT,
-            schedule,
-            cwd,
-            title: memoryGuardianTaskTitle(bot.name),
-            sessionAgentId: async (sessionId) => {
-              const live = ctx.agents.get(brandString<SessionId>(sessionId))
-              if (live !== undefined) return live.session.header.agentId
-              if (persistence === undefined) return undefined
-              return (await persistence.stat(sessionId))?.header.agentId
-            },
-          })
-        } catch (error) {
-          ctx.logger.warn(`bot-agent: memory guardian task for '${bot.id}' was not ensured`, error)
-        }
-      })
-      guardianTail = run.catch(() => undefined)
+    // Per-agent memory task automation: every schedulable memory task bound by
+    // a bot's memory policy ensures one `new_once` automation bound through
+    // target.create.agentId. All mutations share one serialized tail.
+    let memoryTaskTail: Promise<void> = Promise.resolve()
+    const warnLogger = { warn: (message: string, error?: unknown): void => { ctx.logger.warn(message, error) } }
+    const serializeMemoryTaskWork = <T>(work: () => Promise<T>): Promise<T> => {
+      const run = memoryTaskTail.then(work)
+      memoryTaskTail = run.then(() => undefined, () => undefined)
       return run
     }
-    const routes = makeRoutes(ctx, domain, state, config.basePreset, config.dispatchProvider ?? 'spawn', superReinit, ensureGuardianTask)
+    const sessionAgentIdFor = async (sessionId: string): Promise<string | undefined> => {
+      const live = ctx.agents.get(brandString<SessionId>(sessionId))
+      if (live !== undefined) return live.session.header.agentId
+      const persistence = ctx.get('sessionPersistence') as {
+        stat(id: string): Promise<{ readonly header: { readonly agentId?: string } } | undefined>
+      } | undefined
+      if (persistence === undefined) return undefined
+      return (await persistence.stat(sessionId))?.header.agentId
+    }
+    const resolveTaskCwd = async (): Promise<string> => {
+      const registry = ctx.get('workspaceRegistry') as SuperSessionRegistryFace | undefined
+      return registry === undefined ? process.cwd() : await selectSessionCreationCwd(registry)
+    }
+    const reconcileBot = (bot: Bot, options: { readonly syncTaskId?: string } = {}): Promise<void> => {
+      if (bot.hidden) return Promise.resolve()
+      return serializeMemoryTaskWork(async () => {
+        const schedule = ctx.get('schedule') as MemoryTaskScheduleFace | undefined
+        if (schedule === undefined) return
+        try {
+          const cwd = await resolveTaskCwd()
+          const result = await reconcileBotMemoryTasks({
+            schedule,
+            bot,
+            tasks: listMemoryTasks(tasksDomain),
+            cwd,
+            sessionAgentId: sessionAgentIdFor,
+            ...(options.syncTaskId === undefined ? {} : { syncTaskId: options.syncTaskId }),
+            logger: warnLogger,
+          })
+          if (result.failed.length > 0) {
+            ctx.logger.warn(`bot-agent: memory task reconcile for '${bot.id}' left failures: ${result.failed.join(', ')}`)
+          }
+        } catch (error) {
+          ctx.logger.warn(`bot-agent: memory task reconcile for '${bot.id}' failed`, error)
+        }
+      })
+    }
+    const syncTaskBoundBots = (task: MemoryTask): Promise<void> => serializeMemoryTaskWork(async () => {
+      const schedule = ctx.get('schedule') as MemoryTaskScheduleFace | undefined
+      if (schedule === undefined) return
+      try {
+        const cwd = await resolveTaskCwd()
+        const tasks = listMemoryTasks(tasksDomain)
+        for (const bot of listBots(domain)) {
+          if (bot.hidden || !bot.memoryPolicy.taskIds.includes(task.id)) continue
+          await reconcileBotMemoryTasks({
+            schedule, bot, tasks, cwd, sessionAgentId: sessionAgentIdFor, syncTaskId: task.id, logger: warnLogger,
+          })
+        }
+      } catch (error) {
+        ctx.logger.warn(`bot-agent: memory task '${task.id}' automations not synced`, error)
+      }
+    })
+    const removeTaskEverywhere = (task: MemoryTask): Promise<void> => serializeMemoryTaskWork(async () => {
+      const bots = domain.table('bots')
+      for (const bot of listBots(domain)) {
+        if (!bot.memoryPolicy.taskIds.includes(task.id)) continue
+        const next: Bot = {
+          ...bot,
+          memoryPolicy: {
+            ...bot.memoryPolicy,
+            taskIds: bot.memoryPolicy.taskIds.filter(id => id !== task.id),
+          },
+        }
+        await bots.put(next.id, next)
+      }
+      const schedule = ctx.get('schedule') as MemoryTaskScheduleFace | undefined
+      if (schedule === undefined) return
+      try {
+        await deleteMemoryTaskAutomations(schedule, task.id, warnLogger)
+      } catch (error) {
+        ctx.logger.warn(`bot-agent: memory task '${task.id}' automations not removed`, error)
+      }
+    })
+    const pauseBotAutomations = (bot: Bot): Promise<void> => serializeMemoryTaskWork(async () => {
+      const schedule = ctx.get('schedule') as MemoryTaskScheduleFace | undefined
+      if (schedule === undefined) return
+      try {
+        await pauseBotMemoryTaskAutomations(schedule, bot.id, sessionAgentIdFor, warnLogger)
+      } catch (error) {
+        ctx.logger.warn(`bot-agent: automations for deleted bot '${bot.id}' not paused`, error)
+      }
+    })
+    const routes = makeRoutes(ctx, domain, state, config.basePreset, config.dispatchProvider ?? 'spawn', superReinit, {
+      domain: tasksDomain,
+      reconcileBot,
+      syncTaskBoundBots,
+      removeTaskEverywhere,
+      pauseBotAutomations,
+    })
     const routeDisposers = routes.map(route => ctx.webServer.register(route))
     // Registering each bot's preset waits out the boot ordering where the base
     // declaration registers after this plugin activates. The wait polls the
@@ -510,9 +710,9 @@ export function apply(ctx: Context, config: Config = {}): void {
       }, attempt === 0 ? SUPER_SETUP_DELAY_MS : SUPER_SETUP_RETRY_MS)
     }
     attemptSuperSession(0)
-    // Seed missing per-agent guardian tasks for bots that already exist; new
-    // bots get theirs from the create route. Deferred and retried while the
-    // schedule service is not committed yet.
+    // Reconcile every existing bot's bound memory tasks at boot after the
+    // schedule and workspace services settle. Legacy global proactive schedules
+    // are paused once so they do not double-fire beside per-agent automations.
     let guardianTimer: ReturnType<typeof setTimeout> | undefined
     let guardianStopped = false
     const attemptGuardianTasks = (attempt: number): void => {
@@ -520,19 +720,27 @@ export function apply(ctx: Context, config: Config = {}): void {
       guardianTimer = setTimeout(() => {
         void (async () => {
           if (guardianStopped) return
-          if (ctx.get('schedule') === undefined) {
+          const schedule = ctx.get('schedule') as MemoryTaskScheduleFace | undefined
+          if (schedule === undefined) {
             if (attempt < SUPER_SETUP_MAX_ATTEMPTS) attemptGuardianTasks(attempt + 1)
             return
           }
+          await serializeMemoryTaskWork(async () => {
+            try {
+              await pauseLegacyProactiveSchedules(schedule, warnLogger)
+            } catch (error) {
+              ctx.logger.warn('bot-agent: legacy proactive schedules not paused', error)
+            }
+          })
           const bots = listBots(domain)
           // The built-in super assistant owns the migrated legacy memory tree;
-          // ensure its per-agent guardian task first, then every other visible bot.
+          // reconcile its memory tasks first, then every other visible bot.
           const superBot = bots.find(bot => bot.id === BUILTIN_BOT_ID)
-          if (superBot !== undefined && !superBot.hidden) await ensureGuardianTask(superBot)
+          if (superBot !== undefined && !superBot.hidden) await reconcileBot(superBot)
           for (const bot of bots) {
             if (guardianStopped) return
             if (bot.hidden || bot.id === BUILTIN_BOT_ID) continue
-            await ensureGuardianTask(bot)
+            await reconcileBot(bot)
           }
         })()
       }, attempt === 0 ? SUPER_SETUP_DELAY_MS : SUPER_SETUP_RETRY_MS)
@@ -550,7 +758,8 @@ export function apply(ctx: Context, config: Config = {}): void {
       for (const dispose of routeDisposers) dispose()
       for (const dispose of state.disposers.values()) await dispose()
       state.disposers.clear()
-      await guardianTail
+      await memoryTaskTail
+      await tasksDomain.close()
       await domain.close()
     }
   }, 'bot-agent: domain, routes, presets, routing')

@@ -87,16 +87,19 @@ function searchHost(fixture: Fixture, options: { proactive?: boolean; withSeam?:
   }
 }
 
-function recordHost(fixture: Fixture, options: { proactive?: boolean } = {}): MemoryRecordToolHost {
+function recordHost(fixture: Fixture, options: { proactive?: boolean; proactiveByAgent?: Record<string, boolean> } = {}): MemoryRecordToolHost {
   const scopeRoot = join(fixture.actualRoot, 'personal', 'u1')
   const writer = new MemoryGraphWriter({ scopeRoot })
   return {
-    resolveCaller: async () => ({ userId: 'u1' }),
+    resolveCaller: async agentId => ({ userId: 'u1', ...(agentId === undefined ? {} : { agentId }) }),
     isGuardianSession: async sessionId => sessionId === 'guardian-1',
     storeFor: async () => fixture.store,
     graphWriterFor: () => writer,
     skillsRootFor: async () => join(fixture.root, 'skills'),
-    isProactiveEnabled: async () => options.proactive ?? true,
+    isProactiveEnabled: async (_userId, agentId) =>
+      agentId !== undefined && options.proactiveByAgent !== undefined && agentId in options.proactiveByAgent
+        ? options.proactiveByAgent[agentId]!
+        : options.proactive ?? true,
   }
 }
 
@@ -299,6 +302,19 @@ describe('开关 gate（proactive.enabled 布尔，无状态机）', () => {
     await expect(tool('memory_record', on).execute({
       type: 'sop', slug: 'x', title: 'X', trigger: 't', steps: ['s'], dim: 2,
     }, { agent: { id: 'guardian-1' } })).rejects.toThrow(/sop/u)
+  })
+
+  it('per-agent switch: dim write checks the calling agent policy through the host callback', async () => {
+    const fixture = await makeFixture()
+    const host = recordHost(fixture, { proactiveByAgent: { 'bot-off': false, 'bot-on': true } })
+    const exec = (agentId: string) => ({ agent: { id: 'guardian-1', session: { header: { agentId } } } })
+    await expect(tool('memory_record', host).execute({
+      type: 'fact', factKind: 'clarification', key: '观察', statement: '感知观察', dim: 1,
+    }, exec('bot-off'))).rejects.toThrow(/proactive/u)
+    const written = await tool('memory_record', host).execute({
+      type: 'fact', factKind: 'clarification', key: '观察', statement: '感知观察', dim: 1, aliases: ['perception obs'],
+    }, exec('bot-on'))
+    expect(written.ok).toBe(true)
   })
 })
 

@@ -136,4 +136,16 @@ describe('bot management page', () => {
     expect(select).toHaveBeenCalledWith('__new__')
     expect(setView).toHaveBeenCalledWith('mine')
   })
+
+  it('offers the memory tasks tab and renders the task library', async () => {
+    const listMemoryTasks = vi.fn(async () => [{
+      id: 'memory-guardian', name: '记忆守护（整理）', kind: 'organize', dims: [], types: ['fact'],
+      prompt: 'p', trigger: { kind: 'daily', time: '03:00' }, enabled: true, builtin: true, createdAt: 0,
+    }])
+    const state: BotState = { ...ready([]), view: 'tasks' }
+    render(<BotPanel {...props(state, { listMemoryTasks } as never)} />)
+    expect(screen.getByText(zh.tabTasks)).toBeTruthy()
+    expect(await screen.findByText('记忆守护（整理）')).toBeTruthy()
+    expect(listMemoryTasks).toHaveBeenCalled()
+  })
 })
