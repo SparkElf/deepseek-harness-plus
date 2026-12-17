@@ -1,12 +1,11 @@
 /**
  * The memory page.
  *
- * The list is one column grid shared by the toolbar, the header row and every
- * entry row: an 11px tertiary header over hairline-separated single-line rows,
- * with the privacy chip and the action buttons right aligned in the last track.
- * The settings dialog is one panel of flat divider-separated rows. Only the
- * page-level header, the switch group and the detail dialogs introduce new
- * spacing.
+ * The list is a real table with fixed column tracks: an 11px tertiary header
+ * over hairline-separated single-line rows of one height, with the privacy chip
+ * and the action buttons right aligned in their own columns. The settings dialog
+ * is one panel of flat divider-separated rows. Only the page-level header, the
+ * switch group and the detail dialogs introduce new spacing.
  */
 
 .page {
@@ -16,23 +15,16 @@
   min-height: 0;
 }
 
-/* One grid for the toolbar, the list header and every row, so the search field
-   and the type filter sit on the same columns as the list below them. The
-   privacy and actions tracks form the right-aligned group; the actions track
-   reserves the promote button only when a row offers it. The containment
-   context lets the narrow degradation query the column's own width. */
+/* The containment context lets the narrow degradation query the column's own
+   width. The toolbar keeps search and the two filters on one row, with the
+   agent selector right aligned. */
 .listArea {
-  --memory-cols: minmax(0, 2.2fr) minmax(0, 1.4fr) 92px 64px 200px;
   container-type: inline-size;
   container-name: memory-list;
   display: flex;
   flex-direction: column;
   gap: 14px;
   min-width: 0;
-}
-
-.listArea[data-promotable='true'] {
-  --memory-cols: minmax(0, 2.2fr) minmax(0, 1.4fr) 92px 64px 244px;
 }
 
 .header {
@@ -46,10 +38,23 @@
   min-width: 0;
 }
 
+.titleRow {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
 .title {
   margin: 0;
   color: var(--dsw-alias-label-primary);
   font: var(--dsw-font-base-strong-16);
+}
+
+.listCount {
+  color: var(--dsw-alias-label-tertiary);
+  font: var(--dsw-font-xxxs-11);
+  white-space: nowrap;
 }
 
 .hint {
@@ -109,7 +114,7 @@
 
 .toolbar {
   display: grid;
-  grid-template-columns: var(--memory-cols);
+  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.4fr) auto;
   gap: 8px;
   align-items: center;
 }
@@ -119,16 +124,40 @@
   min-width: 0;
 }
 
-.select {
-  grid-column: 2;
-  justify-self: start;
+.select,
+.agentSelect {
   height: 30px;
+  min-width: 0;
   padding: 0 8px;
   border: 0.5px solid var(--dsw-alias-border-l2);
   border-radius: var(--dsw-radius-sm);
   background: var(--dsw-alias-bg-layer-2);
   color: var(--dsw-alias-label-primary);
   font: var(--dsw-font-xxs-12);
+}
+
+.select {
+  grid-column: 2;
+  justify-self: start;
+}
+
+.agentPicker {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: 6px;
+  min-width: 0;
+}
+
+.agentLabel {
+  flex: none;
+  color: var(--dsw-alias-label-tertiary);
+  font: var(--dsw-font-xxxs-11);
+  white-space: nowrap;
+}
+
+.agentSelect {
+  max-width: 190px;
 }
 
 .tableWrap {
@@ -166,6 +195,7 @@
 }
 
 .memoryTitle {
+  display: block;
   flex: 0 1 auto;
   min-width: 0;
   padding: 0;
@@ -192,6 +222,7 @@
 .typeChip,
 .privacyChip {
   display: inline-flex;
+  flex: none;
   align-items: center;
   height: 18px;
   padding: 0 6px;
@@ -220,7 +251,7 @@
 }
 
 .sourceMore {
-  margin-left: 4px;
+  flex: none;
   color: var(--dsw-alias-label-tertiary);
   font: var(--dsw-font-xxxs-11);
 }
@@ -230,8 +261,8 @@
   white-space: nowrap;
 }
 
-.actionsHead {
-  grid-column: span 2;
+.actionsHead,
+.privacyHead {
   text-align: right !important;
 }
 
@@ -239,7 +270,7 @@
   text-align: right;
 }
 
-/* The privacy chip is its own grid cell: beside the actions on wide screens,
+/* The privacy chip has its own column: beside the actions on wide screens,
    promoted to the title line on narrow ones so the second line keeps room for
    the source label. */
 .privacyCell {
@@ -385,66 +416,99 @@
   line-height: 1.6;
   resize: vertical;
 }
-/* The list: one grid template per row (the same tracks as the toolbar), a
-   single line per cell, hairline dividers and one hover fill for the row. */
-.listGrid {
-  display: flex;
-  flex-direction: column;
+/* The list is a real table with fixed column tracks shared by the header and
+   every row. Every body cell is one line at one fixed height so row dividers
+   and hover fills align across the whole table. */
+.memoryTable {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
 }
 
-.listHead,
-.listRow {
-  display: grid;
-  grid-template-columns: var(--memory-cols);
-  align-items: center;
+.colMemory {
+  width: auto;
 }
 
-.headCell {
+.colSource {
+  width: 27%;
+}
+
+.colUpdated {
+  width: 96px;
+}
+
+.colPrivacy {
+  width: 80px;
+}
+
+.colActions {
+  width: 212px;
+}
+
+.listArea[data-promotable='true'] .colActions {
+  width: 264px;
+}
+
+.memoryTable th {
   padding: 6px 10px;
   border-bottom: 1px solid var(--dsw-alias-border-l2);
   color: var(--dsw-alias-label-tertiary);
   font: var(--dsw-font-xxxs-strong-11);
+  text-align: left;
   white-space: nowrap;
 }
 
-.listRow > span {
-  padding: 8px 10px;
-  border-bottom: 1px solid var(--dsw-alias-border-l1);
+.memoryTable td {
+  height: 44px;
+  padding: 0 10px;
   font: var(--dsw-font-xxs-12);
   line-height: 1.5;
+  vertical-align: middle;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.listRow:last-child > span {
-  border-bottom: none;
+.memoryTable tbody tr {
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
 }
 
-.listRow:hover > span {
+.memoryTable tbody tr:hover {
   background: var(--dsw-alias-bg-layer-1);
 }
 
-/* Title, type chip and promotion status share the first track on one line;
+/* Title, type chip and promotion status share the first cell on one line;
    the title gives up width before the chips do. The review and shared tables
    keep their own wrapping `.memoryCell` below. */
+.titleCell {
+  min-width: 0;
+}
+
 .listMemoryCell {
   display: flex;
   align-items: center;
   gap: 6px;
+  width: 100%;
   min-width: 0;
+  overflow: hidden;
 }
 
 .listActionsCell {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
+  text-align: right;
   white-space: nowrap;
 }
 
 .sourceCell {
+  min-width: 0;
+}
+
+.sourceCellInner {
   display: flex;
   align-items: center;
   gap: 4px;
+  width: 100%;
   min-width: 0;
+  overflow: hidden;
 }
 
 /* Promotion status sits beside the memory title in the review table; the
@@ -459,6 +523,7 @@
 
 .promotionChip {
   display: inline-flex;
+  flex: none;
   align-items: center;
   height: 18px;
   padding: 0 6px;
@@ -611,34 +676,56 @@
   font: var(--dsw-font-xxs-12);
 }
 
-/* Narrow content column: the row degrades to two lines — title, type chip and
-   privacy chip first, then source, update instant and the action buttons —
-   without misalignment. The toolbar keeps search and filter on one line. */
+/* Narrow content column: the table rows degrade to two lines — title, type chip
+   and privacy chip first, then source, update instant and the action buttons —
+   while the toolbar puts search on its own line above the two filters. */
 @container memory-list (width < 760px) {
-  .listArea {
-    --memory-cols: minmax(0, 1fr) auto;
+  .toolbar {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  .listHead {
+  .search {
+    grid-column: 1 / -1;
+  }
+
+  .select {
+    grid-column: 1;
+  }
+
+  .agentPicker {
+    grid-column: 2;
+  }
+
+  .memoryTable,
+  .memoryTable tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .memoryTable colgroup,
+  .memoryTable thead {
     display: none;
   }
 
-  .listRow {
+  .memoryTable tbody tr {
+    display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto auto;
     grid-template-areas:
       'memory memory memory privacy'
       'source updated actions actions';
+    align-items: center;
     row-gap: 2px;
   }
 
   /* Compact side padding keeps the source track alive at 390px: the auto
      tracks (instant + actions) take what they need and the label ellipsises
      in the remainder instead of overlapping them. */
-  .listRow > span {
+  .memoryTable td {
+    height: auto;
     padding: 8px 6px;
   }
 
-  .listMemoryCell {
+  .titleCell {
     grid-area: memory;
   }
 

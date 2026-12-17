@@ -89,6 +89,19 @@ describe('built-in proactive resident', () => {
   })
 })
 
+describe('botAgent service', () => {
+  it('lists visible bots with the built-in super assistant first for other plugins', async () => {
+    const created = await callRoute(routes, 'create', draft('Helper'))
+    const service = ctx.get('botAgent') as { listAgents?: () => Array<{ id: string; name: string }> }
+    const agents = service.listAgents?.() ?? []
+    expect(agents[0]).toEqual({ id: BUILTIN_BOT_ID, name: '超级助手' })
+    expect(agents.some(agent => agent.id === RESIDENT_BOT_ID)).toBe(false)
+    expect(agents.some(agent => (
+      agent.id === (created.json.bot as BotWire).id && agent.name === 'Helper'
+    ))).toBe(true)
+  })
+})
+
 describe('CRUD', () => {
   it('creates a custom bot, registers its preset, and persists the record', async () => {
     const created = await callRoute(routes, 'create', draft('Helper'))

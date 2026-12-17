@@ -143,6 +143,8 @@ export const KB_API = {
   memoryGet: 'memory.get',
   memoryUpdate: 'memory.update',
   memoryForget: 'memory.forget',
+  /** Visible bot namespaces for the memory page's agent selector. */
+  memoryAgents: 'memory.agents',
   memorySettings: 'memory.settings',
   memorySetEnabled: 'memory.set-enabled',
   memorySaveSettings: 'memory.save-settings',
@@ -256,6 +258,14 @@ export const KB_API = {
 
 /** One method name. */
 export type KbApiMethod = (typeof KB_API)[keyof typeof KB_API]
+
+/** One bot-owned personal-memory namespace offered by the memory page selector. */
+export interface MemoryAgentOption {
+  /** Stable bot id used as the `?agentId=` scope; never rendered as the label. */
+  id: string
+  /** Human name shown in the selector. */
+  name: string
+}
 
 /**
  * Same-origin path for one API method, resolved against the document base.

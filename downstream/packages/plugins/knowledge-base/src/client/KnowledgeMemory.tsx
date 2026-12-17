@@ -3,13 +3,16 @@
  *
  * The page is deliberately small and quiet. It answers four questions — is memory
  * on, what has been remembered, where did it come from, and how do I correct or
- * forget it — and it never exposes the machinery behind those answers. Rows are
- * single-line: a short title with its type chip inline, a one-line source label,
- * the update instant, and the privacy chip beside the row actions; session ids,
- * tool names, paths, SOP lifecycle and JSON stay out of the surface. The settings
- * live in one dialog behind the header's gear button, as flat divider-separated
- * rows rather than inline cards. The switch never flips on click: both directions
- * open a confirmation, and only the confirmation calls the Host.
+ * forget it — and it never exposes the machinery behind those answers. Rows live
+ * in a real table with fixed columns: a short title with its type chip inline, a
+ * one-line source label, the update instant, a privacy chip and the row actions;
+ * session ids, tool names, paths, SOP lifecycle and JSON stay out of the surface.
+ * Personal memory is split into per-agent namespaces, so the toolbar carries an
+ * agent selector (defaulting to the built-in super assistant when bot-agent is
+ * mounted, with the legacy unassigned tree as the fallback). The settings live in
+ * one dialog behind the header's gear button, as flat divider-separated rows
+ * rather than inline cards. The switch never flips on click: both directions open
+ * a confirmation, and only the confirmation calls the Host.
  *
  * `KnowledgeMemory` owns the API state; `KnowledgeMemoryView` is the pure render
  * used by tests. Keeping the split means the table, the confirmation copy and the
@@ -21,7 +24,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Settings } from 'lucide-react'
 import { Button, Input, Modal, Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import { kbApiPath, readKnowledgeJson, type KbApiMethod } from '../api.ts'
+import { kbApiPath, readKnowledgeJson, type KbApiMethod, type MemoryAgentOption } from '../api.ts'
 import {
   MEMORY_SOURCES_COPY,
   humanizeMemoryEvidence,
@@ -193,6 +196,11 @@ export interface KnowledgeMemoryViewProps {
   typeFilter: string
   onQueryChange: (value: string) => void
   onTypeFilterChange: (value: string) => void
+  /** Visible bot namespaces from bot-agent; empty hides the selector. */
+  agents: MemoryAgentOption[]
+  /** Selected agent namespace; undefined addresses the legacy unassigned tree. */
+  agentId: string | undefined
+  onAgentChange: (agentId: string | undefined) => void
   /** Ask to flip the switch; the container opens the confirmation. */
   onToggleRequest: (enabled: boolean) => void
   /** Target state while a confirmation is open. */
@@ -245,8 +253,13 @@ type MemoryRoute = Extract<KbApiMethod, `memory.${string}`>
 async function memoryRequest<T extends Record<string, unknown>>(
   route: MemoryRoute,
   body: Record<string, unknown> = {},
+  agentId?: string,
 ): Promise<T & { error?: string }> {
-  const response = await fetch(kbApiPath(route), {
+  const path = kbApiPath(route)
+  const url = agentId === undefined || agentId === ''
+    ? path
+    : `${path}?agentId=${encodeURIComponent(agentId)}`
+  const response = await fetch(url, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
@@ -435,6 +448,8 @@ export function KnowledgeMemoryView(props: KnowledgeMemoryViewProps): ReactNode 
   const visible = props.list.status === 'ready'
     ? props.list.entries.filter(entry => matches(entry, props.query, props.typeFilter))
     : []
+  const total = props.list.status === 'ready' ? props.list.entries.length : 0
+  const filtering = props.query.trim() !== '' || props.typeFilter !== ''
   const detail = props.detail
   const editing = props.editing
   const forgetTarget = props.forgetTarget
@@ -455,7 +470,18 @@ export function KnowledgeMemoryView(props: KnowledgeMemoryViewProps): ReactNode 
     <div className={styles.page} data-testid="memory-page">
       <header className={styles.header}>
         <div className={styles.heading}>
-          <h2 className={styles.title}>{t('menu.memory')}</h2>
+          <div className={styles.titleRow}>
+            <h2 className={styles.title}>{t('menu.memory')}</h2>
+            {total > 0 && (
+              <span className={styles.listCount} data-testid="memory-count">
+                {filtering
+                  ? t('memoryListFilteredCount')
+                    .replace('{shown}', String(visible.length))
+                    .replace('{total}', String(total))
+                  : t('memoryListCount').replace('{n}', String(total))}
+              </span>
+            )}
+          </div>
           <p className={styles.hint}>{t('memoryHint')}</p>
         </div>
         <div className={styles.switchGroup}>
@@ -521,6 +547,26 @@ export function KnowledgeMemoryView(props: KnowledgeMemoryViewProps): ReactNode 
             <option key={type} value={type}>{t(typeKey(type))}</option>
           ))}
         </select>
+        {props.agents.length > 0 && (
+          <label className={styles.agentPicker}>
+            <span className={styles.agentLabel}>{t('memoryAgentLabel')}</span>
+            <select
+              className={styles.agentSelect}
+              value={props.agentId ?? ''}
+              aria-label={t('memoryAgentLabel')}
+              data-testid="memory-agent-select"
+              onChange={(event: { target: { value: string } }) => {
+                const next = event.target.value
+                props.onAgentChange(next === '' ? undefined : next)
+              }}
+            >
+              {props.agents.map(agent => (
+                <option key={agent.id} value={agent.id}>{agent.name}</option>
+              ))}
+              <option value="">{t('memoryScopeLegacy')}</option>
+            </select>
+          </label>
+        )}
       </div>
 
       {promotion !== undefined && promotion.canReview && promotion.reviewQueue.length > 0 && (
@@ -606,52 +652,70 @@ export function KnowledgeMemoryView(props: KnowledgeMemoryViewProps): ReactNode 
         <p className={styles.notice} data-testid="memory-no-matches">{t('memoryNoMatches')}</p>
       )}
       {props.list.status === 'ready' && visible.length > 0 && (
-        <div className={styles.listGrid} role="table" aria-label={t('menu.memory')}>
-          <div className={styles.listHead} role="row">
-            <span role="columnheader" className={styles.headCell}>{t('memoryColumnMemory')}</span>
-            <span role="columnheader" className={styles.headCell}>{t('memoryColumnSource')}</span>
-            <span role="columnheader" className={styles.headCell}>{t('memoryColumnUpdated')}</span>
-            <span role="columnheader" className={styles.headCell + ' ' + styles.actionsHead}>{t('memoryColumnActions')}</span>
-          </div>
-          {visible.map(entry => (
-            <div key={entry.id} className={styles.listRow} role="row" data-testid="memory-row">
-              <span role="cell" className={styles.listMemoryCell}>
-                <button
-                  type="button"
-                  className={styles.memoryTitle}
-                  title={entry.title}
-                  onClick={() => { props.onOpenDetail(entry) }}
-                >
-                  {entry.title}
-                </button>
-                <span className={styles.typeChip}>{t(typeKey(entry.type))}</span>
-                {promotionByMemory.get(entry.id) !== undefined && (
-                  <span
-                    className={styles.promotionChip}
-                    data-status={promotionByMemory.get(entry.id)?.status}
-                    title={promotionTargetLabel(t, promotionByMemory.get(entry.id)!)}
-                  >
-                    {t(promotionStatusKey(promotionByMemory.get(entry.id)?.status))}
-                  </span>
-                )}
-              </span>
-              <span role="cell" className={styles.sourceCell}>
-                <span className={styles.sourceLabel} title={sourceLabel(t, entry)}>{sourceLabel(t, entry)}</span>
-                {sourcesOf(entry).length > 1 && (
-                  <span className={styles.sourceMore} title={t('memoryMoreSources').replace('{n}', String(sourcesOf(entry).length - 1))}>
-                    +{sourcesOf(entry).length - 1}
-                  </span>
-                )}
-              </span>
-              <span role="cell" className={styles.timeCell}>{relativeTime(t, entry.updatedAt, props.locale)}</span>
-              <span role="cell" className={styles.privacyCell}>
-                <span className={styles.privacyChip}>{t(privacyKey(entry.privacy))}</span>
-              </span>
-              <span role="cell" className={styles.listActionsCell} data-testid="memory-row-actions">
-                {rowActions(t, entry, props)}
-              </span>
-            </div>
-          ))}
+        <div className={styles.tableWrap}>
+          <table className={styles.memoryTable} aria-label={t('menu.memory')} data-testid="memory-table">
+            <colgroup>
+              <col className={styles.colMemory} />
+              <col className={styles.colSource} />
+              <col className={styles.colUpdated} />
+              <col className={styles.colPrivacy} />
+              <col className={styles.colActions} />
+            </colgroup>
+            <thead>
+              <tr>
+                <th scope="col">{t('memoryColumnMemory')}</th>
+                <th scope="col">{t('memoryColumnSource')}</th>
+                <th scope="col">{t('memoryColumnUpdated')}</th>
+                <th scope="col" className={styles.privacyHead}>{t('memoryColumnPrivacy')}</th>
+                <th scope="col" className={styles.actionsHead}>{t('memoryColumnActions')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map(entry => (
+                <tr key={entry.id} data-testid="memory-row">
+                  <td className={styles.titleCell}>
+                    <span className={styles.listMemoryCell}>
+                      <button
+                        type="button"
+                        className={styles.memoryTitle}
+                        title={entry.title}
+                        onClick={() => { props.onOpenDetail(entry) }}
+                      >
+                        {entry.title}
+                      </button>
+                      <span className={styles.typeChip}>{t(typeKey(entry.type))}</span>
+                      {promotionByMemory.get(entry.id) !== undefined && (
+                        <span
+                          className={styles.promotionChip}
+                          data-status={promotionByMemory.get(entry.id)?.status}
+                          title={promotionTargetLabel(t, promotionByMemory.get(entry.id)!)}
+                        >
+                          {t(promotionStatusKey(promotionByMemory.get(entry.id)?.status))}
+                        </span>
+                      )}
+                    </span>
+                  </td>
+                  <td className={styles.sourceCell}>
+                    <span className={styles.sourceCellInner}>
+                      <span className={styles.sourceLabel} title={sourceLabel(t, entry)}>{sourceLabel(t, entry)}</span>
+                      {sourcesOf(entry).length > 1 && (
+                        <span className={styles.sourceMore} title={t('memoryMoreSources').replace('{n}', String(sourcesOf(entry).length - 1))}>
+                          +{sourcesOf(entry).length - 1}
+                        </span>
+                      )}
+                    </span>
+                  </td>
+                  <td className={styles.timeCell}>{relativeTime(t, entry.updatedAt, props.locale)}</td>
+                  <td className={styles.privacyCell}>
+                    <span className={styles.privacyChip}>{t(privacyKey(entry.privacy))}</span>
+                  </td>
+                  <td className={styles.listActionsCell} data-testid="memory-row-actions">
+                    {rowActions(t, entry, props)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
       </div>
@@ -1044,6 +1108,8 @@ export function KnowledgeMemory(props: KnowledgeMemoryProps): ReactNode {
   const [list, setList] = useState<MemoryListSnapshot>({ status: 'loading', entries: [] })
   const [query, setQuery] = useState('')
   const [typeFilter, setTypeFilter] = useState('')
+  const [agents, setAgents] = useState<MemoryAgentOption[]>([])
+  const [agentId, setAgentId] = useState<string | undefined>()
   const [pendingEnabled, setPendingEnabled] = useState<boolean | undefined>()
   const [toggleBusy, setToggleBusy] = useState(false)
   const [toggleError, setToggleError] = useState<string | undefined>()
@@ -1065,12 +1131,15 @@ export function KnowledgeMemory(props: KnowledgeMemoryProps): ReactNode {
     busy: false,
   })
   const detailRequest = useRef(0)
+  const listRequest = useRef(0)
+  const promotionsRequest = useRef(0)
+  const sharedRequest = useRef(0)
 
-  const loadSettings = useCallback(async (): Promise<void> => {
+  const loadSettings = useCallback(async (scopeAgentId?: string): Promise<void> => {
     setSettingsLoading(true)
     setSettingsError(undefined)
     try {
-      const body = await memoryRequest('memory.settings')
+      const body = await memoryRequest('memory.settings', {}, scopeAgentId)
       if (body.error !== undefined) throw new Error(body.error)
       setEnabled(body.enabled === true)
       const minutes = numberField(body.consolidationIntervalMinutes, 60)
@@ -1099,23 +1168,30 @@ export function KnowledgeMemory(props: KnowledgeMemoryProps): ReactNode {
     }
   }, [])
 
-  const loadList = useCallback(async (): Promise<void> => {
+  const loadList = useCallback(async (scopeAgentId?: string): Promise<void> => {
+    const request = listRequest.current + 1
+    listRequest.current = request
     setList(current => ({ status: 'loading', entries: current.entries }))
     try {
-      const body = await memoryRequest('memory.list')
+      const body = await memoryRequest('memory.list', {}, scopeAgentId)
+      if (request !== listRequest.current) return
       if (body.error !== undefined) throw new Error(body.error)
       const entries = Array.isArray(body.entries)
         ? (body.entries as MemoryEntryView[]).filter(entry => typeof entry?.id === 'string' && typeof entry.title === 'string')
         : []
       setList({ status: 'ready', entries })
     } catch (error: unknown) {
+      if (request !== listRequest.current) return
       setList({ status: 'error', entries: [], error: failureText(error) })
     }
   }, [])
 
-  const loadPromotions = useCallback(async (): Promise<void> => {
+  const loadPromotions = useCallback(async (scopeAgentId?: string): Promise<void> => {
+    const request = promotionsRequest.current + 1
+    promotionsRequest.current = request
     try {
-      const body = await memoryRequest('memory.promotions', { view: 'review' })
+      const body = await memoryRequest('memory.promotions', { view: 'review' }, scopeAgentId)
+      if (request !== promotionsRequest.current) return
       // A caller without review permission gets a 403 body here; that is a normal
       // page state (the row action and review section stay hidden), not an error.
       if (body.error !== undefined) return
@@ -1145,9 +1221,12 @@ export function KnowledgeMemory(props: KnowledgeMemoryProps): ReactNode {
     }
   }, [])
 
-  const loadShared = useCallback(async (): Promise<void> => {
+  const loadShared = useCallback(async (scopeAgentId?: string): Promise<void> => {
+    const request = sharedRequest.current + 1
+    sharedRequest.current = request
     try {
-      const body = await memoryRequest('memory.shared')
+      const body = await memoryRequest('memory.shared', {}, scopeAgentId)
+      if (request !== sharedRequest.current) return
       if (body.error !== undefined) return
       const entries = Array.isArray(body.entries)
         ? (body.entries as SharedMemoryView[]).filter(item => typeof item?.id === 'string' && typeof item.title === 'string')
@@ -1158,19 +1237,76 @@ export function KnowledgeMemory(props: KnowledgeMemoryProps): ReactNode {
     }
   }, [])
 
-  useEffect(() => {
-    void loadSettings()
-    void loadList()
-    void loadPromotions()
-    void loadShared()
+  const loadAgents = useCallback(async (): Promise<void> => {
+    let scopeAgentId: string | undefined
+    try {
+      const body = await memoryRequest('memory.agents')
+      if (body.error !== undefined) throw new Error(body.error)
+      const listed = Array.isArray(body.agents)
+        ? (body.agents as MemoryAgentOption[]).filter(item => (
+            typeof item?.id === 'string' && item.id !== ''
+            && typeof item?.name === 'string' && item.name !== ''
+          ))
+        : []
+      const defaultId = typeof body.defaultAgentId === 'string'
+        && listed.some(item => item.id === body.defaultAgentId)
+        ? body.defaultAgentId
+        : listed[0]?.id
+      setAgents(listed)
+      setAgentId(defaultId)
+      scopeAgentId = defaultId
+    } catch {
+      // A Host without memory.agents (or without bot-agent) has only the legacy tree.
+      setAgents([])
+      setAgentId(undefined)
+    }
+    await Promise.all([
+      loadSettings(scopeAgentId),
+      loadList(scopeAgentId),
+      loadPromotions(scopeAgentId),
+      loadShared(scopeAgentId),
+    ])
   }, [loadList, loadPromotions, loadSettings, loadShared])
+
+  useEffect(() => {
+    void loadAgents()
+  }, [loadAgents])
+
+  const changeAgent = useCallback((next: string | undefined): void => {
+    if (next === agentId) return
+    setAgentId(next)
+    detailRequest.current += 1
+    setDetail(undefined)
+    setDetailLoading(false)
+    setEditing(undefined)
+    setForgetTarget(undefined)
+    setPromotion(current => ({
+      ...current,
+      promotions: [],
+      reviewQueue: [],
+      shared: [],
+      canPromoteGlobal: false,
+      canPromoteDepartments: [],
+      canReview: false,
+      busy: false,
+      error: undefined,
+      notice: undefined,
+      target: undefined,
+    }))
+    setList({ status: 'loading', entries: [] })
+    void Promise.all([
+      loadList(next),
+      loadPromotions(next),
+      loadShared(next),
+    ])
+  }, [agentId, loadList, loadPromotions, loadShared])
 
   const openDetail = useCallback((entry: MemoryEntryView): void => {
     const request = detailRequest.current + 1
     detailRequest.current = request
     setDetail(entry)
     setDetailLoading(true)
-    void memoryRequest('memory.get', { id: entry.id })
+    void memoryRequest('memory.get', { id: entry.id }, agentId)
       .then((body) => {
         if (request !== detailRequest.current) return
         if (body.error === undefined) setDetail(current => current === undefined ? current : detailFromPayload(body, current))
@@ -1179,7 +1315,7 @@ export function KnowledgeMemory(props: KnowledgeMemoryProps): ReactNode {
       .finally(() => {
         if (request === detailRequest.current) setDetailLoading(false)
       })
-  }, [])
+  }, [agentId])
 
   const closeDetail = useCallback((): void => {
     detailRequest.current += 1
@@ -1198,7 +1334,7 @@ export function KnowledgeMemory(props: KnowledgeMemoryProps): ReactNode {
     setToggleBusy(true)
     setToggleError(undefined)
     try {
-      const body = await memoryRequest('memory.set-enabled', { enabled: target })
+      const body = await memoryRequest('memory.set-enabled', { enabled: target }, agentId)
       if (body.error !== undefined) throw new Error(body.error)
       setEnabled(typeof body.enabled === 'boolean' ? body.enabled : target)
       if (typeof body.consolidationIntervalMinutes === 'number') {
@@ -1211,7 +1347,7 @@ export function KnowledgeMemory(props: KnowledgeMemoryProps): ReactNode {
     } finally {
       setToggleBusy(false)
     }
-  }, [pendingEnabled])
+  }, [agentId, pendingEnabled])
 
   const openSettings = useCallback((): void => {
     setSettingsSaveError(undefined)
@@ -1250,7 +1386,7 @@ export function KnowledgeMemory(props: KnowledgeMemoryProps): ReactNode {
       const body = await memoryRequest('memory.save-settings', {
         consolidationIntervalMinutes: minutes,
         guardianMaxSubagents: subagents,
-      })
+      }, agentId)
       if (body.error !== undefined) throw new Error(body.error)
       if (typeof body.enabled === 'boolean') setEnabled(body.enabled)
       const savedMinutes = numberField(body.consolidationIntervalMinutes, minutes)
@@ -1265,14 +1401,14 @@ export function KnowledgeMemory(props: KnowledgeMemoryProps): ReactNode {
     } finally {
       setSettingsSaving(false)
     }
-  }, [intervalDraft, subagentsDraft, intervalMin, intervalMax, subagentsMin, subagentsMax, t])
+  }, [agentId, intervalDraft, subagentsDraft, intervalMin, intervalMax, subagentsMin, subagentsMax, t])
 
   const saveGitRemote = useCallback(async (next: boolean): Promise<void> => {
     setGitRemoteBusy(true)
     setGitRemoteError(undefined)
     setGitRemoteSaved(false)
     try {
-      const body = await memoryRequest('memory.save-settings', { gitRemoteEnabled: next })
+      const body = await memoryRequest('memory.save-settings', { gitRemoteEnabled: next }, agentId)
       if (body.error !== undefined) throw new Error(body.error)
       if (typeof body.enabled === 'boolean') setEnabled(body.enabled)
       // The stored answer wins; a Host that does not report the field keeps the
@@ -1284,7 +1420,7 @@ export function KnowledgeMemory(props: KnowledgeMemoryProps): ReactNode {
     } finally {
       setGitRemoteBusy(false)
     }
-  }, [])
+  }, [agentId])
 
   const runQuickConfig = useCallback(async (): Promise<void> => {
     setQuickConfigBusy(true)
@@ -1314,7 +1450,7 @@ export function KnowledgeMemory(props: KnowledgeMemoryProps): ReactNode {
     setEditBusy(true)
     setEditError(undefined)
     try {
-      const body = await memoryRequest('memory.update', { id: editing.id, content: editing.content })
+      const body = await memoryRequest('memory.update', { id: editing.id, content: editing.content }, agentId)
       if (body.error !== undefined) throw new Error(body.error)
       setList(current => current.status !== 'ready' ? current : {
         status: 'ready',
@@ -1328,7 +1464,7 @@ export function KnowledgeMemory(props: KnowledgeMemoryProps): ReactNode {
     } finally {
       setEditBusy(false)
     }
-  }, [editing])
+  }, [agentId, editing])
 
   const startForget = useCallback((entry: MemoryEntryView): void => {
     setDetail(undefined)
@@ -1341,7 +1477,7 @@ export function KnowledgeMemory(props: KnowledgeMemoryProps): ReactNode {
     setForgetBusy(true)
     setForgetError(undefined)
     try {
-      const body = await memoryRequest('memory.forget', { id: forgetTarget.id })
+      const body = await memoryRequest('memory.forget', { id: forgetTarget.id }, agentId)
       if (body.error !== undefined) throw new Error(body.error)
       setList(current => current.status !== 'ready' ? current : {
         status: 'ready',
@@ -1353,7 +1489,7 @@ export function KnowledgeMemory(props: KnowledgeMemoryProps): ReactNode {
     } finally {
       setForgetBusy(false)
     }
-  }, [forgetTarget])
+  }, [agentId, forgetTarget])
 
   const startPromotion = useCallback((entry: MemoryEntryView): void => {
     setPromotion(current => ({
@@ -1396,7 +1532,7 @@ export function KnowledgeMemory(props: KnowledgeMemoryProps): ReactNode {
           ? { departmentCode: promotion.canPromoteDepartments[0] }
           : {}),
         confirm: target.confirm,
-      })
+      }, agentId)
       if (body.error !== undefined) throw new Error(body.error)
       const applied = body.applied === true
       setPromotion(current => ({
@@ -1406,16 +1542,16 @@ export function KnowledgeMemory(props: KnowledgeMemoryProps): ReactNode {
         error: undefined,
         notice: applied ? t('memoryPromoteApplied') : t('memoryPromotePending'),
       }))
-      await Promise.all([loadPromotions(), loadShared()])
+      await Promise.all([loadPromotions(agentId), loadShared(agentId)])
     } catch (error: unknown) {
       setPromotion(current => ({ ...current, busy: false, error: failureText(error) }))
     }
-  }, [loadPromotions, loadShared, promotion.canPromoteDepartments, promotion.target, t])
+  }, [agentId, loadPromotions, loadShared, promotion.canPromoteDepartments, promotion.target, t])
 
   const reviewPromotion = useCallback(async (id: string, decision: 'approve' | 'reject'): Promise<void> => {
     setPromotion(current => ({ ...current, busy: true, error: undefined, notice: undefined }))
     try {
-      const body = await memoryRequest('memory.review-promotion', { id, decision })
+      const body = await memoryRequest('memory.review-promotion', { id, decision }, agentId)
       if (body.error !== undefined) throw new Error(body.error)
       setPromotion(current => ({
         ...current,
@@ -1423,11 +1559,11 @@ export function KnowledgeMemory(props: KnowledgeMemoryProps): ReactNode {
         error: undefined,
         notice: decision === 'approve' ? t('memoryReviewApproved') : t('memoryReviewRejected'),
       }))
-      await Promise.all([loadPromotions(), loadShared()])
+      await Promise.all([loadPromotions(agentId), loadShared(agentId)])
     } catch (error: unknown) {
       setPromotion(current => ({ ...current, busy: false, error: failureText(error) }))
     }
-  }, [loadPromotions, loadShared, t])
+  }, [agentId, loadPromotions, loadShared, t])
 
   return (
     <KnowledgeMemoryView
@@ -1473,6 +1609,9 @@ export function KnowledgeMemory(props: KnowledgeMemoryProps): ReactNode {
       typeFilter={typeFilter}
       onQueryChange={setQuery}
       onTypeFilterChange={setTypeFilter}
+      agents={agents}
+      agentId={agentId}
+      onAgentChange={changeAgent}
       onToggleRequest={requestToggle}
       {...(pendingEnabled === undefined ? {} : { pendingEnabled })}
       toggleBusy={toggleBusy}
@@ -1496,8 +1635,8 @@ export function KnowledgeMemory(props: KnowledgeMemoryProps): ReactNode {
       onStartForget={startForget}
       onCancelForget={() => { setForgetTarget(undefined) }}
       onConfirmForget={() => { void confirmForget() }}
-      onRetrySettings={() => { void loadSettings() }}
-      onRetryList={() => { void loadList() }}
+      onRetrySettings={() => { void loadSettings(agentId) }}
+      onRetryList={() => { void loadList(agentId) }}
       {...(onOpenSource === undefined ? {} : { onOpenSource })}
       promotion={promotion}
       promotionActions={{

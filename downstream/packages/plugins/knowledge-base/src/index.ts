@@ -112,6 +112,7 @@ import { applySummaryWriteback, summarySnapshotPathFor } from './summaryWritebac
 import { createMemoryTools, createMemoryContextAlias, type MemoryToolHost } from './memoryTools.ts'
 import { ensurePersonalMemoryGraph } from './memoryGraphBootstrap.ts'
 import { MemoryStore, PERSONAL_MEMORY_FOLDER, isPerceptionPath } from './memoryStore.ts'
+import type { MemoryAgentOption } from './api.ts'
 import { memoryEntryTitle, renderMemoryEntryBody, type MemorySourcesLocale } from './memoryDisplay.ts'
 import { SqliteMemoryMetaStore } from './memoryMetaStore.ts'
 import { MemorySettingsStore } from './memorySettings.ts'
@@ -2922,6 +2923,34 @@ export async function resolveWorkflowActor(ctx: Context, config: Config): Promis
 }
 
 /**
+ * Visible bot namespaces reported by the optional bot-agent service.
+ *
+ * bot-agent owns the bot records and exposes its visible agents through the
+ * `botAgent` service seam. A deployment without that plugin answers an empty
+ * list, so the memory page keeps only the legacy personal tree.
+ */
+function memoryAgentsFromContext(ctx: Context): MemoryAgentOption[] {
+  const service = (ctx as unknown as { get(name: string): unknown }).get('botAgent') as
+    | { listAgents?: () => unknown }
+    | undefined
+  if (typeof service?.listAgents !== 'function') return []
+  const listed = service.listAgents()
+  if (!Array.isArray(listed)) return []
+  const seen = new Set<string>()
+  const agents: MemoryAgentOption[] = []
+  for (const item of listed) {
+    if (typeof item !== 'object' || item === null) continue
+    const rawId = (item as { id?: unknown }).id
+    if (typeof rawId !== 'string' || !isSafeAgentId(rawId) || seen.has(rawId)) continue
+    const rawName = (item as { name?: unknown }).name
+    const name = typeof rawName === 'string' && rawName.trim() !== '' ? rawName.trim() : rawId
+    seen.add(rawId)
+    agents.push({ id: rawId, name })
+  }
+  return agents
+}
+
+/**
  * The backend permission one HTTP method needs.
  *
  * The named file operations are the routes the page and the file tools actually call;
@@ -2934,7 +2963,7 @@ export function permissionForKbRoute(method: string): string | undefined {
   if (method === 'trash' || method === 'trash.remove' || method === 'trash.restore') return 'kb:file:delete'
   // Memory management is a product surface over the caller's own personal tree:
   // reading the page needs read, correcting needs write, forgetting needs delete.
-  if (method === 'memory.list' || method === 'memory.get' || method === 'memory.settings') return 'kb:file:read'
+  if (method === 'memory.list' || method === 'memory.get' || method === 'memory.settings' || method === 'memory.agents') return 'kb:file:read'
   if (method === 'memory.update' || method === 'memory.set-enabled' || method === 'memory.save-settings') return 'kb:file:write'
   if (method === 'memory.forget') return 'kb:file:delete'
   // Promotion is a review action: the shared list stays a normal read, while the
@@ -6513,6 +6542,7 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
           case 'memory.get':
           case 'memory.update':
           case 'memory.forget':
+          case 'memory.agents':
           case 'memory.settings':
           case 'memory.set-enabled':
           case 'memory.save-settings': {
@@ -6546,6 +6576,7 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
                 store: memoryStoreFor(caller.userId, agentId),
                 settings: new MemorySettingsStore(memoryUsersRoot),
                 defaultEnabled,
+                agents: memoryAgentsFromContext(ctx),
                 graphWriter: new MemoryGraphWriter({
                   scopeRoot: personalScope,
                   displayMeta: () => memoryMetaFor(caller.userId, agentId).listDisplayByRootRelPath(),

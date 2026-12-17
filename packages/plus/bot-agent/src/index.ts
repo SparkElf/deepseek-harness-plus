@@ -514,9 +514,14 @@ export function apply(ctx: Context, config: Config = {}): void {
     await ensureBuiltin(domain)
     await ensureResidentBuiltin(domain)
     // Other plugins (knowledge-base, proactive-agent) read the per-agent
-    // proactive switch through this optional service; no compile-time dependency.
+    // proactive switch and the visible agent list through this optional service;
+    // no compile-time dependency.
     ;(ctx as unknown as { provide(name: string, value: unknown): void }).provide('botAgent', {
       memoryPolicyFor: (agentId: string) => domain.table('bots').get(brandString<BotId>(agentId))?.memoryPolicy,
+      listAgents: () => listBots(domain)
+        .filter(bot => !bot.hidden)
+        .sort((a, b) => Number(b.builtin) - Number(a.builtin))
+        .map(bot => ({ id: String(bot.id), name: bot.name })),
     })
     // Narrow each bot's tools and knowledge scope on the agents bound to it
     // (header agentId, falling back to the composed preset).
