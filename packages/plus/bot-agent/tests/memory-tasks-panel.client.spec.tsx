@@ -11,16 +11,16 @@ const t = (key: keyof typeof zh): string => zh[key]
 
 const BUILTIN: MemoryTaskWire = {
   id: 'proactive-14', name: '每天早上给我一页今天要注意什么', kind: 'perception',
-  dims: [1, 5], types: [], prompt: '执行任务 14', trigger: { kind: 'daily', time: '08:30' },
+  dims: [1, 5], types: [], prompt: '执行任务 14',
   enabled: true, builtin: true, createdAt: 0,
 }
 const GUARDIAN: MemoryTaskWire = {
   id: 'memory-guardian', name: '记忆守护（整理）', kind: 'organize', dims: [], types: ['fact'],
-  prompt: '整理记忆', trigger: { kind: 'daily', time: '03:00' }, enabled: true, builtin: true, createdAt: 0,
+  prompt: '整理记忆', enabled: true, builtin: true, createdAt: 0,
 }
 const USER_TASK: MemoryTaskWire = {
   id: 'task-1', name: '我的整理', kind: 'organize', dims: [], types: ['fact', 'sop'], prompt: '整理',
-  trigger: { kind: 'weekly', weekday: 7, time: '20:30' }, enabled: false, builtin: false, createdAt: 1,
+  enabled: false, builtin: false, createdAt: 1,
 }
 
 function props(over: Partial<MemoryTasksPanelProps> = {}): MemoryTasksPanelProps {
@@ -57,6 +57,10 @@ describe('memory tasks panel', () => {
     expect(document.querySelector('[data-memory-task-tab="builtin"]')).toBeTruthy()
     expect(document.querySelector('[data-memory-task-icon="perception"]')).toBeTruthy()
     expect(document.querySelector('[data-memory-task="task-1"]')).toBeNull()
+    const builtinCard = document.querySelector('[data-memory-task="proactive-14"]') as HTMLElement
+    expect(builtinCard.textContent).toContain('维度 1, 5')
+    expect(builtinCard.textContent).not.toContain('每日')
+    expect(builtinCard.textContent).not.toContain(BUILTIN.prompt)
 
     fireEvent.click(tab('personal'))
     expect(await screen.findByText(USER_TASK.name)).toBeTruthy()
@@ -89,7 +93,7 @@ describe('memory tasks panel', () => {
     expect(screen.queryByText(GUARDIAN.name)).toBeNull()
   })
 
-  it('creates a perception task from the dialog with selected dims and trigger', async () => {
+  it('creates a perception task from the dialog with selected dims', async () => {
     const create = vi.fn(async draft => ({ ...USER_TASK, ...draft, id: 'task-new', builtin: false }))
     render(<MemoryTasksPanel {...props({ create })} />)
     await screen.findByText(BUILTIN.name)
@@ -98,13 +102,13 @@ describe('memory tasks panel', () => {
     fireEvent.change(screen.getByPlaceholderText(zh.memoryTaskNamePlaceholder), { target: { value: '我的观察' } })
     fireEvent.change(screen.getByLabelText(zh.memoryTaskPrompt), { target: { value: '看主线' } })
     fireEvent.click(screen.getByLabelText(/主线与目标/))
-    fireEvent.change(screen.getByLabelText(zh.memoryTaskTime), { target: { value: '09:15' } })
     fireEvent.click(screen.getByText(zh.memoryTaskSave))
     await waitFor(() => { expect(create).toHaveBeenCalled() })
     expect(create.mock.calls[0]![0]).toMatchObject({
       name: '我的观察', kind: 'perception', dims: [1], types: [], prompt: '看主线',
-      trigger: { kind: 'daily', time: '09:15' }, enabled: true,
+      enabled: true,
     })
+    expect(create.mock.calls[0]![0]).not.toHaveProperty('trigger')
   })
 
   it('validates required name, prompt, and dims', async () => {

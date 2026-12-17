@@ -46,12 +46,10 @@ import { registerSelfProfileTools } from './self-profile.ts'
 import {
   ensureSuperSession,
   reinitSuperSession,
-  selectSessionCreationCwd,
   superSessionHost,
   SUPER_SETUP_DELAY_MS,
   SUPER_SETUP_MAX_ATTEMPTS,
   SUPER_SETUP_RETRY_MS,
-  type SuperSessionRegistryFace,
   type SuperSessionOutcome,
 } from './super-session.ts'
 import { BUILTIN_MEMORY_TASKS, cloneMemoryTask } from './memory-tasks.ts'
@@ -64,7 +62,6 @@ import { registerMemoryTaskTools } from './memory-task-tools.ts'
 import {
   deleteMemoryTaskAutomations,
   pauseBotMemoryTaskAutomations,
-  pauseLegacyProactiveSchedules,
   reconcileBotMemoryTasks,
   type MemoryTaskScheduleFace,
 } from './memory-task-schedule.ts'
@@ -147,12 +144,6 @@ async function readJson(req: IncomingMessage, maxBytes: number): Promise<Record<
 function requireString(value: unknown, field: string): string {
   if (typeof value !== 'string' || value === '') throw new Error(`missing ${field}`)
   return value
-}
-
-/** Every memory task, built-in first then user tasks by creation order. */
-function listMemoryTasks(domain: Domain<typeof memoryTasksDomain>): MemoryTask[] {
-  return [...domain.table('tasks').entries()].map(([, task]) => task)
-    .sort((a, b) => Number(b.builtin) - Number(a.builtin) || a.createdAt - b.createdAt)
 }
 
 /**
@@ -499,24 +490,16 @@ export function apply(ctx: Context, config: Config = {}): void {
       if (persistence === undefined) return undefined
       return (await persistence.stat(sessionId))?.header.agentId
     }
-    const resolveTaskCwd = async (): Promise<string> => {
-      const registry = ctx.get('workspaceRegistry') as SuperSessionRegistryFace | undefined
-      return registry === undefined ? process.cwd() : await selectSessionCreationCwd(registry)
-    }
-    const reconcileBot = (bot: Bot, options: { readonly syncTaskId?: string } = {}): Promise<void> => {
+    const reconcileBot = (bot: Bot): Promise<void> => {
       if (bot.hidden) return Promise.resolve()
       return serializeMemoryTaskWork(async () => {
         const schedule = ctx.get('schedule') as MemoryTaskScheduleFace | undefined
         if (schedule === undefined) return
         try {
-          const cwd = await resolveTaskCwd()
           const result = await reconcileBotMemoryTasks({
             schedule,
             bot,
-            tasks: listMemoryTasks(tasksDomain),
-            cwd,
             sessionAgentId: sessionAgentIdFor,
-            ...(options.syncTaskId === undefined ? {} : { syncTaskId: options.syncTaskId }),
             logger: warnLogger,
           })
           if (result.failed.length > 0) {
@@ -527,22 +510,6 @@ export function apply(ctx: Context, config: Config = {}): void {
         }
       })
     }
-    const syncTaskBoundBots = (task: MemoryTask): Promise<void> => serializeMemoryTaskWork(async () => {
-      const schedule = ctx.get('schedule') as MemoryTaskScheduleFace | undefined
-      if (schedule === undefined) return
-      try {
-        const cwd = await resolveTaskCwd()
-        const tasks = listMemoryTasks(tasksDomain)
-        for (const bot of listBots(domain)) {
-          if (bot.hidden || !bot.memoryPolicy.taskIds.includes(task.id)) continue
-          await reconcileBotMemoryTasks({
-            schedule, bot, tasks, cwd, sessionAgentId: sessionAgentIdFor, syncTaskId: task.id, logger: warnLogger,
-          })
-        }
-      } catch (error) {
-        ctx.logger.warn(`bot-agent: memory task '${task.id}' automations not synced`, error)
-      }
-    })
     const removeTaskEverywhere = (task: MemoryTask): Promise<void> => serializeMemoryTaskWork(async () => {
       const bots = domain.table('bots')
       for (const bot of listBots(domain)) {
@@ -587,7 +554,6 @@ export function apply(ctx: Context, config: Config = {}): void {
     const memoryTaskService = createMemoryTaskService({
       domain: tasksDomain,
       ...config.memoryTasksDir === undefined ? {} : { mirrorDir: config.memoryTasksDir },
-      syncTaskBoundBots,
       removeTaskEverywhere,
       warn: warnLogger.warn,
     })
@@ -649,9 +615,9 @@ export function apply(ctx: Context, config: Config = {}): void {
       }, attempt === 0 ? SUPER_SETUP_DELAY_MS : SUPER_SETUP_RETRY_MS)
     }
     attemptSuperSession(0)
-    // Reconcile every existing bot's bound memory tasks at boot after the
-    // schedule and workspace services settle. Legacy global proactive schedules
-    // are paused once so they do not double-fire beside per-agent automations.
+    // Pause legacy per-task memory automations for every existing bot at boot
+    // after the schedule service settles. Proactive-agent owns the
+    // `proactive:` schedules and is not touched here.
     let guardianTimer: ReturnType<typeof setTimeout> | undefined
     let guardianStopped = false
     const attemptGuardianTasks = (attempt: number): void => {
@@ -664,13 +630,6 @@ export function apply(ctx: Context, config: Config = {}): void {
             if (attempt < SUPER_SETUP_MAX_ATTEMPTS) attemptGuardianTasks(attempt + 1)
             return
           }
-          await serializeMemoryTaskWork(async () => {
-            try {
-              await pauseLegacyProactiveSchedules(schedule, warnLogger)
-            } catch (error) {
-              ctx.logger.warn('bot-agent: legacy proactive schedules not paused', error)
-            }
-          })
           const bots = listBots(domain)
           // The built-in super assistant owns the migrated legacy memory tree;
           // reconcile its memory tasks first, then every other visible bot.

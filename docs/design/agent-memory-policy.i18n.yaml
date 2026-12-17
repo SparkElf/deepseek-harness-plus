@@ -3,38 +3,38 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/design/agent-memory-policy.md
 /agent-memory-policy-and-memory-tasks:
-  en: 2d448c34cc9fbad2
-  zh: f7013006f12f9a9a
+  en: b8584af9bffd88e3
+  zh: 8a1537ad39d39618
 /agent-memory-policy-and-memory-tasks/problem:
-  en: 9dc5360d7e08b55f
-  zh: c85430e2cb823677
+  en: a29d24ed7394e1ae
+  zh: f524407950422c48
 /agent-memory-policy-and-memory-tasks/design:
   en: 37a2fe5182e11d8f
   zh: 5eeb5c270d28f1b7
 /agent-memory-policy-and-memory-tasks/design/two-concepts-proactive-capability-and-memory-policy:
-  en: 3f9e1114c2276514
-  zh: c95653ad93026686
+  en: 215b008735f75717
+  zh: cc466f5fdaa4b43c
 /agent-memory-policy-and-memory-tasks/design/memory-task-model:
-  en: 54ce8650337b03e1
-  zh: 8c6a175c2bde88ac
+  en: b86cf936ea711681
+  zh: 38a3aa26294cd2a3
 /agent-memory-policy-and-memory-tasks/design/built-in-memory-tasks:
-  en: ec2e597c39258e62
-  zh: 254c267051954f48
-/agent-memory-policy-and-memory-tasks/design/per-agent-binding-and-automation-reconciliation:
-  en: 3a3fdd28cff6a2e1
-  zh: 544455e4a4425263
+  en: 13531bfc59a24b12
+  zh: 76e290a4fd9c63a5
+/agent-memory-policy-and-memory-tasks/design/per-agent-binding-and-legacy-automation-cleanup:
+  en: b72148dc6b5e3f28
+  zh: 9d56d6ddd129ba1e
 /agent-memory-policy-and-memory-tasks/design/default-policy:
-  en: 926a78dc8917fa4a
-  zh: af8117bfed910044
+  en: 34eb344a497cdf3e
+  zh: 765b18cfbc186fb9
 /agent-memory-policy-and-memory-tasks/design/proactive-execution-and-memory-namespaces:
-  en: 9e09ae258a53ff02
-  zh: 4df3041c6b9a374d
+  en: a621a0e317c9e184
+  zh: c616401ab85129e5
 /agent-memory-policy-and-memory-tasks/non-goals-and-current-limits:
-  en: 2c787cfcc76f82cb
-  zh: 82dee29d2b012f94
+  en: d4a2edef72d4b69e
+  zh: 4a1851affa5d73b9
 /agent-memory-policy-and-memory-tasks/implementation-surfaces:
-  en: 0af393dce3187de3
-  zh: b4dfcd4aedaed69b
+  en: e5ea2f3ce28df7f6
+  zh: 5a9f4707d8a86021
 /agent-memory-policy-and-memory-tasks/verification:
-  en: 39dab2a3255ab3e4
-  zh: 18285af9987d72e1
+  en: 4b6668e198e917d9
+  zh: f7460e7f4ac9dac0

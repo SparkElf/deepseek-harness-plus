@@ -41,7 +41,7 @@ sections:
 - **绑定看会话头部的 `agentId`**：会话通过头部字段 `agentId` 直接记录所属智能体的编号，不靠从预设编号反推（旧会话没有这个字段时才回落到组成的预设）。智能体编号同时也是它的预设编号。记忆、权限检查、自身画像工具、头像都读这个字段。
 - **记忆默认各用各的**：每个智能体的记忆存在自己的目录里；要读写别的智能体的记忆，必须在自己的记忆目录旁写 `memory-access.json` 明确授权。
 - **更新接口要传全量可编辑字段**：更新智能体时，省略 `preset`、`kbScope`、`skillPolicy`、`toolPolicy` 会回落到默认值（权限变成全部允许），所以先读出原记录，再把要保留的字段整份传回。
-- **模型管理工具按技能解锁**：`bot_list`、`bot_create`、`bot_update`、`bot_delete` 注册在 `bot-admin` 工具组，默认隐藏，读取 [references/tools.md](references/tools.md) 后解锁；它们与 HTTP 接口共用同一套校验和副作用（新建/修改会刷新预设并同步记忆策略自动化，删除会注销预设并暂停自动化），内置智能体不能删除。自身画像读写 `bot_self_profile_get` / `bot_self_profile_update` 是另一组工具，在智能体会话里默认可见，也受该智能体的工具范围限制。
+- **模型管理工具按技能解锁**：`bot_list`、`bot_create`、`bot_update`、`bot_delete` 注册在 `bot-admin` 工具组，默认隐藏，读取 [references/tools.md](references/tools.md) 后解锁；它们与 HTTP 接口共用同一套校验和副作用（新建/修改会刷新预设并清理旧的记忆任务派生自动化，删除会注销预设并暂停旧记忆任务自动化），内置智能体不能删除。自身画像读写 `bot_self_profile_get` / `bot_self_profile_update` 是另一组工具，在智能体会话里默认可见，也受该智能体的工具范围限制。
 - **自身画像和记忆别混在一起**：自身画像是智能体记录里的六个固定栏位（称呼、回复风格、详略、禁忌、习惯、备注），靠自身画像工具或页面编辑；记忆是每个智能体目录下的文件，靠记忆工具和记忆守护会话维护。两者互相配合但不是同一份数据，详见 [references/fields.md](references/fields.md) 与 [references/memory.md](references/memory.md)。
 
 ## 相关技能

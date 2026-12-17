@@ -4,6 +4,8 @@
 
 [English](2026-12-17-agent-memory-policy.md) | 中文
 
+部分内容由 [记忆任务去掉触发频率](2026-12-18-memory-task-no-trigger.zh.md) 取代：记忆任务不带触发频率，调度由 proactive-agent 拥有。
+
 ## 问题
 
 主动感知与记忆工作此前是全局配置（`proactive.enabled`、`enabledTasks` 与挂在单个常驻会话上的固定 `proactive:` 调度），而智能体已经有每智能体预设、记忆命名空间和预置守护任务。智能体无法选择自己运行哪些记忆任务，也无法在不影响其他智能体的情况下关闭主动感知。

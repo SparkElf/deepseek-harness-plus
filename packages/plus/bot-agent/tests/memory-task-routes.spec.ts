@@ -80,7 +80,6 @@ describe('memory task API', () => {
   it('creates, updates, and deletes a user memory task', async () => {
     const created = await callRoute(routes, 'memory-task-create', {
       name: '我的整理', kind: 'organize', dims: [], types: ['fact'], prompt: '整理事实',
-      trigger: { kind: 'daily', time: '04:00' },
     })
     expect(created.status).toBe(200)
     const task = created.json.task as MemoryTaskWire
@@ -89,12 +88,13 @@ describe('memory task API', () => {
 
     const updated = await callRoute(routes, 'memory-task-update', {
       id: task.id, name: '我的整理 2', kind: 'organize', dims: [], types: ['fact', 'sop'],
-      prompt: '整理事实与 SOP', trigger: { kind: 'weekly', weekday: 1, time: '04:30' }, enabled: false,
+      prompt: '整理事实与 SOP', enabled: false,
     })
     expect(updated.status).toBe(200)
     expect((updated.json.task as MemoryTaskWire)).toMatchObject({
-      name: '我的整理 2', enabled: false, trigger: { kind: 'weekly', weekday: 1, time: '04:30' },
+      name: '我的整理 2', enabled: false,
     })
+    expect(updated.json.task).not.toHaveProperty('trigger')
 
     const removed = await callRoute(routes, 'memory-task-delete', { id: task.id })
     expect(removed.status).toBe(200)
@@ -105,7 +105,6 @@ describe('memory task API', () => {
   it('refuses a built-in update/delete and copies a built-in into an editable user task', async () => {
     expect((await callRoute(routes, 'memory-task-update', {
       id: 'memory-guardian', name: 'x', kind: 'organize', dims: [], types: ['fact'], prompt: 'p',
-      trigger: { kind: 'daily', time: '03:00' },
     })).status).toBe(403)
     expect((await callRoute(routes, 'memory-task-delete', { id: 'memory-guardian' })).status).toBe(403)
     const copied = await callRoute(routes, 'memory-task-copy', { id: 'memory-guardian' })
@@ -115,13 +114,13 @@ describe('memory task API', () => {
     expect(task.id).not.toBe('memory-guardian')
     expect(task.name).toBe('记忆守护（整理）')
     expect((await callRoute(routes, 'memory-task-update', {
-      ...task, name: '我的守护', kind: task.kind, dims: task.dims, types: task.types, prompt: task.prompt, trigger: task.trigger,
+      ...task, name: '我的守护', kind: task.kind, dims: task.dims, types: task.types, prompt: task.prompt,
     })).status).toBe(200)
   })
 
   it('validates a bad draft with a 400 error message', async () => {
     const response = await callRoute(routes, 'memory-task-create', {
-      name: '', kind: 'perception', dims: [], types: [], prompt: 'p', trigger: { kind: 'daily', time: '08:00' },
+      name: '', kind: 'perception', dims: [], types: [], prompt: 'p',
     })
     expect(response.status).toBe(400)
     expect(String(response.json.error)).toMatch(/name/)
@@ -129,7 +128,7 @@ describe('memory task API', () => {
 })
 
 describe('bot policy reconciliation through routes', () => {
-  it('creates bound automations on bot create and reconciles on policy update', async () => {
+  it('creates no per-task automations and pauses legacy ones on policy update', async () => {
     const created = await callRoute(routes, 'create', {
       ...draft('Helper'),
       memoryPolicy: { proactive: true, taskIds: ['memory-guardian', 'proactive-heartbeat'] },
@@ -137,18 +136,30 @@ describe('bot policy reconciliation through routes', () => {
     expect(created.status).toBe(200)
     const bot = created.json.bot as BotWire
     expect(bot.memoryPolicy).toEqual({ proactive: true, taskIds: ['memory-guardian', 'proactive-heartbeat'] })
-    expect(schedule.created.map(task => task.title.split(' · ')[0]).sort()).toEqual([
-      '记忆任务:memory-guardian', '记忆任务:proactive-heartbeat',
-    ])
+    expect(schedule.created).toEqual([])
+    schedule.tasks.push(
+      {
+        id: 'legacy-helper', title: '记忆任务:proactive-heartbeat · Helper', prompt: 'p', timing: {},
+        status: 'active', target: { kind: 'new_once', create: { agentId: bot.id } },
+      },
+      {
+        id: 'guardian-helper', title: '记忆守护会话 · Helper', prompt: 'p', timing: {},
+        status: 'active', target: { kind: 'new_once', create: { agentId: bot.id } },
+      },
+      {
+        id: 'legacy-other', title: '记忆任务:proactive-heartbeat · Other', prompt: 'p', timing: {},
+        status: 'active', target: { kind: 'new_once', create: { agentId: 'bot-other' } },
+      },
+    )
 
     const updated = await callRoute(routes, 'update', {
       id: bot.id, ...draft('Helper'), memoryPolicy: { proactive: false, taskIds: ['proactive-heartbeat'] },
     })
     expect(updated.status).toBe(200)
-    const heartbeat = schedule.tasks.find(task => task.title.startsWith('记忆任务:proactive-heartbeat'))!
-    expect(heartbeat.status).toBe('paused')
-    const guardian = schedule.tasks.find(task => task.title.startsWith('记忆任务:memory-guardian'))!
-    expect(guardian.status).toBe('paused')
+    expect(schedule.tasks.find(task => task.id === 'legacy-helper')!.status).toBe('paused')
+    expect(schedule.tasks.find(task => task.id === 'guardian-helper')!.status).toBe('active')
+    expect(schedule.tasks.find(task => task.id === 'legacy-other')!.status).toBe('active')
+    expect(schedule.created).toEqual([])
   })
 
   it('keeps the stored memory policy when an update omits it', async () => {
@@ -160,35 +171,46 @@ describe('bot policy reconciliation through routes', () => {
     expect((updated.json.bot as BotWire).memoryPolicy).toEqual({ proactive: false, taskIds: [] })
   })
 
-  it('syncs a task edit to bound automations and unbinds/cleans on deletion', async () => {
+  it('edits a task without scheduling and cleans its legacy automation on deletion', async () => {
     const task = (await callRoute(routes, 'memory-task-create', {
       name: '自定义抽取', kind: 'extract', dims: [], types: ['fact'], prompt: '第一版提示词',
-      trigger: { kind: 'daily', time: '05:00' },
     })).json.task as MemoryTaskWire
     const created = await callRoute(routes, 'create', {
       ...draft('Helper'), memoryPolicy: { proactive: true, taskIds: [task.id] },
     })
     const bot = created.json.bot as BotWire
-    const automation = schedule.tasks.find(item => item.title.startsWith(`记忆任务:${task.id}`))!
-    expect(automation.prompt).toBe('第一版提示词')
-    expect(automation.timing).toEqual({ kind: 'daily', daily: { time: '05:00:00', time_zone: 'Asia/Shanghai' } })
+    expect(schedule.created).toEqual([])
+    schedule.tasks.push({
+      id: 'legacy-task', title: `记忆任务:${task.id} · Helper`, prompt: '第一版提示词',
+      timing: {}, status: 'active', target: { kind: 'new_once', create: { agentId: bot.id } },
+    })
 
     await callRoute(routes, 'memory-task-update', {
       id: task.id, name: '自定义抽取', kind: 'extract', dims: [], types: ['fact'], prompt: '第二版提示词',
-      trigger: { kind: 'daily', time: '06:00' },
     })
-    expect(automation.prompt).toBe('第二版提示词')
-    expect(automation.timing).toEqual({ kind: 'daily', daily: { time: '06:00:00', time_zone: 'Asia/Shanghai' } })
+    const listed = (await callRoute(routes, 'memory-task-list')).json.tasks as MemoryTaskWire[]
+    expect(listed.find(item => item.id === task.id)?.prompt).toBe('第二版提示词')
+    expect(schedule.created).toEqual([])
 
     await callRoute(routes, 'memory-task-delete', { id: task.id })
-    expect(schedule.tasks.some(item => item.title.startsWith(`记忆任务:${task.id}`))).toBe(false)
+    expect(schedule.tasks.some(item => item.id === 'legacy-task')).toBe(false)
     const stored = (await callRoute(routes, 'get', { id: bot.id })).json.bot as BotWire
     expect(stored.memoryPolicy?.taskIds).toEqual([])
   })
 
-  it('reconciles an existing bot missing memoryPolicy on boot with the default policy', async () => {
+  it('pauses legacy per-task automations on boot and leaves proactive schedules untouched', async () => {
     await ctx.fiber.dispose()
     const bootSchedule = scheduleStub()
+    bootSchedule.tasks.push(
+      {
+        id: 'legacy-legacy', title: '记忆任务:proactive-14 · Legacy', prompt: 'p', timing: {},
+        status: 'active', target: { kind: 'new_once', create: { agentId: 'bot-legacy' } },
+      },
+      {
+        id: 'proactive-heartbeat', title: 'proactive:heartbeat', prompt: 'p', timing: {},
+        status: 'active', target: { kind: 'session', sessionId: 'session-proactive' },
+      },
+    )
     const booted = await harness(async (child) => {
       child.provide('schedule', bootSchedule.service as never)
       const domain = await child.storageDomain.open(agentsDomain)
@@ -202,18 +224,11 @@ describe('bot policy reconciliation through routes', () => {
     ctx = booted.ctx
     routes = booted.routes
     await vi.waitFor(() => {
-      expect(bootSchedule.created.some(task => task.target.create?.agentId === 'bot-legacy')).toBe(true)
+      expect(bootSchedule.tasks.find(task => task.id === 'legacy-legacy')!.status).toBe('paused')
     }, { timeout: 8_000 })
-    const titles = bootSchedule.created
-      .filter(task => task.target.create?.agentId === 'bot-legacy')
-      .map(task => task.title.split(' · ')[0])
-    expect(titles.sort()).toEqual([
-      '记忆任务:memory-guardian',
-      '记忆任务:proactive-14',
-      '记忆任务:proactive-a1',
-      '记忆任务:proactive-a2',
-      '记忆任务:proactive-b1',
-      '记忆任务:proactive-heartbeat',
-    ])
+    expect(bootSchedule.created).toEqual([])
+    expect(bootSchedule.tasks.find(task => task.id === 'proactive-heartbeat')!.status).toBe('active')
+    const bot = (await callRoute(routes, 'get', { id: 'bot-legacy' })).json.bot as BotWire
+    expect(bot.memoryPolicy).toEqual({ proactive: true, taskIds: [...DEFAULT_MEMORY_POLICY_TASK_IDS] })
   })
 })

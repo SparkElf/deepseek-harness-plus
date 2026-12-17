@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-17-agent-memory-policy.md
 /agent-note-per-agent-memory-tasks-and-proactive-capability:
-  en: 1d6b14f289d95c60
-  zh: 7e480d3ef7bb65ee
+  en: b44337241f3da8b2
+  zh: af7e658751df3c11
 /agent-note-per-agent-memory-tasks-and-proactive-capability/problem:
   en: f8c7a55cb577c4e4
   zh: 33cf84a604b6eb1b

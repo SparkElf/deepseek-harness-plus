@@ -1,25 +1,22 @@
 /**
  * Memory task model and the built-in memory task catalog.
  *
- * A memory task is a reusable, agent-bindable unit of memory work: a
- * proactive-perception task (the 25 proactive-agent tasks and the 30-minute
- * heartbeat), a memory-extraction task, or a memory-organizing task (the
- * daily guardian dream). Built-in tasks are owned by the package and
- * read-only; users copy one into an editable task and bind tasks per agent
+ * A memory task is a reusable, agent-bindable instruction set for memory work:
+ * a proactive-perception task (the 25 proactive-agent tasks and the heartbeat),
+ * a memory-extraction task, or a memory-organizing task. Tasks carry no
+ * schedule of their own; the proactive-agent heartbeat and its `proactive:`
+ * schedules are the trigger source. Built-in tasks are owned by the package
+ * and read-only; users copy one into an editable task and bind tasks per agent
  * through `Bot.memoryPolicy.taskIds`.
  *
  * @module @sparkelf/dsh-bot-agent/memory-tasks
  */
 import { randomBytes } from 'node:crypto'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import {
-  DEFAULT_MEMORY_GUARDIAN_PROMPT,
-  MEMORY_GUARDIAN_TIMING,
-} from './memory-guardian.ts'
+import { DEFAULT_MEMORY_GUARDIAN_PROMPT } from './memory-guardian.ts'
 import type {
   MemoryTaskDraftWire,
   MemoryTaskKindWire,
-  MemoryTaskTriggerWire,
   MemoryTaskWire,
 } from './api.ts'
 import type { MemoryTaskId } from './storage.ts'
@@ -40,34 +37,6 @@ export const MEMORY_TASK_KINDS: readonly MemoryTaskKindWire[] = ['perception', '
 /** Perception dimension count (dimensions 1–9). */
 export const PERCEPTION_DIM_COUNT = 9
 
-/** Wall-clock time (`HH:MM`, 24-hour) accepted by daily and weekly triggers. */
-const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/
-
-/** Validate a trigger; returns an error message or undefined when valid. */
-export function validateMemoryTaskTrigger(trigger: unknown): string | undefined {
-  if (typeof trigger !== 'object' || trigger === null) return 'trigger must be an object'
-  const value = trigger as Record<string, unknown>
-  switch (value.kind) {
-    case 'daily':
-      return typeof value.time === 'string' && TIME_RE.test(value.time) ? undefined : 'daily trigger time must be HH:MM'
-    case 'weekly':
-      if (typeof value.weekday !== 'number' || !Number.isInteger(value.weekday) || value.weekday < 1 || value.weekday > 7) {
-        return 'weekly trigger weekday must be an integer 1-7 (Monday=1)'
-      }
-      return typeof value.time === 'string' && TIME_RE.test(value.time) ? undefined : 'weekly trigger time must be HH:MM'
-    case 'interval':
-      return typeof value.minutes === 'number' && Number.isInteger(value.minutes) && value.minutes >= 1
-        ? undefined
-        : 'interval trigger minutes must be a positive integer'
-    case 'event':
-      return typeof value.event === 'string' && value.event.trim() !== ''
-        ? undefined
-        : 'event trigger event must be a non-empty string'
-    default:
-      return 'trigger.kind must be daily, weekly, interval, or event'
-  }
-}
-
 /**
  * Validate a memory task draft into a clean draft. Throws an Error whose
  * message names the offending field; the route reports it as a 400.
@@ -81,8 +50,6 @@ export function normalizeMemoryTaskDraft(draft: MemoryTaskDraftWire): Required<M
   if (!MEMORY_TASK_KINDS.includes(draft.kind)) throw new Error('memory task kind must be perception, extract, or organize')
   const prompt = typeof draft.prompt === 'string' ? draft.prompt.trim() : ''
   if (prompt === '') throw new Error('memory task prompt is required')
-  const triggerError = validateMemoryTaskTrigger(draft.trigger)
-  if (triggerError !== undefined) throw new Error(triggerError)
   const rawDims = draft.dims ?? []
   const dims: number[] = []
   for (const dim of rawDims) {
@@ -115,18 +82,7 @@ export function normalizeMemoryTaskDraft(draft: MemoryTaskDraftWire): Required<M
     dims,
     types,
     prompt,
-    trigger: normalizeTrigger(draft.trigger),
     enabled: draft.enabled ?? true,
-  }
-}
-
-/** Copy a validated trigger, trimming its event name. */
-function normalizeTrigger(trigger: MemoryTaskTriggerWire): MemoryTaskTriggerWire {
-  switch (trigger.kind) {
-    case 'daily': return { kind: 'daily', time: trigger.time }
-    case 'weekly': return { kind: 'weekly', weekday: trigger.weekday, time: trigger.time }
-    case 'interval': return { kind: 'interval', minutes: trigger.minutes }
-    case 'event': return { kind: 'event', event: trigger.event.trim() }
   }
 }
 
@@ -140,7 +96,6 @@ export function cloneMemoryTask(task: MemoryTaskWire): MemoryTaskWire {
     ...task,
     dims: [...task.dims],
     types: [...task.types],
-    trigger: normalizeTrigger(task.trigger),
   }
 }
 
@@ -173,59 +128,54 @@ const PROACTIVE_TASK_NAMES: Readonly<Record<string, string>> = {
   B1: '我一阵子没来时，它顺着我的主线把设计/优化/调研方案备好，等我回来拍板',
 }
 
-/** One proactive-agent task: id suffix, perception dims, trigger, and optional exact prompt. */
+/** One proactive-agent task: id suffix, perception dims, and optional exact prompt. */
 interface ProactiveTaskSeed {
   readonly suffix: string
   readonly dims: readonly number[]
-  readonly trigger: MemoryTaskTriggerWire
-  /** One-line schedule prompt shared with the legacy proactive schedule set. */
+  /** One-line instruction prompt shared with the proactive-agent task. */
   readonly prompt?: string
 }
 
 const PROACTIVE_TASK_SEEDS: readonly ProactiveTaskSeed[] = [
-  { suffix: '01', dims: [1], trigger: { kind: 'event', event: 'session-end' } },
-  { suffix: '02', dims: [1], trigger: { kind: 'daily', time: '08:00' } },
-  { suffix: '03', dims: [1, 8], trigger: { kind: 'daily', time: '09:00' } },
-  { suffix: '04', dims: [1, 7], trigger: { kind: 'weekly', weekday: 7, time: '20:00' } },
-  { suffix: '05', dims: [2], trigger: { kind: 'event', event: 'session-message' } },
-  { suffix: '06', dims: [1, 8], trigger: { kind: 'event', event: 'mail-or-im' } },
-  { suffix: '07', dims: [1, 8], trigger: { kind: 'daily', time: '18:00' } },
-  { suffix: '08', dims: [1, 8], trigger: { kind: 'event', event: 'meeting-start' } },
-  { suffix: '09', dims: [6], trigger: { kind: 'event', event: 'webhook' } },
-  { suffix: '10', dims: [8], trigger: { kind: 'event', event: 'new-mail' } },
-  { suffix: '11', dims: [7], trigger: { kind: 'event', event: 'travel-window' } },
-  { suffix: '12', dims: [7], trigger: { kind: 'daily', time: '07:30' } },
-  { suffix: '13', dims: [3, 7], trigger: { kind: 'daily', time: '02:00' } },
+  { suffix: '01', dims: [1] },
+  { suffix: '02', dims: [1] },
+  { suffix: '03', dims: [1, 8] },
+  { suffix: '04', dims: [1, 7] },
+  { suffix: '05', dims: [2] },
+  { suffix: '06', dims: [1, 8] },
+  { suffix: '07', dims: [1, 8] },
+  { suffix: '08', dims: [1, 8] },
+  { suffix: '09', dims: [6] },
+  { suffix: '10', dims: [8] },
+  { suffix: '11', dims: [7] },
+  { suffix: '12', dims: [7] },
+  { suffix: '13', dims: [3, 7] },
   {
     suffix: '14',
     dims: [1, 5],
-    trigger: { kind: 'daily', time: '08:30' },
     prompt: '加载 proactive-agent 技能执行任务 14 晨间简报：先读 summary 游标与近期记录防重，按 proposals 存在性判该不该做，产物落盘并按技能投递节处理。',
   },
-  { suffix: '15', dims: [6], trigger: { kind: 'event', event: 'system-patrol' } },
-  { suffix: '16', dims: [4, 6], trigger: { kind: 'event', event: 'patrol-threshold' } },
-  { suffix: '17', dims: [6], trigger: { kind: 'daily', time: '21:00' } },
-  { suffix: '22', dims: [1], trigger: { kind: 'weekly', weekday: 7, time: '19:00' } },
-  { suffix: '23', dims: [5], trigger: { kind: 'event', event: 'late-night-focus' } },
-  { suffix: '24', dims: [4], trigger: { kind: 'event', event: 'session-task' } },
-  { suffix: '25', dims: [2, 4], trigger: { kind: 'event', event: 'tool-error' } },
-  { suffix: '26', dims: [2, 6], trigger: { kind: 'event', event: 'workspace-block' } },
+  { suffix: '15', dims: [6] },
+  { suffix: '16', dims: [4, 6] },
+  { suffix: '17', dims: [6] },
+  { suffix: '22', dims: [1] },
+  { suffix: '23', dims: [5] },
+  { suffix: '24', dims: [4] },
+  { suffix: '25', dims: [2, 4] },
+  { suffix: '26', dims: [2, 6] },
   {
     suffix: 'A1',
     dims: [2],
-    trigger: { kind: 'daily', time: '21:30' },
     prompt: '加载 proactive-agent 技能执行任务 A1 重复提及发现：先读 summary 游标与近期记录防重，按 proposals 存在性判该不该做，产物落盘并按技能投递节处理。',
   },
   {
     suffix: 'A2',
     dims: [3],
-    trigger: { kind: 'weekly', weekday: 7, time: '20:30' },
     prompt: '加载 proactive-agent 技能执行任务 A2 共现规律发现：先读 summary 游标与近期记录防重，按 proposals 存在性判该不该做，产物落盘并按技能投递节处理。',
   },
   {
     suffix: 'B1',
     dims: [1],
-    trigger: { kind: 'daily', time: '03:00' },
     prompt: '加载 proactive-agent 技能执行 Idle Planner（B1）：先读 summary 防重，读主线与开放问题判有无高价值低危推进，有就做 1–2 件只读活产物入 proposals，没有 SLEEP。',
   },
 ]
@@ -236,9 +186,9 @@ function proactiveTaskPrompt(suffix: string, name: string): string {
 }
 
 /**
- * The package-owned built-in memory task catalog: the 30-minute proactive
- * heartbeat, the 25 proactive-agent tasks, the memory extraction task, and the
- * daily memory guardian organizing task.
+ * The package-owned built-in memory task catalog: the proactive heartbeat, the
+ * 25 proactive-agent tasks, the memory extraction task, and the memory
+ * guardian organizing task.
  */
 export const BUILTIN_MEMORY_TASKS: readonly MemoryTaskWire[] = [
   {
@@ -248,7 +198,6 @@ export const BUILTIN_MEMORY_TASKS: readonly MemoryTaskWire[] = [
     dims: [],
     types: [...MEMORY_TASK_TYPES],
     prompt: DEFAULT_MEMORY_GUARDIAN_PROMPT,
-    trigger: { kind: 'daily', time: MEMORY_GUARDIAN_TIMING.daily.time.slice(0, 5) },
     enabled: true,
     builtin: true,
     createdAt: 0,
@@ -264,19 +213,17 @@ export const BUILTIN_MEMORY_TASKS: readonly MemoryTaskWire[] = [
       '第一步：阅读 memory 技能，再按指引读取 references/extract.md，严格按该准则工作。',
       '从本智能体命名空间相关的近期会话轨迹中抽取五类记忆候选并附原文证据，交本智能体记忆守护会话合并。',
     ].join('\n'),
-    trigger: { kind: 'daily', time: '03:30' },
     enabled: true,
     builtin: true,
     createdAt: 0,
   },
   {
     id: 'proactive-heartbeat',
-    name: '主动感知心跳（30 分钟巡检）',
+    name: '主动感知心跳',
     kind: 'perception',
     dims: [1, 2, 3, 4, 5, 6, 7, 8, 9],
     types: [],
-    prompt: '加载 proactive-agent 技能执行 30 分钟巡检：按 summary 游标读增量做轻量巡检与事件兜底，做 90d 归档清理并写 summary；不跑定时任务，无异常不打扰。',
-    trigger: { kind: 'interval', minutes: 30 },
+    prompt: '加载 proactive-agent 技能执行主动感知心跳巡检：按 summary 游标读增量做轻量巡检与事件兜底，做 90d 归档清理并写 summary；不跑定时任务，无异常不打扰。',
     enabled: true,
     builtin: true,
     createdAt: 0,
@@ -291,15 +238,9 @@ export const BUILTIN_MEMORY_TASKS: readonly MemoryTaskWire[] = [
       dims: [...seed.dims],
       types: [],
       prompt: seed.prompt ?? proactiveTaskPrompt(seed.suffix, name),
-      trigger: normalizeTrigger(seed.trigger),
       enabled: true,
       builtin: true,
       createdAt: 0,
     }
   }),
 ]
-
-/** Built-in ids whose task is schedulable (event-triggered tasks create no automation). */
-export function isSchedulableMemoryTask(task: Pick<MemoryTaskWire, 'trigger'>): boolean {
-  return task.trigger.kind !== 'event'
-}

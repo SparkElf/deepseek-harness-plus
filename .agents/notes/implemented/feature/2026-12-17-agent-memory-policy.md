@@ -4,6 +4,8 @@ Status: implemented
 
 English | [中文](2026-12-17-agent-memory-policy.zh.md)
 
+Superseded in part by [memory tasks without triggers](2026-12-18-memory-task-no-trigger.md): memory tasks carry no trigger and proactive-agent owns the schedules.
+
 ## Problem
 
 Proactive perception and memory work were configured globally (`proactive.enabled`, `enabledTasks`, and fixed `proactive:` schedules on one resident session), while bots already carry per-agent presets, memory namespaces, and a seeded guardian task. An agent could not choose which memory tasks it runs or turn proactive perception off without affecting every agent.

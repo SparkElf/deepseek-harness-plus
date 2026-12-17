@@ -567,9 +567,6 @@ export function apply(ctx: Context, config: Config): void {
 
   /** Reconcile the schedule set onto the resident session; true when the pass completed. */
   const reconcile = async (): Promise<boolean> => {
-    // Per-agent memory tasks own the proactive schedules when bot-agent is
-    // mounted: each bot's memory policy reconciles its own automation tasks.
-    if (getBotAgent() !== undefined) return true
     if (state.reconciling) return false
     const schedule = getSchedule()
     if (schedule === undefined) {
@@ -1062,15 +1059,7 @@ export function apply(ctx: Context, config: Config): void {
         } catch (error) {
           log.warn('creating directory layout failed', error)
         }
-        if (getBotAgent() !== undefined) {
-          // Per-agent memory tasks drive proactive schedules; pause any legacy
-          // global `proactive:` schedules left from the previous model.
-          await setProactiveSchedulesActive(schedule, false).catch(error => {
-            log.warn('legacy proactive schedule pause failed', error)
-          })
-        } else {
-          await reconcileRetrying(0)
-        }
+        await reconcileRetrying(0)
       } else {
         await setProactiveSchedulesActive(schedule, false).catch(error => {
           log.warn('startup pause failed', error)

@@ -52,8 +52,6 @@ export interface MemoryTaskServiceOptions {
   readonly domain: Domain<typeof memoryTasksDomain>
   /** Optional durable directory holding one JSON file per local task. */
   readonly mirrorDir?: string | undefined
-  /** Sync one updated local task onto the automation tasks of bots bound to it. */
-  readonly syncTaskBoundBots: (task: MemoryTask) => Promise<void>
   /** Unbind a deleted task from every bot and remove its automation tasks. */
   readonly removeTaskEverywhere: (task: MemoryTask) => Promise<void>
   /** Logger for unreadable mirror files; absent keeps failures silent. */
@@ -159,7 +157,6 @@ export function createMemoryTaskService(options: MemoryTaskServiceOptions): Memo
       updatedAt: Date.now(),
     }) as MemoryTask
     await table.put(next.id, next)
-    await options.syncTaskBoundBots(next)
     await writeMirror(next)
     return next
   }
@@ -186,7 +183,6 @@ export function createMemoryTaskService(options: MemoryTaskServiceOptions): Memo
       dims: sourceCopy.dims,
       types: sourceCopy.types,
       prompt: sourceCopy.prompt,
-      trigger: sourceCopy.trigger,
       enabled: sourceCopy.enabled,
       builtin: false,
       createdAt: Date.now(),
@@ -214,7 +210,6 @@ export function createMemoryTaskService(options: MemoryTaskServiceOptions): Memo
       dims: sourceCopy.dims,
       types: sourceCopy.types,
       prompt: sourceCopy.prompt,
-      trigger: sourceCopy.trigger,
       enabled: true,
       builtin: false,
       installedFrom: source.id,
