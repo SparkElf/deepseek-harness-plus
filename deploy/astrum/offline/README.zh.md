@@ -1,0 +1,274 @@
+# Astrum 离线准备与灌包说明
+
+[English](README.md) | 中文
+
+内网主机不能上外网，因此 Astrum 的容器镜像和 npm/PyPI 依赖包都要先在能上外网的机器上准备好，再随部署压缩包一起拷进内网。本文覆盖两件事：镜像怎么导出/带入，npm tarball 与 Windows Python wheel 怎么导出并灌进 Astrum 的 hosted 仓库。
+
+下面的命令都在 `deploy/astrum/`（或解压后的 `astrum-deploy-bundle-<版本>/`）目录里执行。
+
+## 目录与分工
+
+| 机器 | 做什么 | 用哪个脚本 |
+|---|---|---|
+| 外网机器（有 Docker/外网） | 拉取 Astrum 镜像并导出 tar | `offline/export-image.sh`（或手工 `docker pull` + `docker save`） |
+| 外网机器（有 npm/python3 + 外网） | 按依赖清单导出 npm tarball 和 win_amd64 wheel | `offline/export-packages.sh` |
+| 内网操作机（能 SSH/能访问 Astrum HTTP） | 把 seed 目录上传到 Astrum hosted 仓库 | `offline/import-packages.sh` |
+
+## 一、在外网导出 Astrum 镜像
+
+### 方法 A：docker（推荐）
+
+```shell
+docker pull --platform linux/amd64 docker.io/globalartltd/astrum-repository:latest
+docker save -o astrum-repository.tar docker.io/globalartltd/astrum-repository:latest
+sha256sum astrum-repository.tar > astrum-repository.tar.sha256
+```
+
+也可以直接用脚本，它会同时生成 `.sha256` 和 `image-info.txt`：
+
+```shell
+./offline/export-image.sh --output image/astrum-repository.tar
+```
+
+### 方法 B：skopeo（没有 Docker 时）
+
+```shell
+skopeo copy --override-os linux --override-arch amd64 \
+  docker://docker.io/globalartltd/astrum-repository:latest \
+  docker-archive:astrum-repository.tar:docker.io/globalartltd/astrum-repository:latest
+```
+
+或者：
+
+```shell
+./offline/export-image.sh --engine skopeo --output image/astrum-repository.tar
+```
+
+### 检查并带入内网
+
+1. 检查文件与校验值：
+   ```shell
+   ls -lh astrum-repository.tar
+   sha256sum -c astrum-repository.tar.sha256
+   ```
+2. 把 `astrum-repository.tar` 拷到内网操作机（例如放到部署目录的 `image/astrum-repository.tar`）。也可以直接重打整个部署包：
+   ```shell
+   ./make-bundle.sh --version 3.2.0 --image-tar image/astrum-repository.tar
+   ```
+   生成的 `dist/astrum-deploy-bundle-3.2.0.tar.gz` 已经包含镜像 tar。
+3. 内网目标机导入（`deploy.sh` 会自动执行；用 docker-compose 时手动执行一次）：
+   ```shell
+   docker load -i image/astrum-repository.tar
+   docker image inspect docker.io/globalartltd/astrum-repository:latest --format '{{.Id}}'
+   ```
+
+说明：镜像是 `linux/amd64`；如果在 ARM 主机运行需要 Docker 的 amd64 模拟（`--platform linux/amd64`）。`docker load` 可重复执行，不会清掉已有容器或数据。
+
+## 二、外网导出 npm / PyPI 离线包
+
+Astrum 的离线依赖由**固定版本的依赖清单**驱动。推荐先在外网项目里把依赖锁死，再按锁文件导出；所有下载的 tarball/wheel 都放在同一个 seed 目录，最后由 `import-packages.sh` 灌入 Astrum。
+
+### 2.1 npm tarball
+
+方式一（推荐，完整依赖闭包）：准备一个带 `package-lock.json`（lockfileVersion 2 或 3）的项目目录，在项目里先执行过 `npm install` 生成锁文件：
+
+```shell
+./offline/export-packages.sh --out ./seed \
+  --npm-lock ./package-lock.json \
+  --skip-pip --platform win_amd64
+```
+
+脚本会从 `package-lock.json` 的 `packages` 中提取每个 `name@version`，逐个执行 `npm pack --pack-destination seed/npm`，得到 `*.tgz`。
+
+方式二（简单清单）：写一个文本文件，每行一个 `name@version`（`#` 开头为注释，参考 `npm-packages.txt.example`）：
+
+```shell
+./offline/export-packages.sh --out ./seed \
+  --npm-list ./npm-packages.txt \
+  --skip-pip
+```
+
+如果 npm 需要使用特定 registry 才能拉包，加 `--npm-registry https://registry.npmjs.org/`。导出完成后 `seed/npm/` 下是 tarball，`seed/npm/SHA256SUMS` 是校验清单。
+
+### 2.2 Windows 平台 Python wheel
+
+准备 `requirements.txt`（参考 `requirements.txt.example`），用脚本按目标 Python 版本下载：
+
+```shell
+./offline/export-packages.sh --out ./seed \
+  --skip-npm \
+  --pip-requirements ./requirements.txt \
+  --python-version 3.12 --python-version 3.13 \
+  --platform win_amd64
+```
+
+脚本实际执行的核心等价命令是：
+
+```shell
+python3 -m pip download --dest seed/pypi \
+  --only-binary=:all: \
+  --platform win_amd64 \
+  --implementation cp \
+  --python-version 3.12 --abi cp312 \
+  -r requirements.txt
+```
+
+要点：
+
+- 目标桌面是 Windows（`--platform win_amd64`）和 Python 3.x；可以重复传 `--python-version` 同时导出多个版本（3.11/3.12/3.13 等）。
+- 只导出二进制 wheel，不导出 sdist（源码包）：`--only-binary=:all:` 会强制 pip 选 `win_amd64` 或纯 Python（`py3-none-any`）wheel；如果某个包只有源码包，脚本会报错，需要先找到对应平台的 wheel 或调整版本。
+- 纯 Python 包（`*-py3-none-any.whl`）会被多个 Python 版本共用，重复运行时 pip 会跳过已下载文件。
+- 导出目录内会生成 `pypi/SHA256SUMS` 与 `MANIFEST.txt`（记录目标平台、Python 版本、包数量、失败数）。
+
+### 2.3 合并导出
+
+也可以一次同时导出 npm 和 Python：
+
+```shell
+./offline/export-packages.sh --out ./seed \
+  --npm-lock ./package-lock.json \
+  --pip-requirements ./requirements.txt \
+  --python-version 3.12 --python-version 3.13 \
+  --platform win_amd64
+```
+
+导出的 `seed/` 目录结构：
+
+```text
+seed/
+  MANIFEST.txt
+  npm-packages.txt          # actual npm name@version list exported
+  npm/
+    <package>-<version>.tgz
+    SHA256SUMS
+  pypi/
+    <package>-<version>-*.whl
+    SHA256SUMS
+    requirements-requirements.txt
+```
+
+把整个 `seed/` 目录拷入内网操作机（与 Astrum 能通过 HTTP 互通即可，无需在外网机直接连 Astrum）。
+
+## 三、把包灌入 Astrum（内网）
+
+等 Astrum 已经按 `README.zh.md` 部署并就绪（`GET /service/rest/v1/status/writable` 返回 200）后，在内网操作机执行：
+
+```shell
+# Fetch the initial admin password from the target (use the new one if already changed)
+ssh user@<host> 'docker exec astrum cat /astrum-data/admin.password' > admin.pass
+chmod 600 admin.pass
+
+./offline/import-packages.sh \
+  --url http://<host>:8081 \
+  --seed-dir ./seed \
+  --user admin \
+  --password-file ./admin.pass \
+  --enable-anonymous   # optional: allow anonymous read for zero-config clients; omit to keep sign-in required
+```
+
+脚本做的事（全部走 Astrum 官方 REST 接口，可重复执行）：
+
+1. 检查 Astrum 就绪；
+2. 确保以下仓库存在（已存在则保持原样）：
+   - `npm-hosted`、`npm-group`（group 成员为 `npm-hosted`）
+   - `pypi-hosted`、`pypi-group`（group 成员为 `pypi-hosted`）
+   - hosted 仓库使用 `writePolicy: ALLOW`，重复导入同一版本会覆盖而不是报冲突；
+3. 对 `seed/npm/*.tgz` 逐个调用
+   `POST /service/rest/v1/components?repository=npm-hosted`（multipart 字段 `npm.asset`）；
+4. 对 `seed/pypi/*.whl` 逐个调用
+   `POST /service/rest/v1/components?repository=pypi-hosted`（multipart 字段 `pypi.asset`）；
+5. 若加了 `--enable-anonymous`，调用
+   `PUT /service/rest/v1/security/anonymous` 打开匿名读（`as-anonymous` 角色默认拥有 browse/read/search，不能上传或修改）。
+
+### 手工 curl 等价命令（脚本不可用时的兜底）
+
+```shell
+# Create the npm hosted repository (first time)
+curl -u "admin:$ADMIN_PASSWORD" -H 'Content-Type: application/json' \
+  -X POST http://<host>:8081/service/rest/v1/repositories/npm/hosted \
+  -d '{"name":"npm-hosted","online":true,"storage":{"blobStoreName":"default","strictContentTypeValidation":true,"writePolicy":"ALLOW"}}'
+
+# Create the PyPI hosted repository (first time)
+curl -u "admin:$ADMIN_PASSWORD" -H 'Content-Type: application/json' \
+  -X POST http://<host>:8081/service/rest/v1/repositories/pypi/hosted \
+  -d '{"name":"pypi-hosted","online":true,"storage":{"blobStoreName":"default","strictContentTypeValidation":true,"writePolicy":"ALLOW"}}'
+
+# Upload one npm tarball
+curl -u "admin:$ADMIN_PASSWORD" \
+  -F "npm.asset=@seed/npm/typescript-5.6.3.tgz" \
+  "http://<host>:8081/service/rest/v1/components?repository=npm-hosted"
+
+# Upload one Python wheel
+curl -u "admin:$ADMIN_PASSWORD" \
+  -F "pypi.asset=@seed/pypi/requests-2.32.3-py3-none-any.whl" \
+  "http://<host>:8081/service/rest/v1/components?repository=pypi-hosted"
+```
+
+上传成功后也可以直接只读访问 hosted 仓库；推荐让客户端读 `npm-group` / `pypi-group`，后续在它们前面加 proxy 时客户端地址不用改。
+
+## 四、客户端指向内网 Astrum（HTTP）
+
+读取地址（只走 HTTP）：
+
+- npm：`http://<host>:8081/repository/npm-group/`
+- PyPI：`http://<host>:8081/repository/pypi-group/simple`
+
+### 方式 A：开启匿名读（零客户端配置，适合纯内网只读）
+
+管理界面 **Settings → Security → Anonymous Access** 打开，或在灌包时加 `--enable-anonymous`。
+
+npm 客户端 `.npmrc`（项目根目录或 `~/.npmrc`）：
+
+```ini
+registry=http://<host>:8081/repository/npm-group/
+```
+
+pip 客户端 `pip.conf`（Windows：`%APPDATA%\pip\pip.ini`；Linux/macOS：`~/.config/pip/pip.conf` 或 `/etc/pip.conf`）：
+
+```ini
+[global]
+index-url = http://<host>:8081/repository/pypi-group/simple
+trusted-host = <host>
+```
+
+`trusted-host` 用于允许纯 HTTP 的 index（否则 pip 可能忽略非 HTTPS 源或报不安全警告）。
+
+### 方式 B：只读账号 / 访问令牌（需要审计或限制匿名时）
+
+在 Astrum 界面创建一个本地只读用户（角色选内置 `as-anonymous`，该角色只有 browse/read/search 权限，不能上传或修改），或用管理员的 Access Token。然后：
+
+npm `.npmrc`（先确认已启用 **Settings → Security → Realms → npm Bearer Token Realm**，再使用访问令牌；若用用户名密码则用 `_auth`）：
+
+```ini
+registry=http://<host>:8081/repository/npm-group/
+//<host>:8081/repository/npm-group/:_authToken=<access token or npm login token>
+```
+
+如果使用用户名/密码而不是令牌，可写成 `//<host>:8081/repository/npm-group/:_auth=<base64(user:password)>`。
+
+pip 配置（把 `<user>`/`<password>` 换成只读用户或 `admin` 与访问令牌；密码里的特殊字符要 URL 编码）：
+
+```ini
+[global]
+index-url = http://<user>:<password>@<host>:8081/repository/pypi-group/simple
+trusted-host = <host>
+```
+
+注意：当前方案只走 HTTP，没有 TLS，账号密码/令牌在网络上是明文传输；请只在受控内网使用，并避免把管理员密码用于客户端。
+
+### 验证客户端
+
+```shell
+# npm: find an imported package
+npm view typescript version --registry=http://<host>:8081/repository/npm-group/
+
+# pip: resolve and download a package (example)
+pip download --no-deps --index-url http://<host>:8081/repository/pypi-group/simple \
+  --trusted-host <host> -d /tmp/pypi-check requests
+
+# Or query the repository REST search
+curl -s "http://<host>:8081/service/rest/v1/search?repository=npm-hosted" | head -c 500
+curl -s "http://<host>:8081/service/rest/v1/search?repository=pypi-hosted" | head -c 500
+```
+
+若客户端提示 401，说明匿名访问未开启且未带凭据；若提示 404，检查仓库名和包是否真的上传成功（上面的 search 接口能列出组件）。

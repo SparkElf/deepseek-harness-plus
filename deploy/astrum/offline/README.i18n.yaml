@@ -1,0 +1,52 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write deploy/astrum/offline/README.md
+/astrum-offline-preparation-and-seeding-guide:
+  en: d73cd6a78b360056
+  zh: c7f277b43a2e13a9
+/astrum-offline-preparation-and-seeding-guide/directories-and-roles:
+  en: 02c2afab64e8cc4b
+  zh: 3a4ed3092717e0e4
+/astrum-offline-preparation-and-seeding-guide/1-export-the-astrum-image-externally:
+  en: 2964467c1507e261
+  zh: 4d98e06ae8ccf576
+/astrum-offline-preparation-and-seeding-guide/1-export-the-astrum-image-externally/method-a-docker-recommended:
+  en: 1dd951e543a56c4f
+  zh: aa9eb4d33669c048
+/astrum-offline-preparation-and-seeding-guide/1-export-the-astrum-image-externally/method-b-skopeo-when-docker-is-unavailable:
+  en: 8083db8158f10606
+  zh: b4f80806354e9c81
+/astrum-offline-preparation-and-seeding-guide/1-export-the-astrum-image-externally/verify-and-carry-into-the-intranet:
+  en: 5d8ccc24427933a9
+  zh: e282650c056a5625
+/astrum-offline-preparation-and-seeding-guide/2-export-npm-pypi-packages-externally:
+  en: 8b7a73a38ba9ad72
+  zh: cb5a8e0f0aa2ab07
+/astrum-offline-preparation-and-seeding-guide/2-export-npm-pypi-packages-externally/2-1-npm-tarballs:
+  en: af5ba5f049e0b738
+  zh: 674bce6a2405d9d1
+/astrum-offline-preparation-and-seeding-guide/2-export-npm-pypi-packages-externally/2-2-windows-python-wheels:
+  en: 7bacf3c18f17467f
+  zh: f2bbe7baecc20175
+/astrum-offline-preparation-and-seeding-guide/2-export-npm-pypi-packages-externally/2-3-combined-export:
+  en: 0fe562a4c39a0dcd
+  zh: f9d4b3e51b7562f6
+/astrum-offline-preparation-and-seeding-guide/3-seed-packages-into-astrum-intranet:
+  en: 9938d79e373719de
+  zh: 93053c5a5d7844b4
+/astrum-offline-preparation-and-seeding-guide/3-seed-packages-into-astrum-intranet/manual-curl-equivalents-fallback-when-scripts-are-unavailable:
+  en: b144a6c46487b0ee
+  zh: bb00c0b1d55484cc
+/astrum-offline-preparation-and-seeding-guide/4-point-clients-at-intranet-astrum-http:
+  en: 29b95d335220420a
+  zh: 5fc9e22f34069bf5
+/astrum-offline-preparation-and-seeding-guide/4-point-clients-at-intranet-astrum-http/method-a-enable-anonymous-read-zero-client-configuration-intranet-read-only:
+  en: 01c3d44ea61c1b47
+  zh: e89a48b7db478b64
+/astrum-offline-preparation-and-seeding-guide/4-point-clients-at-intranet-astrum-http/method-b-read-only-account-access-token-when-auditing-or-limiting-anonymous-access-is-required:
+  en: 0ceff04f57dff5ac
+  zh: 8e80a1526d9068ad
+/astrum-offline-preparation-and-seeding-guide/4-point-clients-at-intranet-astrum-http/verify-clients:
+  en: 89a610f18424160d
+  zh: 674cbb24cc94c6cf

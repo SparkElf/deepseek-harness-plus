@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-17-astrum-deploy-bundle.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/process/2026-12-17-astrum-deploy-bundle.md
+/agent-note-astrum-intranet-deployment-bundle:
+  en: fbe1ddcfdb1c2069
+  zh: c38e41f3ed6eab41
+/agent-note-astrum-intranet-deployment-bundle/problem:
+  en: 7cfb2f01ef5fd1b8
+  zh: 62d72749d5206a5b
+/agent-note-astrum-intranet-deployment-bundle/decision:
+  en: 0391fa0e653780ce
+  zh: c4319ace7308578e
+/agent-note-astrum-intranet-deployment-bundle/alternatives-considered:
+  en: 2c9a3ebfff1f2e9d
+  zh: a969bc2319d3d9c9
+/agent-note-astrum-intranet-deployment-bundle/consequences:
+  en: bf85d6d4410ac3b7
+  zh: dfcda395e45f15ca
