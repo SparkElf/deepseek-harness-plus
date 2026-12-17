@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-17-bot-admin-wechat-bind-tools.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-17-bot-admin-wechat-bind-tools.md
+/agent-note-bot-admin-model-tools-and-wechat-group-agent-binding:
+  en: 30588e4b61aa40e0
+  zh: f43eb9b007ef6636
+/agent-note-bot-admin-model-tools-and-wechat-group-agent-binding/problem:
+  en: 23bac303507f8f1c
+  zh: 4194c18c125849ea
+/agent-note-bot-admin-model-tools-and-wechat-group-agent-binding/decision:
+  en: 7480d371c4b908d8
+  zh: bc54d6fb3dd71b20
+/agent-note-bot-admin-model-tools-and-wechat-group-agent-binding/alternatives-considered:
+  en: b80daee76552efda
+  zh: efe47ff3ad69d46b
+/agent-note-bot-admin-model-tools-and-wechat-group-agent-binding/consequences:
+  en: 52bdd60f436e7038
+  zh: 7496632cf115f8aa
+/agent-note-bot-admin-model-tools-and-wechat-group-agent-binding/testing:
+  en: 1a414626d5e76783
+  zh: b13c5c91eff48f4b
