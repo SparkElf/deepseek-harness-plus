@@ -18,7 +18,7 @@ import { harness } from './harness.ts'
 const PACKAGE_JSON = fileURLToPath(new URL('../package.json', import.meta.url))
 const SKILL_DIRS = Object.fromEntries(SKILL_NAMES.map(name => [name, fileURLToPath(new URL(`../skills/${name}/`, import.meta.url))])) as Record<typeof SKILL_NAMES[number], string>
 const EXPECTED_REFERENCES: Record<typeof SKILL_NAMES[number], string[]> = {
-  'agent-authoring': ['create.md', 'fields.md', 'memory.md'],
+  'agent-authoring': ['create.md', 'fields.md', 'memory.md', 'tools.md'],
   'memory-task': ['binding.md', 'market.md', 'tasks.md'],
 }
 
@@ -58,7 +58,9 @@ describe('bundled skill carriers', () => {
         { ref: 'references/market.md', tools: ['memory-task'] },
         { ref: 'references/binding.md', tools: ['memory-task'] },
       ])
-      expect((await ctx.skills.get('agent-authoring', {}))?.metadata).toBeUndefined()
+      expect((await ctx.skills.get('agent-authoring', {}))?.metadata).toEqual({
+        sections: [{ ref: 'references/tools.md', tools: ['bot-admin'] }],
+      })
     } finally {
       await ctx.fiber.dispose()
     }
@@ -104,6 +106,16 @@ describe('bundled skill carriers', () => {
         { ref: 'references/market.md', tools: ['memory-task'] },
         { ref: 'references/binding.md', tools: ['memory-task'] },
       ],
+    })
+    const definition = await provider!.get(candidate!, {})
+    expect(definition!.metadata).toEqual(candidate!.metadata)
+  })
+
+  it('exposes agent-authoring frontmatter sections on both list() and get()', async () => {
+    const [provider] = createSkillProviders().filter(item => item.name === 'agent-authoring')
+    const [candidate] = await candidatesOf(provider!)
+    expect(candidate!.metadata).toEqual({
+      sections: [{ ref: 'references/tools.md', tools: ['bot-admin'] }],
     })
     const definition = await provider!.get(candidate!, {})
     expect(definition!.metadata).toEqual(candidate!.metadata)

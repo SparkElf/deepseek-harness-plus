@@ -590,6 +590,116 @@ export function apply(ctx: Context, config: WechatConfig): void {
         return { status: { ...accountState() } }
       },
     })))
+    registrations.push(registerTool(defineTool({
+      name: 'wechat_bind_group_agent',
+      description: 'Bind a WeChat group room (…@chatroom) or one-to-one wxid to a DSH agent (bot). Adds the room to the whitelist when missing: without an explicit name the room must be listed by the bridge service, while a name accepts the room explicitly. Changing the bound agent clears the room\'s current session binding so the next message creates a fresh session with the new agent; binding the same agent keeps it. Set add_if_missing=false to refuse rooms outside the whitelist.',
+      parameters: {
+        room_id: { type: 'string', required: true, description: 'The group room id (…@chatroom) or personal wxid.' },
+        agent_id: { type: 'string', required: true, description: 'The agent (bot) id to bind to the room; an empty string clears the per-room override.' },
+        name: { type: 'string', description: 'Optional room display name used when adding a missing room or renaming an existing whitelist entry.' },
+        add_if_missing: { type: 'boolean', description: 'Optional: add a room outside the whitelist (default true). When false, an unknown room is refused.' },
+        enable: { type: 'boolean', description: "Optional whitelist enable switch; omitted keeps an existing room's state and enables a newly added room." },
+      },
+      output: {
+        schema: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            ok: { type: 'boolean', required: true },
+            added: { type: 'boolean', required: true },
+            group: { type: 'json', required: true },
+          },
+        },
+        render: (_args: unknown, value: { ok: boolean; added: boolean; group: unknown }) => [{
+          type: 'text',
+          text: `${value.added ? '已加入白名单并绑定' : '已更新绑定'}：${JSON.stringify(value.group)}`,
+        }],
+      },
+      async execute(args: { room_id: string; agent_id: string; name?: string; add_if_missing?: boolean; enable?: boolean }) {
+        const roomId = args.room_id
+        let action: AuditAction = 'whitelist.add'
+        let agentId = ''
+        try {
+          if (store === undefined) throw new Error('wechat: storage unavailable')
+          if (typeof roomId !== 'string' || roomId.trim() === '') throw new Error('wechat: roomId is required (a group …@chatroom or one-to-one wxid)')
+          if (typeof args.agent_id !== 'string') throw new Error('wechat: agentId must be a string')
+          const existing = store.getGroup(roomId)
+          action = existing === undefined ? 'whitelist.add' : 'whitelist.setAgent'
+          agentId = args.agent_id.trim()
+          let next: GroupRecord
+          let added = false
+          if (existing === undefined) {
+            if (args.add_if_missing === false) throw new Error('wechat: room is not in the whitelist')
+            let name = args.name
+            if (name === undefined) {
+              let serviceGroups: GroupInfo[] = []
+              if (current().endpoint !== '') {
+                try {
+                  serviceGroups = await client.groups()
+                  state.serviceGroups = serviceGroups
+                } catch (error) {
+                  log.warn('wechat-bridge: groups read failed', error)
+                }
+              }
+              const match = serviceGroups.find(group => group.roomId === roomId)
+              if (match === undefined) {
+                throw new Error('wechat: room is not in the whitelist and the bridge did not report it; pass name to add it explicitly')
+              }
+              name = match.name
+            }
+            next = {
+              roomId,
+              name,
+              sessionId: '',
+              enabled: args.enable ?? true,
+              agentId,
+              preset: '',
+              cwd: '',
+              addedAt: Math.floor(Date.now() / 1000),
+            }
+            added = true
+          } else {
+            next = {
+              ...existing,
+              name: args.name ?? existing.name,
+              enabled: args.enable ?? existing.enabled,
+              agentId,
+              // A changed agent invalidates the room's current session binding;
+              // the next message creates a new session for the new agent.
+              sessionId: existing.agentId === agentId ? existing.sessionId : '',
+            }
+          }
+          await store.putGroup(next)
+          notify()
+          audit.record({
+            action, roomId,
+            ...agentId === '' ? {} : { agentId },
+            ok: true,
+          })
+          return {
+            ok: true,
+            added,
+            group: {
+              roomId: next.roomId,
+              name: next.name,
+              sessionId: next.sessionId,
+              enabled: next.enabled,
+              agentId: next.agentId,
+              preset: next.preset,
+              cwd: next.cwd,
+              addedAt: next.addedAt,
+            },
+          }
+        } catch (error) {
+          audit.record({
+            action, roomId,
+            ...agentId === '' ? {} : { agentId },
+            ok: false, error: error instanceof Error ? error.message : String(error),
+          })
+          throw error
+        }
+      },
+    })))
     scope.effect(() => () => {
       for (const withdraw of registrations.splice(0).reverse()) withdraw()
     }, 'dsh-wechat: tools')

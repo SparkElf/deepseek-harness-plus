@@ -1,6 +1,6 @@
 # 新建、修改和绑定智能体
 
-这份参考说明智能体页面怎么操作、HTTP 接口怎么调，以及会话怎么绑定到智能体。每个字段的含义见 [fields.md](fields.md)，记忆相关见 [memory.md](memory.md)。
+这份参考说明智能体页面怎么操作、HTTP 接口怎么调，以及会话怎么绑定到智能体。模型侧管理工具（`bot_list` / `bot_create` / `bot_update` / `bot_delete`，需先读 [tools.md](tools.md) 解锁）见 [tools.md](tools.md)；每个字段的含义见 [fields.md](fields.md)，记忆相关见 [memory.md](memory.md)。
 
 ## 页面操作
 
@@ -34,6 +34,8 @@
 草稿对象（`BotDraftWire`）字段：`name`、`avatar`、`preset { identity, duties, workStyle, replyStyle }`、`selfProfile?`、`summary?`、`kbScope?`、`skillPolicy?`、`toolPolicy?`、`templateId?`。省略时的默认值：`preset` 四段为空字符串，`selfProfile` 六项为空，`summary` 为空，`kbScope` 为 `{ mode: 'all', paths: [] }`，`skillPolicy` 和 `toolPolicy` 为 `{ mode: 'all', list: [] }`。
 
 **更新接口的坑**：`update` 只在 `summary` 和 `selfProfile` 省略时保留原值；`preset`、`kbScope`、`skillPolicy`、`toolPolicy` 省略时会回落到默认值（人设清空、权限变回全部允许）。所以更新前先 `get` 完整记录，把要保留的字段一起传回去。`create` 缺 `name` 或 `avatar`（或空字符串）会报 400。
+
+模型工具 `bot_update` 复用同一套更新语义（同样要求 `name` 与 `avatar`，省略 `preset`/策略字段会回落默认值）；工具参数与返回见 [tools.md](tools.md)。
 
 ## 会话怎么绑定智能体
 
