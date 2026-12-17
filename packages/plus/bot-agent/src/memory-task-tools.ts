@@ -9,7 +9,7 @@
  */
 import type { Context } from '@deepseek-ai/cordis'
 import { defineTool, ToolArgsError } from '@deepseek-ai/dsh-tools'
-import type { MemoryTaskDraftWire, MemoryTaskTriggerWire } from './api.ts'
+import type { MemoryTaskDraftWire } from './api.ts'
 import type { MemoryTaskService } from './memory-task-service.ts'
 import type { MemoryTask } from './storage.ts'
 
@@ -32,26 +32,6 @@ export interface MemoryTaskToolDeps {
   readonly setBotTaskIds: (botId: string, taskIds: string[]) => Promise<{ readonly botId: string; readonly taskIds: string[] }>
 }
 
-/** Flat trigger parameters shared by create and update. */
-interface TriggerArgs {
-  readonly triggerKind?: 'daily' | 'weekly' | 'interval' | 'event' | undefined
-  readonly time?: string | undefined
-  readonly weekday?: number | undefined
-  readonly minutes?: number | undefined
-  readonly event?: string | undefined
-}
-
-/** Build one trigger from flat tool arguments; undefined when none was supplied. */
-function triggerFromArgs(args: TriggerArgs): MemoryTaskTriggerWire | undefined {
-  switch (args.triggerKind) {
-    case undefined: return undefined
-    case 'daily': return { kind: 'daily', time: args.time ?? '' }
-    case 'weekly': return { kind: 'weekly', weekday: args.weekday ?? 0, time: args.time ?? '' }
-    case 'interval': return { kind: 'interval', minutes: args.minutes ?? 0 }
-    case 'event': return { kind: 'event', event: args.event ?? '' }
-  }
-}
-
 /** Project a stored task into its plain wire fields (no branded ids). */
 function plainTask(task: MemoryTask) {
   return {
@@ -61,7 +41,6 @@ function plainTask(task: MemoryTask) {
     dims: [...task.dims],
     types: [...task.types],
     prompt: task.prompt,
-    trigger: task.trigger,
     enabled: task.enabled,
     builtin: task.builtin,
     ...task.installedFrom === undefined ? {} : { installedFrom: task.installedFrom },
@@ -76,13 +55,8 @@ const TASK_FIELD_PARAMS = {
   kind: { type: 'string', enum: ['perception', 'extract', 'organize'], description: '任务类型：perception 主动感知观察、extract 记忆抽取、organize 整理。' },
   dims: { type: 'array', items: { type: 'number' }, description: 'perception 任务的感知维度（1–9，至少一个）。' },
   types: { type: 'array', items: { type: 'string' }, description: 'extract/organize 任务的记忆类型（preference、lesson、fact、episodic、sop，至少一个）。' },
-  prompt: { type: 'string', description: '任务提示词（非空）；自动化任务把这段文本作为 prompt。' },
-  triggerKind: { type: 'string', enum: ['daily', 'weekly', 'interval', 'event'], description: '触发类型：daily 每日、weekly 每周、interval 固定间隔分钟、event 事件。' },
-  time: { type: 'string', description: 'daily/weekly 的墙钟时间，HH:MM（Asia/Shanghai）。' },
-  weekday: { type: 'number', description: 'weekly 的 ISO 星期 1–7（周一=1）。' },
-  minutes: { type: 'number', description: 'interval 的间隔分钟数（正整数）。' },
-  event: { type: 'string', description: 'event 触发的事件名（非空）。' },
-  enabled: { type: 'boolean', description: '任务级开关；关闭后仍保留绑定，但自动化暂停。' },
+  prompt: { type: 'string', description: '任务指令（非空）：绑定到智能体后作为该记忆任务的技能式提示词。' },
+  enabled: { type: 'boolean', description: '任务级开关；关闭后仍保留绑定，但该任务不执行。' },
 } as const
 
 /** Render a task list for model consumption. */
@@ -138,13 +112,12 @@ export function registerMemoryTaskTools(ctx: Context, deps: MemoryTaskToolDeps):
 
   const createTool = defineTool({
     name: 'memory_task_create',
-    description: '新建一个本地用户记忆任务。perception 任务必须给至少一个维度（dims 1–9）且不带 types；extract/organize 任务必须给至少一种记忆类型且不带 dims。新建后需绑定到智能体的记忆策略才会运行。',
+    description: '新建一个本地用户记忆任务（技能式指令集，不带定时频率）。perception 任务必须给至少一个维度（dims 1–9）且不带 types；extract/organize 任务必须给至少一种记忆类型且不带 dims。新建后需绑定到智能体的记忆策略，由主动感知心跳调度执行。',
     parameters: {
       ...TASK_FIELD_PARAMS,
       name: { ...TASK_FIELD_PARAMS.name, required: true },
       kind: { ...TASK_FIELD_PARAMS.kind, required: true },
       prompt: { ...TASK_FIELD_PARAMS.prompt, required: true },
-      triggerKind: { ...TASK_FIELD_PARAMS.triggerKind, required: true },
     },
     group,
     disclosure,
@@ -157,13 +130,10 @@ export function registerMemoryTaskTools(ctx: Context, deps: MemoryTaskToolDeps):
       render: (_args, value) => [{ type: 'text', text: `已创建记忆任务：${JSON.stringify(value.task)}` }],
     },
     execute: async (args) => {
-      const trigger = triggerFromArgs(args)
-      if (trigger === undefined) throw new ToolArgsError(['triggerKind is required'])
       const body: MemoryTaskDraftWire = {
         name: args.name,
         kind: args.kind,
         prompt: args.prompt,
-        trigger,
         ...(args.dims === undefined ? {} : { dims: args.dims }),
         ...(args.types === undefined ? {} : { types: args.types }),
         ...(args.enabled === undefined ? {} : { enabled: args.enabled }),
@@ -175,7 +145,7 @@ export function registerMemoryTaskTools(ctx: Context, deps: MemoryTaskToolDeps):
 
   const updateTool = defineTool({
     name: 'memory_task_update',
-    description: '修改一个本地用户记忆任务；只提交要改的字段，未提交的字段保持原值。内置任务与已安装的内置副本按只读规则处理（内置任务不可改，可先安装到本地再改）。修改会和绑定该任务的智能体自动化同步。',
+    description: '修改一个本地用户记忆任务；只提交要改的字段，未提交的字段保持原值。内置任务与已安装的内置副本按只读规则处理（内置任务不可改，可先安装到本地再改）。',
     parameters: {
       id: { type: 'string', required: true, description: '要修改的本地记忆任务 id。' },
       ...TASK_FIELD_PARAMS,
@@ -191,12 +161,10 @@ export function registerMemoryTaskTools(ctx: Context, deps: MemoryTaskToolDeps):
       render: (_args, value) => [{ type: 'text', text: `已更新记忆任务：${JSON.stringify(value.task)}` }],
     },
     execute: async (args) => {
-      const trigger = triggerFromArgs(args)
       const body: Record<string, unknown> = { id: args.id }
       for (const key of ['name', 'kind', 'dims', 'types', 'prompt', 'enabled'] as const) {
         if (args[key] !== undefined) body[key] = args[key]
       }
-      if (trigger !== undefined) body.trigger = trigger
       return { task: plainTask(await deps.service.update(body)) }
     },
     presentCall: args => ({ card: 'generic', title: '修改记忆任务', kind: 'edit', rawInput: args }),
@@ -204,7 +172,7 @@ export function registerMemoryTaskTools(ctx: Context, deps: MemoryTaskToolDeps):
 
   const deleteTool = defineTool({
     name: 'memory_task_delete',
-    description: '删除一个本地用户记忆任务。删除会从所有智能体解绑该任务并删除其派生自动化任务；内置任务不可删除。',
+    description: '删除一个本地用户记忆任务。删除会从所有智能体解绑该任务并清理旧的派生自动化任务；内置任务不可删除。',
     parameters: {
       id: { type: 'string', required: true, description: '要删除的本地记忆任务 id。' },
     },
@@ -279,7 +247,7 @@ export function registerMemoryTaskTools(ctx: Context, deps: MemoryTaskToolDeps):
 
   const bindTool = defineTool({
     name: 'memory_task_bind',
-    description: '把已安装到本地的记忆任务绑定到智能体的记忆策略（Bot.memoryPolicy.taskIds）：add 加入、remove 移除，未列出的绑定保持不变。每次绑定会为该智能体同步对应的自动化任务；只能加入本地任务，内置任务需先用 memory_task_install 安装。',
+    description: '把已安装到本地的记忆任务绑定到智能体的记忆策略（Bot.memoryPolicy.taskIds）：add 加入、remove 移除，未列出的绑定保持不变。只能加入本地任务，内置任务需先用 memory_task_install 安装。',
     parameters: {
       botId: { type: 'string', required: true, description: '目标智能体（bot）id；内置超级助手是 bot-super。' },
       add: { type: 'array', items: { type: 'string' }, description: '要加入绑定列表的本地记忆任务 id。' },

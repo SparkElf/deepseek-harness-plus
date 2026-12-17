@@ -5,9 +5,9 @@
 ## 工具一览
 
 - `bot_list()`：列出所有智能体的完整记录（包括带 `hidden: true` 的隐藏智能体），内置在前、其余按创建时间从早到晚。返回 `{ count, bots }`，每条含 `id`、`name`、`avatar`、`preset`、`selfProfile`、`summary`、`kbScope`、`skillPolicy`、`toolPolicy`、`memoryPolicy`、`builtin`、`hidden`、`createdAt`（模板来源另有 `templateId`）。修改或删除前先用它读出原记录。
-- `bot_create(name, avatar?, summary?, preset?, selfProfile?, kbScope?, skillPolicy?, toolPolicy?, templateId?, memoryPolicy?)`：新建自定义智能体，自动生成 `bot-` 加 12 位十六进制的编号；同时注册同编号预设，并为可见智能体补建记忆策略自动化。返回 `{ bot }` 完整记录。
-- `bot_update(id, name, avatar, summary?, preset?, selfProfile?, kbScope?, skillPolicy?, toolPolicy?, templateId?, memoryPolicy?)`：整份更新可编辑字段，与 HTTP `update` 同样保留 `id`、`createdAt`、`builtin`、`hidden`，并刷新预设、同步记忆策略自动化。返回 `{ bot }`。
-- `bot_delete(id)`：删除自定义智能体并注销它的预设、暂停它的自动化；内置智能体（如 `bot-super`）被拒绝；已有会话与记忆目录保留。返回 `{ ok, id }`。
+- `bot_create(name, avatar?, summary?, preset?, selfProfile?, kbScope?, skillPolicy?, toolPolicy?, templateId?, memoryPolicy?)`：新建自定义智能体，自动生成 `bot-` 加 12 位十六进制的编号；同时注册同编号预设。返回 `{ bot }` 完整记录。
+- `bot_update(id, name, avatar, summary?, preset?, selfProfile?, kbScope?, skillPolicy?, toolPolicy?, templateId?, memoryPolicy?)`：整份更新可编辑字段，与 HTTP `update` 同样保留 `id`、`createdAt`、`builtin`、`hidden`，并刷新预设、清理旧的记忆任务派生自动化。返回 `{ bot }`。
+- `bot_delete(id)`：删除自定义智能体并注销它的预设、暂停旧的记忆任务派生自动化；内置智能体（如 `bot-super`）被拒绝；已有会话与记忆目录保留。返回 `{ ok, id }`。
 
 ## 参数与校验
 

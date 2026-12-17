@@ -1,8 +1,7 @@
 /**
  * Memory task library: skill-center-style tabs, search box, category pills,
- * two-column card grid, enable switches, overflow menus, and the editor dialog.
- * Every color and border uses the shared alias tokens; narrow screens collapse
- * the grid to one column.
+ * skill-row list, enable switches, overflow menus, and the editor dialog.
+ * Every color and border uses the shared alias tokens.
  */
 
 .root {
@@ -217,65 +216,69 @@
   color: var(--dsw-alias-label-tertiary);
 }
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-  align-content: start;
-  align-items: stretch;
-  column-gap: 16px;
-  row-gap: 12px;
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.card {
+.row {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  align-items: center;
+  gap: 12px;
   min-width: 0;
-  padding: 12px;
-  border: 0.5px solid var(--dsw-alias-border-l2);
-  border-radius: 14px;
-  background: var(--dsw-alias-bg-layer-1);
+  min-height: 0;
+  padding: 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
   transition: background 0.12s ease;
 }
 
 @media (hover: hover) {
-  .card:hover {
+  .row:hover {
     background: var(--dsw-alias-interactive-bg-hover);
   }
 }
 
-.cardMain {
+.row:focus-within {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.rowMain {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
   min-width: 0;
 }
 
-.cardBody {
+.rowBody {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
 }
 
-.cardTitleRow {
+.rowTitleRow {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
 }
 
-.cardTitle {
-  font-size: 14px;
+.rowTitle {
+  overflow: hidden;
+  font-size: 15px;
   font-weight: 600;
-  line-height: 20px;
+  line-height: 22px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--dsw-alias-label-primary);
-  overflow-wrap: anywhere;
 }
 
 .badge,
@@ -283,10 +286,10 @@
 .badgeOff {
   flex: none;
   padding: 1px 6px;
-  border-radius: 6px;
+  border-radius: 4px;
   background: var(--dsw-alias-interactive-bg-hover);
   font-size: 11px;
-  font-weight: 500;
+  font-weight: 400;
   line-height: 16px;
   color: var(--dsw-alias-label-secondary);
 }
@@ -295,19 +298,21 @@
   color: var(--dsw-alias-state-success-primary);
 }
 
-.cardMeta {
+.rowSummary {
   display: block;
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--dsw-alias-label-tertiary);
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--dsw-alias-label-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.cardEnd {
+.rowEnd {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
 }
 
 .switch {
@@ -344,6 +349,7 @@
   width: 16px;
   height: 16px;
   border-radius: 50%;
+  corner-shape: round;
   background: var(--dsw-alias-bg-layer-1);
   transition: transform 120ms ease;
 }
@@ -352,37 +358,16 @@
   transform: translateX(16px);
 }
 
-.cardPrompt {
-  display: -webkit-box;
-  margin: 0;
-  overflow: hidden;
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--dsw-alias-label-secondary);
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-}
-
-.cardFoot {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  min-height: 28px;
-}
-
 .installedTag {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 8px;
-  border-radius: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
   background: var(--dsw-alias-interactive-bg-hover);
   color: var(--dsw-alias-state-success-primary);
-  font-size: 12px;
-  line-height: 18px;
+  font-size: 11px;
+  line-height: 16px;
   white-space: nowrap;
 }
 
@@ -458,12 +443,6 @@
   color: var(--dsw-alias-label-secondary);
 }
 
-.triggerRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
 .error {
   margin: 0;
   color: var(--dsw-alias-state-error-primary);
@@ -471,11 +450,6 @@
 }
 
 @media (max-width: 860px) {
-  .grid {
-    grid-template-columns: 1fr;
-    row-gap: 8px;
-  }
-
   .iconButton {
     width: 44px;
     height: 44px;
@@ -488,7 +462,7 @@
 }
 
 @media (hover: none) {
-  .card:active {
+  .row:active {
     background: var(--dsw-alias-interactive-bg-hover);
   }
 
@@ -499,7 +473,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .card,
+  .row,
   .switch,
   .switch::after,
   .searchField {

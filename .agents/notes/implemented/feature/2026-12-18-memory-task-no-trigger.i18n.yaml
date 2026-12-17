@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-18-memory-task-no-trigger.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-18-memory-task-no-trigger.md
+/agent-note-memory-tasks-without-triggers:
+  en: c1e2db9cd2c99ab5
+  zh: 06b07b6478ba99f7
+/agent-note-memory-tasks-without-triggers/problem:
+  en: de54b7b44a9b784d
+  zh: 898bf1eedded4591
+/agent-note-memory-tasks-without-triggers/decision:
+  en: 4204291fccc0aec8
+  zh: 81f4a79c7fe13afc
+/agent-note-memory-tasks-without-triggers/alternatives-considered:
+  en: a0bff04157e93cde
+  zh: 29807c33734b472d
+/agent-note-memory-tasks-without-triggers/consequences:
+  en: 0e3433ede3fe3d46
+  zh: 8a30398205387875
+/agent-note-memory-tasks-without-triggers/testing:
+  en: c583eaa9f7910012
+  zh: ce821243b6b56426

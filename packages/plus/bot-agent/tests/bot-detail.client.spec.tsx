@@ -67,7 +67,7 @@ describe('BotDetail self-profile card', () => {
 describe('BotDetail memory policy', () => {
   const task = (id: string, name: string, builtin = true) => ({
     id, name, kind: 'perception' as const, dims: [1], types: [], prompt: 'p',
-    trigger: { kind: 'daily' as const, time: '08:00' }, enabled: true, builtin, createdAt: 0,
+    enabled: true, builtin, createdAt: 0,
   })
 
   it('offers only local tasks as candidates, shows selected chips, and submits the bound ids', async () => {

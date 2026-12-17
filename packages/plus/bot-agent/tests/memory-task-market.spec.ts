@@ -80,7 +80,6 @@ describe('memoryTasksDir durable mirror', () => {
 
     const created = (await callRoute(routes, 'memory-task-create', {
       name: '镜像任务', kind: 'organize', dims: [], types: ['fact'], prompt: '整理事实',
-      trigger: { kind: 'daily', time: '04:00' },
     })).json.task as MemoryTaskWire
     const installed = (await callRoute(routes, 'memory-task-install', { id: 'proactive-a1' })).json.task as MemoryTaskWire
     const files = (await readdir(dir)).filter(name => name.endsWith('.json')).sort()

@@ -111,23 +111,16 @@ export const botSchema = botFields.transform((value): Bot => {
   }
 })
 
-/** Trigger schema for a memory task: daily/weekly wall clock, fixed interval, or event hook. */
-export const memoryTaskTriggerSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('daily'), time: z.string().min(1) }).strict(),
-  z.object({ kind: z.literal('weekly'), weekday: z.number().int().min(1).max(7), time: z.string().min(1) }).strict(),
-  z.object({ kind: z.literal('interval'), minutes: z.number().int().min(1) }).strict(),
-  z.object({ kind: z.literal('event'), event: z.string().min(1) }).strict(),
-])
-
-/** One stored memory task record. */
-export const memoryTaskSchema = z.object({
+/** One stored memory task record; a retired `trigger` field on older rows is stripped on read. */
+const memoryTaskRowSchema = z.object({
   id: memoryTaskIdSchema,
   name: z.string().min(1),
   kind: z.enum(['perception', 'extract', 'organize']),
   dims: z.array(z.number().int().min(1).max(9)).default([]),
   types: z.array(z.string()).default([]),
   prompt: z.string().min(1),
-  trigger: memoryTaskTriggerSchema,
+  /** Retired schedule field: tolerated on durable rows and normalized JSON files, never exposed. */
+  trigger: z.unknown().optional(),
   enabled: z.boolean().default(true),
   builtin: z.boolean().default(false),
   /** Built-in catalog task id this local copy was installed from. */
@@ -135,6 +128,12 @@ export const memoryTaskSchema = z.object({
   createdAt: z.number().int().nonnegative(),
   updatedAt: z.number().int().nonnegative().optional(),
 }).strict()
+
+/** One stored memory task record with the retired trigger field removed. */
+export const memoryTaskSchema = memoryTaskRowSchema.transform((value) => {
+  const { trigger: _trigger, ...task } = value
+  return task
+})
 
 /** One memory task entity: built-in catalog row or user-defined task. */
 export type MemoryTask = z.infer<typeof memoryTaskSchema>

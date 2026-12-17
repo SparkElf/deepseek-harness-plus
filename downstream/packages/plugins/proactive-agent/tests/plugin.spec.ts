@@ -247,14 +247,15 @@ describe('startup reconciliation', () => {
 })
 
 describe('per-agent memory policy mode', () => {
-  it('skips legacy global schedules and pauses leftovers when bot-agent is mounted', async () => {
+  it('keeps reconciling proactive schedules when bot-agent is mounted', async () => {
     host.provided.set('botAgent', {
       memoryPolicyFor: (agentId: string) => agentId === 'bot-on' ? { proactive: true } : { proactive: false },
     })
     host.tasks.push({ id: 'legacy-1', title: 'proactive:heartbeat', status: 'active', target: { kind: 'session', sessionId: 'old' } })
     await mount()
-    expect(host.tasks.filter(task => task.title === 'proactive:heartbeat')[0]!.status).toBe('paused')
-    expect(host.tasks.some(task => task.title !== 'proactive:heartbeat')).toBe(false)
+    expect(host.tasks).toHaveLength(5)
+    expect(host.tasks.every(task => task.title.startsWith('proactive:'))).toBe(true)
+    expect(host.tasks.find(task => task.title === 'proactive:heartbeat')!.status).toBe('active')
   })
 
   it('gates proactive tool writes by the calling agent proactive switch', async () => {

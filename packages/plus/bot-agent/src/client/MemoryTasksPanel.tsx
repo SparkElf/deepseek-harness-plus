@@ -28,7 +28,6 @@ import {
 import type {
   MemoryTaskDraftWire,
   MemoryTaskKindWire,
-  MemoryTaskTriggerWire,
   MemoryTaskWire,
 } from '../api.ts'
 import type { BotLocaleKey } from './locales.ts'
@@ -36,9 +35,7 @@ import { MemoryTaskIcon } from './MemoryTaskIcon.tsx'
 import {
   MEMORY_TASK_DIM_LABEL,
   MEMORY_TASK_KIND_LABEL,
-  MEMORY_TASK_TRIGGER_LABEL,
   MEMORY_TASK_TYPE_LABEL,
-  MEMORY_TASK_WEEKDAY_LABEL,
   memoryTaskMetaText,
 } from './memoryTaskView.ts'
 import css from './MemoryTasksPanel.module.css'
@@ -55,18 +52,13 @@ export interface MemoryTasksPanelProps {
   install?: ((id: string) => Promise<MemoryTaskWire>) | undefined
 }
 
-/** Editor form state; the trigger is flattened for simple controlled inputs. */
+/** Editor form state. */
 interface FormState {
   name: string
   kind: MemoryTaskKindWire
   dims: number[]
   types: string[]
   prompt: string
-  triggerKind: MemoryTaskTriggerWire['kind']
-  time: string
-  weekday: number
-  minutes: string
-  event: string
   enabled: boolean
 }
 
@@ -77,33 +69,22 @@ type MemoryTaskTab = 'builtin' | 'personal' | 'market'
 type KindFilter = 'all' | MemoryTaskKindWire
 
 const KINDS: readonly MemoryTaskKindWire[] = ['perception', 'extract', 'organize']
-const TRIGGERS: readonly MemoryTaskTriggerWire['kind'][] = ['daily', 'weekly', 'interval', 'event']
 const DIMS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const
 const MEMORY_TYPES = ['preference', 'lesson', 'fact', 'episodic', 'sop'] as const
-const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const
 
 /** Selected text of one task-local control. */
 function emptyForm(): FormState {
-  return {
-    name: '', kind: 'perception', dims: [], types: [], prompt: '',
-    triggerKind: 'daily', time: '08:00', weekday: 1, minutes: '30', event: '', enabled: true,
-  }
+  return { name: '', kind: 'perception', dims: [], types: [], prompt: '', enabled: true }
 }
 
 /** Convert one stored task into editor state. */
 function formOf(task: MemoryTaskWire): FormState {
-  const trigger = task.trigger
   return {
     name: task.name,
     kind: task.kind,
     dims: [...task.dims],
     types: [...task.types],
     prompt: task.prompt,
-    triggerKind: trigger.kind,
-    time: trigger.kind === 'daily' || trigger.kind === 'weekly' ? trigger.time : '08:00',
-    weekday: trigger.kind === 'weekly' ? trigger.weekday : 1,
-    minutes: trigger.kind === 'interval' ? String(trigger.minutes) : '30',
-    event: trigger.kind === 'event' ? trigger.event : '',
     enabled: task.enabled,
   }
 }
@@ -126,7 +107,6 @@ function draftOf(task: MemoryTaskWire): MemoryTaskDraftWire {
     dims: [...task.dims],
     types: [...task.types],
     prompt: task.prompt,
-    trigger: task.trigger,
     enabled: task.enabled,
   }
 }
@@ -151,7 +131,7 @@ function matchesQuery(task: MemoryTaskWire, query: string, t: (key: BotLocaleKey
 /**
  * Render the memory task library.
  * @param props - copy resolver and memory task CRUD, copy, and install callbacks.
- * @returns the tabbed searchable card library with the inline editor dialog.
+ * @returns the tabbed searchable row library with the inline editor dialog.
  */
 export function MemoryTasksPanel({
   t, list, create, update, remove, copy, install,
@@ -226,20 +206,12 @@ export function MemoryTasksPanel({
     if (form.prompt.trim() === '') { setFormError(t('memoryTaskPromptRequired')); return }
     if (form.kind === 'perception' && form.dims.length === 0) { setFormError(t('memoryTaskDimsRequired')); return }
     if (form.kind !== 'perception' && form.types.length === 0) { setFormError(t('memoryTaskTypesRequired')); return }
-    let trigger: MemoryTaskTriggerWire
-    switch (form.triggerKind) {
-      case 'daily': trigger = { kind: 'daily', time: form.time }; break
-      case 'weekly': trigger = { kind: 'weekly', weekday: form.weekday, time: form.time }; break
-      case 'interval': trigger = { kind: 'interval', minutes: Math.max(1, Math.floor(Number(form.minutes) || 1)) }; break
-      case 'event': trigger = { kind: 'event', event: form.event.trim() }; break
-    }
     const draft: MemoryTaskDraftWire = {
       name: form.name.trim(),
       kind: form.kind,
       dims: form.kind === 'perception' ? form.dims : [],
       types: form.kind === 'perception' ? [] : form.types,
       prompt: form.prompt.trim(),
-      trigger,
       enabled: form.enabled,
     }
     setSaving(true)
@@ -359,68 +331,6 @@ export function MemoryTasksPanel({
           onChange={(event) => { setForm(prev => ({ ...prev, prompt: event.target.value })) }}
         />
       </label>
-      <div className={css.triggerRow}>
-        <label className={css.field}>
-          <span className={css.label}>{t('memoryTaskTrigger')}</span>
-          <select
-            className={css.select}
-            aria-label={t('memoryTaskTrigger')}
-            value={form.triggerKind}
-            onChange={(event) => { setForm(prev => ({ ...prev, triggerKind: event.target.value as FormState['triggerKind'] })) }}
-          >
-            {TRIGGERS.map(kind => <option key={kind} value={kind}>{t(MEMORY_TASK_TRIGGER_LABEL[kind])}</option>)}
-          </select>
-        </label>
-        {form.triggerKind === 'weekly' && (
-          <label className={css.field}>
-            <span className={css.label}>{t('memoryTaskWeekday')}</span>
-            <select
-              className={css.select}
-              aria-label={t('memoryTaskWeekday')}
-              value={form.weekday}
-              onChange={(event) => { setForm(prev => ({ ...prev, weekday: Number(event.target.value) })) }}
-            >
-              {WEEKDAYS.map(day => <option key={day} value={day}>{t(MEMORY_TASK_WEEKDAY_LABEL[day]!)}</option>)}
-            </select>
-          </label>
-        )}
-        {(form.triggerKind === 'daily' || form.triggerKind === 'weekly') && (
-          <label className={css.field}>
-            <span className={css.label}>{t('memoryTaskTime')}</span>
-            <input
-              className={css.input}
-              type="time"
-              aria-label={t('memoryTaskTime')}
-              value={form.time}
-              onChange={(event) => { setForm(prev => ({ ...prev, time: event.target.value })) }}
-            />
-          </label>
-        )}
-        {form.triggerKind === 'interval' && (
-          <label className={css.field}>
-            <span className={css.label}>{t('memoryTaskMinutes')}</span>
-            <input
-              className={css.input}
-              type="number"
-              min={1}
-              aria-label={t('memoryTaskMinutes')}
-              value={form.minutes}
-              onChange={(event) => { setForm(prev => ({ ...prev, minutes: event.target.value })) }}
-            />
-          </label>
-        )}
-        {form.triggerKind === 'event' && (
-          <label className={css.field}>
-            <span className={css.label}>{t('memoryTaskEvent')}</span>
-            <input
-              className={css.input}
-              aria-label={t('memoryTaskEvent')}
-              value={form.event}
-              onChange={(event) => { setForm(prev => ({ ...prev, event: event.target.value })) }}
-            />
-          </label>
-        )}
-      </div>
       <label className={css.check}>
         <input
           type="checkbox"
@@ -442,119 +352,114 @@ export function MemoryTasksPanel({
     return (
       <li
         key={task.id}
-        className={css.card}
+        className={css.row}
         data-memory-task={task.id}
         data-memory-task-tab={source}
         data-memory-task-kind={task.kind}
       >
-        <div className={css.cardMain}>
+        <div className={css.rowMain}>
           <MemoryTaskIcon kind={task.kind} size={40} />
-          <div className={css.cardBody}>
-            <div className={css.cardTitleRow}>
-              <span className={css.cardTitle}>{task.name}</span>
+          <div className={css.rowBody}>
+            <div className={css.rowTitleRow}>
+              <span className={css.rowTitle}>{task.name}</span>
               {task.builtin && <span className={css.badge}>{t('memoryTaskBuiltin')}</span>}
               {!task.builtin && task.installedFrom !== undefined && (
                 <span className={css.badgeInstalled} data-installed-task>{t('memoryTaskInstalled')}</span>
               )}
               {!shownEnabled && <span className={css.badgeOff}>{t('memoryTaskDisabled')}</span>}
             </div>
-            <span className={css.cardMeta}>{memoryTaskMetaText(task, t)}</span>
-          </div>
-          <div className={css.cardEnd}>
-            <button
-              type="button"
-              className={shownEnabled && toggleTarget !== undefined ? css.switch + ' ' + css.switchOn : css.switch}
-              role="switch"
-              aria-label={t('memoryTaskEnabled')}
-              aria-checked={shownEnabled}
-              aria-disabled={toggleDisabled}
-              disabled={toggleDisabled}
-              title={task.builtin && toggleTarget === undefined ? t('memoryTaskBuiltinReadonly') : t('memoryTaskEnabled')}
-              onClick={() => { if (toggleTarget !== undefined) toggleTask(toggleTarget, !toggleTarget.enabled) }}
-            />
-            <Menu
-              open={menuOpen}
-              onClose={() => { setOpenMenuId(null) }}
-              align="end"
-              portal
-              anchor={(
-                <button
-                  type="button"
-                  className={css.iconButton}
-                  aria-label={t('memoryTaskMore')}
-                  aria-haspopup="menu"
-                  aria-expanded={menuOpen}
-                  onClick={() => { setOpenMenuId(open => open === task.id ? null : task.id) }}
-                >
-                  <IconEllipsisOutlineRegular size={16} />
-                </button>
-              )}
-            >
-              {source === 'personal' ? (
-                <>
-                  <MenuItemButton
-                    icon={<IconEditOutlineRegular size={14} />}
-                    onSelect={() => { setOpenMenuId(null); openEdit(task) }}
-                  >
-                    {t('memoryTaskEdit')}
-                  </MenuItemButton>
-                  <MenuItemButton
-                    icon={<IconCopyOutlineRegular size={14} />}
-                    onSelect={() => { setOpenMenuId(null); copyTask(task) }}
-                  >
-                    {t('memoryTaskCopy')}
-                  </MenuItemButton>
-                  <MenuItemButton
-                    danger
-                    separatorBefore
-                    icon={<IconTrashOutlineRegular size={14} />}
-                    onSelect={() => { setOpenMenuId(null); removeTask(task) }}
-                  >
-                    {t('memoryTaskDelete')}
-                  </MenuItemButton>
-                </>
-              ) : (
-                <>
-                  {task.builtin && (
-                    <MenuItemButton
-                      icon={<IconDownloadOutlineRegular size={14} />}
-                      disabled={installedCopy !== undefined || busyId !== null || install === undefined}
-                      onSelect={() => { setOpenMenuId(null); installTask(task) }}
-                    >
-                      {installedCopy === undefined ? t('memoryTaskInstall') : t('memoryTaskInstalled')}
-                    </MenuItemButton>
-                  )}
-                  <MenuItemButton
-                    icon={<IconCopyOutlineRegular size={14} />}
-                    onSelect={() => { setOpenMenuId(null); copyTask(task) }}
-                  >
-                    {t('memoryTaskCopy')}
-                  </MenuItemButton>
-                </>
-              )}
-            </Menu>
+            <span className={css.rowSummary}>{memoryTaskMetaText(task, t)}</span>
           </div>
         </div>
-        <p className={css.cardPrompt}>{task.prompt}</p>
-        {source === 'market' && (
-          <div className={css.cardFoot}>
-            {installedCopy === undefined ? (
-              <Button
-                variant="primary"
-                size="sm"
-                disabled={busyId !== null || install === undefined}
-                icon={busyId === task.id ? undefined : <IconDownloadOutlineRegular size={14} />}
-                onClick={() => { installTask(task) }}
+        <div className={css.rowEnd}>
+          {source === 'market' && (installedCopy === undefined ? (
+            <Button
+              variant="primary"
+              size="sm"
+              disabled={busyId !== null || install === undefined}
+              icon={busyId === task.id ? undefined : <IconDownloadOutlineRegular size={14} />}
+              onClick={() => { installTask(task) }}
+            >
+              {busyId === task.id ? t('memoryTaskInstalling') : t('memoryTaskInstall')}
+            </Button>
+          ) : (
+            <span className={css.installedTag} data-market-installed>
+              {t('memoryTaskInstalled')}
+            </span>
+          ))}
+          <button
+            type="button"
+            className={shownEnabled && toggleTarget !== undefined ? css.switch + ' ' + css.switchOn : css.switch}
+            role="switch"
+            aria-label={t('memoryTaskEnabled')}
+            aria-checked={shownEnabled}
+            aria-disabled={toggleDisabled}
+            disabled={toggleDisabled}
+            title={task.builtin && toggleTarget === undefined ? t('memoryTaskBuiltinReadonly') : t('memoryTaskEnabled')}
+            onClick={() => { if (toggleTarget !== undefined) toggleTask(toggleTarget, !toggleTarget.enabled) }}
+          />
+          <Menu
+            open={menuOpen}
+            onClose={() => { setOpenMenuId(null) }}
+            align="end"
+            portal
+            anchor={(
+              <button
+                type="button"
+                className={css.iconButton}
+                aria-label={t('memoryTaskMore')}
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+                onClick={() => { setOpenMenuId(open => open === task.id ? null : task.id) }}
               >
-                {busyId === task.id ? t('memoryTaskInstalling') : t('memoryTaskInstall')}
-              </Button>
-            ) : (
-              <span className={css.installedTag} data-market-installed>
-                {t('memoryTaskInstalled')}
-              </span>
+                <IconEllipsisOutlineRegular size={16} />
+              </button>
             )}
-          </div>
-        )}
+          >
+            {source === 'personal' ? (
+              <>
+                <MenuItemButton
+                  icon={<IconEditOutlineRegular size={14} />}
+                  onSelect={() => { setOpenMenuId(null); openEdit(task) }}
+                >
+                  {t('memoryTaskEdit')}
+                </MenuItemButton>
+                <MenuItemButton
+                  icon={<IconCopyOutlineRegular size={14} />}
+                  onSelect={() => { setOpenMenuId(null); copyTask(task) }}
+                >
+                  {t('memoryTaskCopy')}
+                </MenuItemButton>
+                <MenuItemButton
+                  danger
+                  separatorBefore
+                  icon={<IconTrashOutlineRegular size={14} />}
+                  onSelect={() => { setOpenMenuId(null); removeTask(task) }}
+                >
+                  {t('memoryTaskDelete')}
+                </MenuItemButton>
+              </>
+            ) : (
+              <>
+                {task.builtin && (
+                  <MenuItemButton
+                    icon={<IconDownloadOutlineRegular size={14} />}
+                    disabled={installedCopy !== undefined || busyId !== null || install === undefined}
+                    onSelect={() => { setOpenMenuId(null); installTask(task) }}
+                  >
+                    {installedCopy === undefined ? t('memoryTaskInstall') : t('memoryTaskInstalled')}
+                  </MenuItemButton>
+                )}
+                <MenuItemButton
+                  icon={<IconCopyOutlineRegular size={14} />}
+                  onSelect={() => { setOpenMenuId(null); copyTask(task) }}
+                >
+                  {t('memoryTaskCopy')}
+                </MenuItemButton>
+              </>
+            )}
+          </Menu>
+        </div>
       </li>
     )
   }
@@ -651,7 +556,7 @@ export function MemoryTasksPanel({
         <div className={css.state}>{t('memoryTaskNoMatches')}</div>
       )}
       {status === 'ready' && visibleTasks.length > 0 && (
-        <ul className={css.grid}>
+        <ul className={css.list}>
           {visibleTasks.map(task => renderCard(task, tab))}
         </ul>
       )}

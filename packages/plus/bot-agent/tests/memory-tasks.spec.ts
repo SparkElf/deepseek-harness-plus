@@ -1,21 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { DEFAULT_MEMORY_POLICY_TASK_IDS, type MemoryTaskWire } from '../src/api.ts'
+import { BUILTIN_MEMORY_TASKS, MEMORY_TASK_TYPES, normalizeMemoryTaskDraft } from '../src/memory-tasks.ts'
 import {
-  BUILTIN_MEMORY_TASKS, MEMORY_TASK_TYPES, normalizeMemoryTaskDraft, validateMemoryTaskTrigger,
-} from '../src/memory-tasks.ts'
-import {
-  automationTaskMemoryTaskId,
   deleteMemoryTaskAutomations,
-  memoryTaskAutomationTitle,
   parseMemoryTaskAutomationTaskId,
   pauseBotMemoryTaskAutomations,
-  pauseLegacyProactiveSchedules,
   reconcileBotMemoryTasks,
-  scheduleTimingForMemoryTask,
   type MemoryTaskScheduleFace,
 } from '../src/memory-task-schedule.ts'
-import { botSchema, type Bot, type BotId } from '../src/storage.ts'
+import { botSchema, memoryTaskSchema, type Bot, type BotId } from '../src/storage.ts'
 
 type FakeTask = {
   id: string
@@ -28,8 +22,6 @@ type FakeTask = {
 
 function fakeSchedule(initial: FakeTask[] = []) {
   const tasks = [...initial]
-  let seq = 0
-  const created: Array<Parameters<MemoryTaskScheduleFace['create']>[0]> = []
   const edits: Array<Record<string, unknown>> = []
   const face: MemoryTaskScheduleFace = {
     list: async (request: { limit?: number; offset?: number } = {}) => {
@@ -39,17 +31,6 @@ function fakeSchedule(initial: FakeTask[] = []) {
         id: task.id, title: task.title, status: task.status, target: task.target,
       }))
       return { items, total: tasks.length }
-    },
-    create: async (request) => {
-      seq += 1
-      created.push(request)
-      const id = `sch-${String(seq)}`
-      const task: FakeTask = {
-        id, title: request.title, prompt: request.prompt, timing: request.timing, status: 'active',
-        target: { kind: 'new_once', sessionId: `session-${String(seq)}`, create: request.target.create },
-      }
-      tasks.push(task)
-      return { id, title: task.title, status: task.status, target: task.target }
     },
     edit: async (request) => {
       edits.push(request as unknown as Record<string, unknown>)
@@ -65,7 +46,7 @@ function fakeSchedule(initial: FakeTask[] = []) {
       return { id: task.id }
     },
   }
-  return { face, tasks, created, edits }
+  return { face, tasks, edits }
 }
 
 function bot(over: Partial<Bot> = {}): Bot {
@@ -99,7 +80,12 @@ describe('built-in memory task catalog', () => {
     for (const id of DEFAULT_MEMORY_POLICY_TASK_IDS) expect(ids.has(id)).toBe(true)
     expect(tasks.find(task => task.id === 'memory-guardian')?.kind).toBe('organize')
     expect(tasks.find(task => task.id === 'memory-extract')?.kind).toBe('extract')
-    expect(tasks.find(task => task.id === 'proactive-heartbeat')?.trigger).toEqual({ kind: 'interval', minutes: 30 })
+    const heartbeat = tasks.find(task => task.id === 'proactive-heartbeat')!
+    expect(heartbeat.name).toBe('主动感知心跳')
+    expect(heartbeat.prompt).not.toContain('30 分钟')
+    for (const task of tasks) {
+      expect(task).not.toHaveProperty('trigger')
+    }
     const defaultBound = DEFAULT_MEMORY_POLICY_TASK_IDS.map(id => tasks.find(task => task.id === id)!)
     expect(defaultBound.every(task => task.builtin)).toBe(true)
   })
@@ -122,10 +108,10 @@ describe('built-in memory task catalog', () => {
 })
 
 describe('memory task validation', () => {
-  it('rejects empty fields, bad dims, bad triggers, and mismatched kind fields', () => {
+  it('rejects empty fields, bad dims, and mismatched kind fields', () => {
     const base = {
       name: 'T', kind: 'perception' as const, dims: [1], types: [],
-      prompt: 'P', trigger: { kind: 'daily' as const, time: '08:00' },
+      prompt: 'P',
     }
     expect(() => normalizeMemoryTaskDraft({ ...base, name: ' ' })).toThrow(/name/)
     expect(() => normalizeMemoryTaskDraft({ ...base, prompt: ' ' })).toThrow(/prompt/)
@@ -133,181 +119,109 @@ describe('memory task validation', () => {
     expect(() => normalizeMemoryTaskDraft({ ...base, dims: [] })).toThrow(/dimension/)
     expect(() => normalizeMemoryTaskDraft({ ...base, kind: 'extract', dims: [], types: [] })).toThrow(/memory type/)
     expect(() => normalizeMemoryTaskDraft({ ...base, types: ['fact'] })).toThrow(/perception tasks/)
-    expect(validateMemoryTaskTrigger({ kind: 'weekly', weekday: 8, time: '08:00' })).toMatch(/weekday/)
-    expect(validateMemoryTaskTrigger({ kind: 'interval', minutes: 0 })).toMatch(/minutes/)
-    expect(validateMemoryTaskTrigger({ kind: 'event', event: '  ' })).toMatch(/event/)
-    expect(() => normalizeMemoryTaskDraft({ ...base, trigger: { kind: 'daily', time: '25:00' } })).toThrow(/HH:MM/)
   })
 
-  it('normalizes dims/types order and deduplicates them', () => {
-    const draft = normalizeMemoryTaskDraft({
-      name: ' T ', kind: 'perception', dims: [9, 1, 9], types: [], prompt: ' P ',
-      trigger: { kind: 'weekly', weekday: 7, time: '20:30' }, enabled: false,
+  it('normalizes dims/types order, deduplicates them, and ignores a retired trigger field', () => {
+    const legacy = {
+      name: ' T ', kind: 'perception', dims: [9, 1, 9], types: [], prompt: ' P ', enabled: false,
+      trigger: { kind: 'daily', time: '08:00' },
+    }
+    const draft = normalizeMemoryTaskDraft(legacy as never)
+    expect(draft).toEqual({
+      name: 'T', kind: 'perception', dims: [1, 9], types: [], prompt: 'P', enabled: false,
     })
-    expect(draft).toMatchObject({
-      name: 'T', prompt: 'P', dims: [1, 9], enabled: false, trigger: { kind: 'weekly', weekday: 7, time: '20:30' },
+    expect(draft).not.toHaveProperty('trigger')
+  })
+
+  it('drops a stored trigger when parsing a durable row', () => {
+    const parsed = memoryTaskSchema.parse({
+      id: 'task-legacy', name: 'T', kind: 'organize', dims: [], types: ['fact'], prompt: 'P',
+      trigger: { kind: 'daily', time: '03:00' }, enabled: true, builtin: false, createdAt: 1,
     })
+    expect(parsed).not.toHaveProperty('trigger')
+    expect(parsed.name).toBe('T')
   })
 })
 
-describe('memory task automation titles and timing', () => {
-  it('round-trips the task id through the stable title prefix and adopts legacy guardian titles', () => {
-    const title = memoryTaskAutomationTitle('proactive-14', '超级助手')
-    expect(title).toBe('记忆任务:proactive-14 · 超级助手')
-    expect(parseMemoryTaskAutomationTaskId(title)).toBe('proactive-14')
+describe('retired memory task automation titles', () => {
+  it('round-trips the task id through the legacy title prefix only', () => {
+    expect(parseMemoryTaskAutomationTaskId('记忆任务:proactive-14 · 超级助手')).toBe('proactive-14')
+    expect(parseMemoryTaskAutomationTaskId('记忆任务:proactive-14')).toBe('proactive-14')
     expect(parseMemoryTaskAutomationTaskId('每日备份')).toBeUndefined()
-    expect(automationTaskMemoryTaskId('记忆守护会话 · 超级助手')).toBe('memory-guardian')
-    expect(memoryTaskAutomationTitle('x'.repeat(200), 'y')).toHaveLength(120)
-  })
-
-  it('maps daily, weekly, interval to schedule timing and event to none', () => {
-    expect(scheduleTimingForMemoryTask({ kind: 'daily', time: '03:00' })).toEqual({
-      kind: 'daily', daily: { time: '03:00:00', time_zone: 'Asia/Shanghai' },
-    })
-    expect(scheduleTimingForMemoryTask({ kind: 'weekly', weekday: 7, time: '20:30' })).toEqual({
-      kind: 'weekly', weekly: { time: '20:30:00', weekdays: [7], time_zone: 'Asia/Shanghai' },
-    })
-    expect(scheduleTimingForMemoryTask({ kind: 'interval', minutes: 30 })).toEqual({ kind: 'every', every_seconds: 1800 })
-    expect(scheduleTimingForMemoryTask({ kind: 'event', event: 'webhook' })).toBeUndefined()
+    expect(parseMemoryTaskAutomationTaskId('记忆守护会话 · 超级助手')).toBeUndefined()
   })
 })
 
 describe('reconcileBotMemoryTasks', () => {
-  it('creates one new_once automation per schedulable bound task and skips event triggers', async () => {
-    const { face, created } = fakeSchedule()
+  it('pauses active legacy per-task automations bound to the bot without touching other schedules', async () => {
+    const { face, tasks: stored } = fakeSchedule([
+      { id: 'legacy-a', title: '记忆任务:proactive-14 · Helper', prompt: 'p', timing: {}, status: 'active', target: { kind: 'new_once', create: { agentId: 'bot-a' } } },
+      { id: 'legacy-b', title: '记忆任务:proactive-a1 · Other', prompt: 'p', timing: {}, status: 'active', target: { kind: 'new_once', create: { agentId: 'bot-b' } } },
+      { id: 'legacy-paused', title: '记忆任务:proactive-a2 · Helper', prompt: 'p', timing: {}, status: 'paused', target: { kind: 'new_once', create: { agentId: 'bot-a' } } },
+      { id: 'guardian', title: '记忆守护会话 · Helper', prompt: 'p', timing: {}, status: 'active', target: { kind: 'new_once', create: { agentId: 'bot-a' } } },
+      { id: 'proactive', title: 'proactive:heartbeat', prompt: 'p', timing: {}, status: 'active', target: { kind: 'session', sessionId: 's' } },
+    ])
+    const result = await reconcileBotMemoryTasks({ schedule: face, bot: bot(), sessionAgentId: async () => undefined })
+    expect(result).toEqual({ paused: ['legacy-a'], failed: [] })
+    expect(stored.find(task => task.id === 'legacy-a')!.status).toBe('paused')
+    expect(stored.find(task => task.id === 'legacy-b')!.status).toBe('active')
+    expect(stored.find(task => task.id === 'guardian')!.status).toBe('active')
+    expect(stored.find(task => task.id === 'proactive')!.status).toBe('active')
+
+    const second = await reconcileBotMemoryTasks({ schedule: face, bot: bot() })
+    expect(second).toEqual({ paused: [], failed: [] })
+  })
+
+  it('resolves delivered session targets through the Session header agentId', async () => {
+    const { face, tasks: stored } = fakeSchedule([
+      { id: 'sch-delivered', title: '记忆任务:memory-guardian · Helper', prompt: 'p', timing: {}, status: 'active', target: { kind: 'session', sessionId: 'session-delivered' } },
+    ])
     const result = await reconcileBotMemoryTasks({
-      schedule: face,
-      bot: bot({
-        memoryPolicy: { proactive: true, taskIds: ['memory-guardian', 'proactive-heartbeat', 'proactive-01'] },
-      }),
-      tasks,
-      cwd: '/workspace',
+      schedule: face, bot: bot(),
+      sessionAgentId: async sessionId => sessionId === 'session-delivered' ? 'bot-a' : 'bot-other',
     })
-    expect(result.created.sort()).toEqual(['memory-guardian', 'proactive-heartbeat'])
-    expect(result.eventDriven).toEqual(['proactive-01'])
-    expect(created).toHaveLength(2)
-    const guardian = created.find(request => request.title.startsWith('记忆任务:memory-guardian'))!
-    expect(guardian.target).toEqual({ kind: 'new_once', create: { cwd: '/workspace', agentId: 'bot-a' } })
-    expect(guardian.timing).toEqual({ kind: 'daily', daily: { time: '03:00:00', time_zone: 'Asia/Shanghai' } })
-    expect(guardian.prompt).toContain('记忆守护会话')
-    const heartbeat = created.find(request => request.title.startsWith('记忆任务:proactive-heartbeat'))!
-    expect(heartbeat.timing).toEqual({ kind: 'every', every_seconds: 1800 })
-  })
-
-  it('is idempotent and adopts delivered session targets through the Session header agentId', async () => {
-    const { face, created } = fakeSchedule([{
-      id: 'sch-delivered',
-      title: '记忆任务:memory-guardian · Helper',
-      prompt: 'user-edited prompt',
-      timing: { kind: 'daily' },
-      status: 'active',
-      target: { kind: 'session', sessionId: 'session-delivered' },
-    }])
-    const options = {
-      schedule: face, bot: bot(), tasks, cwd: '/workspace',
-      sessionAgentId: async (sessionId: string) => sessionId === 'session-delivered' ? 'bot-a' : 'bot-other',
-    }
-    const result = await reconcileBotMemoryTasks(options)
-    expect(result.created).toEqual([])
-    expect(created).toEqual([])
-    const second = await reconcileBotMemoryTasks(options)
-    expect(second.created).toEqual([])
-    expect(face.list).toBeDefined()
-  })
-
-  it('keeps user-edited prompts on boot reconcile and syncs prompt/timing only for syncTaskId', async () => {
-    const { face, tasks: stored, edits } = fakeSchedule([{
-      id: 'sch-guardian',
-      title: '记忆任务:memory-guardian · Helper',
-      prompt: 'user-edited prompt',
-      timing: { kind: 'daily' },
-      status: 'active',
-      target: { kind: 'new_once', sessionId: 's1', create: { cwd: '/workspace', agentId: 'bot-a' } },
-    }])
-    await reconcileBotMemoryTasks({ schedule: face, bot: bot(), tasks, cwd: '/workspace' })
-    expect(stored[0]!.prompt).toBe('user-edited prompt')
-    expect(edits).toEqual([])
-    await reconcileBotMemoryTasks({ schedule: face, bot: bot(), tasks, cwd: '/workspace', syncTaskId: 'memory-guardian' })
-    expect(stored[0]!.prompt).toContain('记忆守护会话')
-    expect(stored[0]!.timing).toEqual({ kind: 'daily', daily: { time: '03:00:00', time_zone: 'Asia/Shanghai' } })
-  })
-
-  it('pauses unbound automations without deleting them and resumes when rebound', async () => {
-    const { face, tasks: stored } = fakeSchedule([{
-      id: 'sch-a1',
-      title: '记忆任务:proactive-a1 · Helper',
-      prompt: 'p',
-      timing: { kind: 'daily' },
-      status: 'active',
-      target: { kind: 'new_once', sessionId: 's1', create: { cwd: '/workspace', agentId: 'bot-a' } },
-    }])
-    const result = await reconcileBotMemoryTasks({
-      schedule: face, bot: bot({ memoryPolicy: { proactive: true, taskIds: [] } }), tasks, cwd: '/workspace',
-    })
-    expect(result.paused).toEqual(['proactive-a1'])
+    expect(result).toEqual({ paused: ['sch-delivered'], failed: [] })
     expect(stored[0]!.status).toBe('paused')
-    await reconcileBotMemoryTasks({
-      schedule: face,
-      bot: bot({ memoryPolicy: { proactive: true, taskIds: ['proactive-a1'] } }),
-      tasks, cwd: '/workspace',
-    })
-    expect(stored[0]!.status).toBe('active')
   })
 
-  it('pauses proactive perception tasks while the per-agent proactive switch is off, leaving organizer active', async () => {
-    const { face, tasks: stored } = fakeSchedule()
-    const policy = { proactive: false, taskIds: ['memory-guardian', 'proactive-heartbeat'] }
+  it('reports a failed pause and keeps going', async () => {
+    const { face, tasks: stored } = fakeSchedule([
+      { id: 'legacy-a', title: '记忆任务:proactive-14 · Helper', prompt: 'p', timing: {}, status: 'active', target: { kind: 'new_once', create: { agentId: 'bot-a' } } },
+    ])
+    const warnings: string[] = []
+    face.edit = async () => ({ code: 'schedule_conflict' })
     const result = await reconcileBotMemoryTasks({
-      schedule: face, bot: bot({ memoryPolicy: policy }), tasks, cwd: '/workspace',
+      schedule: face, bot: bot(), logger: { warn: message => { warnings.push(message) } },
     })
-    expect(result.created.sort()).toEqual(['memory-guardian', 'proactive-heartbeat'])
-    expect(result.paused).toEqual(['proactive-heartbeat'])
-    const guardian = stored.find(task => task.title.startsWith('记忆任务:memory-guardian'))!
-    const heartbeat = stored.find(task => task.title.startsWith('记忆任务:proactive-heartbeat'))!
-    expect(guardian.status).toBe('active')
-    expect(heartbeat.status).toBe('paused')
-  })
-
-  it('adopts a legacy 记忆守护会话 task for memory-guardian instead of duplicating it', async () => {
-    const { face, created } = fakeSchedule([{
-      id: 'sch-legacy',
-      title: '记忆守护会话 · Helper',
-      prompt: 'p',
-      timing: { kind: 'daily' },
-      status: 'active',
-      target: { kind: 'new_once', sessionId: 's1', create: { cwd: '/workspace', agentId: 'bot-a' } },
-    }])
-    const result = await reconcileBotMemoryTasks({ schedule: face, bot: bot(), tasks, cwd: '/workspace' })
-    expect(result.created).toEqual([])
-    expect(created).toEqual([])
+    expect(result).toEqual({ paused: [], failed: ['legacy-a'] })
+    expect(stored[0]!.status).toBe('active')
+    expect(warnings.some(message => message.includes('legacy memory task automation'))).toBe(true)
   })
 })
 
 describe('automation cleanup helpers', () => {
-  it('deletes only automations of the deleted memory task', async () => {
+  it('deletes only legacy automations of the deleted memory task', async () => {
     const { face, tasks: stored } = fakeSchedule([
       { id: 'a1', title: '记忆任务:proactive-a1 · Helper', prompt: 'p', timing: {}, status: 'active', target: { kind: 'new_once', create: { agentId: 'bot-a' } } },
       { id: 'a2', title: '记忆任务:proactive-a2 · Helper', prompt: 'p', timing: {}, status: 'active', target: { kind: 'new_once', create: { agentId: 'bot-a' } } },
+      { id: 'guardian', title: '记忆守护会话 · Helper', prompt: 'p', timing: {}, status: 'active', target: { kind: 'new_once', create: { agentId: 'bot-a' } } },
       { id: 'other', title: '每日备份', prompt: 'p', timing: {}, status: 'active', target: { kind: 'new_once', create: { agentId: 'bot-a' } } },
     ])
     const removed = await deleteMemoryTaskAutomations(face, 'proactive-a1')
     expect(removed).toEqual(['a1'])
-    expect(stored.map(task => task.id).sort()).toEqual(['a2', 'other'])
+    expect(stored.map(task => task.id).sort()).toEqual(['a2', 'guardian', 'other'])
   })
 
-  it('pauses only one agent automations and pauses legacy proactive schedules', async () => {
+  it('pauses only legacy automations of one agent and leaves other agents and guardian tasks untouched', async () => {
     const { face, tasks: stored } = fakeSchedule([
       { id: 'a1', title: '记忆任务:proactive-a1 · Helper', prompt: 'p', timing: {}, status: 'active', target: { kind: 'new_once', create: { agentId: 'bot-a' } } },
       { id: 'b1', title: '记忆任务:proactive-a1 · Other', prompt: 'p', timing: {}, status: 'active', target: { kind: 'new_once', create: { agentId: 'bot-b' } } },
-      { id: 'legacy', title: 'proactive:heartbeat', prompt: 'p', timing: {}, status: 'active', target: { kind: 'session', sessionId: 's' } },
       { id: 'guardian', title: '记忆守护会话 · Other', prompt: 'p', timing: {}, status: 'active', target: { kind: 'new_once', create: { agentId: 'bot-b' } } },
     ])
     await pauseBotMemoryTaskAutomations(face, 'bot-a')
     expect(stored.find(task => task.id === 'a1')!.status).toBe('paused')
     expect(stored.find(task => task.id === 'b1')!.status).toBe('active')
     expect(stored.find(task => task.id === 'guardian')!.status).toBe('active')
-    await pauseLegacyProactiveSchedules(face)
-    expect(stored.find(task => task.id === 'legacy')!.status).toBe('paused')
   })
 })
 

@@ -11,11 +11,12 @@
 | `kind` | `perception`（主动感知观察）、`extract`（记忆抽取）、`organize`（整理） |
 | `dims` | perception 任务的感知维度 1–9；其他类型为空 |
 | `types` | extract/organize 任务的记忆类型（`preference`、`lesson`、`fact`、`episodic`、`sop`）；perception 为空 |
-| `prompt` | 任务提示词（非空）；自动化任务把它作为 prompt |
-| `trigger` | `daily`/`weekly`（`time` 为 `HH:MM`，weekly 带 `weekday` 1–7）、`interval`（`minutes`）、`event`（`event` 名称） |
-| `enabled` | 任务级开关；停用后仍保留绑定，但自动化暂停 |
+| `prompt` | 任务指令（非空）；作为绑定智能体的技能式提示词，由主动感知心跳调度执行 |
+| `enabled` | 任务级开关；停用后仍保留绑定，但该任务不执行 |
 | `builtin` | `true` 为包内置只读任务；`false` 为本地任务（自建或从市场安装） |
 | `installedFrom` | 本地任务的市场来源内置任务 id；自建或复制任务没有该字段 |
+
+记忆任务**没有 `trigger`（定时频率/触发方式）字段**；如果历史数据或旧调用携带 `trigger`，服务端会在读取/校验时忽略并剥离。
 
 ## `memory_task_list`
 
@@ -26,7 +27,7 @@
 | `scope` | `'all' \| 'builtin' \| 'local'` | `builtin` 只看内置目录；`local` 只看本地任务（自建与安装副本） |
 | `kind` | `'perception' \| 'extract' \| 'organize'` | 按类型过滤 |
 
-输出 `{ count, tasks }`，每个任务带完整字段。
+输出 `{ count, tasks }`，每个任务带完整字段（不含 `trigger`）。
 
 ## `memory_task_create`
 
@@ -35,34 +36,31 @@
 - `name`（必填）、`kind`（必填）、`prompt`（必填）；
 - `dims`（perception 必填，1–9 的整数数组，至少一个）；
 - `types`（extract/organize 必填，五类之一或多个）；
-- `triggerKind`（必填）+ 对应字段：`time`（daily/weekly）、`weekday`（weekly）、`minutes`（interval）、`event`（event）；
 - `enabled`（可选，默认 `true`）。
 
-校验规则：名称和提示词非空；perception 不能带 types、extract/organize 不能带 dims；触发字段必须完整（daily/weekly 时间为 `HH:MM`，weekly 星期 1–7，interval 分钟为正整数，event 事件名非空）。
+校验规则：名称和提示词非空；perception 不能带 types、extract/organize 不能带 dims。不接收触发时间/周期参数。
 
-示例：新建一个每日 09:15 的主线观察任务：
+示例：新建一个主动感知主线观察任务：
 
 ```json
 {
   "name": "每日主线观察",
   "kind": "perception",
   "dims": [1, 5],
-  "prompt": "观察今天的主线与情绪负荷，按记忆准则写入本智能体的主动感知命名空间。",
-  "triggerKind": "daily",
-  "time": "09:15"
+  "prompt": "观察今天的主线与情绪负荷，按记忆准则写入本智能体的主动感知命名空间。"
 }
 ```
 
 ## `memory_task_update`
 
-参数 `id`（必填）加上要修改的字段；**只传要改的字段**，未传的字段保持原值（服务端会把提交字段合并到现有任务后再校验）。`triggerKind` 改动时同时传对应的 `time`/`weekday`/`minutes`/`event`。
+参数 `id`（必填）加上要修改的字段；**只传要改的字段**，未传的字段保持原值（服务端会把提交字段合并到现有任务后再校验）。
 
 - 内置任务更新返回 403：先 `memory_task_install` 安装到本地再改副本，或 `memory_task_copy` 复制后编辑。
-- 更新成功后会把新的提示词与触发时间同步到所有绑定该任务的智能体的自动化任务。
+- 修改只更新本地任务记录，不创建、不修改任何调度自动化任务；绑定该任务的智能体在下一次主动感知心跳读取到新指令。
 
 ## `memory_task_delete`
 
-参数 `id`（必填）。删除本地任务并从所有智能体解绑，同时删除它的派生自动化任务；内置任务不可删除（403）。只想暂停时改用 `memory_task_update` 把 `enabled` 设为 `false`。
+参数 `id`（必填）。删除本地任务并从所有智能体解绑，同时清理旧的每任务派生自动化任务（若历史上存在）；内置任务不可删除（403）。只想暂停时改用 `memory_task_update` 把 `enabled` 设为 `false`。
 
 ## `memory_task_copy`
 

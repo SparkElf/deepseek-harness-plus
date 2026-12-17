@@ -4,7 +4,7 @@
 
 ## 市场是什么
 
-「记忆任务市场」展示包内置推荐的记忆任务目录（共 28 个）：`memory-guardian`（记忆守护整理）、`memory-extract`（记忆抽取）、`proactive-heartbeat`（30 分钟主动感知心跳）以及 25 个 proactive-agent 任务（`proactive-01`…`proactive-17`、`proactive-22`…`proactive-26`、`proactive-a1`、`proactive-a2`、`proactive-b1`）。
+「记忆任务市场」展示包内置推荐的记忆任务目录（共 28 个）：`memory-guardian`（记忆守护整理）、`memory-extract`（记忆抽取）、`proactive-heartbeat`（主动感知心跳）以及 25 个 proactive-agent 任务（`proactive-01`…`proactive-17`、`proactive-22`…`proactive-26`、`proactive-a1`、`proactive-a2`、`proactive-b1`）。
 
 内置目录任务本身只读（`builtin: true`），不能被智能体直接引用；用户需要**安装到本地**，市场会创建一条可编辑的本地副本：
 
@@ -44,4 +44,4 @@
 
 ## 界面入口
 
-「智能体」页签 →「记忆任务」→「记忆任务市场」，卡片显示类型、维度/记忆类型与触发摘要，点击「安装到本地」或在卡片「…」菜单里安装；安装成功后卡片显示「已安装」，切到「个人」页签即可编辑/复制/删除或停用开关。
+「智能体」页签 →「记忆任务」→「记忆任务市场」，卡片显示类型与维度/记忆类型摘要，点击「安装到本地」或在卡片「…」菜单里安装；安装成功后卡片显示「已安装」，切到「个人」页签即可编辑/复制/删除或停用开关。

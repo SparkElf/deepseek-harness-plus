@@ -10,7 +10,7 @@ The memory task library was a flat list of built-ins and user tasks with a Copy 
 
 ## Decision
 
-**Skill-center-shaped memory task library.** The `记忆任务` tab now has three sections (`内置` / `个人` / `记忆任务市场`), a search field, kind filter pills, a two-column card grid with per-kind gradient icons, enable switches and `…` menus, and a modal editor for creating/editing local tasks. Built-in tasks stay read-only; the market lists the 28 built-in recommendations and installs one as a local copy.
+**Skill-center-shaped memory task library.** The `记忆任务` tab now has three sections (`内置` / `个人` / `记忆任务市场`), a search field, kind filter pills, skill-center-style rows with per-kind gradient icons, one-line summaries, enable switches and `…` menus, and a modal editor for creating/editing local tasks. Built-in tasks stay read-only; the market lists the 28 built-in recommendations and installs one as a local copy.
 
 **Market install creates one local copy.** A new `memory-task-install` route and `MemoryTaskService.install` clone a built-in into `builtin: false` with `installedFrom` set to the source id, idempotently per source. `memory-task-copy` clears `installedFrom` so copies are independent. The agent Memory policy candidate list shows only local tasks (`builtin: false`); legacy built-in ids already bound remain as removable chips so existing default policies stay intact.
 
