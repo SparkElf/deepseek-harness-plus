@@ -6,7 +6,7 @@ import { Welcome } from '../src/client/WelcomePage.tsx'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { resolveDesktopLocale } from '../src/locale.ts'
 import type { AccountView } from '@deepseek-ai/dsh-deepseek-account/types'
-import type { WelcomeSaveResult, WelcomeNotice } from '../src/welcome-api.ts'
+import type { WelcomeSaveResult, WelcomeNotice, WelcomeApi } from '../src/welcome-api.ts'
 
 const html = readFileSync(join(import.meta.dirname, '../renderer/welcome.html'), 'utf8')
 afterEach(cleanup)
@@ -340,4 +340,26 @@ it('reports each return to the welcome entry once, including account cancellatio
   fireEvent.click(view.button('#sign-in'))
   await act(async () => { pending.resolve({ links: { usageUrl: 'http://localhost/usage', topUpUrl: 'http://localhost/top_up' }, status: 'signed-out', attempt: null }) })
   expect(view.api.analytics.mock.calls.map(([action]) => action)).toEqual(['auth_page_click', 'auth_page_view', 'auth_page_click', 'auth_page_view'])
+})
+
+it('offers Wanxiang sign-in or skip and prefills the saved address', async () => {
+  cleanup()
+  const state = vi.fn(async () => ({ baseUrl: 'https://wanxiang.example.test' }))
+  const signIn = vi.fn(async () => ({ ok: true as const }))
+  const skip = vi.fn(async () => {})
+  const api = {
+    ...resolveDesktopLocale('zh-CN'),
+    wanxiang: { state, signIn },
+    skip,
+  } as unknown as WelcomeApi
+  const mounted = render(<Welcome api={api} />)
+  const input = () => document.querySelector<HTMLInputElement>('#wanxiang-address')!
+  await vi.waitFor(() => { expect(input().value).toBe('https://wanxiang.example.test') })
+  fireEvent.click(document.querySelector('#wanxiang-skip')!)
+  await vi.waitFor(() => { expect(skip).toHaveBeenCalledOnce() })
+  mounted.unmount()
+  render(<Welcome api={api} />)
+  await vi.waitFor(() => { expect(input().value).toBe('https://wanxiang.example.test') })
+  fireEvent.submit(document.querySelector('#wanxiang-form')!)
+  await vi.waitFor(() => { expect(signIn).toHaveBeenCalledExactlyOnceWith('https://wanxiang.example.test') })
 })

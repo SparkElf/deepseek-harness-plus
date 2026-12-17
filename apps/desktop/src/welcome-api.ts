@@ -15,6 +15,8 @@ export const WELCOME_IPC = {
   copyLink: 'dsh-welcome:copy-link',
   state: 'dsh-welcome:state',
   takeNotice: 'dsh-welcome:take-notice',
+  wanxiangState: 'dsh-welcome:wanxiang-state',
+  wanxiangSignIn: 'dsh-welcome:wanxiang-sign-in',
 } as const
 
 /** Credential writes return a safe outcome without exposing Host diagnostics. */
@@ -22,6 +24,20 @@ export type WelcomeSaveResult = { readonly ok: true } | { readonly ok: false }
 
 /** One-time notification retained by the main process until Welcome receives it. */
 export type WelcomeNotice = 'session-expired'
+
+/** Wanxiang onboarding facts read before the welcome page renders. */
+export interface WelcomeWanxiangState {
+  /** Saved Wanxiang API origin, or an empty string before the user configures one. */
+  readonly baseUrl: string
+}
+
+/** Wanxiang onboarding operations available only in the Wanxiang welcome window. */
+export interface WelcomeWanxiangOperations {
+  /** @returns the saved Wanxiang address for the onboarding input. */
+  state(): Promise<WelcomeWanxiangState>
+  /** @param address - validated HTTP(S) origin to persist and use for in-window sign-in. @returns whether sign-in started. */
+  signIn(address: string): Promise<WelcomeSaveResult>
+}
 
 type WelcomeEventName = 'auth_page_view' | 'auth_page_click' | 'api_key_save_click'
 
@@ -51,6 +67,8 @@ export interface WelcomeOperations {
    * @returns completion after the workspace opens.
    */
   skip(): Promise<void>
+  /** Present only in the Wanxiang onboarding window. */
+  wanxiang?: WelcomeWanxiangOperations
 }
 
 /** The renderer receives localized copy, login operations, and safe account snapshots. */

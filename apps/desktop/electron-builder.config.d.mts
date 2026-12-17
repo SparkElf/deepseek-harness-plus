@@ -17,6 +17,7 @@ export interface DesktopElectronBuilderConfig {
     readonly dshDesktopUpdateChannel?: 'nightly' | 'stable' | 'develop'
     readonly dshDesktopBrand?: string
     readonly dshDesktopWanxiang?: { readonly baseUrl: string; readonly webBaseUrl: string }
+    readonly dshDesktopEdition?: 'team' | 'personal'
     readonly dshMandatoryUpdatePolicy?: DesktopPolicyEnvironment
     readonly version?: string
     readonly dshBuildCommit?: string

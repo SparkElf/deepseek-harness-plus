@@ -5,6 +5,7 @@ import type { DesktopChannelState, DesktopChannelChangeResult } from '@deepseek-
 import type { DesktopShortcutInput, ShortcutConfigSnapshot, ShortcutSaveResult } from '@deepseek-ai/dsh-client-shortcuts/protocol'
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import { DESKTOP_IPC, SCHEME, type DesktopUpdatePresentation, type DshDesktopProductApi } from './ipc.ts'
+import type { DesktopWanxiangLoginResult, DesktopWanxiangStatus } from './ipc.ts'
 import { PLATFORM_IPC } from './platform-ipc.ts'
 import { markDocumentPlatform, syncWindowFullscreen } from './preload-platform.ts'
 import { syncNativeTheme } from './preload-theme.ts'
@@ -14,12 +15,15 @@ import { createDesktopBrowserBridge } from './preload-browser.ts'
 import type { FileDragHandle } from '@deepseek-ai/dsh-util-file-drag'
 import { createSharedTextureClientExport } from './shared-texture/preload.ts'
 
-function createProductApi(wanxiangEnabled: boolean): DshDesktopProductApi {
+function createProductApi(): DshDesktopProductApi {
   return {
     protocolVersion: 1,
-    ...(wanxiangEnabled ? {
-      wanxiang: { openPortal: () => ipcRenderer.invoke(DESKTOP_IPC.wanxiangOpenPortal) as Promise<void> },
-    } : {}),
+    wanxiang: {
+      openPortal: () => ipcRenderer.invoke(DESKTOP_IPC.wanxiangOpenPortal) as Promise<void>,
+      status: () => ipcRenderer.invoke(DESKTOP_IPC.wanxiangStatus) as Promise<DesktopWanxiangStatus>,
+      signIn: (address: string) => ipcRenderer.invoke(DESKTOP_IPC.wanxiangSignIn, address) as Promise<DesktopWanxiangLoginResult>,
+      portalConfigured: () => ipcRenderer.sendSync(DESKTOP_IPC.wanxiangConfigured) === true,
+    },
     fileActions: {
       save: request => ipcRenderer.invoke(DESKTOP_IPC.fileSave, request) as Promise<FileSaveResult>,
       readClipboardImage: url => ipcRenderer.invoke(DESKTOP_IPC.clipboardImageRead, url) as
@@ -136,7 +140,7 @@ syncWindowFullscreen()
 syncNativeTheme()
 // Main-process IPC also verifies the owning window and top frame.
 contextBridge.exposeInMainWorld('dshDesktop', location.protocol === `${SCHEME}:` && location.hostname === 'app' && process.isMainFrame
-  ? createProductApi(process.argv.includes('--dsh-desktop-wanxiang=1'))
+  ? createProductApi()
   : { protocolVersion: 1 })
 
 if (location.protocol === `${SCHEME}:` && location.hostname === 'app') {

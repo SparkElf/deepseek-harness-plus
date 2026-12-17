@@ -554,6 +554,15 @@ describe('Windows caption New Session analytics', () => {
     expect(b.trackEntryClick).not.toHaveBeenCalled()
   })
 
+  it('keeps the New Session brand action when Wanxiang is not configured', () => {
+    const openPortal = vi.fn(async () => {})
+    vi.stubGlobal('dshDesktop', { protocolVersion: 1, wanxiang: { openPortal, portalConfigured: () => false } })
+    const b = mountShell()
+    fireEvent.click(screen.getAllByRole('button', { name: 'New session' })[0]!)
+    expect(openPortal).not.toHaveBeenCalled()
+    expect(b.startSession).toHaveBeenCalledOnce()
+  })
+
   it('reports the expanded brand and New Session button as sidebar clicks', () => {
     document.documentElement.setAttribute('data-windows-titlebar', '')
     const b = mountShell()

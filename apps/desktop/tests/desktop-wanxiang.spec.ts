@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   decideDesktopStart, isWanxiangCallbackUrl, isWanxiangUrl, parseWanxiangConnectionConfig,
   parseWanxiangConnectionView, parseWanxiangOrigin, resolveWanxiangConnectionConfig,
-  type WanxiangConnectionConfig,
+  resolveWanxiangEdition, type WanxiangConnectionConfig,
 } from '../src/desktop-wanxiang.ts'
 
 const PORTAL = 'https://wanxiang.example.test'
@@ -24,11 +24,30 @@ describe('desktop Wanxiang connection configuration', () => {
 
   it('fails loud on a malformed manifest field and keeps undefined when unset', () => {
     expect(parseWanxiangConnectionConfig(undefined, 'manifest')).toBeUndefined()
+    expect(parseWanxiangConnectionConfig(null, 'manifest')).toBeUndefined()
+    expect(parseWanxiangConnectionConfig({}, 'manifest')).toBeUndefined()
+    expect(parseWanxiangConnectionConfig({ baseUrl: '   ' }, 'manifest')).toBeUndefined()
+    expect(parseWanxiangConnectionConfig('  ', 'manifest')).toBeUndefined()
     expect(resolveWanxiangConnectionConfig({}, {}, true)).toBeUndefined()
-    expect(() => resolveWanxiangConnectionConfig({ dshDesktopWanxiang: 'https://wanxiang.example.test' }, {}, true))
+    expect(resolveWanxiangConnectionConfig({ dshDesktopWanxiang: {} }, {}, true)).toBeUndefined()
+    expect(resolveWanxiangConnectionConfig({ dshDesktopWanxiang: '' }, {}, true)).toBeUndefined()
+    expect(resolveWanxiangConnectionConfig({ dshDesktopWanxiang: 'https://wanxiang.example.test/' }, {}, true))
+      .toEqual(CONFIG)
+    expect(() => resolveWanxiangConnectionConfig({ dshDesktopWanxiang: 42 }, {}, true))
       .toThrow(/dshDesktopWanxiang must be an object/u)
+    expect(() => resolveWanxiangConnectionConfig({ dshDesktopWanxiang: 'not-a-url' }, {}, true))
+      .toThrow(/dshDesktopWanxiang must be an absolute HTTP\(S\) origin/u)
     expect(() => resolveWanxiangConnectionConfig({ dshDesktopWanxiang: { baseUrl: 'not-a-url' } }, {}, true))
       .toThrow(/dshDesktopWanxiang\.baseUrl/u)
+  })
+
+  it('resolves the team edition flag independently of a baked Wanxiang address', () => {
+    expect(resolveWanxiangEdition({ dshDesktopEdition: 'team' }, {}, true)).toBe(true)
+    expect(resolveWanxiangEdition({ dshDesktopEdition: 'personal' }, {}, true)).toBe(false)
+    expect(resolveWanxiangEdition({}, { DSH_DESKTOP_EDITION: 'team' }, false)).toBe(true)
+    expect(resolveWanxiangEdition({}, { DSH_DESKTOP_EDITION: 'team' }, true)).toBe(false)
+    expect(resolveWanxiangEdition({}, {}, true)).toBe(false)
+    expect(() => resolveWanxiangEdition({ dshDesktopEdition: 'other' }, {}, true)).toThrow(/dshDesktopEdition/u)
   })
 
   it('reads the development environment override only for unpackaged builds', () => {
@@ -88,16 +107,26 @@ describe('desktop Wanxiang connection state', () => {
     expect(decideDesktopStart({
       wanxiang: CONFIG, welcome,
       connection: { mode: 'standalone', baseUrl: PORTAL, webBaseUrl: PORTAL, connected: false, state: 'unknown' },
-    })).toBe('wanxiang-login')
+    })).toBe('wanxiang-onboarding')
     expect(decideDesktopStart({
       wanxiang: CONFIG, welcome,
       connection: { mode: 'standalone', baseUrl: PORTAL, webBaseUrl: PORTAL, connected: true, state: 'expired' },
-    })).toBe('wanxiang-login')
+    })).toBe('wanxiang-onboarding')
   })
 
   it('falls back to credential presence when the Host connection route is unavailable', () => {
     const welcome = { loggedIn: false, hasApiKey: false }
     expect(decideDesktopStart({ wanxiang: CONFIG, connection: undefined, dataopsCredentialConfigured: true, welcome })).toBe('workspace')
-    expect(decideDesktopStart({ wanxiang: CONFIG, connection: undefined, dataopsCredentialConfigured: false, welcome })).toBe('wanxiang-login')
+    expect(decideDesktopStart({ wanxiang: CONFIG, connection: undefined, dataopsCredentialConfigured: false, welcome })).toBe('wanxiang-onboarding')
+  })
+
+  it('offers the skippable Wanxiang onboarding for a team edition even without a configured address', () => {
+    const welcome = { loggedIn: false, hasApiKey: false }
+    expect(decideDesktopStart({ wanxiang: undefined, wanxiangEdition: true, connection: undefined, welcome })).toBe('wanxiang-onboarding')
+    expect(decideDesktopStart({ wanxiang: undefined, wanxiangEdition: true, connection: undefined, dataopsCredentialConfigured: true, welcome })).toBe('workspace')
+    expect(decideDesktopStart({
+      wanxiang: undefined, connection: { mode: 'standalone', baseUrl: PORTAL, webBaseUrl: PORTAL, connected: false, state: 'unknown' }, welcome,
+    })).toBe('wanxiang-onboarding')
+    expect(decideDesktopStart({ wanxiang: undefined, wanxiangEdition: false, connection: undefined, welcome })).toBe('welcome')
   })
 })

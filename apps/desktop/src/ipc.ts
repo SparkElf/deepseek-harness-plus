@@ -47,6 +47,9 @@ export const DESKTOP_IPC = {
   windowsAppearance: 'dsh-desktop:windows-appearance',
   windowsMenu: 'dsh-desktop:windows-menu',
   wanxiangOpenPortal: 'dsh-desktop:wanxiang-open-portal',
+  wanxiangStatus: 'dsh-desktop:wanxiang-status',
+  wanxiangSignIn: 'dsh-desktop:wanxiang-sign-in',
+  wanxiangConfigured: 'dsh-desktop:wanxiang-configured',
   sharedTexture: 'dsh-desktop:shared-texture',
   sharedTextureImported: 'dsh-desktop:shared-texture-imported',
   sharedTextureReleased: 'dsh-desktop:shared-texture-released',
@@ -95,10 +98,41 @@ export interface DesktopUpdatePresentation {
   readonly configurationError?: DesktopChannelState['error']
 }
 
-/** Desktop navigation actions for a configured Wanxiang deployment. */
+/** Connection state displayed by the desktop Wanxiang settings row. */
+export interface DesktopWanxiangStatus {
+  /** Whether a Wanxiang address is configured in the manifest, environment, or desktop settings. */
+  readonly configured: boolean
+  /** Effective DataOps API origin, or an empty string when unconfigured. */
+  readonly baseUrl: string
+  /** Effective browser-facing portal origin, or an empty string when unconfigured. */
+  readonly webBaseUrl: string
+  /** Whether the Host reports a stored DataOps credential. */
+  readonly connected: boolean
+  /** Last observed credential state. */
+  readonly state: 'unknown' | 'valid' | 'expired'
+  /** Host authentication transport when the connection route answered. */
+  readonly mode?: 'managed' | 'standalone'
+}
+
+/** Result of saving the Wanxiang address and starting in-window authorization. */
+export type DesktopWanxiangLoginResult =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly reason: 'invalid' | 'save' | 'unavailable' }
+
+/** Desktop Wanxiang connection actions and status. */
 export interface DesktopWanxiangApi {
   /** Navigate this window to the Wanxiang portal home. */
   openPortal(): Promise<void>
+  /** @returns current address and Host connection state without reading credential values. */
+  status(): Promise<DesktopWanxiangStatus>
+  /**
+   * Persist the address and start sign-in in the main window.
+   * @param address - HTTP(S) origin without path, query, or credentials.
+   * @returns whether authorization navigation started.
+   */
+  signIn(address: string): Promise<DesktopWanxiangLoginResult>
+  /** @returns whether a Wanxiang address is currently configured; used by the sidebar brand action. */
+  portalConfigured(): boolean
 }
 
 /** Product documents cannot supply update versions, package URLs, or installation authorization. */
@@ -119,7 +153,7 @@ export interface DshDesktopProductApi {
    * forwarding consumes it for the document's whole life, so plugins use frame forwarding instead.
    */
   readonly textures: SharedTextureClientExport
-  /** Present only when the packaged manifest or development environment configures Wanxiang. */
+  /** Desktop Wanxiang connection actions; available in every Desktop window. */
   readonly wanxiang?: DesktopWanxiangApi
   readonly updates: {
     readonly channels: DesktopChannelBridge

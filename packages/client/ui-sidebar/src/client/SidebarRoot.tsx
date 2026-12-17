@@ -147,12 +147,13 @@ function PanelMoreMenu({ wide, label, entries, onOpen, onPinnedChange, trackEntr
  */
 /** Desktop shell's Wanxiang portal action when this build configured a Wanxiang deployment. */
 function desktopWanxiangPortalAction(): (() => void) | undefined {
-  const desktop = (globalThis as {
-    dshDesktop?: { wanxiang?: { openPortal?: () => unknown } }
-  }).dshDesktop
-  const openPortal = desktop?.wanxiang?.openPortal
+  const wanxiang = (globalThis as {
+    dshDesktop?: { wanxiang?: { openPortal?: () => unknown; portalConfigured?: () => boolean } }
+  }).dshDesktop?.wanxiang
+  const openPortal = wanxiang?.openPortal
   if (typeof openPortal !== 'function') return undefined
-  return () => { void Promise.resolve(openPortal.call(desktop?.wanxiang)).catch(() => undefined) }
+  if (typeof wanxiang?.portalConfigured === 'function' && !wanxiang.portalConfigured()) return undefined
+  return () => { void Promise.resolve(openPortal.call(wanxiang)).catch(() => undefined) }
 }
 
 export function SidebarRoot({

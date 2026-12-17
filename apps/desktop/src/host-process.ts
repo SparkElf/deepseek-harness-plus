@@ -202,6 +202,8 @@ export interface DesktopHostProcessOptions {
   readonly packageManager?: { readonly pnpm: string; readonly nodeBin: string }
   /** Absolute path of the receiver preinstalled by Desktop. */
   readonly frameReceiverPath?: string
+  /** Desktop-owned profile overlay patch files applied above the profile patches. */
+  readonly patchFiles?: readonly string[]
   /** Receives the first unexpected child failure, including after readiness. */
   readonly onFailure?: ((error: Error) => void) | undefined
   /** Private credential updates for embedded Platform views. */
@@ -254,7 +256,7 @@ export class DesktopHostProcess {
   async start(): Promise<DesktopHostReady> {
     if (this.child !== undefined) return this.readyPromise
     const entry = join(this.runtimeDir, 'node_modules', '@deepseek-ai', 'dsh-desktop-host', 'lib', 'index.js')
-    const { inspectPort, primaryRuntime, packageManager, frameReceiverPath, environment = process.env, channels = [] } = this.options
+    const { inspectPort, primaryRuntime, packageManager, frameReceiverPath, patchFiles = [], environment = process.env, channels = [] } = this.options
     const child = spawn(this.node, [
       '--expose-internals',
       ...(inspectPort === undefined ? [] : [`--inspect=127.0.0.1:${String(inspectPort)}`]),
@@ -265,6 +267,7 @@ export class DesktopHostProcess {
       primaryRuntime ?? '',
       ...packageManager === undefined ? [] : [packageManager.pnpm, packageManager.nodeBin],
       ...(frameReceiverPath === undefined ? [] : ['--frame-receiver-path', frameReceiverPath]),
+      ...patchFiles.flatMap(file => ['--patch', file]),
     ], {
       cwd: this.projectDir,
       env: desktopNodeEnvironment(this.node, undefined, environment),

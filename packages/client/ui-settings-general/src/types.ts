@@ -74,3 +74,33 @@ export interface DesktopChannelBridge {
    */
   subscribe(listener: (state: DesktopChannelState) => void): () => void
 }
+
+
+/** Desktop-visible Wanxiang connection state for the General settings row. */
+export interface DesktopWanxiangStatus {
+  readonly configured: boolean
+  readonly baseUrl: string
+  readonly webBaseUrl: string
+  readonly connected: boolean
+  readonly state: 'unknown' | 'valid' | 'expired'
+  readonly mode?: 'managed' | 'standalone'
+}
+
+/** Result of saving the Wanxiang address and starting sign-in. */
+export type DesktopWanxiangLoginResult =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly reason: 'invalid' | 'save' | 'unavailable' }
+
+/** Shell-owned Wanxiang connection controls exposed through the isolated preload. */
+export interface DesktopWanxiangBridge {
+  /** @returns current saved address and Host connection state. */
+  status(): Promise<DesktopWanxiangStatus>
+  /**
+   * Persist an address and start in-window authorization.
+   * @param address - HTTP(S) origin entered by the user.
+   * @returns whether sign-in navigation started.
+   */
+  signIn(address: string): Promise<DesktopWanxiangLoginResult>
+  /** Navigate the main window to the configured Wanxiang portal home. */
+  openPortal(): Promise<void>
+}

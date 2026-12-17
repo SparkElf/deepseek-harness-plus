@@ -131,6 +131,9 @@ vi.mock('../src/welcome-backend.ts', () => ({
   connectDesktopWelcome: () => ({
     analyticsEnabled: async () => false,
     readLocalePreference: async () => state.preference,
+    readWanxiangConnection: async () => undefined,
+    readDataopsCredential: async () => false,
+    startWanxiangLogin: async () => { throw new Error('unavailable') },
     read: async () => {
       await state.beforeRead()
       return { loggedIn: false, hasApiKey: state.hasApiKey, writable: true,
