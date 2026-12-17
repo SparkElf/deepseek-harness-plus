@@ -1522,21 +1522,6 @@
           "retireWhen": "官方包原生包含该行为后退役"
         },
         {
-          "id": "residual-packages-client-ui-subagent",
-          "dsh": ">=0.3.0-rc.2",
-          "target": {
-            "kind": "dsh-source",
-            "paths": [
-              "packages/client/ui-subagent/"
-            ],
-            "packages": [
-              "@deepseek-ai/dsh-client-ui-subagent"
-            ]
-          },
-          "file": "./patches/residual-packages-client-ui-subagent.patch",
-          "retireWhen": "官方包原生提供该行为后退役"
-        },
-        {
           "id": "residual-packages-client-ui-theme",
           "dsh": ">=0.3.0-rc.2",
           "target": {
