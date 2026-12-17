@@ -14,6 +14,9 @@ export const OFFICIAL_PRODUCT_NAME = 'DeepSeek Harness'
 
 const ARTIFACT_PREFIX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u
 
+/** Shipped brand presets under `branding/` selectable through {@link DESKTOP_BRAND_ENV}. */
+const SHIPPED_BRAND_PRESETS = ['plus', 'wanxiang']
+
 function text(value, field) {
   if (typeof value !== 'string' || value.trim() === '') {
     throw new Error(`desktop brand: ${field} must be nonempty text`)
@@ -56,7 +59,9 @@ function assetGroup(directory, value, fields, field) {
 export function resolveDesktopBrand(env, appRoot = APP_ROOT) {
   const selected = env[DESKTOP_BRAND_ENV]?.trim()
   if (selected === undefined || selected === '') return undefined
-  if (selected !== 'plus') throw new Error(`desktop brand: unknown preset ${JSON.stringify(selected)}; shipped presets: plus`)
+  if (!SHIPPED_BRAND_PRESETS.includes(selected)) {
+    throw new Error(`desktop brand: unknown preset ${JSON.stringify(selected)}; shipped presets: ${SHIPPED_BRAND_PRESETS.join(', ')}`)
+  }
   const directory = join(appRoot, 'branding', selected)
   let manifest
   try {

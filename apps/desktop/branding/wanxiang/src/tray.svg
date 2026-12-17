@@ -1,0 +1,14 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="wanxiang-bg" x1="0" y1="0" x2="1024" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3B82F6"/>
+      <stop offset="1" stop-color="#1D4ED8"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="224" fill="url(#wanxiang-bg)"/>
+  <g transform="translate(302,249.5) scale(17.5)" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round">
+    <path d="M12 0 24 7 12 14 0 7 12 0Z" fill="none"/>
+    <path d="M0 7 12 14v16L0 23V7Z" fill="#FFFFFF"/>
+    <path d="M12 14 24 7v16L12 30V14Z" fill="#FFFFFF" fill-opacity=".18"/>
+  </g>
+</svg>

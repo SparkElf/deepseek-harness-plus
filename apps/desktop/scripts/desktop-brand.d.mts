@@ -8,7 +8,7 @@ export const OFFICIAL_PRODUCT_NAME: 'DeepSeek Harness'
 
 /** Validated brand preset with absolute asset paths. */
 export interface DesktopBrand {
-  id: 'plus'
+  id: 'plus' | 'wanxiang'
   /** Brand directory holding brand.json and the asset files. */
   directory: string
   productName: string

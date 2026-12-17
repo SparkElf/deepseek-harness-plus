@@ -12,7 +12,7 @@ Status: implemented
 
 Plus 分发是官方壳之上的附加层，完全由打包配置选择。
 
-`DSH_DESKTOP_BRAND=plus` 加载 `apps/desktop/branding/plus/brand.json`：一个经校验的预设，声明产品名（`DSH Plus`）、产物前缀（`dsh-plus`）、协议显示名、麦克风用途文案、原创应用/托盘/安装器图稿、欢迎页字标，以及按安装器语言的文案覆盖。`scripts/desktop-brand.mjs` 解析预设，对未知预设、缺失资产、官方 locale 不存在的覆盖键一律响亮失败。builder 配置、macOS 产物通道、打包运行时冒烟、CI 保留与构建版本号发现都从预设派生产品拥有的名称；打包清单记录 `dshDesktopBrand`，`brandDesktopLocale` 在运行时词典中替换官方产品名。不设置时每个面保持官方行为。
+`DSH_DESKTOP_BRAND=plus` 加载 `apps/desktop/branding/plus/brand.json`：一个经校验的预设，声明产品名（`DSH Plus`）、产物前缀（`dsh-plus`）、协议显示名、麦克风用途文案、原创应用/托盘/安装器图稿、欢迎页字标，以及按安装器语言的文案覆盖。`DSH_DESKTOP_BRAND=wanxiang` 加载 `apps/desktop/branding/wanxiang/brand.json`，提供万相团队品牌（产品名 `万相`、产物前缀 `wanxiang`、取自 DataOps logo mark 的蓝色魔方图稿）。`scripts/desktop-brand.mjs` 解析已发布预设，对未知预设、缺失资产、官方 locale 不存在的覆盖键一律响亮失败。builder 配置、macOS 产物通道、打包运行时冒烟、CI 保留与构建版本号发现都从预设派生产品拥有的名称；打包清单记录 `dshDesktopBrand`，`brandDesktopLocale` 在运行时词典中替换官方产品名。不设置时每个面保持官方行为。
 
 `DSH_DESKTOP_AUTO_UPDATE_ENV=plus` 在 test 与 production 之外新增第三种更新部署：`DOWNLOAD_PLUS_ORIGIN` 为必填 HTTPS origin，拒绝官方 `deepseek.com` 域名，仅发布 stable 渠道，`resolveDesktopUploadConfig` 拒绝 COS 上传并指明 `scripts/stage-plus-feed.ts`。暂存脚本校验完成记录、元数据版本、产物体积与 base64 SHA-512，要求 blockmap，把载荷 URL 重写为自托管 origin，暂存固定名最新安装包，并拒绝替换已发布字节。运营者把暂存目录作为静态文件服务；不附带 feed 服务端代码。plus 构建的强制更新策略可选：`DSH_DESKTOP_MANDATORY_UPDATE_PLUS_ORIGIN` 选择自托管匿名策略服务，缺省则清单不写 `dshMandatoryUpdatePolicy`，运行时读作禁用。
 

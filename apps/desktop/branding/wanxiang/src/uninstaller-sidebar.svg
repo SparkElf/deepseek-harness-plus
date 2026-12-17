@@ -1,0 +1,37 @@
+<svg width="164" height="314" viewBox="0 0 164 314" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="wanxiang-bg" x1="100" y1="100" x2="924" y2="924" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3B82F6"/>
+      <stop offset="1" stop-color="#1D4ED8"/>
+    </linearGradient>
+  </defs>
+  <rect width="164" height="314" fill="#F5F6F8"/>
+  <rect x="22" y="107" width="120" height="120" rx="16" fill="#FFFFFF"/>
+  <g transform="translate(38,123) scale(0.0859375)">
+    <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#wanxiang-bg)"/>
+    <g transform="translate(272 254.3) scale(8.8889)">
+      <g stroke="#FFFFFF" stroke-width="1.7" stroke-linejoin="round">
+      <g transform="translate(15 0)">
+        <path d="M12 0 24 7 12 14 0 7 12 0Z" fill="none"/>
+        <path d="M0 7 12 14v16L0 23V7Z" fill="#FFFFFF"/>
+        <path d="M12 14 24 7v16L12 30V14Z" fill="#FFFFFF" fill-opacity=".18"/>
+      </g>
+      <g transform="translate(0 16)">
+        <path d="M12 0 24 7 12 14 0 7 12 0Z" fill="none"/>
+        <path d="M0 7 12 14v16L0 23V7Z" fill="#FFFFFF"/>
+        <path d="M12 14 24 7v16L12 30V14Z" fill="#FFFFFF" fill-opacity=".18"/>
+      </g>
+      <g transform="translate(30 16)">
+        <path d="M12 0 24 7 12 14 0 7 12 0Z" fill="none"/>
+        <path d="M0 7 12 14v16L0 23V7Z" fill="#FFFFFF"/>
+        <path d="M12 14 24 7v16L12 30V14Z" fill="#FFFFFF" fill-opacity=".18"/>
+      </g>
+      <g transform="translate(15 27)">
+        <path d="M12 0 24 7 12 14 0 7 12 0Z" fill="none"/>
+        <path d="M0 7 12 14v16L0 23V7Z" fill="#FFFFFF"/>
+        <path d="M12 14 24 7v16L12 30V14Z" fill="#FFFFFF" fill-opacity=".18"/>
+      </g>
+    </g>
+    </g>
+  </g>
+</svg>

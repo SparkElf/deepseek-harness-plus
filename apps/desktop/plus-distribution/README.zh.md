@@ -23,7 +23,7 @@ DSH Plus 桌面端把官方 Electron 壳以 Plus 品牌重新打包，并配自�
 
 ## 品牌化
 
-`DSH_DESKTOP_BRAND=plus` 选择 `branding/plus/brand.json`：产品名 `DSH Plus`、产物前缀 `dsh-plus`、协议显示名、原创应用/托盘/安装器图稿、全部八种安装器语言的文案覆盖、欢迎页字标与 macOS 麦克风用途文案。打包清单记录 `dshDesktopBrand`，壳在全部运行时词典中替换官方产品名。栅格资产是 `pnpm run render:plus-brand` 的提交产物；字标路径取自仓库自带的 Montserrat Medium（SIL OFL）。应用标识符仍是显式的 `DSH_DESKTOP_APP_ID` 配置；Plus 模板使用 `com.sparkelf.dsh-plus`。遵循 [BRAND_GUIDELINES.md](../../../BRAND_GUIDELINES.zh.md)：允许 DSH 缩写，不允许官方鲸鱼图稿与完整商标。`dsh://` scheme、`Software\DeepSeekHarness\Command` 注册表键、开发启动器与原生 C++ 重启横幅标题保留官方值。账号 Sign in 保持禁用，因为官方账号服务未接通。
+`DSH_DESKTOP_BRAND=plus` 选择 `branding/plus/brand.json`：产品名 `DSH Plus`、产物前缀 `dsh-plus`、协议显示名、原创应用/托盘/安装器图稿、全部八种安装器语言的文案覆盖、欢迎页字标与 macOS 麦克风用途文案。`DSH_DESKTOP_BRAND=wanxiang` 选择 `branding/wanxiang/brand.json`，提供万相团队品牌：产品名 `万相`、产物前缀 `wanxiang`、同样的协议与安装器面，以及取自 DataOps `logo-mark.svg` 的蓝色魔方图稿。打包清单记录 `dshDesktopBrand`，壳在全部运行时词典中替换官方产品名。栅格资产是 `pnpm run render:plus-brand` 与 `pnpm run render:wanxiang-brand` 的提交产物；Plus 字标路径取自仓库自带的 Montserrat Medium（SIL OFL），万相字标路径由 Noto Sans CJK SC Bold（SIL OFL）转曲。应用标识符仍是显式的 `DSH_DESKTOP_APP_ID` 配置；Plus 模板使用 `com.sparkelf.dsh-plus`。遵循 [BRAND_GUIDELINES.md](../../../BRAND_GUIDELINES.zh.md)：允许 DSH 缩写，不允许官方鲸鱼图稿与完整商标。`dsh://` scheme、`Software\DeepSeekHarness\Command` 注册表键、开发启动器与原生 C++ 重启横幅标题保留官方值。账号 Sign in 保持禁用，因为官方账号服务未接通。
 
 <a id="dev-installer"></a>
 
