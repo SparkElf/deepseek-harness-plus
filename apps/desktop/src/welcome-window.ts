@@ -13,7 +13,7 @@ import { WELCOME_IPC, type WelcomeOperations } from './welcome-api.ts'
  * @param locale - shell-owned localized copy.
  * @returns sandboxed window options with a locale-only preload.
  */
-export function welcomeWindowOptions(platform: NodeJS.Platform, locale: DesktopLocale): BrowserWindowConstructorOptions {
+export function welcomeWindowOptions(platform: NodeJS.Platform, locale: DesktopLocale, mode: 'account' | 'wanxiang' = 'account'): BrowserWindowConstructorOptions {
   return {
     width: 600,
     height: 700,
@@ -38,7 +38,7 @@ export function welcomeWindowOptions(platform: NodeJS.Platform, locale: DesktopL
     } as const : {}),
     webPreferences: {
       preload: fileURLToPath(new URL('./preload-welcome.cjs', import.meta.url)),
-      additionalArguments: [`--dsh-welcome-locale=${locale.id}`],
+      additionalArguments: [`--dsh-welcome-locale=${locale.id}`, `--dsh-welcome-mode=${mode}`],
       nodeIntegration: false,
       contextIsolation: true,
       sandbox: true,
@@ -54,10 +54,15 @@ let disposeActiveHandlers: (() => void) | undefined
  * Replaces IPC ownership immediately; the caller closes the previous native window.
  * @param locale - shell-owned localized copy.
  * @param operations - credential write and this-launch-only skip actions.
+ * @param mode - account onboarding or the Wanxiang connection choice.
  * @returns the visible window; a failed load destroys it before rejecting.
  */
-export async function openWelcomeWindow(locale: DesktopLocale, operations: WelcomeOperations): Promise<BrowserWindow> {
-  const options = welcomeWindowOptions(process.platform, locale)
+export async function openWelcomeWindow(
+  locale: DesktopLocale,
+  operations: WelcomeOperations,
+  mode: 'account' | 'wanxiang' = 'account',
+): Promise<BrowserWindow> {
+  const options = welcomeWindowOptions(process.platform, locale, mode)
   const window = new BrowserWindow(options)
   disposeActiveHandlers?.()
   let active = true
@@ -67,6 +72,7 @@ export async function openWelcomeWindow(locale: DesktopLocale, operations: Welco
     for (const channel of [
       WELCOME_IPC.analyticsEnabled, WELCOME_IPC.analytics, WELCOME_IPC.takeNotice, WELCOME_IPC.saveApiKey,
       WELCOME_IPC.skip, WELCOME_IPC.start, WELCOME_IPC.cancel, WELCOME_IPC.copyLink,
+      WELCOME_IPC.wanxiangState, WELCOME_IPC.wanxiangSignIn,
     ]) {
       ipcMain.removeHandler(channel)
     }
@@ -112,6 +118,17 @@ export async function openWelcomeWindow(locale: DesktopLocale, operations: Welco
     assertSender(event)
     if (typeof id !== 'string') throw new Error('desktop welcome: invalid attempt')
     return operations.copySignInLink(id as SignInAttemptId)
+  })
+  ipcMain.handle(WELCOME_IPC.wanxiangState, async (event) => {
+    assertSender(event)
+    if (operations.wanxiang === undefined) throw new Error('desktop welcome: Wanxiang onboarding is unavailable')
+    return operations.wanxiang.state()
+  })
+  ipcMain.handle(WELCOME_IPC.wanxiangSignIn, async (event, address: unknown) => {
+    assertSender(event)
+    if (operations.wanxiang === undefined) throw new Error('desktop welcome: Wanxiang onboarding is unavailable')
+    if (typeof address !== 'string') return { ok: false }
+    return operations.wanxiang.signIn(address)
   })
   window.once('closed', disposeHandlers)
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))

@@ -127,6 +127,17 @@ describe('branded electron-builder configuration', () => {
       .not.toHaveProperty('dshDesktopWanxiang')
   })
 
+  it('supports a skip-configuration team build without a Wanxiang URL', () => {
+    const config = createElectronBuilderConfig(plusMacEnvironment({
+      DSH_DESKTOP_EDITION: 'team',
+      DSH_DESKTOP_WANXIANG_URL: '',
+    }), 'darwin', 'arm64')
+    expect(config.extraMetadata.dshDesktopEdition).toBe('team')
+    expect(config.extraMetadata).not.toHaveProperty('dshDesktopWanxiang')
+    expect(() => createElectronBuilderConfig(plusMacEnvironment({ DSH_DESKTOP_EDITION: 'other' }), 'darwin', 'arm64'))
+      .toThrow(/DSH_DESKTOP_EDITION/u)
+  })
+
   it('keeps official identity and artifacts when no brand is selected', () => {
     const config = createElectronBuilderConfig({
       DSH_DESKTOP_APP_ID: 'com.deepseek.harness',

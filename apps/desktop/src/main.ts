@@ -36,7 +36,7 @@ import { installDesktopFileDrag } from './file-drag.ts'
 import { installDesktopDirectoryPicker } from './directory-picker.ts'
 import { installMicrophonePermissions } from './microphone-permissions.ts'
 import { DesktopBackendController } from './backend-controller.ts'
-import { DESKTOP_IPC, SCHEME, assertDesktopSender, type DesktopUpdateState } from './ipc.ts'
+import { DESKTOP_IPC, SCHEME, assertDesktopSender, type DesktopUpdateState, type DesktopWanxiangLoginResult, type DesktopWanxiangStatus } from './ipc.ts'
 import { readDeviceInfo } from './device-info.ts'
 import { brandDesktopLocale, desktopUpdateReadyConfirmation, formatDesktopMessage, resolveDesktopLocale, resolveDesktopStartupLocale } from './locale.ts'
 import type { DesktopMessages } from './locale.ts'
@@ -53,9 +53,11 @@ import { openWelcomeWindow } from './welcome-window.ts'
 import { WELCOME_IPC, needsWelcome, type WelcomeNotice } from './welcome-api.ts'
 import { connectDesktopWelcome, type DesktopWelcomeBackend } from './welcome-backend.ts'
 import {
-  decideDesktopStart, isWanxiangCallbackUrl, isWanxiangUrl, resolveWanxiangConnectionConfig,
+  decideDesktopStart, isWanxiangCallbackUrl, isWanxiangUrl, parseWanxiangConnectionConfig,
+  resolveWanxiangConnectionConfig, resolveWanxiangEdition,
   type WanxiangConnectionConfig, type WanxiangConnectionView,
 } from './desktop-wanxiang.ts'
+import { DesktopWanxiangSettings } from './wanxiang-settings.ts'
 import { DesktopUpdateJournal } from './update-journal.ts'
 import { DesktopUpdatePreparationError } from './update-error.ts'
 import { DesktopUpdateSchedule, resolveDesktopUpdateScheduleConfig } from './update-schedule.ts'
@@ -272,7 +274,6 @@ function platformLoginUrl(authorizeUrl: string): string {
 }
 
 interface DesktopWindowOptions {
-  readonly additionalArguments?: readonly string[]
   readonly wanxiang?: () => WanxiangConnectionConfig | undefined
   readonly hostUrl?: () => string | undefined
 }
@@ -312,7 +313,6 @@ function createWindow(preload: string, show = false, primary = false, options: D
       webSecurity: true,
       webviewTag: primary,
       devTools: true,
-      ...(options.additionalArguments === undefined ? {} : { additionalArguments: [...options.additionalArguments] }),
     },
   })
   window.webContents.setWindowOpenHandler(({ url }) => {
@@ -441,6 +441,7 @@ async function main(): Promise<void> {
   const updateJournal = journalDirectory === undefined ? undefined : new DesktopUpdateJournal(journalDirectory, app.getVersion())
   const resources = runtimeResources()
   const paths = resolveDesktopPaths()
+  const wanxiangSettings = new DesktopWanxiangSettings(app.getPath('userData'))
   const development = !app.isPackaged
   const primaryRuntime = development
     ? developmentPrimaryRuntime()
@@ -486,6 +487,7 @@ async function main(): Promise<void> {
   let enteredWorkspace = false
   let wanxiangPageActive = false
   let wanxiangCallbackPending = false
+  let welcomeMode: 'account' | 'wanxiang' = 'account'
   // NSIS passes --updated when it launches the application after installation.
   let raiseAfterUpdate = process.platform === 'win32' && process.argv.includes('--updated')
   let shellInstallerOwnsQuit = false
@@ -603,6 +605,7 @@ async function main(): Promise<void> {
       primaryRuntime,
       packageManager: resources,
       frameReceiverPath: resources.frameReceiverPath,
+      patchFiles: [wanxiangSettings.overlayPath],
       channels: [textures.channel],
       onFailure(error) {
         void textures.dispose().catch((closeError: unknown) => { console.error('Shared texture cleanup failed', closeError) })
@@ -646,7 +649,7 @@ async function main(): Promise<void> {
           if (state.status === 'credential-stored' && attempt?.phase === 'succeeded' && welcomeWindow !== undefined) void enterWorkspace({ activate: false }).catch(() => undefined)
           if (previousAccountStatus === 'credential-stored' && state.status === 'signed-out') {
             void readWelcomeState().then(async (value) => {
-              if (wanxiangConfig === undefined && needsWelcome(value) && !quitting) {
+              if (wanxiangConfig === undefined && !wanxiangEdition && needsWelcome(value) && !quitting) {
                 if (enteredWorkspace) {
                   enteredWorkspace = false
                   refreshApplicationMenu()
@@ -662,7 +665,7 @@ async function main(): Promise<void> {
           // The stream reconnects; a transport failure does not change account state.
         }, () => {
           void readWelcomeState().then(async (value) => {
-            if (wanxiangConfig !== undefined || !needsWelcome(value) || quitting) return
+            if (wanxiangConfig !== undefined || wanxiangEdition || !needsWelcome(value) || quitting) return
             pendingWelcomeNotice = 'session-expired'
             if (enteredWorkspace) {
               enteredWorkspace = false
@@ -778,7 +781,10 @@ async function main(): Promise<void> {
   }
 
   const manifest: unknown = JSON.parse(await readFile(join(app.getAppPath(), 'package.json'), 'utf8'))
-  const wanxiangConfig = resolveWanxiangConnectionConfig(manifest, process.env, app.isPackaged)
+  const wanxiangEdition = resolveWanxiangEdition(manifest, process.env, app.isPackaged)
+  const savedWanxiangConfig = await wanxiangSettings.read()
+  let wanxiangConfig = savedWanxiangConfig ?? resolveWanxiangConnectionConfig(manifest, process.env, app.isPackaged)
+  await wanxiangSettings.writeOverlay(wanxiangConfig)
   brandedProductName = typeof manifest === 'object' && manifest !== null
     && 'dshDesktopBrand' in manifest && typeof manifest.dshDesktopBrand === 'string'
     ? manifest.dshDesktopBrand : undefined
@@ -961,10 +967,24 @@ async function main(): Promise<void> {
     return owner
   }
   installFileActions(assertMainApplication, () => hostUrl)
+  ipcMain.on(DESKTOP_IPC.wanxiangConfigured, (event) => {
+    const owner = mainWindow
+    event.returnValue = owner !== undefined && event.sender === owner.webContents
+      && event.senderFrame === owner.webContents.mainFrame && wanxiangConfig !== undefined
+  })
   ipcMain.handle(DESKTOP_IPC.wanxiangOpenPortal, async (event) => {
     assertMainApplication(event)
     if (wanxiangConfig === undefined) throw new Error('desktop Wanxiang: portal is not configured')
     await navigateMain(wanxiangConfig.webBaseUrl)
+  })
+  ipcMain.handle(DESKTOP_IPC.wanxiangStatus, async (event): Promise<DesktopWanxiangStatus> => {
+    assertMainApplication(event)
+    return readWanxiangStatus()
+  })
+  ipcMain.handle(DESKTOP_IPC.wanxiangSignIn, async (event, address: unknown): Promise<DesktopWanxiangLoginResult> => {
+    assertMainApplication(event)
+    if (typeof address !== 'string') return { ok: false, reason: 'invalid' }
+    return signInWanxiangAddress(address)
   })
   ipcMain.on(PLATFORM_IPC.bootstrap, (event) => {
     try { event.returnValue = platformView.bootstrap(event) }
@@ -1471,7 +1491,6 @@ async function main(): Promise<void> {
   }
   const createMainWindow = (): BrowserWindow => {
     const window = createWindow(appPreload, false, true, {
-      ...(wanxiangConfig === undefined ? {} : { additionalArguments: ['--dsh-desktop-wanxiang=1'] }),
       wanxiang: () => wanxiangConfig,
       hostUrl: () => hostUrl,
     })
@@ -1576,8 +1595,8 @@ async function main(): Promise<void> {
     if (!window.isVisible()) window.show()
     window.focus()
   }
-  const openWanxiangLogin = async (): Promise<void> => {
-    if (wanxiangConfig === undefined || quitting) return
+  const openWanxiangLogin = async (): Promise<boolean> => {
+    if (wanxiangConfig === undefined || quitting) return false
     let authorizationUrl: string | undefined
     try {
       authorizationUrl = await welcomeBackend?.startWanxiangLogin()
@@ -1588,11 +1607,72 @@ async function main(): Promise<void> {
       const target = new URL(authorizationUrl)
       if (isWanxiangUrl(target, wanxiangConfig)) {
         await showWanxiangPage(target.href)
-        return
+        return true
       }
     }
     // TODO(dataops-managed): remove this portal-home fallback once the standalone OAuth handshake is present in every team build.
     await showWanxiangPage(wanxiangConfig.webBaseUrl)
+    return true
+  }
+  const readWanxiangStatus = async (): Promise<DesktopWanxiangStatus> => {
+    let connection: WanxiangConnectionView | undefined
+    if (welcomeBackend !== undefined) {
+      try {
+        connection = await welcomeBackend.readWanxiangConnection()
+      } catch (error) {
+        console.warn('desktop Wanxiang: connection status failed', error)
+      }
+    }
+    return {
+      configured: wanxiangConfig !== undefined,
+      baseUrl: wanxiangConfig?.baseUrl ?? '',
+      webBaseUrl: wanxiangConfig?.webBaseUrl ?? '',
+      connected: connection?.connected ?? false,
+      state: connection?.state ?? 'unknown',
+      ...(connection === undefined ? {} : { mode: connection.mode }),
+    }
+  }
+  const waitForHostWanxiangConfig = async (config: WanxiangConnectionConfig): Promise<void> => {
+    if (welcomeBackend === undefined) return
+    for (let attempt = 0; attempt < 25 && !quitting; attempt += 1) {
+      try {
+        const connection = await welcomeBackend.readWanxiangConnection()
+        if (connection !== undefined
+          && new URL(connection.baseUrl).origin === new URL(config.baseUrl).origin
+          && new URL(connection.webBaseUrl).origin === new URL(config.webBaseUrl).origin) return
+      } catch (error) {
+        // The Host plugin may briefly drop its route while the profile overlay reloads.
+      }
+      await new Promise<void>((resolve) => { setTimeout(resolve, 200) })
+    }
+  }
+  const signInWanxiangAddress = async (address: string): Promise<DesktopWanxiangLoginResult> => {
+    let next: WanxiangConnectionConfig | undefined
+    try {
+      next = parseWanxiangConnectionConfig({ baseUrl: address }, 'desktop Wanxiang settings')
+    } catch (error) {
+      return { ok: false, reason: 'invalid' }
+    }
+    if (next === undefined) return { ok: false, reason: 'invalid' }
+    const changed = wanxiangConfig === undefined || wanxiangConfig.baseUrl !== next.baseUrl
+      || wanxiangConfig.webBaseUrl !== next.webBaseUrl
+    let pluginPresent = false
+    try {
+      pluginPresent = await welcomeBackend?.readWanxiangConnection() !== undefined
+    } catch (error) {
+      // A temporarily unavailable route falls through to the portal-home fallback in openWanxiangLogin.
+    }
+    if (changed) {
+      try {
+        await wanxiangSettings.save(next)
+      } catch (error) {
+        console.warn('desktop Wanxiang: saving the address failed', error)
+        return { ok: false, reason: 'save' }
+      }
+      wanxiangConfig = next
+      if (pluginPresent) await waitForHostWanxiangConfig(next)
+    }
+    return await openWanxiangLogin() ? { ok: true } : { ok: false, reason: 'unavailable' }
   }
   const completeWanxiangCallback = async (window: BrowserWindow): Promise<void> => {
     if (quitting || wanxiangCallbackPending) return
@@ -1611,13 +1691,18 @@ async function main(): Promise<void> {
         await new Promise<void>((resolve) => { setTimeout(resolve, 250) })
       }
       console.warn('desktop Wanxiang: sign-in callback did not produce a credential')
+      if (!enteredWorkspace && welcomeWindow !== undefined && !welcomeWindow.isDestroyed()) {
+        welcomeWindow.show()
+        welcomeWindow.focus()
+      }
     } finally {
       wanxiangCallbackPending = false
     }
   }
   let openingWelcome: Promise<void> | undefined
-  const showWelcome = (): Promise<void> => {
+  const showWelcome = (mode: 'account' | 'wanxiang' = 'account'): Promise<void> => {
     if (quitting) return Promise.resolve()
+    welcomeMode = mode
     if (welcomeWindow !== undefined && !welcomeWindow.isDestroyed()) {
       if (!welcomeWindow.isVisible()) void track('auth_page_view', {})
       welcomeWindow.show()
@@ -1656,7 +1741,18 @@ async function main(): Promise<void> {
           return { ok: true }
         },
         skip: enterWorkspace,
-      })
+        ...(mode === 'wanxiang' ? {
+          wanxiang: {
+            state: async () => ({ baseUrl: wanxiangConfig?.baseUrl ?? '' }),
+            signIn: async (address: string) => {
+              const result = await signInWanxiangAddress(address)
+              if (!result.ok) return { ok: false }
+              if (welcomeWindow !== undefined && !welcomeWindow.isDestroyed()) welcomeWindow.hide()
+              return { ok: true }
+            },
+          },
+        } : {}),
+      }, mode)
       const window = welcomeWindow
       window.once('closed', () => {
         void welcomeBackend?.account.state().then((state) => {
@@ -1686,27 +1782,39 @@ async function main(): Promise<void> {
     writeDesktopLocaleCache(app.getPath('userData'), locale.id)
     windowsLanguage = locale.id
     refreshApplicationMenu()
-    if (wanxiangConfig !== undefined) {
-      let connection: WanxiangConnectionView | undefined
-      let credentialConfigured: boolean | undefined
+    let connection: WanxiangConnectionView | undefined
+    let credentialConfigured: boolean | undefined
+    if (welcomeBackend !== undefined) {
       try {
-        connection = await welcomeBackend?.readWanxiangConnection()
-        if (connection === undefined) credentialConfigured = await welcomeBackend?.readDataopsCredential()
+        connection = await welcomeBackend.readWanxiangConnection()
       } catch (error) {
         console.warn('desktop Wanxiang: connection check failed', error)
       }
-      if (isQuitting() || backend.state.phase !== 'ready') return
-      const decision = decideDesktopStart({
-        wanxiang: wanxiangConfig, connection, dataopsCredentialConfigured: credentialConfigured, welcome: state,
-      })
-      if (decision === 'workspace') await enterWorkspace()
-      else await openWanxiangLogin()
+      try {
+        credentialConfigured = await welcomeBackend.readDataopsCredential()
+      } catch (error) {
+        console.warn('desktop Wanxiang: credential check failed', error)
+      }
+    }
+    if (isQuitting() || backend.state.phase !== 'ready') return
+    const decision = decideDesktopStart({
+      wanxiang: wanxiangConfig, wanxiangEdition, connection,
+      dataopsCredentialConfigured: credentialConfigured, welcome: state,
+    })
+    if (decision === 'workspace') {
+      await enterWorkspace()
+      return
+    }
+    if (decision === 'wanxiang-onboarding') {
+      // Both choices are offered: sign in or skip into the workspace without Wanxiang.
+      raiseAfterUpdate = false
+      await showWelcome('wanxiang')
       return
     }
     if (!enteredWorkspace && needsWelcome({ loggedIn: state.loggedIn, hasApiKey: state.hasApiKey })) {
       // A later login must retain its own activation policy instead of replaying startup focus.
       raiseAfterUpdate = false
-      await showWelcome()
+      await showWelcome('account')
     } else {
       await enterWorkspace()
     }
@@ -1783,7 +1891,9 @@ async function main(): Promise<void> {
       if (quitting || shellInstallerOwnsQuit) return
       if (approved) { finishQuit(); return }
       // A quit that started from closing the welcome window destroyed it; a cancelled quit needs it back.
-      if (!enteredWorkspace && !recovery.active && wanxiangConfig === undefined) void showWelcome().catch((error: unknown) => { reportFatal(error, 'main') })
+      if (!enteredWorkspace && !recovery.active) {
+        void showWelcome(welcomeMode).catch((error: unknown) => { reportFatal(error, 'main') })
+      }
     }).catch((error: unknown) => { console.error(error); if (!quitting && !shellInstallerOwnsQuit) finishQuit() })
   })
 

@@ -8,6 +8,7 @@ import { WELCOME_IPC, type WelcomeApi, type WelcomeNotice, type WelcomeSaveResul
 const prefix = '--dsh-welcome-locale='
 const locale = process.argv.find(argument => argument.startsWith(prefix))?.slice(prefix.length)
 if (locale === undefined) throw new Error('desktop welcome: missing window locale')
+const mode = process.argv.find(argument => argument.startsWith('--dsh-welcome-mode='))?.slice('--dsh-welcome-mode='.length)
 const api: WelcomeApi = {
   ...resolveDesktopLocale(locale),
   analytics: async (eventName, attributes) => {
@@ -25,5 +26,11 @@ const api: WelcomeApi = {
   },
   saveApiKey: (value: string) => ipcRenderer.invoke(WELCOME_IPC.saveApiKey, value) as Promise<WelcomeSaveResult>,
   skip: () => ipcRenderer.invoke(WELCOME_IPC.skip) as Promise<void>,
+  ...(mode === 'wanxiang' ? {
+    wanxiang: {
+      state: () => ipcRenderer.invoke(WELCOME_IPC.wanxiangState) as Promise<{ readonly baseUrl: string }>,
+      signIn: (address: string) => ipcRenderer.invoke(WELCOME_IPC.wanxiangSignIn, address) as Promise<WelcomeSaveResult>,
+    },
+  } : {}),
 }
 contextBridge.exposeInMainWorld('dshWelcome', api)

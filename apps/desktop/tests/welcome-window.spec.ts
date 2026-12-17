@@ -57,7 +57,7 @@ describe('desktop welcome window', () => {
       resizable: false, maximizable: false, fullscreenable: false,
       webPreferences: {
         nodeIntegration: false, contextIsolation: true, sandbox: true, webSecurity: true,
-        additionalArguments: ['--dsh-welcome-locale=zh-CN'],
+        additionalArguments: ['--dsh-welcome-locale=zh-CN', '--dsh-welcome-mode=account'],
       },
     })
     expect(options.webPreferences?.preload).toMatch(/preload-welcome\.cjs$/u)
@@ -186,6 +186,20 @@ describe('desktop welcome window', () => {
     expect(needsWelcome({ loggedIn: false, hasApiKey: true })).toBe(false)
     expect(needsWelcome({ loggedIn: true, hasApiKey: true })).toBe(false)
   })
+})
+
+it('exposes Wanxiang onboarding state and sign-in only when supplied for the Wanxiang window', async () => {
+  const window = createWindow()
+  electron.create.mockReturnValue(window)
+  const wanxiang = { state: async () => ({ baseUrl: 'https://wanxiang.example.test' }), signIn: vi.fn(async () => ({ ok: true as const })) }
+  await openWelcomeWindow(resolveDesktopLocale('en'), { ...operations, wanxiang }, 'wanxiang')
+  const own = { sender: window.webContents, senderFrame: window.webContents.mainFrame }
+  expect(electron.handlers.has(WELCOME_IPC.wanxiangState)).toBe(true)
+  expect(await electron.handlers.get(WELCOME_IPC.wanxiangState)!(own)).toEqual({ baseUrl: 'https://wanxiang.example.test' })
+  expect(await electron.handlers.get(WELCOME_IPC.wanxiangSignIn)!(own, 'https://wanxiang.example.test')).toEqual({ ok: true })
+  expect(wanxiang.signIn).toHaveBeenCalledExactlyOnceWith('https://wanxiang.example.test')
+  window.once.mock.calls[0]![1]()
+  expect(electron.handlers.size).toBe(0)
 })
 
 it('accepts only permitted event fields and reads the current policy over IPC', async () => {

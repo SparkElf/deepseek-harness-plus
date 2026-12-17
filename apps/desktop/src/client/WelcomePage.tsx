@@ -4,7 +4,7 @@ import type { SyntheticEvent } from 'react'
 import { Toast } from '@deepseek-ai/dsh-client-ui-primitives/src/client/Toast.tsx'
 import { StateDot } from '@deepseek-ai/dsh-client-ui-primitives/src/client/StateDot.tsx'
 import type { AccountView } from '@deepseek-ai/dsh-deepseek-account/types'
-import type { WelcomeApi } from '../welcome-api.ts'
+import type { WelcomeApi, WelcomeWanxiangOperations } from '../welcome-api.ts'
 
 type Page = 'entry' | 'key' | 'account'
 
@@ -14,7 +14,7 @@ type Page = 'entry' | 'key' | 'account'
  * @param props.api - isolated preload API; no account credentials reach the renderer.
  * @returns welcome pages with fixed bottom actions.
  */
-export function Welcome({ api }: { api: WelcomeApi }) {
+function AccountWelcome({ api }: { api: WelcomeApi }) {
   const { messages: m } = api
   const [expiryNotice, setExpiryNotice] = useState(false)
   const [page, setPage] = useState<Page>('entry')
@@ -224,4 +224,95 @@ export function Welcome({ api }: { api: WelcomeApi }) {
       </div>
     </main>
   </>
+}
+
+/**
+ * Render the Wanxiang connection choice before the workspace opens.
+ * The user can sign in with an address (pre-filled when configured) or skip into the workspace.
+ * @param props.api - isolated preload API.
+ * @param props.wanxiang - Wanxiang onboarding state and sign-in operation.
+ * @returns the Wanxiang welcome page.
+ */
+function WanxiangWelcome({ api, wanxiang }: { api: WelcomeApi; wanxiang: WelcomeWanxiangOperations }) {
+  const { messages: m } = api
+  const [address, setAddress] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState<'login' | 'skip' | undefined>()
+  const [error, setError] = useState('')
+  const mounted = useRef(true)
+
+  useEffect(() => {
+    mounted.current = true
+    document.documentElement.lang = api.id
+    document.title = m.welcomeWanxiangTitle
+    void wanxiang.state().then((state) => {
+      if (!mounted.current) return
+      setAddress(state.baseUrl)
+      setLoading(false)
+    }, () => {
+      if (mounted.current) setLoading(false)
+    })
+    return () => { mounted.current = false }
+  }, [api.id, m.welcomeWanxiangTitle, wanxiang])
+
+  async function signIn(event: SyntheticEvent) {
+    event.preventDefault()
+    if (busy !== undefined) return
+    const value = address.trim()
+    if (value === '') { setError(m.welcomeWanxiangInvalid); return }
+    setBusy('login')
+    setError('')
+    try {
+      const result = await wanxiang.signIn(value)
+      if (!mounted.current) return
+      if (!result.ok) { setError(m.welcomeWanxiangFailed); setBusy(undefined) }
+    } catch {
+      if (mounted.current) { setError(m.welcomeWanxiangFailed); setBusy(undefined) }
+    }
+  }
+  async function skip() {
+    if (busy !== undefined) return
+    setBusy('skip')
+    try {
+      await api.skip()
+      if (mounted.current) setError('')
+    } catch {
+      if (mounted.current) { setError(m.welcomeWanxiangFailed); setBusy(undefined) }
+    }
+  }
+
+  return <>
+    <div className="titlebar" aria-hidden="true" />
+    <main className="welcome" aria-labelledby="welcome-heading">
+      <img className="brand" src="assets/welcome-brand.svg" alt={m.welcomeBrand} width="472" height="40" />
+      <div className="tagline">
+        <h1 id="welcome-heading"><span>{m.welcomeWanxiangTitle}</span></h1>
+        <p id="welcome-description">{m.welcomeWanxiangDescription}</p>
+      </div>
+      <form id="wanxiang-form" className="key-form" noValidate onSubmit={(event) => { void signIn(event) }} aria-busy={busy === 'login'}>
+        <div className="key-field">
+          <label className="visually-hidden" htmlFor="wanxiang-address">{m.welcomeWanxiangAddress}</label>
+          <input id="wanxiang-address" type="text" inputMode="url" autoComplete="url" autoCapitalize="off" spellCheck={false}
+            placeholder={m.welcomeWanxiangAddressPlaceholder} aria-label={m.welcomeWanxiangAddress}
+            aria-describedby="wanxiang-error" aria-invalid={error !== ''}
+            value={address} disabled={loading || busy !== undefined}
+            onChange={(event) => { setAddress(event.target.value); setError('') }} />
+          <p id="wanxiang-error" className="key-error" role="alert" hidden={error === ''}>{error}</p>
+        </div>
+      </form>
+      <div id="wanxiang-actions" className="actions">
+        <button id="wanxiang-sign-in" className="primary" type="submit" form="wanxiang-form" disabled={loading || busy !== undefined}>{m.welcomeWanxiangSignIn}</button>
+        <button id="wanxiang-skip" className="secondary" type="button" disabled={loading || busy !== undefined} onClick={() => { void skip() }}>{m.welcomeWanxiangSkip}</button>
+      </div>
+    </main>
+  </>
+}
+
+/**
+ * Choose the onboarding variant exposed by the welcome window preload.
+ * @param props.api - isolated welcome API; `wanxiang` selects the Wanxiang choice.
+ * @returns the account welcome or the Wanxiang onboarding page.
+ */
+export function Welcome({ api }: { api: WelcomeApi }) {
+  return api.wanxiang === undefined ? <AccountWelcome api={api} /> : <WanxiangWelcome api={api} wanxiang={api.wanxiang} />
 }

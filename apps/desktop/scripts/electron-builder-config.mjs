@@ -57,6 +57,18 @@ function normalizeWanxiangOrigin(value, field) {
 }
 
 /**
+ * Validate the optional installer builder edition field.
+ * @param env - packaging environment.
+ * @returns the selected edition, or undefined when no edition was supplied.
+ */
+function resolveWanxiangEdition(env) {
+  const raw = env.DSH_DESKTOP_EDITION?.trim()
+  if (raw === undefined || raw === '') return undefined
+  if (raw !== 'team' && raw !== 'personal') throw new Error('DSH_DESKTOP_EDITION must be "team" or "personal"')
+  return raw
+}
+
+/**
  * Resolve the installer builder's Wanxiang URL field into the packaged manifest entry.
  * @param env - packaging environment.
  * @returns normalized API and browser origins, or undefined when no Wanxiang URL was supplied.
@@ -89,6 +101,7 @@ export function createElectronBuilderConfig(
   const appId = resolveDesktopAppId(env)
   const brand = resolveDesktopBrand(env)
   const wanxiang = resolveWanxiangConfig(env)
+  const edition = resolveWanxiangEdition(env)
   const targetPlatform = env.DSH_DESKTOP_TARGET_PLATFORM
   const resolvedPlatform = targetPlatform ?? hostPlatform
   const resolvedArch = env.DSH_DESKTOP_TARGET_ARCH ?? hostArch
@@ -158,6 +171,7 @@ export function createElectronBuilderConfig(
       dshDesktopUpdateChannel: update?.channel ?? resolveDesktopUpdateChannel(env),
       ...(brand === undefined ? {} : { dshDesktopBrand: brand.productName }),
       ...(wanxiang === undefined ? {} : { dshDesktopWanxiang: wanxiang }),
+      ...(edition === undefined ? {} : { dshDesktopEdition: edition }),
       ...(policy === undefined ? {} : { dshMandatoryUpdatePolicy: policy }),
       ...buildVersion === productVersion ? {} : { version: buildVersion },
       ...packaged === undefined ? {} : { dshBuildCommit: packaged.commit, dshBuildDirty: packaged.dirty },

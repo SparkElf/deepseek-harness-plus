@@ -457,6 +457,9 @@ vi.mock('../src/welcome-backend.ts', () => ({
       report: harness.analytics,
       readLocalePreference: async () => null,
       read: async (): Promise<unknown> => (await harness.hosts.at(-1)!.fetch()).json() as Promise<unknown>,
+      readWanxiangConnection: async () => undefined,
+      readDataopsCredential: async () => false,
+      startWanxiangLogin: async () => { throw new Error('unavailable') },
       save: async () => ({ ok: true }),
       account: { watch: harness.watchAccount, state: async () => ({ status: 'signed-out', attempt: null }) },
     }

@@ -27,8 +27,10 @@ export interface WanxiangConnectionView {
 
 /** Authentication facts that choose the Desktop startup destination. */
 export interface DesktopStartInput {
-  /** Configured Wanxiang connection; absent keeps the stock DeepSeek welcome flow. */
+  /** Configured Wanxiang connection; absent keeps the stock DeepSeek welcome flow unless the build is a team edition. */
   readonly wanxiang: WanxiangConnectionConfig | undefined
+  /** Whether the packaged manifest or development environment selects the team edition. */
+  readonly wanxiangEdition?: boolean | undefined
   /** Host-reported Wanxiang state; undefined when the Host connection route is unavailable. */
   readonly connection: WanxiangConnectionView | undefined
   /** Whether the shared DataOps credential is stored when the Host route is unavailable. */
@@ -38,7 +40,7 @@ export interface DesktopStartInput {
 }
 
 /** Startup destination chosen before the first window becomes visible. */
-export type DesktopStartDecision = 'workspace' | 'wanxiang-login' | 'welcome'
+export type DesktopStartDecision = 'workspace' | 'wanxiang-onboarding' | 'welcome'
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -70,12 +72,20 @@ export function parseWanxiangOrigin(value: unknown, field: string): string {
  */
 export function parseWanxiangConnectionConfig(value: unknown, source: string): WanxiangConnectionConfig | undefined {
   if (value === undefined || value === null) return undefined
+  if (typeof value === 'string') {
+    const trimmed = value.trim()
+    if (trimmed === '') return undefined
+    const origin = parseWanxiangOrigin(trimmed, source)
+    return { baseUrl: origin, webBaseUrl: origin }
+  }
   if (!record(value)) throw new Error(`desktop Wanxiang: ${source} must be an object with baseUrl and optional webBaseUrl`)
-  if (value.baseUrl === undefined) throw new Error(`desktop Wanxiang: ${source}.baseUrl is required`)
-  const baseUrl = parseWanxiangOrigin(value.baseUrl, `${source}.baseUrl`)
-  const webBaseUrl = value.webBaseUrl === undefined || value.webBaseUrl === ''
-    ? baseUrl
-    : parseWanxiangOrigin(value.webBaseUrl, `${source}.webBaseUrl`)
+  const base = typeof value.baseUrl === 'string' ? value.baseUrl.trim() : value.baseUrl
+  const web = typeof value.webBaseUrl === 'string' ? value.webBaseUrl.trim() : value.webBaseUrl
+  const baseEmpty = base === undefined || base === null || base === ''
+  const webEmpty = web === undefined || web === null || web === ''
+  if (baseEmpty && webEmpty) return undefined
+  const baseUrl = baseEmpty ? parseWanxiangOrigin(web, `${source}.webBaseUrl`) : parseWanxiangOrigin(base, `${source}.baseUrl`)
+  const webBaseUrl = webEmpty ? baseUrl : parseWanxiangOrigin(web, `${source}.webBaseUrl`)
   return { baseUrl, webBaseUrl }
 }
 
@@ -99,6 +109,28 @@ export function resolveWanxiangConnectionConfig(
     baseUrl: base,
     ...(env.DSH_DESKTOP_WANXIANG_WEB_URL === undefined ? {} : { webBaseUrl: env.DSH_DESKTOP_WANXIANG_WEB_URL }),
   }, 'DSH_DESKTOP_WANXIANG_URL')
+}
+
+/**
+ * Resolve whether a packaged build is the Wanxiang team edition, independent of a baked URL.
+ * @param manifest - packaged manifest object.
+ * @param env - process environment.
+ * @param packaged - whether the application is packaged.
+ * @returns true when the team edition flag is present.
+ */
+export function resolveWanxiangEdition(manifest: unknown, env: NodeJS.ProcessEnv, packaged: boolean): boolean {
+  if (record(manifest) && 'dshDesktopEdition' in manifest) {
+    const edition = manifest.dshDesktopEdition
+    if (edition === 'team') return true
+    if (edition === undefined || edition === null || edition === '' || edition === 'personal') return false
+    throw new Error('desktop Wanxiang: dshDesktopEdition must be "team" or "personal"')
+  }
+  if (packaged) return false
+  const edition = env.DSH_DESKTOP_EDITION?.trim()
+  if (edition === undefined || edition === '') return false
+  if (edition === 'team') return true
+  if (edition === 'personal') return false
+  throw new Error('desktop Wanxiang: DSH_DESKTOP_EDITION must be "team" or "personal"')
 }
 
 /**
@@ -147,14 +179,15 @@ export function isWanxiangCallbackUrl(url: URL, hostUrl: string | undefined): bo
 /**
  * Decide which startup surface the Desktop shell shows.
  * @param input - Wanxiang and authentication facts.
- * @returns `wanxiang-login` only when a configured Wanxiang deployment has no usable credential.
+ * @returns `wanxiang-onboarding` when a Wanxiang deployment has no usable credential; the user may still skip it.
  */
 export function decideDesktopStart(input: DesktopStartInput): DesktopStartDecision {
-  if (input.wanxiang === undefined) {
-    return input.welcome.loggedIn || input.welcome.hasApiKey ? 'workspace' : 'welcome'
-  }
+  // A present standalone connection route means the dataops-managed plugin is mounted, even
+  // when the installer builder skipped the Wanxiang address.
   if (input.connection !== undefined) {
-    return input.connection.connected && input.connection.state !== 'expired' ? 'workspace' : 'wanxiang-login'
+    return input.connection.connected && input.connection.state !== 'expired' ? 'workspace' : 'wanxiang-onboarding'
   }
-  return input.dataopsCredentialConfigured === true ? 'workspace' : 'wanxiang-login'
+  if (input.dataopsCredentialConfigured === true) return 'workspace'
+  if (input.wanxiang !== undefined || input.wanxiangEdition === true) return 'wanxiang-onboarding'
+  return input.welcome.loggedIn || input.welcome.hasApiKey ? 'workspace' : 'welcome'
 }
