@@ -107,6 +107,14 @@ export interface SendResult {
   error?: string
 }
 
+/** Outbound quote target: the latest message in the room, named by svrid and/or verbatim text. */
+export interface QuoteTarget {
+  /** Message server id (svrid) of the latest message to quote; recommended. */
+  svrid?: string
+  /** Verbatim latest-message text used as a guard when svrid is absent. */
+  text?: string
+}
+
 /** The verified version pair v1 pins (WeChatFerry v39.5.2 release notes). */
 export const DEFAULT_PINS = { wechatVersion: '3.9.12.51', wcfVersion: '39.5.2' } as const
 
@@ -154,6 +162,24 @@ export function resolveAtWxids(atWxids?: readonly string[], atAll?: boolean): st
   }
   if (atAll === true && !resolved.includes('@all')) resolved.push('@all')
   return resolved
+}
+
+/**
+ * Normalize the optional outbound quote tool inputs into the bridge payload.
+ * A missing or blank pair yields undefined; otherwise trimmed non-empty fields
+ * are kept, so callers can pass `quote_msg_id`, `quote_text`, or both.
+ * @param quoteMsgId - svrid of the latest message to quote.
+ * @param quoteText - verbatim text guard of the latest message.
+ * @returns the quote payload, or undefined when neither input is present.
+ */
+export function resolveQuoteTarget(quoteMsgId?: string, quoteText?: string): QuoteTarget | undefined {
+  const svrid = typeof quoteMsgId === 'string' ? quoteMsgId.trim() : ''
+  const text = typeof quoteText === 'string' ? quoteText.trim() : ''
+  if (svrid === '' && text === '') return undefined
+  return {
+    ...(svrid === '' ? {} : { svrid }),
+    ...(text === '' ? {} : { text }),
+  }
 }
 
 /** Decode XML entities after CDATA unwrapping; unknown entities stay verbatim. */

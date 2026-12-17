@@ -61,12 +61,14 @@ describe('error classification (T4 client side)', () => {
   it('posts sends and kills as JSON', async () => {
     const fetchMock = vi.fn(async () => jsonResponse({ ok: true, msgId: 'x' }))
     const client = clientWith(fetchMock)
-    await client.send({ roomId: 'r@chatroom', text: 'hi', atWxids: ['a'] })
+    await client.send({ roomId: 'r@chatroom', text: 'hi', atWxids: ['a'], quote: { svrid: '42', text: '原文' } })
     await client.kill(true)
     const [sendUrl, sendInit] = fetchMock.mock.calls[0] as unknown as [string, { method: string; body: string }]
     expect(sendUrl).toBe('http://127.0.0.1:8765/send')
     expect(sendInit.method).toBe('POST')
-    expect(JSON.parse(sendInit.body)).toEqual({ roomId: 'r@chatroom', text: 'hi', atWxids: ['a'] })
+    expect(JSON.parse(sendInit.body)).toEqual({
+      roomId: 'r@chatroom', text: 'hi', atWxids: ['a'], quote: { svrid: '42', text: '原文' },
+    })
     const [killUrl, killInit] = fetchMock.mock.calls[1] as unknown as [string, { body: string }]
     expect(killUrl).toBe('http://127.0.0.1:8765/kill')
     expect(JSON.parse(killInit.body)).toEqual({ enabled: true })

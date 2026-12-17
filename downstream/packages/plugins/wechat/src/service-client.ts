@@ -4,7 +4,7 @@
  * WSL. `fetch` is injectable so tests run the whole client against a mock.
  * @module @sparkelf/dsh-wechat/service-client
  */
-import type { EventsPage, GroupInfo, SendResult, ServiceStatus } from './protocol.ts'
+import type { EventsPage, GroupInfo, QuoteTarget, SendResult, ServiceStatus } from './protocol.ts'
 
 /** The structural fetch face the client needs; Node's global fetch satisfies it. */
 export type FetchLike = (
@@ -99,8 +99,8 @@ export class WeChatServiceClient {
     return this.request<EventsPage>(`/events?${query}`, { timeoutMs: timeoutMs + 10000, signal })
   }
 
-  /** Send one group text, optionally @-mentioning wxids. */
-  send(request: { roomId: string; text: string; atWxids?: string[] }, signal?: AbortSignal): Promise<SendResult> {
+  /** Send one group text, optionally @-mentioning wxids or quoting the latest message. */
+  send(request: { roomId: string; text: string; atWxids?: string[]; quote?: QuoteTarget }, signal?: AbortSignal): Promise<SendResult> {
     return this.request<SendResult>('/send', { method: 'POST', body: request, signal })
   }
 

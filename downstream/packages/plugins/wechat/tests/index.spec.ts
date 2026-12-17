@@ -158,7 +158,7 @@ function mockService() {
     },
     groups: [{ roomId: 'r1@chatroom', name: '测试群', memberCount: 3 }],
     events: [] as Array<Record<string, unknown>>,
-    sent: [] as Array<{ roomId: string; text: string; atWxids?: string[] }>,
+    sent: [] as Array<{ roomId: string; text: string; atWxids?: string[]; quote?: { svrid?: string; text?: string } }>,
     killed: [] as boolean[],
     eventCalls: 0,
     qrBase64: 'cXI=',
@@ -189,7 +189,9 @@ function installFetchMock(service: ReturnType<typeof mockService>) {
         return json({ events, nextCursor: String(service.events.length) })
       }
       case '/send': {
-        const body = JSON.parse(String(init?.body ?? '{}')) as { roomId: string; text: string; atWxids?: string[] }
+        const body = JSON.parse(String(init?.body ?? '{}')) as {
+          roomId: string; text: string; atWxids?: string[]; quote?: { svrid?: string; text?: string }
+        }
         service.sent.push(body)
         return json({ ok: true, msgId: `out-${String(service.sent.length)}` })
       }
@@ -361,7 +363,10 @@ describe('T8 tool contracts', () => {
     const properties = (sendTool.parameters as { properties?: Record<string, { type?: string }> }).properties
     expect(properties?.at_wxids?.type).toBe('array')
     expect(properties?.at_all?.type).toBe('boolean')
+    expect(properties?.quote_msg_id?.type).toBe('string')
+    expect(properties?.quote_text?.type).toBe('string')
     expect(sendTool.description).toContain('at_all')
+    expect(sendTool.description).toContain('quote_msg_id')
     expect(h.accounts.registrations.some(entry => entry.packageName === '@sparkelf/dsh-wechat')).toBe(true)
     const status = await h.tools.tools.get('wechat_get_login_status')!.execute({} as never) as { status: { phase: string } }
     expect(status.status.phase).toBe('stopped')
@@ -394,6 +399,19 @@ describe('T8 tool contracts', () => {
     } as never)
     expect(service.sent[0]).toEqual({
       roomId: 'r1@chatroom', text: 'hi all', atWxids: ['wxid_a', 'wxid_b', '@all'],
+    })
+  })
+  it('passes the optional quote target through to the bridge', async () => {
+    const service = mockService()
+    const h = await boot(service, { enabled: true })
+    await h.call('POST', '/api/wechat/whitelist', { action: 'add', roomId: 'r1@chatroom', name: '测试群' })
+    await h.waitFor('the bridge to run', () => service.eventCalls > 0)
+    const result = await h.tools.tools.get('wechat_send_group_message')!.execute({
+      room_id: 'r1@chatroom', text: '引用回复', quote_msg_id: ' 757283427021768634 ',
+    } as never)
+    expect(result).toEqual({ ok: true, msg_id: 'out-1' })
+    expect(service.sent[0]).toEqual({
+      roomId: 'r1@chatroom', text: '引用回复', quote: { svrid: '757283427021768634' },
     })
   })
 })

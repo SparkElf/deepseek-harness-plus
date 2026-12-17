@@ -8,6 +8,7 @@
 import { appendFile, mkdir } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
+import type { QuoteTarget } from './protocol.ts'
 
 /** One audited connector operation kind. */
 export type AuditAction =
@@ -31,6 +32,7 @@ export interface AuditEntry {
   agentId?: string
   text?: string
   atWxids?: string[]
+  quote?: QuoteTarget
   fields?: string[]
   ok: boolean
   error?: string

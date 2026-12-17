@@ -13,7 +13,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-connector-account'
 import type { Domain } from '@deepseek-ai/dsh-storage-domain'
 import type SettingsForms from '@deepseek-ai/dsh-settings'
 import { WeChatServiceClient, ServiceError } from './service-client.ts'
-import { admitEvent, checkVersionPin, nextBackoffMs, normalizeInboundEvent, RateLimiter, resolveAtWxids, type GroupInfo, type ServiceStatus } from './protocol.ts'
+import { admitEvent, checkVersionPin, nextBackoffMs, normalizeInboundEvent, RateLimiter, resolveAtWxids, resolveQuoteTarget, type GroupInfo, type ServiceStatus } from './protocol.ts'
 import { BridgeRouter, resolveRoomAgentId, type RouterSessionFace } from './router.ts'
 import { DomainStore, wechatDomain, type GroupRecord } from './storage.ts'
 import { WechatAccount, COPY, NOTICES, present, type WechatAccountState } from './account.ts'
@@ -474,19 +474,23 @@ export function apply(ctx: Context, config: WechatConfig): void {
     const registrations: Array<() => void> = []
     registrations.push(scope.tools.register(defineTool({
       name: 'wechat_send_group_message',
-      description: 'Send one text message to a whitelisted WeChat group through the Windows bridge service. Optionally @ one member or several via at_wxids, or @all via at_all (or the @all entry in at_wxids). Refused while the bridge is disabled or not running. Rate-limited; use only for replies the user asked for.',
+      description: 'Send one text message to a whitelisted WeChat group through the Windows bridge service. Optionally @ one member or several via at_wxids, or @all via at_all (or the @all entry in at_wxids). Optionally quote the latest message in the room via quote_msg_id (svrid) and/or quote_text; on the hook4 transport the target chat must be open in the WeChat client, the quote cannot be combined with at_wxids/at_all, and only the logged-in account\'s own latest message can be located. Refused while the bridge is disabled or not running. Rate-limited; use only for replies the user asked for.',
       parameters: {
         room_id: { type: 'string', required: true, description: 'The group room id (…@chatroom) from wechat_list_groups.' },
         text: { type: 'string', required: true, description: 'The message text.' },
         at_wxids: { type: 'array', items: { type: 'string' }, description: "Optional wxids to @-mention; pass several entries to @ multiple members. The '@all' entry is passed through to the bridge unchanged." },
         at_all: { type: 'boolean', description: "Optional shorthand to @all group members; equivalent to adding '@all' to at_wxids. Only works where the account and transport permit @all." },
+        quote_msg_id: { type: 'string', description: 'Optional svrid (message id) of the latest message in the room to quote. On hook4 the target chat must be open and the message must be the latest, sent by the logged-in account; cannot be combined with at_wxids/at_all.' },
+        quote_text: { type: 'string', description: 'Optional verbatim text guard for the latest message to quote; used when quote_msg_id is omitted.' },
       },
       output: {
         schema: { type: 'object', additionalProperties: false, properties: { ok: { type: 'boolean', required: true }, msg_id: { type: 'string' } } },
         render: (_args: unknown, value: { ok: boolean }) => [{ type: 'text', text: JSON.stringify(value) }],
       },
-      async execute(args: { room_id: string; text: string; at_wxids?: string[]; at_all?: boolean }) {
+      async execute(args: { room_id: string; text: string; at_wxids?: string[]; at_all?: boolean; quote_msg_id?: string; quote_text?: string }) {
         const atWxids = resolveAtWxids(args.at_wxids, args.at_all)
+        const quote = resolveQuoteTarget(args.quote_msg_id, args.quote_text)
+        const quoteFields = quote === undefined ? {} : { quote }
         let agentId = ''
         let recorded = false
         try {
@@ -496,11 +500,12 @@ export function apply(ctx: Context, config: WechatConfig): void {
           agentId = resolveRoomAgentId(group, current())
           const wait = limiter.reserve()
           if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait))
-          const result = await client.send({ roomId: args.room_id, text: args.text, ...atWxids.length === 0 ? {} : { atWxids } })
+          const result = await client.send({ roomId: args.room_id, text: args.text, ...atWxids.length === 0 ? {} : { atWxids }, ...quoteFields })
           const agentFields = agentId === '' ? {} : { agentId }
           audit.record({
             action: 'send', roomId: args.room_id, ...agentFields, text: args.text,
             ...atWxids.length === 0 ? {} : { atWxids },
+            ...quoteFields,
             ok: result.ok,
             ...result.msgId === undefined ? {} : { msgId: result.msgId },
             ...result.ok ? {} : { error: result.error ?? 'send failed' },
@@ -520,6 +525,7 @@ export function apply(ctx: Context, config: WechatConfig): void {
             audit.record({
               action: 'send', roomId: args.room_id, ...agentFields, text: args.text,
               ...atWxids.length === 0 ? {} : { atWxids },
+              ...quoteFields,
               ok: false, error: error instanceof Error ? error.message : String(error),
             })
           }
