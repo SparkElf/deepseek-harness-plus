@@ -3701,7 +3701,7 @@ importers:
         specifier: workspace:@sparkelf/dsh-better-sidebar@*
         version: link:../../packages/forks/dsh-better-sidebar
       dsh-sql-workbench:
-        specifier: npm:@sparkelf/dsh-sql-workbench@0.6.0
+        specifier: npm:@sparkelf/dsh-sql-workbench@0.6.1
         version: link:../../packages/plugins/sql-workbench
       dsh-video-preview:
         specifier: 0.1.4
@@ -5636,13 +5636,13 @@ importers:
         specifier: 0.1.8
         version: 0.1.8(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-credentials@packages+credentials+credentials)(@deepseek-ai/dsh-system-prompt@packages+core+system-prompt)(@deepseek-ai/dsh-tool-web@packages+web+tool-web)(@deepseek-ai/dsh-tools@packages+core+tools)(@deepseek-ai/dsh-web@packages+web+web)
       '@sparkelf/dsh-api-client':
-        specifier: ^0.5.5
+        specifier: ^0.5.6
         version: link:../../../downstream/packages/plugins/api-client
       '@sparkelf/dsh-better-sidebar':
         specifier: ^0.35.2-sparkelf.1
         version: link:../../../downstream/packages/forks/dsh-better-sidebar
       '@sparkelf/dsh-bot-agent':
-        specifier: ^0.2.9-alpha.292
+        specifier: ^0.2.9-alpha.293
         version: link:../../plus/bot-agent
       '@sparkelf/dsh-client-ui-skill-center':
         specifier: ^0.2.9-alpha.286
@@ -5660,13 +5660,13 @@ importers:
         specifier: ^0.1.5
         version: link:../../../downstream/packages/plugins/frontend-dev-skills
       '@sparkelf/dsh-genui':
-        specifier: ^0.18.2-sparkelf.1
+        specifier: ^0.18.2-sparkelf.2
         version: link:../../../downstream/packages/forks/dsh-genui
       '@sparkelf/dsh-knowledge-base':
-        specifier: ^0.6.82
+        specifier: ^0.6.83
         version: link:../../../downstream/packages/plugins/knowledge-base
       '@sparkelf/dsh-mineru':
-        specifier: ^0.1.4
+        specifier: ^0.1.5
         version: link:../../../downstream/packages/plugins/mineru
       '@sparkelf/dsh-mobile-bridge':
         specifier: ^0.2.25
@@ -5675,7 +5675,7 @@ importers:
         specifier: ^0.1.10
         version: link:../../../downstream/packages/plugins/office-viewer-fonts
       '@sparkelf/dsh-officecli':
-        specifier: ^0.3.5
+        specifier: ^0.3.6
         version: link:../../../downstream/packages/plugins/officecli
       '@sparkelf/dsh-plugin-backup':
         specifier: workspace:>=0.2.9-alpha.286
@@ -5687,7 +5687,7 @@ importers:
         specifier: ^0.1.24
         version: link:../../../downstream/packages/plugins/supervisor
       '@sparkelf/dsh-proactive-agent':
-        specifier: ^0.1.14
+        specifier: ^0.1.15
         version: link:../../../downstream/packages/plugins/proactive-agent
       '@sparkelf/dsh-proactive-toggle':
         specifier: ^0.2.9-alpha.288
@@ -5696,7 +5696,7 @@ importers:
         specifier: ^1.1.2
         version: link:../../../downstream/packages/plugins/dsh-right-bg-anim
       '@sparkelf/dsh-ssh-manager':
-        specifier: ^0.7.6
+        specifier: ^0.7.7
         version: link:../../../downstream/packages/plugins/ssh-manager
       '@sparkelf/dsh-system-patrol':
         specifier: ^0.1.0
@@ -5708,13 +5708,13 @@ importers:
         specifier: workspace:>=0.2.9-alpha.286
         version: link:../../plus/web-search-mixed
       '@sparkelf/dsh-wechat':
-        specifier: ^0.1.4
+        specifier: ^0.1.6
         version: link:../../../downstream/packages/plugins/wechat
       '@sparkelf/dsh-workbench-vault':
         specifier: ^0.1.2
         version: link:../../../downstream/packages/plugins/workbench-vault
       dsh-sql-workbench:
-        specifier: npm:@sparkelf/dsh-sql-workbench@^0.6.0
+        specifier: npm:@sparkelf/dsh-sql-workbench@^0.6.1
         version: link:../../../downstream/packages/plugins/sql-workbench
       dsh-video-preview:
         specifier: ^0.1.4

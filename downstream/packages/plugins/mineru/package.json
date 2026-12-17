@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-mineru",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "MinerU PDF parsing tool for DeepSeek Harness.",
   "type": "module",
   "main": "./lib/index.js",
