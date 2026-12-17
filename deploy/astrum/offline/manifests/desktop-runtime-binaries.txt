@@ -1,0 +1,29 @@
+# 桌面端 Windows 浏览器/桥接所需的非 npm、非 PyPI 二进制资产
+# 这些由 Astrum 的 npm/PyPI hosted 仓库不托管，需要从外网下载并按 SHA-256 校验后随桌面安装包/离线包携带。
+
+# ego-lite（桌面 GUI 浏览器，自包含 Chromium，不依赖 npm/Python 包，也不需要外部 Node 来运行自身）
+# 安装后路径: C:\Program Files\Citro Labs\ego lite\Application\Current\ego-browser.exe
+# 系统要求: Windows 10+ x64/arm64；安装时需 UAC 确认并在首次启动 onboarding 中把 ego-browser 注册到 PATH。
+# 版本 pin: 0.6.4.31
+# 官方下载: https://cdn.ego.app/setup/windows/x64/egoliteSetup.exe (rolling URL，无版本化路径；下载后按 sha256 校验)
+# sha256: fdd3b0ea6066a8dca609c5f70c35589e3ee686f627614a226f440e44d8b2bbc3
+# 现场曾投放的 rolling 包: 19243952 bytes, sha256 03f2e6a75dd070b6467660f0a61f834b9828bb9810b47ff3e18177f966b3fdfe
+# 随包提供: binaries/egoliteSetup.exe（上面的 0.6.4.31 pin，19M）
+egolite_setup: binaries/egoliteSetup.exe
+egolite_astrum_url: http://<host>:8081/repository/raw-hosted/downloads/egoliteSetup.exe
+
+# Firefox（兼容兜底，Windows x64 中文正式版 162.0，已随包提供）
+# 来源: https://download.mozilla.org/?product=firefox-latest-ssl&os=win64&lang=zh-CN
+# bytes: 97525432
+# sha256: a0097ba41295b40262091f24d66aec075d34d16983543edd02814a2ccf06a52e
+firefox_installer: binaries/Firefox-Latest-Windows-x64.exe
+firefox_astrum_url: http://<host>:8081/repository/raw-hosted/downloads/Firefox-Latest-Windows-x64.exe
+
+# 浏览器桥接（Browser Bridge）ego-lite 模式：Companion 零 npm 依赖（直接 spawn ego-browser.exe，使用 node:http）
+# 只需 Node 运行时 + egoliteSetup.exe + companion.mjs 及其模块：
+# - Node portable Windows x64 24.22.2（官方签名，https://nodejs.org/dist/v24.22.2/node-v24.22.2-win-x64.zip；也可用桌面 Electron 自带 Node）
+# - 可选 chrome fallback 才需要 @playwright/mcp@0.0.85（npm 包；纯 ego-lite 模式不需要）
+# 若保留 chrome fallback，还需 Chrome for Testing 158.0.8127.36 win64（非 npm/PyPI）
+bridge_node_portable: node-v24.22.2-win-x64.zip
+bridge_playwright_mcp_fallback: @playwright/mcp@0.0.85 (npm, optional)
+bridge_chrome_fallback: Chrome for Testing 158.0.8127.36 win64 (optional)

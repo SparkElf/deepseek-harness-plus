@@ -34,6 +34,10 @@ astrum-deploy-bundle-<version>/
       desktop-primary-runtime-win-x64.txt  desktop primary-runtime Python deps (Windows x64, Python 3.12)
       desktop-primary-runtime-win-x64.json exact wheel URLs and sha256 hashes
       workspace-build-binaries.txt       non-npm/non-PyPI build inputs
+      desktop-runtime-binaries.txt       egolite installer, Browser Bridge Node, optional Chrome fallback
+    binaries/
+      egoliteSetup.exe                   ego-lite Windows installer (0.6.4.31, sha256 fdd3b0ea...)
+      Firefox-Latest-Windows-x64.exe     Firefox Windows x64 installer (optional fallback)
   image/
     astrum-repository.tar   Offline image (present when the bundle was built with an image)
     IMAGE-INFO.txt          Image reference, version, sha256, and build metadata
@@ -107,6 +111,7 @@ skopeo copy --override-os linux --override-arch amd64 \
 - npm：准备带 `package-lock.json` 的项目目录（推荐），或者写一个每行 `name@version` 的清单文件（见 `offline/npm-packages.txt.example`）。
 - Python：准备 `requirements.txt`（见 `offline/requirements.txt.example`），按 Windows 平台（`win_amd64`）和要支持的 Python 3.x 版本导出 wheel。
 - AI 工作区镜像构建和桌面 primary runtime 的真实固定版本清单已随包放在 `offline/manifests/`，详见 `offline/README.zh.md` 第 5 节。
+- 二进制安装包（ego-lite、Firefox）由 `import-packages.sh` 从 `seed/binaries/` 上传到 `raw-hosted` 的 `/downloads/`，例如 `http://<host>:8081/repository/raw-hosted/downloads/egoliteSetup.exe`；ego-lite 没有 npm/Python 依赖。内网 DSH ego-browser 技能配置见 `offline/README.zh.md` 第 6 节。
 
 一条命令同时导出两类包：
 

@@ -285,6 +285,7 @@ curl -s "http://<host>:8081/service/rest/v1/search?repository=pypi-hosted" | hea
 | `desktop-primary-runtime-win-x64.txt` | 桌面版 primary-runtime 的 Windows x64 / Python 3.12 Python 依赖（numpy、pandas、Pillow、lxml，以及 python-docx、python-pptx、openpyxl、XlsxWriter、pypdf 等纯 Python 包） | `./offline/export-packages.sh --out seed-desktop --skip-npm --pip-requirements offline/manifests/desktop-primary-runtime-win-x64.txt --platform win_amd64 --python-version 3.12` |
 | `desktop-primary-runtime-win-x64.json` | Windows x64 目标 wheel 的精确 URL 与 SHA-256，以及 Node 24.22.3、Python 3.12.14 压缩包哈希（来自 `scripts/primary-runtime/lock.json`） | 用这些 URL 与哈希校验导出的 wheel，并下载 Node/Python 压缩包 |
 | `workspace-build-binaries.txt` | 非 npm/非 PyPI 的构建输入：基础镜像、LibreOffice 25.8.7、OfficeCLI 1.0.147、Playwright Chromium、DSH 源码/Plus/vendor tarball、Debian apt 包 | 外网下载后随构建上下文或离线镜像带入内网 |
+| `desktop-runtime-binaries.txt` | 桌面 Windows 的 npm/PyPI 之外二进制：ego-lite 安装器 `egoliteSetup.exe`（pin 0.6.4.31，sha256 `fdd3b0ea...`）、Browser Bridge 用的便携 Node 24.22.2、可选 Chrome fallback/@playwright/mcp；ego-lite 自包含，不需要 npm/Python 依赖 | 把 `binaries/egoliteSetup.exe`（包内已带）随桌面安装包携带并校验 SHA-256 |
 
 注意事项：
 
@@ -292,3 +293,28 @@ curl -s "http://<host>:8081/service/rest/v1/search?repository=pypi-hosted" | hea
 - 桌面 Windows 目标使用 `--platform win_amd64 --python-version 3.12`，与 `scripts/primary-runtime/lock.json` 一致。
 - 内网重建工作区镜像时，用构建参数 `NPM_CONFIG_REGISTRY=http://<host>:8081/repository/npm-group/` 与 `PIP_INDEX_URL=http://<host>:8081/repository/pypi-group/simple` 指向 Astrum（纯 HTTP 还需 `PIP_TRUSTED_HOST=<host>`）。
 - 需要把导出的离线包 payload 也打进部署压缩包时，给 `make-bundle.sh` 传 `--seed-dir <seed>`，它会把 seed 目录复制到包内 `seed/`。
+
+## 六、用 Astrum 托管二进制（raw-hosted）与内网 ego-lite 配置
+
+Astrum 支持用 **raw hosted 仓库**托管任意二进制。`import-packages.sh` 会创建 `raw-hosted`（`writePolicy: ALLOW`、`contentDisposition: ATTACHMENT`），并把 `seed/binaries/` 下除校验和/README 外的所有文件上传到 `/downloads/<文件名>`。下载地址为 `http://<host>:8081/repository/raw-hosted/downloads/<文件名>`；匿名下载需要 `--enable-anonymous` 或只读账号/令牌。部署包内已带 `binaries/egoliteSetup.exe`，Firefox/Chrome 安装包也可以同样放进 `seed/binaries/`。
+
+桌面版 **ego-lite** 浏览器是自包含的 Windows GUI Chromium，**没有 npm 或 Python 依赖**：只需 `egoliteSetup.exe`（本包 pin 0.6.4.31，sha256 `fdd3b0ea6066a8dca609c5f70c35589e3ee686f627614a226f440e44d8b2bbc3`；Windows 10+ x64/arm64；安装需 UAC 确认；首次 onboarding 把 `ego-browser` 注册到 PATH）。Browser Bridge 的 `ego-lite` 模式 Companion 零 npm 依赖，只需要 Node 运行时和 `egoliteSetup.exe`；只有保留可选 `chrome` fallback 时才需要 `@playwright/mcp@0.0.85` 和 Chrome for Testing。
+
+手工上传等价命令（或直接用 `import-packages.sh` 处理 `seed/binaries/egoliteSetup.exe`）：
+
+```shell
+curl -u "admin:$ASTRUM_PASSWORD" \
+  -F "raw.directory=/downloads" \
+  -F "raw.asset1=@egoliteSetup.exe" \
+  -F "raw.asset1.filename=egoliteSetup.exe" \
+  "http://<host>:8081/service/rest/v1/components?repository=raw-hosted"
+curl -u "admin:$ASTRUM_PASSWORD" --upload-file egoliteSetup.exe \
+  "http://<host>:8081/repository/raw-hosted/downloads/egoliteSetup.exe"
+```
+
+内网 DSH 安装 ego-browser 技能的配置步骤：
+
+1. 把 `egoliteSetup.exe`（以及可选的 Firefox/Chrome 安装包）放到 `seed/binaries/` 并运行 `import-packages.sh`（或按上面的命令手工上传），确认下载地址返回安装包且 SHA-256 一致。
+2. Windows 客户端二选一：从 Astrum 下载安装包预先安装并完成 onboarding；或修改 ego-browser 技能的 `scripts/install.ps1`，把 `$SetupUrlX64` 从 `https://cdn.ego.app/setup/windows/x64/egoliteSetup.exe` 改成 `http://<host>:8081/repository/raw-hosted/downloads/egoliteSetup.exe`（`$DownloadPageUrl` 也改为内网地址），再把技能/脚本随安装包下发。安装完成后技能只调用本机 `ego-browser`，不需要外网。
+3. 把 ego-browser 技能目录复制到 DSH 技能目录（或通过内网技能中心/插件包安装，如果你们的构建已打包该技能）。验证：`ego-browser nodejs -e "console.log('ego-browser ready')"` 和 `ego-browser skill`。
+4. 如使用 Browser Bridge，需要随包携带便携 Node 运行时（独立桥接包是 Node 24.22.2 win-x64，桌面版用 Electron 自带 Node）+ companion 脚本 + `egoliteSetup.exe`；只有保留 `browserKind=chrome` fallback 时才带 Chrome for Testing 和 `@playwright/mcp@0.0.85`。

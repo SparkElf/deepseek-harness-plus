@@ -282,6 +282,7 @@ The deployment bundle carries real pinned manifests extracted from the AI worksp
 | `desktop-primary-runtime-win-x64.txt` | desktop primary-runtime Python distributions for Windows x64 / Python 3.12 (numpy, pandas, Pillow, lxml and pure-Python packages such as python-docx, python-pptx, openpyxl, XlsxWriter, pypdf) | `./offline/export-packages.sh --out seed-desktop --skip-npm --pip-requirements offline/manifests/desktop-primary-runtime-win-x64.txt --platform win_amd64 --python-version 3.12` |
 | `desktop-primary-runtime-win-x64.json` | exact wheel URLs and SHA-256 hashes for the Windows x64 target plus Node 24.22.3 and Python 3.12.14 archive hashes (from `scripts/primary-runtime/lock.json`) | verify exported wheels and fetch the Node/Python archives with these URLs and hashes |
 | `workspace-build-binaries.txt` | non-npm/non-PyPI build inputs: base images, LibreOffice 25.8.7, OfficeCLI 1.0.147, Playwright Chromium, DSH source/Plus/vendor tarballs, Debian apt packages | fetch externally and bring in with the build context or offline image tar |
+| `desktop-runtime-binaries.txt` | Windows desktop binaries outside npm/PyPI: ego-lite installer `egoliteSetup.exe` (0.6.4.31 pinned, sha256 `fdd3b0ea...`), portable Node 24.22.2 for Browser Bridge, optional Chrome fallback/@playwright/mcp; ego-lite is self-contained and needs no npm/Python dependencies | ship `binaries/egoliteSetup.exe` (included in the bundle when present) with the desktop installer; verify its SHA-256 |
 
 Notes:
 
@@ -289,3 +290,28 @@ Notes:
 - Desktop Windows targets use `--platform win_amd64 --python-version 3.12`, matching `scripts/primary-runtime/lock.json`.
 - Point intranet workspace image builds at Astrum with the build arguments `NPM_CONFIG_REGISTRY=http://<host>:8081/repository/npm-group/` and `PIP_INDEX_URL=http://<host>:8081/repository/pypi-group/simple` (plus `PIP_TRUSTED_HOST=<host>` for plain HTTP).
 - To include exported payloads in the deployment archive, pass `--seed-dir <seed>` to `make-bundle.sh`; it copies the seed directory into the bundle as `seed/`.
+
+## 6. Hosting Binaries (raw-hosted) and Intranet ego-lite Setup
+
+Astrum can host arbitrary binaries through a **raw hosted repository**. `import-packages.sh` creates `raw-hosted` (`writePolicy: ALLOW`, `contentDisposition: ATTACHMENT`) and uploads every regular file under `seed/binaries/` (other than checksum/README files) to `/downloads/<filename>`. The download URL is `http://<host>:8081/repository/raw-hosted/downloads/<filename>`; anonymous read requires `--enable-anonymous` or a read-only account/token. The deployment bundle includes `binaries/egoliteSetup.exe` (and can carry Firefox/Chrome installers the same way).
+
+The desktop **ego-lite** browser is self-contained and has **no npm or Python dependencies**: it is a signed Windows GUI Chromium installer, shipped as `egoliteSetup.exe` (0.6.4.31 pinned in this bundle, sha256 `fdd3b0ea6066a8dca609c5f70c35589e3ee686f627614a226f440e44d8b2bbc3`; Windows 10+ x64/arm64; UAC confirmation; onboarding registers `ego-browser` on PATH). In Browser Bridge `ego-lite` mode the Companion has zero npm dependencies and only needs a Node runtime plus `egoliteSetup.exe`; `@playwright/mcp@0.0.85` and Chrome for Testing are only needed if the optional `chrome` fallback is kept.
+
+Manual upload equivalent (or use `import-packages.sh` with `seed/binaries/egoliteSetup.exe`):
+
+```shell
+curl -u "admin:$ASTRUM_PASSWORD" \
+  -F "raw.directory=/downloads" \
+  -F "raw.asset1=@egoliteSetup.exe" \
+  -F "raw.asset1.filename=egoliteSetup.exe" \
+  "http://<host>:8081/service/rest/v1/components?repository=raw-hosted"
+curl -u "admin:$ASTRUM_PASSWORD" --upload-file egoliteSetup.exe \
+  "http://<host>:8081/repository/raw-hosted/downloads/egoliteSetup.exe"
+```
+
+Configuring intranet DSH to install the ego-browser skill:
+
+1. Put `egoliteSetup.exe` (and optional Firefox/Chrome installers) in `seed/binaries/` and run `import-packages.sh` (or upload manually as above). Confirm the download URL returns the installer and its SHA-256 matches.
+2. On each Windows client, either preinstall ego-lite by downloading the installer from Astrum and completing onboarding, or patch the ego-browser skill's `scripts/install.ps1`: change `$SetupUrlX64` from `https://cdn.ego.app/setup/windows/x64/egoliteSetup.exe` to `http://<host>:8081/repository/raw-hosted/downloads/egoliteSetup.exe` (and `$DownloadPageUrl` to the intranet URL), then distribute the skill/script with the installer. After installation the skill only invokes the local `ego-browser` command; it needs no external network.
+3. Copy the ego-browser skill directory into the DSH skills directory (or install it through the intranet skill center/plugin package if your build packages it). Verify with `ego-browser nodejs -e "console.log('ego-browser ready')"` and `ego-browser skill`.
+4. If the Browser Bridge is used, ship the portable Node runtime (Node 24.22.2 win-x64 for the standalone bridge, or Electron's bundled Node for Desktop) together with the companion scripts and `egoliteSetup.exe`; keep Chrome for Testing and `@playwright/mcp@0.0.85` only when `browserKind=chrome` fallback is required.
