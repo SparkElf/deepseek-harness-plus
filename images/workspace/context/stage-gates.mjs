@@ -7,9 +7,10 @@
  * stops the layer that caused it instead of surviving a full build plus the DataOps acceptance:
  *
  *   source-install   after the source pnpm install: the compile inputs and dependency tree are whole.
- *   apply            after apply-plus.sh --phase profile: every declared bundle row resolves.
- *   profile-install  after apply-plus.sh --phase profile: the plugin pins hold and every mounted
- *                    plugin ships its host face with resolvable peers.
+ *   apply            after the one-shot dsh-plus install and profile rename: every declared bundle
+ *                    row resolves.
+ *   profile-install  after the same install: the reviewed plugin pins hold and every mounted plugin
+ *                    ships its host face with resolvable peers.
  *   runtime-boot     after the runtime layer: the profile boots clean (token, zero typert, zero skip)
  *                    without waiting for the DataOps service acceptance.
  *

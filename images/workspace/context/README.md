@@ -12,8 +12,9 @@ mirror is byte-identical to DataOps apart from the files this tree owns:
   `../inputs.lock.json`;
 - the bilingual doc pairs (`README.md` / `README.zh.md` and their `.i18n.yaml`), which the DataOps
   context carries only in its older single-language form;
-- the Plus build structure: the phased `apply-plus.sh`, the two-stage `Dockerfile.plus-cli-src` with
-  its optional `runtime-prune.sh`, and the `workspace-web-gateway-protocol/` build input. The DataOps
+- the Plus build structure: the DataOps preparation/repair `apply-plus.sh`, the single plus-stage
+  `Dockerfile.plus-cli-src` with its optional `runtime-prune.sh`, and the
+  `workspace-web-gateway-protocol/` build input. The DataOps
   operational fixes are merged into these files; they are not byte-mirrored;
 - `.dockerignore`, which excludes the placeholder notes from the image.
 

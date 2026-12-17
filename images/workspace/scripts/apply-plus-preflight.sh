@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Read-only phase report for apply-plus.sh and the marker that `--skip-build` verifies.
+# Read-only report of the Plus image build phase and the marker that `--skip-build` verifies.
 #
-# `apply-plus.sh` exposes three phases: `full` (the existing chain), `source` (patches and one
-# official build) and `profile` (`dsh-plus apply --skip-build`, no source install or build). The
-# final phase authenticates the prebuilt source tree with a marker at
-# /opt/dsh-source/.dataops-official-build.json:
+# The workspace image now runs the one-shot `dsh-plus install --edition team`, which writes the
+# marker at /opt/dsh-source/.dataops-official-build.json; host release builds still use the
+# source/profile split (`dsh-plus apply --source-only` then `--skip-build`), which authenticates
+# the prebuilt source tree with that marker:
 #
 #   {
 #     "sourceRevision": "<40-hex>",

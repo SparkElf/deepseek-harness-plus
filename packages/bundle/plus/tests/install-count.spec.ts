@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createHash } from 'node:crypto'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -27,7 +27,7 @@ vi.mock('node:child_process', () => ({
 }))
 
 // Import after the mock so apply.ts binds the mocked spawnSync.
-const { patchTouchesManifest, runApply } = await import('../src/apply.ts')
+const { patchTouchesManifest, resolveProfileDistribution, runApply } = await import('../src/apply.ts')
 
 const fixtures: string[] = []
 afterEach(() => {
@@ -104,6 +104,26 @@ function buildFixture(opts: { lockfile: boolean; fooSpec: string; fooOnDisk: boo
   return profile
 }
 
+describe('profile distribution resolution', () => {
+  it('does not throw when a fresh profile declares the carrier before installing it', () => {
+    const root = mkdtempSync(join(tmpdir(), 'dsh-fresh-profile-'))
+    fixtures.push(root)
+    writeFileSync(join(root, 'package.json'), JSON.stringify({
+      name: 'dsh-profile-plus', private: true, dependencies: { '@sparkelf/dsh-plus': '0.2.9-alpha.292' },
+    }))
+    expect(() => resolveProfileDistribution(root)).not.toThrow()
+  })
+
+  it('returns undefined for a profile that does not declare the distribution', () => {
+    const root = mkdtempSync(join(tmpdir(), 'dsh-no-profile-'))
+    fixtures.push(root)
+    writeFileSync(join(root, 'package.json'), JSON.stringify({
+      name: 'dsh-profile-plus', private: true, dependencies: { '@sparkelf/dsh-foo': '1.0.0' },
+    }))
+    expect(resolveProfileDistribution(root)).toBeUndefined()
+  })
+})
+
 function applyOnce(profile: string): void {
   runApply(['apply', '--profile', profile, '--dsh-root', join(profile, '..', 'source'), '--edition', 'personal', '--skip-build'])
 }
@@ -163,6 +183,47 @@ describe('source-only & conditional source install', () => {
     expect(state.installCalls).toHaveLength(2)
     expect(state.installCalls[1]).toContain('--frozen-lockfile')
     expect(state.installCalls[1]).toContain('--offline')
+  })
+
+  it('resolves a fresh profile range dependency from the distribution install graph', () => {
+    const profile = buildFixture({ lockfile: false, fooSpec: '^1.0.0', fooOnDisk: false })
+    const dist = join(profile, 'node_modules/@sparkelf/dsh-plus')
+    const distFoo = join(dist, 'node_modules/@sparkelf/dsh-foo')
+    mkdirSync(distFoo, { recursive: true })
+    writeFileSync(join(distFoo, 'package.json'), JSON.stringify({ name: '@sparkelf/dsh-foo', version: '1.2.3', main: 'index.js' }))
+    writeFileSync(join(distFoo, 'index.js'), 'module.exports = {}\n')
+
+    applyOnce(profile)
+
+    const rewritten = JSON.parse(readFileSync(join(profile, 'package.json'), 'utf8')) as { dependencies: Record<string, string> }
+    expect(rewritten.dependencies['@sparkelf/dsh-foo']).toBe('^1.0.0')
+    expect(existsSync(join(profile, 'node_modules/@sparkelf/dsh-foo/package.json'))).toBe(true)
+  })
+
+  it('keeps the distribution self-pin in the profile manifest after apply', () => {
+    const profile = buildFixture({ lockfile: true, fooSpec: '1.0.0', fooOnDisk: true })
+    const dist = join(profile, 'node_modules/@sparkelf/dsh-plus')
+    const distManifest = JSON.parse(readFileSync(join(dist, 'package.json'), 'utf8')) as {
+      dshPlus: { profile: { bundles: string[] }; editions: { personal: { bundles: string[] } } }
+    }
+    distManifest.dshPlus.profile.bundles.push('@sparkelf/dsh-plus')
+    distManifest.dshPlus.editions.personal.bundles.push('@sparkelf/dsh-plus')
+    writeFileSync(join(dist, 'package.json'), JSON.stringify(distManifest))
+    const profileManifest = JSON.parse(readFileSync(join(profile, 'package.json'), 'utf8')) as {
+      dependencies: Record<string, string>
+      dsh: { profile: { bundles: string[] } }
+    }
+    profileManifest.dsh.profile.bundles = ['@deepseek-ai/dsh-tools', '@sparkelf/dsh-plus']
+    writeFileSync(join(profile, 'package.json'), JSON.stringify(profileManifest))
+
+    applyOnce(profile)
+
+    const rewritten = JSON.parse(readFileSync(join(profile, 'package.json'), 'utf8')) as {
+      dependencies: Record<string, string>
+      dsh: { profile: { bundles: string[] } }
+    }
+    expect(rewritten.dependencies['@sparkelf/dsh-plus']).toBe('0.2.9-alpha.280')
+    expect(rewritten.dsh.profile.bundles).toContain('@sparkelf/dsh-plus')
   })
 
   it('carrier-free profile manifest preserves runtime dependency range specs under frozen lockfile', () => {

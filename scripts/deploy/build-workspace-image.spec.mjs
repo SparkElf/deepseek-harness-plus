@@ -39,13 +39,21 @@ describe('workspace image pnpm cache-mount sharing', () => {
   })
 })
 
-describe('workspace image carrier delivery', () => {
-  it('extracts the carrier into node_modules without declaring it a frozen profile dependency', () => {
-    // The shipped edition lockfile resolves only plugins and third-party packages; the distribution
-    // is the carrier, not a registry-resolved dependency. Declaring it in the profile manifest would
-    // put it in the frozen-offline install set and mismatch the carrier-free lockfile.
-    expect(dockerfile).not.toMatch(/m\.dependencies\['@sparkelf\/dsh-plus'\]\s*=\s*'file:/)
-    expect(dockerfile).toMatch(/tar -xzf \/opt\/sparkelf-dsh-plus\.tgz --strip-components=1 -C \/opt\/dsh-home\/profiles\/dataops-web\/node_modules\/@sparkelf\/dsh-plus/)
+describe('workspace image plus distribution delivery', () => {
+  it('installs the published tarball as the CLI without tarball rewrites or carrier extraction', () => {
+    expect(dockerfile).toMatch(/npm install -g \/tmp\/sparkelf-dsh-plus\.tgz --ignore-scripts --legacy-peer-deps/)
+    expect(dockerfile).not.toMatch(/plus-anysearch|dsh-plus-pkg|sparkelf-dsh-plus-repacked/)
+    expect(dockerfile).not.toMatch(/--strip-components=1 -C \/opt\/dsh-home\/profiles\/dataops-web\/node_modules\/@sparkelf\/dsh-plus/)
+    expect(dockerfile).not.toMatch(/dsh-plus install --edition team --dry-run/)
+    expect(dockerfile).not.toContain("grep -q '\"@sparkelf/dsh-better-sidebar\"'")
+  })
+
+  it('runs the one-shot dsh-plus install and renames the plus profile to dataops-web', () => {
+    const install = dockerfile.indexOf('dsh-plus install --edition team --dsh-root /opt/dsh-source')
+    const rename = dockerfile.indexOf('mv /opt/dsh-home/profiles/plus /opt/dsh-home/profiles/dataops-web')
+    expect(install).toBeGreaterThan(-1)
+    expect(rename).toBeGreaterThan(install)
+    expect(dockerfile).toContain('file:/opt/dsh-vendor/xlsx-0.20.3.tgz')
   })
 })
 

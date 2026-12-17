@@ -8,9 +8,6 @@
 | `plus` | `context/Dockerfile.plus-cli-src` | `<repo>:plus-cli-py312-<version>`, `<repo>:runtime-files` | `<repo>:base-py312` |
 | `runtime` | `context/Dockerfile.runtime-cli` | `<repo>:final-bake` | `<repo>:plus-cli-py312-<version>`, `<repo>:runtime-files` |
 
-`source-build` is an intermediate target for a source-only rebuild; nothing in the chain consumes
-its tag.
-
 Bake cannot order these targets. Each one reads the previous layer by tag, and `depends_on` is a
 compose-file field that the HCL loader ignores: a target with `depends_on` builds alone, and a group
 containing all three builds them concurrently, so `plus` would look for `base-py312` before it
@@ -113,43 +110,16 @@ host-local; a registry cache shares layers, not those mounts. A cold second host
 first `pnpm install`; the cold baseline is 2.46GB for `source-deps` and 1.11–1.68GB for the Plus
 layer.
 
-## Measured build
+## Build content
 
-2026-11-26, `linux/amd64`, Docker 28.3.2 / buildx 0.30.1, `DSH_PLUS_VERSION=0.2.9-alpha.106`.
-The candidate `base-py312` tag moved from the shell-chain image (`f1df081bbad7`) to the bake image
-below; the shell-chain final image and its `final`/`local` tags were not touched.
-
-| Stage | Cache | Seconds | Image ID | `inspect .Size` | Layers |
-| --- | --- | --- | --- | --- | --- |
-| base | cold (first bake run) | 1042 | `sha256:aff4ffcf254b…` | 1,316,008,258 | 16 |
-| base | warm | 2 | `sha256:5ae1bc4e0466…` | 1,316,006,178 | 16 |
-| plus | cold | failed after ~600 (the failing RUN took 590.7) | — | — | — |
-| runtime | not attempted | — | — | — | — |
-
-The `plus` target failed at `context/Dockerfile.plus-cli-src:247`, the
-`apply-plus.sh --phase source` RUN:
-
-```
-missing build marker: /opt/dsh-source/.dataops-official-build.json
-ERROR: failed to solve: process "/bin/sh -c bash /usr/local/bin/apply-plus.sh --phase source"
-did not complete successfully: exit code: 1
-```
-
-`apply-plus.sh` (the phased-apply change in `plus231-source-base`) asserts the marker after
-`cleanup_build_only`, but the pinned `@sparkelf/dsh-plus@0.2.9-alpha.106` apply run did not leave
-one at that path in this build. The shell chain built the same version seven hours earlier with the
-pre-phased script, so this is a source-phase blocker, not a bake argument difference. No
-`final-bake` image was produced, so there is no bake binding or digest for this run. Fix the
-producer/consumer pair, then rerun only `./scripts/build-workspace-bake.sh --skip-base`. The previous `plus-cli-py312-0.2.9-alpha.106` and
-`runtime-files` tags still name the shell-chain image `e35a002df712`.
-
-Reference shell chain, same version: base `f1df081bbad7` 1,316,006,178 B / 16 layers, plus
-`e35a002df712` 2,821,941,464 B / 82 layers, final `aec6ff25db3d` 2,909,582,424 B / 110 layers,
-built in three `docker build` calls.
-
-The warm base run produced the shell-chain size but a new image ID: the docker driver writes a new
-config timestamp on export even when every layer is cached. Image IDs are not reproducible across
-runs; layer count, per-layer size, and the recorded input digest are the comparable facts.
+The `plus` target runs the native-alignment one-shot flow: `npm install -g <Plus tarball>` installs
+the CLI, then `dsh-plus install --edition team --dsh-root /opt/dsh-source` projects the profile,
+applies the patch set, runs the official build, installs the profile (which declares
+`@sparkelf/dsh-plus` itself, so pnpm installs the carrier), and relinks official packages. The
+materialized `profiles/plus` directory is renamed to the runtime's `dataops-web` name, and
+`apply-plus.sh repair` adds the DataOps-only `@sparkelf/dsh-dataops-im` bundle row, repairs the
+compiled chat bundle, flattens slots, and runs build-only cleanup. See
+[the new mechanism design](../../docs/design/workspace-image-new-mechanism.md).
 
 ## Boundaries
 

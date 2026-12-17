@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for workspace-image-new-mechanism.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/design/workspace-image-new-mechanism.md
+/workspace-image-plus-layer-follows-the-native-dsh-plus-mechanism:
+  en: 8a34f0d703927b76
+  zh: 7ef6a68f01bcca8e
+/workspace-image-plus-layer-follows-the-native-dsh-plus-mechanism/old-mechanism:
+  en: 8b188eeb904c20ed
+  zh: 3489e7d91498ba9c
+/workspace-image-plus-layer-follows-the-native-dsh-plus-mechanism/new-mechanism:
+  en: 238302c5ee93ece7
+  zh: 69864abd6c07865f
+/workspace-image-plus-layer-follows-the-native-dsh-plus-mechanism/removed-steps-and-why:
+  en: 07ffd9e293065538
+  zh: aa9a728dec98a170
+/workspace-image-plus-layer-follows-the-native-dsh-plus-mechanism/kept-runtime-pieces:
+  en: 3f063b004ab6c5ae
+  zh: a589d02be47509f6
+/workspace-image-plus-layer-follows-the-native-dsh-plus-mechanism/related:
+  en: 001904674f40a5ab
+  zh: ecf54240265b6509

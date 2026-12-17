@@ -35,13 +35,13 @@ variable "IMAGE_REPOSITORY" {
 }
 
 variable "DSH_PLUS_VERSION" {
-  default = "0.2.9-alpha.260"
+  default = "0.2.9-alpha.293"
 }
 
 variable "DSH_SOURCE_REVISION" {
-  # Consolidated monorepo source base (tag plus260-source-base), equal to dshPlus.sourceBase.
+  # Official DSH base revision equal to dshPlus.sourceBase and downstream/upstream.lock.json.
   # The shell build entries read that pin dynamically; this HCL default is the committed fallback.
-  default = "dc5f963368f836f45ddcfa1d58e7cace3e98b50d"
+  default = "3c8592f5417a5cb74e52832ac656260f3a3b58ee"
 }
 
 variable "DSH_SOURCE_REGISTRY" {
@@ -96,34 +96,6 @@ target "base" {
   }
   cache-from = REGISTRY_CACHE != "" ? ["type=registry,ref=${REGISTRY_CACHE}/base"] : []
   cache-to   = REGISTRY_CACHE != "" ? ["type=registry,ref=${REGISTRY_CACHE}/base,mode=max"] : []
-}
-
-target "source-build" {
-  context    = "./context"
-  dockerfile = "Dockerfile.plus-cli-src"
-  target     = "source-build"
-  # Intermediate stage: patches, official build and marker. Kept as a first-class target so a
-  # source-only rebuild can be built, inspected and cached without producing the final layer.
-  tags      = ["${IMAGE_REPOSITORY}:source-build-${DSH_PLUS_VERSION}"]
-  platforms = [PLATFORMS]
-  network   = "host"
-  contexts = {
-    "workspace-web-gateway-protocol" = "./context/workspace-web-gateway-protocol"
-  }
-  args = {
-    BASE_IMAGE                = "${IMAGE_REPOSITORY}:base-py312"
-    DSH_PLUS_VERSION          = DSH_PLUS_VERSION
-    DSH_SOURCE_REVISION       = DSH_SOURCE_REVISION
-    DSH_SOURCE_REGISTRY       = DSH_SOURCE_REGISTRY
-    DSH_PLUS_INSTALL_REGISTRY = DSH_PLUS_INSTALL_REGISTRY
-    DATAOPS_PROFILE_DEFAULTS  = DATAOPS_PROFILE_DEFAULTS
-    RUNTIME_PRUNE             = RUNTIME_PRUNE
-    HTTP_PROXY                = HTTP_PROXY
-    HTTPS_PROXY               = HTTPS_PROXY
-    NO_PROXY                  = NO_PROXY
-  }
-  cache-from = REGISTRY_CACHE != "" ? ["type=registry,ref=${REGISTRY_CACHE}/plus-source"] : []
-  cache-to   = REGISTRY_CACHE != "" ? ["type=registry,ref=${REGISTRY_CACHE}/plus-source,mode=max"] : []
 }
 
 target "plus" {

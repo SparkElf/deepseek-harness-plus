@@ -229,8 +229,8 @@ RUN printf '%s\n' \
 # --- IM connector test profile ---------------------------------------------------------------
 # The IM connector (`@xmanrui/dsh-im`) is an experiment scoped to one dedicated workspace. Its
 # package is installed here, once, but nothing mounts it by default: the default profile template
-# keeps its 25 bundles (dataops-im admin wrapper included) and no dsh-im entry, tool or client
-# bundle: the connector package is pruned from the default tree. A workspace opts in by starting
+# keeps its edition bundle rows (plus the DataOps-only dataops-im admin wrapper row) and no dsh-im
+# entry, tool or client bundle: the connector package is pruned from the default tree. A workspace opts in by starting
 # with `DATAOPS_DSH_PROFILE=im-test` + `DATAOPS_DSH_PROFILE_VARIANT=im-test` (the backend projects
 # both from `ai_workspaces.im_connector_enabled`), and `dataops-dsh-service` merges the variant's
 # rows into the profile it copies onto that workspace's volume.

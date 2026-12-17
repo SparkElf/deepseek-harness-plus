@@ -33,7 +33,6 @@ const excludedPrefixes = ['vendor/', '.agents/notes/archived/']
 const FUNCTIONAL_PIN_FILES: ReadonlySet<string> = new Set([
   'images/workspace/inputs.lock.json',
   'images/workspace/docker-bake.hcl',
-  'images/workspace/scripts/build-plus-staged.sh',
   'images/workspace/context/Dockerfile.plus-cli-src',
   'images/workspace/context/host-panel-patches.sh',
   'downstream/upstream.lock.json',
