@@ -13,6 +13,7 @@
  */
 import { useCallback, useState, type ReactNode } from 'react'
 import {
+  CardRow,
   IconEllipsisOutlineRegular,
   IconEyeOutlineRegular,
   IconShareOutlineRegular,
@@ -69,90 +70,97 @@ export function SkillRow({
   const deletable = skill.path !== undefined && skill.linked !== true
   const eligible = plazaEligible(skill)
   return (
-    <li className={foreign ? css.row + ' ' + css.rowForeign : css.row} data-skill-name={skill.name} data-plaza-status={share.status} data-category={category}>
-      <button type="button" className={css.rowMain} onClick={openDetail}>
-        <SkillFileIcon name={skill.name} category={category} description={skill.description} size={40} artwork={skill.icon} />
-        <span className={css.rowBody}>
-          <span className={css.rowTitleRow}>
-            <span className={css.rowTitle}>{skill.i18n?.title ?? skill.name}</span>
-            {skill.workspaceName === undefined ? null : <span className={css.workspaceBadge}>{skill.workspaceName}</span>}
-            {eligible && share.status === 'approved' ? (
-              <span className={css.plazaBadge + ' ' + css.plazaBadgeApproved} data-plaza-status={share.status} data-plaza-shared>
-                {t('plaza.sharedTag')}
-              </span>
+    <CardRow
+      icon={<SkillFileIcon name={skill.name} category={category} description={skill.description} size={40} artwork={skill.icon} />}
+      title={skill.i18n?.title ?? skill.name}
+      badges={(
+        <>
+          {skill.workspaceName === undefined ? null : <span className={css.workspaceBadge}>{skill.workspaceName}</span>}
+          {eligible && share.status === 'approved' ? (
+            <span className={css.plazaBadge + ' ' + css.plazaBadgeApproved} data-plaza-status={share.status} data-plaza-shared>
+              {t('plaza.sharedTag')}
+            </span>
+          ) : null}
+        </>
+      )}
+      summary={skill.summary || skill.description}
+      detail={share.status === 'rejected' && share.record?.reviewNote !== undefined ? (
+        <span className={css.plazaReason}>{t('plaza.reason')}: {share.record.reviewNote}</span>
+      ) : undefined}
+      trailing={(
+        <>
+          <button
+            type="button"
+            className={skill.modelInvocable ? css.switch + ' ' + css.switchOn : css.switch}
+            aria-label={skill.modelInvocable ? t('skill.disabled') : t('skill.enabled')}
+            aria-pressed={skill.modelInvocable}
+            onClick={() => { onToggle(skill, !skill.modelInvocable) }}
+          />
+          <Menu
+            open={menuOpen}
+            onClose={closeMenu}
+            align="end"
+            portal
+            anchor={(
+              <button
+                type="button"
+                className={css.iconButton}
+                aria-label={t('action.more')}
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+                onClick={toggleMenu}
+              >
+                <IconEllipsisOutlineRegular size={16} />
+              </button>
+            )}
+          >
+            {eligible && canSubmit(share.status) ? (
+              <MenuItemButton
+                icon={<IconShareOutlineRegular size={14} />}
+                disabled={shareBusy || shareDisabled}
+                onSelect={shareSelect}
+              >
+                {share.status === 'rejected' ? t('plaza.resubmit') : t('plaza.share')}
+              </MenuItemButton>
             ) : null}
-          </span>
-          <span className={css.rowSummary}>{skill.summary || skill.description}</span>
-          {share.status === 'rejected' && share.record?.reviewNote !== undefined ? (
-            <span className={css.plazaReason}>{t('plaza.reason')}: {share.record.reviewNote}</span>
-          ) : null}
-        </span>
-      </button>
-      <div className={css.rowEnd}>
-        <button
-          type="button"
-          className={skill.modelInvocable ? css.switch + ' ' + css.switchOn : css.switch}
-          aria-label={skill.modelInvocable ? t('skill.disabled') : t('skill.enabled')}
-          aria-pressed={skill.modelInvocable}
-          onClick={() => { onToggle(skill, !skill.modelInvocable) }}
-        />
-        <Menu
-          open={menuOpen}
-          onClose={closeMenu}
-          align="end"
-          portal
-          anchor={(
-            <button
-              type="button"
-              className={css.iconButton}
-              aria-label={t('action.more')}
-              aria-haspopup="menu"
-              aria-expanded={menuOpen}
-              onClick={toggleMenu}
-            >
-              <IconEllipsisOutlineRegular size={16} />
-            </button>
-          )}
-        >
-          {eligible && canSubmit(share.status) ? (
-            <MenuItemButton
-              icon={<IconShareOutlineRegular size={14} />}
-              disabled={shareBusy || shareDisabled}
-              onSelect={shareSelect}
-            >
-              {share.status === 'rejected' ? t('plaza.resubmit') : t('plaza.share')}
+            {eligible && share.sharedByMe && share.record !== undefined ? (
+              <MenuItemButton
+                icon={<IconShareOutlineRegular size={14} />}
+                disabled={shareBusy}
+                onSelect={unshareSelect}
+              >
+                {t('plaza.unshare')}
+              </MenuItemButton>
+            ) : null}
+            <MenuItemButton icon={<IconEyeOutlineRegular size={14} />} onSelect={detailSelect}>
+              {t('action.showDetail')}
             </MenuItemButton>
-          ) : null}
-          {eligible && share.sharedByMe && share.record !== undefined ? (
-            <MenuItemButton
-              icon={<IconShareOutlineRegular size={14} />}
-              disabled={shareBusy}
-              onSelect={unshareSelect}
-            >
-              {t('plaza.unshare')}
-            </MenuItemButton>
-          ) : null}
-          <MenuItemButton icon={<IconEyeOutlineRegular size={14} />} onSelect={detailSelect}>
-            {t('action.showDetail')}
-          </MenuItemButton>
-          {!eligible ? (
-            <MenuItemButton
-              danger
-              separatorBefore
-              icon={<IconTrashOutlineRegular size={14} />}
-              disabled
-              disabledReason={t('delete.builtinBlocked')}
-              onSelect={deleteSelect}
-            >
-              {t('action.delete')}
-            </MenuItemButton>
-          ) : deletable ? (
-            <MenuItemButton danger separatorBefore icon={<IconTrashOutlineRegular size={14} />} onSelect={deleteSelect}>
-              {t('action.delete')}
-            </MenuItemButton>
-          ) : null}
-        </Menu>
-      </div>
-    </li>
+            {!eligible ? (
+              <MenuItemButton
+                danger
+                separatorBefore
+                icon={<IconTrashOutlineRegular size={14} />}
+                disabled
+                disabledReason={t('delete.builtinBlocked')}
+                onSelect={deleteSelect}
+              >
+                {t('action.delete')}
+              </MenuItemButton>
+            ) : deletable ? (
+              <MenuItemButton danger separatorBefore icon={<IconTrashOutlineRegular size={14} />} onSelect={deleteSelect}>
+                {t('action.delete')}
+              </MenuItemButton>
+            ) : null}
+          </Menu>
+        </>
+      )}
+      onOpen={openDetail}
+      dimmed={foreign}
+      dataAttributes={{
+        'data-skill-name': skill.name,
+        'data-plaza-status': share.status,
+        'data-category': category,
+      }}
+    />
   )
 }

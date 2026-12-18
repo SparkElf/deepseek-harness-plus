@@ -1,4 +1,5 @@
 diff --git a/packages/client/ui-primitives/README.i18n.yaml b/packages/client/ui-primitives/README.i18n.yaml
+index 8e3a25c..fea7902 100644
 --- a/packages/client/ui-primitives/README.i18n.yaml
 +++ b/packages/client/ui-primitives/README.i18n.yaml
 @@ -30,8 +30,8 @@
@@ -13,6 +14,7 @@ diff --git a/packages/client/ui-primitives/README.i18n.yaml b/packages/client/ui
    en: 415043338fe88461
    zh: 6d7c2a3c53a4575d
 diff --git a/packages/client/ui-primitives/README.md b/packages/client/ui-primitives/README.md
+index 7e6a3f2..ae9d588 100644
 --- a/packages/client/ui-primitives/README.md
 +++ b/packages/client/ui-primitives/README.md
 @@ -153,7 +153,7 @@ Inline link icons retain their full layout box and align to the current font’s
@@ -25,6 +27,7 @@ diff --git a/packages/client/ui-primitives/README.md b/packages/client/ui-primit
  Portalled menus close when their anchor becomes inert or hidden; contextual menus use the original control supplied by `returnFocus`. `isExternalTrigger(node)` lets the caller identify external controls whose pointer presses must reach its toggle handler without outside dismissal. Without this prop, presses outside the anchor and menu panels dismiss, including presses on `returnFocus` targets. `returnFocus` alone only controls focus restoration. While open, a contextual menu adds its ID to that control's `aria-controls` and restores the previous value on close. Their owner’s retained content stays mounted.
  
 diff --git a/packages/client/ui-primitives/README.zh.md b/packages/client/ui-primitives/README.zh.md
+index d87d8c6..0cef4a4 100644
 --- a/packages/client/ui-primitives/README.zh.md
 +++ b/packages/client/ui-primitives/README.zh.md
 @@ -153,7 +153,7 @@ kind: "package-reference"
@@ -37,6 +40,7 @@ diff --git a/packages/client/ui-primitives/README.zh.md b/packages/client/ui-pri
  锚点变为 inert 或隐藏时，portal 菜单会关闭；右键菜单使用 `returnFocus` 提供的原始控件。调用方通过 `isExternalTrigger(node)` 指定外部控件，使其指针按下事件不触发外部关闭，而由自己的切换处理器处理。省略该 prop 时，锚点与菜单面板之外的按下事件都会关闭菜单，包括 `returnFocus` 目标上的按下事件。单独设置 `returnFocus` 只控制焦点恢复。右键菜单打开期间会将自身 ID 加入该控件的 `aria-controls`，关闭时恢复原值。其所属区域保留的内容继续挂载。
  
 diff --git a/packages/client/ui-primitives/package.json b/packages/client/ui-primitives/package.json
+index 6d2d7a0..96cc9f0 100644
 --- a/packages/client/ui-primitives/package.json
 +++ b/packages/client/ui-primitives/package.json
 @@ -61,7 +61,8 @@
@@ -51,6 +55,7 @@ diff --git a/packages/client/ui-primitives/package.json b/packages/client/ui-pri
      "locale/*.json",
 diff --git a/packages/client/ui-primitives/src/client/BackLink.module.css b/packages/client/ui-primitives/src/client/BackLink.module.css
 new file mode 100644
+index 0000000..e249f34
 --- /dev/null
 +++ b/packages/client/ui-primitives/src/client/BackLink.module.css
 @@ -0,0 +1,36 @@
@@ -92,6 +97,7 @@ new file mode 100644
 +}
 diff --git a/packages/client/ui-primitives/src/client/BackLink.tsx b/packages/client/ui-primitives/src/client/BackLink.tsx
 new file mode 100644
+index 0000000..9d2bbdb
 --- /dev/null
 +++ b/packages/client/ui-primitives/src/client/BackLink.tsx
 @@ -0,0 +1,25 @@
@@ -121,6 +127,7 @@ new file mode 100644
 +  )
 +}
 diff --git a/packages/client/ui-primitives/src/client/Button.module.css b/packages/client/ui-primitives/src/client/Button.module.css
+index 156f538..feaaedb 100644
 --- a/packages/client/ui-primitives/src/client/Button.module.css
 +++ b/packages/client/ui-primitives/src/client/Button.module.css
 @@ -33,6 +33,14 @@
@@ -138,8 +145,275 @@ diff --git a/packages/client/ui-primitives/src/client/Button.module.css b/packag
  .primary {
    background: var(--dsw-alias-button-primary-fill);
    color: var(--dsw-alias-label-primary-foreground);
+diff --git a/packages/client/ui-primitives/src/client/CardGrid.module.css b/packages/client/ui-primitives/src/client/CardGrid.module.css
+new file mode 100644
+index 0000000..a7705e8
+--- /dev/null
++++ b/packages/client/ui-primitives/src/client/CardGrid.module.css
+@@ -0,0 +1,21 @@
++/* Responsive card track shared by catalog pages: as many cards as fit at a
++   readable 320px minimum, content-sized rows, and one column on narrow screens. */
++.cards {
++  display: grid;
++  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
++  align-content: start;
++  align-items: stretch;
++  column-gap: 16px;
++  row-gap: 4px;
++  margin: 0;
++  padding: 0;
++  list-style: none;
++}
++
++@media (max-width: 860px) {
++  .cards {
++    grid-template-columns: 1fr;
++    column-gap: 0;
++    row-gap: 8px;
++  }
++}
+diff --git a/packages/client/ui-primitives/src/client/CardGrid.tsx b/packages/client/ui-primitives/src/client/CardGrid.tsx
+new file mode 100644
+index 0000000..3ca91d3
+--- /dev/null
++++ b/packages/client/ui-primitives/src/client/CardGrid.tsx
+@@ -0,0 +1,32 @@
++/**
++ * Responsive card grid for catalog lists: an unstyled list whose track fills the
++ * column with as many cards as fit at a readable width. Shared by the skill
++ * center and the memory task library so both card lists keep one geometry.
++ *
++ * @module @deepseek-ai/dsh-client-ui-primitives/client/CardGrid
++ */
++import type { ReactNode, Ref } from 'react'
++import css from './CardGrid.module.css'
++
++/** Props of the card grid. */
++export interface CardGridProps {
++  /** The card rows. */
++  children: ReactNode
++  /** Ref to the list element, for pagers that scroll back to the top. */
++  listRef?: Ref<HTMLUListElement> | undefined
++  /** Data attributes forwarded onto the list (tests, style hooks). */
++  dataAttributes?: Readonly<Record<`data-${string}`, string | undefined>> | undefined
++}
++
++/**
++ * Render one responsive card grid list.
++ * @param props - the rows and optional list hooks.
++ * @returns the list element.
++ */
++export function CardGrid({ children, listRef, dataAttributes }: CardGridProps): ReactNode {
++  return (
++    <ul className={css.cards} ref={listRef} data-card-grid="" {...dataAttributes}>
++      {children}
++    </ul>
++  )
++}
+diff --git a/packages/client/ui-primitives/src/client/CardRow.module.css b/packages/client/ui-primitives/src/client/CardRow.module.css
+new file mode 100644
+index 0000000..1763fa6
+--- /dev/null
++++ b/packages/client/ui-primitives/src/client/CardRow.module.css
+@@ -0,0 +1,122 @@
++/* One catalog card row: icon, title/summary body, trailing controls. Shared by
++   the skill center and the memory task library so both card grids read as one
++   surface. The body opens the detail page when clickable; the row paints the
++   translucent hover fill with a focus-within equivalent for keyboard and touch. */
++.row {
++  display: flex;
++  align-items: center;
++  gap: 12px;
++  min-width: 0;
++  min-height: 0;
++  padding: 8px;
++  border: 0;
++  border-radius: 12px;
++  background: transparent;
++  transition: background 0.12s ease;
++}
++
++@media (hover: hover) {
++  .row:hover {
++    background: var(--dsw-alias-interactive-bg-hover);
++  }
++}
++
++.row:focus-within {
++  background: var(--dsw-alias-interactive-bg-hover);
++}
++
++/* A row that is present but is not the subject of the current view. */
++.rowDimmed {
++  opacity: 0.72;
++}
++
++.rowMain {
++  display: flex;
++  flex: 1;
++  align-items: center;
++  gap: 14px;
++  min-width: 0;
++  padding: 0;
++  border: 0;
++  background: transparent;
++  color: inherit;
++  font: inherit;
++  text-align: left;
++  cursor: default;
++}
++
++.rowMainButton {
++  cursor: pointer;
++}
++
++.rowMain:focus-visible {
++  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
++  outline-offset: 2px;
++  border-radius: 10px;
++}
++
++.rowBody {
++  display: flex;
++  flex: 1;
++  flex-direction: column;
++  gap: 2px;
++  min-width: 0;
++}
++
++.rowTitleRow {
++  display: flex;
++  align-items: center;
++  gap: 8px;
++  min-width: 0;
++}
++
++.rowTitle {
++  overflow: hidden;
++  color: var(--dsw-alias-label-primary);
++  font-size: 15px;
++  font-weight: 600;
++  line-height: 22px;
++  text-overflow: ellipsis;
++  white-space: nowrap;
++}
++
++.rowSummary {
++  display: block;
++  overflow: hidden;
++  font-size: 13px;
++  line-height: 20px;
++  color: var(--dsw-alias-label-secondary);
++  text-overflow: ellipsis;
++  white-space: nowrap;
++}
++
++.rowEnd {
++  display: flex;
++  flex: none;
++  align-items: center;
++  gap: 8px;
++}
++
++@media (max-width: 860px) {
++  .row {
++    gap: 10px;
++    padding: 8px;
++  }
++
++  .rowEnd {
++    gap: 4px;
++  }
++}
++
++/* Touch devices have no hover: the active press carries the fill instead. */
++@media (hover: none) {
++  .row:active {
++    background: var(--dsw-alias-interactive-bg-hover);
++  }
++}
++
++@media (prefers-reduced-motion: reduce) {
++  .row {
++    transition: none;
++  }
++}
+diff --git a/packages/client/ui-primitives/src/client/CardRow.tsx b/packages/client/ui-primitives/src/client/CardRow.tsx
+new file mode 100644
+index 0000000..44822de
+--- /dev/null
++++ b/packages/client/ui-primitives/src/client/CardRow.tsx
+@@ -0,0 +1,67 @@
++/**
++ * One catalog card row: a leading icon, the title with optional badges, a
++ * one-line summary, and trailing controls (switch, actions, overflow menu). The
++ * shell owns the shared row geometry and hover/focus states; each page supplies
++ * its own icon, badges, summary, and controls. When `onOpen` is set the body is
++ * a button that opens the row's detail view.
++ *
++ * @module @deepseek-ai/dsh-client-ui-primitives/client/CardRow
++ */
++import type { ReactNode } from 'react'
++import css from './CardRow.module.css'
++
++/** Props of one card row. */
++export interface CardRowProps {
++  /** Leading icon slot. */
++  icon: ReactNode
++  /** Row title. */
++  title: ReactNode
++  /** Badges shown beside the title. */
++  badges?: ReactNode | undefined
++  /** One-line summary under the title. */
++  summary: ReactNode
++  /** Extra lines under the summary (for example a review note). */
++  detail?: ReactNode | undefined
++  /** Controls aligned at the row's right edge. */
++  trailing?: ReactNode | undefined
++  /** Opens the row's detail view; the body becomes a button when set. */
++  onOpen?: (() => void) | undefined
++  /** Dims a row that is present but not the subject of the current view. */
++  dimmed?: boolean | undefined
++  /** Hover tooltip on the row element. */
++  tooltip?: string | undefined
++  /** Row-level data attributes for tests and style hooks. */
++  dataAttributes?: Readonly<Record<`data-${string}`, string | undefined>> | undefined
++}
++
++/**
++ * Render one catalog card row.
++ * @param props - icon, copy, badges, trailing controls, and row hooks.
++ * @returns the row list item.
++ */
++export function CardRow({
++  icon, title, badges, summary, detail, trailing, onOpen, dimmed, tooltip, dataAttributes,
++}: CardRowProps): ReactNode {
++  const body = (
++    <>
++      {icon}
++      <span className={css.rowBody}>
++        <span className={css.rowTitleRow}>
++          <span className={css.rowTitle} data-card-title="">{title}</span>
++          {badges}
++        </span>
++        <span className={css.rowSummary} data-card-summary="">{summary}</span>
++        {detail}
++      </span>
++    </>
++  )
++  const rowClass = dimmed === true ? css.row + ' ' + css.rowDimmed : css.row
++  return (
++    <li className={rowClass} title={tooltip} data-card-row="" {...dataAttributes}>
++      {onOpen === undefined
++        ? <div className={css.rowMain} data-card-body="">{body}</div>
++        : <button type="button" className={css.rowMain + ' ' + css.rowMainButton} data-card-body="" onClick={onOpen}>{body}</button>}
++      {trailing === undefined ? null : <div className={css.rowEnd} data-card-end="">{trailing}</div>}
++    </li>
++  )
++}
 diff --git a/packages/client/ui-primitives/src/client/CatalogPicker.module.css b/packages/client/ui-primitives/src/client/CatalogPicker.module.css
 new file mode 100644
+index 0000000..309b167
 --- /dev/null
 +++ b/packages/client/ui-primitives/src/client/CatalogPicker.module.css
 @@ -0,0 +1,110 @@
@@ -256,6 +530,7 @@ new file mode 100644
 \ No newline at end of file
 diff --git a/packages/client/ui-primitives/src/client/CatalogPicker.tsx b/packages/client/ui-primitives/src/client/CatalogPicker.tsx
 new file mode 100644
+index 0000000..76f7b72
 --- /dev/null
 +++ b/packages/client/ui-primitives/src/client/CatalogPicker.tsx
 @@ -0,0 +1,125 @@
@@ -385,6 +660,7 @@ new file mode 100644
 +  )
 +}
 diff --git a/packages/client/ui-primitives/src/client/DetailDocument.module.css b/packages/client/ui-primitives/src/client/DetailDocument.module.css
+index 3b4fdf0..193bd44 100644
 --- a/packages/client/ui-primitives/src/client/DetailDocument.module.css
 +++ b/packages/client/ui-primitives/src/client/DetailDocument.module.css
 @@ -23,6 +23,58 @@
@@ -447,6 +723,7 @@ diff --git a/packages/client/ui-primitives/src/client/DetailDocument.module.css 
    display: flex;
    align-items: center;
 diff --git a/packages/client/ui-primitives/src/client/Menu.module.css b/packages/client/ui-primitives/src/client/Menu.module.css
+index ad9d3de..820da2a 100644
 --- a/packages/client/ui-primitives/src/client/Menu.module.css
 +++ b/packages/client/ui-primitives/src/client/Menu.module.css
 @@ -241,6 +241,15 @@
@@ -467,6 +744,7 @@ diff --git a/packages/client/ui-primitives/src/client/Menu.module.css b/packages
  }
 diff --git a/packages/client/ui-primitives/src/client/SemanticFileIcon.module.css b/packages/client/ui-primitives/src/client/SemanticFileIcon.module.css
 new file mode 100644
+index 0000000..6632283
 --- /dev/null
 +++ b/packages/client/ui-primitives/src/client/SemanticFileIcon.module.css
 @@ -0,0 +1,18 @@
@@ -491,6 +769,7 @@ new file mode 100644
 \ No newline at end of file
 diff --git a/packages/client/ui-primitives/src/client/SemanticFileIcon.tsx b/packages/client/ui-primitives/src/client/SemanticFileIcon.tsx
 new file mode 100644
+index 0000000..26c805d
 --- /dev/null
 +++ b/packages/client/ui-primitives/src/client/SemanticFileIcon.tsx
 @@ -0,0 +1,159 @@
@@ -653,7 +932,37 @@ new file mode 100644
 +    </span>
 +  )
 +}
+diff --git a/packages/client/ui-primitives/src/client/Switch.tsx b/packages/client/ui-primitives/src/client/Switch.tsx
+index 8816e19..c17e880 100644
+--- a/packages/client/ui-primitives/src/client/Switch.tsx
++++ b/packages/client/ui-primitives/src/client/Switch.tsx
+@@ -17,7 +17,7 @@ import css from './Switch.module.css'
+  * @param props.describedBy - id of the element that describes the control.
+  * @returns the switch element.
+  */
+-export function Switch({ checked, onChange, label, disabled = false, title, className, autoFocus, describedBy }: {
++export function Switch({ checked, onChange, label, disabled = false, title, className, autoFocus, describedBy, testId }: {
+   checked: boolean
+   onChange: (next: boolean) => void
+   label: string
+@@ -28,6 +28,7 @@ export function Switch({ checked, onChange, label, disabled = false, title, clas
+   className?: string | undefined
+   autoFocus?: boolean
+   describedBy?: string | undefined
++  testId?: string | undefined
+ }) {
+   return (
+     <button
+@@ -40,6 +41,7 @@ export function Switch({ checked, onChange, label, disabled = false, title, clas
+       disabled={disabled}
+       autoFocus={autoFocus}
+       className={clsx(css.switch, className)}
++      data-testid={testId}
+       onClick={() => { onChange(!checked) }}
+     >
+       <span className={css.thumb} />
 diff --git a/packages/client/ui-primitives/src/client/index.ts b/packages/client/ui-primitives/src/client/index.ts
+index 3972af8..2308e69 100644
 --- a/packages/client/ui-primitives/src/client/index.ts
 +++ b/packages/client/ui-primitives/src/client/index.ts
 @@ -23,6 +23,7 @@ export type { ZoomControlsHandle } from './ZoomControls.tsx'
@@ -664,7 +973,7 @@ diff --git a/packages/client/ui-primitives/src/client/index.ts b/packages/client
  export { SegmentedTabs } from './SegmentedTabs.tsx'
  export type { SegmentedTab } from './SegmentedTabs.tsx'
  export { Tag } from './Tag.tsx'
-@@ -72,6 +73,12 @@ export { FileTypeIcon, classifyFileType, fileExtension } from './FileTypeIcon.ts
+@@ -72,6 +73,16 @@ export { FileTypeIcon, classifyFileType, fileExtension } from './FileTypeIcon.ts
  export type {
    CodeFileType, FileType, FileTypeIconProps, FileTypeKind, FileTypeProjectContext,
  } from './FileTypeIcon.tsx'
@@ -674,11 +983,16 @@ diff --git a/packages/client/ui-primitives/src/client/index.ts b/packages/client
 +export type { SkillLogoArtwork, SkillLogoKind } from './semantic-file-icon-artwork.ts'
 +export { CatalogPicker } from './CatalogPicker.tsx'
 +export type { CatalogItem, CatalogPickerProps } from './CatalogPicker.tsx'
++export { CardGrid } from './CardGrid.tsx'
++export type { CardGridProps } from './CardGrid.tsx'
++export { CardRow } from './CardRow.tsx'
++export type { CardRowProps } from './CardRow.tsx'
  export { UserTextRun, ReferenceChip, type UserTextRunProps, type ReferenceChipProps } from './user-text.tsx'
  export { Tooltip } from './Tooltip.tsx'
  export type { TooltipSide } from './Tooltip.tsx'
 diff --git a/packages/client/ui-primitives/src/client/semantic-file-icon-artwork.ts b/packages/client/ui-primitives/src/client/semantic-file-icon-artwork.ts
 new file mode 100644
+index 0000000..54d55b6
 --- /dev/null
 +++ b/packages/client/ui-primitives/src/client/semantic-file-icon-artwork.ts
 @@ -0,0 +1,189 @@
@@ -873,6 +1187,7 @@ new file mode 100644
 +}
 diff --git a/packages/client/ui-primitives/tests/back-link.client.spec.tsx b/packages/client/ui-primitives/tests/back-link.client.spec.tsx
 new file mode 100644
+index 0000000..bbb713a
 --- /dev/null
 +++ b/packages/client/ui-primitives/tests/back-link.client.spec.tsx
 @@ -0,0 +1,23 @@
@@ -899,8 +1214,85 @@ new file mode 100644
 +    expect(onClick).toHaveBeenCalledOnce()
 +  })
 +})
+diff --git a/packages/client/ui-primitives/tests/card-row.client.spec.tsx b/packages/client/ui-primitives/tests/card-row.client.spec.tsx
+new file mode 100644
+index 0000000..abf71a6
+--- /dev/null
++++ b/packages/client/ui-primitives/tests/card-row.client.spec.tsx
+@@ -0,0 +1,70 @@
++// @vitest-environment jsdom
++/** The shared catalog card shell: grid list, row body, badges, trailing controls, and data hooks. */
++import { cleanup, fireEvent, render, screen } from '@testing-library/react'
++import { afterEach, describe, expect, it, vi } from 'vitest'
++import { CardGrid } from '../src/client/CardGrid.tsx'
++import { CardRow } from '../src/client/CardRow.tsx'
++
++afterEach(cleanup)
++
++describe('CardGrid', () => {
++  it('renders one list element carrying its children and data attributes', () => {
++    const { container } = render(
++      <CardGrid dataAttributes={{ 'data-list': 'items' }}>
++        <li>one</li>
++        <li>two</li>
++      </CardGrid>,
++    )
++    const list = container.firstElementChild as HTMLUListElement
++    expect(list.tagName).toBe('UL')
++    expect(list.querySelectorAll('li')).toHaveLength(2)
++    expect(list.hasAttribute('data-list')).toBe(true)
++  })
++})
++
++describe('CardRow', () => {
++  it('renders icon, title with badges, summary, detail, and trailing controls', () => {
++    const { container } = render(
++      <ul>
++        <CardRow
++          icon={<span data-icon />}
++          title="守护任务"
++          badges={<span data-badge>内置</span>}
++          summary="一句话说明"
++          detail={<span data-detail>额外说明</span>}
++          trailing={<button type="button">切换</button>}
++          tooltip="提示"
++          dataAttributes={{ 'data-row': 'guardian' }}
++        />
++      </ul>,
++    )
++    const row = container.querySelector('[data-row="guardian"]') as HTMLLIElement
++    expect(row).not.toBeNull()
++    expect(row.getAttribute('title')).toBe('提示')
++    expect(row.querySelector('[data-icon]')).not.toBeNull()
++    expect(row.querySelector('[data-badge]')?.textContent).toBe('内置')
++    expect(row.textContent).toContain('守护任务')
++    expect(row.textContent).toContain('一句话说明')
++    expect(row.querySelector('[data-detail]')).not.toBeNull()
++    expect(screen.getByRole('button', { name: '切换' })).toBeTruthy()
++    // Without onOpen the body stays a non-interactive container.
++    expect(row.firstElementChild?.tagName).toBe('DIV')
++  })
++
++  it('turns the body into a button when onOpen is set', () => {
++    const onOpen = vi.fn()
++    render(
++      <ul>
++        <CardRow
++          icon={<span data-icon />}
++          title="可打开"
++          summary="说明"
++          onOpen={onOpen}
++        />
++      </ul>,
++    )
++    const button = screen.getByRole('button', { name: /可打开/ })
++    fireEvent.click(button)
++    expect(onOpen).toHaveBeenCalledOnce()
++  })
++})
 diff --git a/packages/client/ui-primitives/tests/catalog-picker.client.spec.tsx b/packages/client/ui-primitives/tests/catalog-picker.client.spec.tsx
 new file mode 100644
+index 0000000..57bcfc6
 --- /dev/null
 +++ b/packages/client/ui-primitives/tests/catalog-picker.client.spec.tsx
 @@ -0,0 +1,72 @@
@@ -978,6 +1370,7 @@ new file mode 100644
 +})
 diff --git a/packages/client/ui-primitives/tests/semantic-file-icon.client.spec.tsx b/packages/client/ui-primitives/tests/semantic-file-icon.client.spec.tsx
 new file mode 100644
+index 0000000..534c7b0
 --- /dev/null
 +++ b/packages/client/ui-primitives/tests/semantic-file-icon.client.spec.tsx
 @@ -0,0 +1,68 @@
@@ -1050,6 +1443,7 @@ new file mode 100644
 +  })
 +})
 diff --git a/packages/client/ui-primitives/tsconfig.json b/packages/client/ui-primitives/tsconfig.json
+index 8fe4c10..6974106 100644
 --- a/packages/client/ui-primitives/tsconfig.json
 +++ b/packages/client/ui-primitives/tsconfig.json
 @@ -22,6 +22,9 @@
@@ -1062,31 +1456,3 @@ diff --git a/packages/client/ui-primitives/tsconfig.json b/packages/client/ui-pr
      }
    ]
  }
-diff --git a/packages/client/ui-primitives/src/client/Switch.tsx b/packages/client/ui-primitives/src/client/Switch.tsx
---- a/packages/client/ui-primitives/src/client/Switch.tsx
-+++ b/packages/client/ui-primitives/src/client/Switch.tsx
-@@ -17,7 +17,7 @@ import css from './Switch.module.css'
-  * @param props.describedBy - id of the element that describes the control.
-  * @returns the switch element.
-  */
--export function Switch({ checked, onChange, label, disabled = false, title, className, autoFocus, describedBy }: {
-+export function Switch({ checked, onChange, label, disabled = false, title, className, autoFocus, describedBy, testId }: {
-   checked: boolean
-   onChange: (next: boolean) => void
-   label: string
-@@ -28,6 +28,7 @@ export function Switch({ checked, onChange, label, disabled = false, title, clas
-   className?: string | undefined
-   autoFocus?: boolean
-   describedBy?: string | undefined
-+  testId?: string | undefined
- }) {
-   return (
-     <button
-@@ -40,6 +41,7 @@ export function Switch({ checked, onChange, label, disabled = false, title, clas
-       disabled={disabled}
-       autoFocus={autoFocus}
-       className={clsx(css.switch, className)}
-+      data-testid={testId}
-       onClick={() => { onChange(!checked) }}
-     >
-       <span className={css.thumb} />

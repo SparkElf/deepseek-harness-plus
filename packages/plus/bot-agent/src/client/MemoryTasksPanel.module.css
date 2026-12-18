@@ -1,6 +1,6 @@
 /**
  * Memory task library: skill-center-style tabs, search box, category pills,
- * skill-row list, enable switches, overflow menus, and the editor dialog.
+ * shared card grid rows, enable switches, overflow menus, and the editor dialog.
  * Every color and border uses the shared alias tokens.
  */
 
@@ -216,71 +216,6 @@
   color: var(--dsw-alias-label-tertiary);
 }
 
-.list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  min-height: 0;
-  padding: 8px;
-  border: 0;
-  border-radius: 12px;
-  background: transparent;
-  transition: background 0.12s ease;
-}
-
-@media (hover: hover) {
-  .row:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
-  }
-}
-
-.row:focus-within {
-  background: var(--dsw-alias-interactive-bg-hover);
-}
-
-.rowMain {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-}
-
-.rowBody {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.rowTitleRow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.rowTitle {
-  overflow: hidden;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 22px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--dsw-alias-label-primary);
-}
-
 .badge,
 .badgeInstalled,
 .badgeOff {
@@ -296,23 +231,6 @@
 
 .badgeInstalled {
   color: var(--dsw-alias-state-success-primary);
-}
-
-.rowSummary {
-  display: block;
-  overflow: hidden;
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--dsw-alias-label-secondary);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.rowEnd {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
 }
 
 .switch {
@@ -455,6 +373,11 @@
     height: 44px;
   }
 
+  .switch {
+    /* Keep the 36×20 track but grow the hit area to 44px. */
+    margin: 12px 4px;
+  }
+
   .searchClear {
     width: 44px;
     height: 44px;
@@ -462,10 +385,6 @@
 }
 
 @media (hover: none) {
-  .row:active {
-    background: var(--dsw-alias-interactive-bg-hover);
-  }
-
   .tab:active,
   .iconButton:active {
     background: var(--dsw-alias-interactive-bg-hover);
@@ -473,7 +392,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .row,
   .switch,
   .switch::after,
   .searchField {
