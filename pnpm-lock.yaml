@@ -5740,7 +5740,7 @@ importers:
         specifier: ^0.5.6
         version: link:../../../downstream/packages/plugins/api-client
       '@sparkelf/dsh-better-sidebar':
-        specifier: ^0.35.2-sparkelf.1
+        specifier: ^0.35.2-sparkelf.2
         version: link:../../../downstream/packages/forks/dsh-better-sidebar
       '@sparkelf/dsh-bot-agent':
         specifier: ^0.2.9-alpha.296
