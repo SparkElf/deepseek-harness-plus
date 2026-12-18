@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-18-bilibili-connector.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-18-bilibili-connector.md
+/agent-note-bilibili-connector-with-qr-login-wbi-signing-and-web-tools:
+  en: 1bcbd3d6c4a13f23
+  zh: 7a2cbd3547d4e7b7
+/agent-note-bilibili-connector-with-qr-login-wbi-signing-and-web-tools/problem:
+  en: e474e58fea4fa45a
+  zh: dc5e387be5b4b77c
+/agent-note-bilibili-connector-with-qr-login-wbi-signing-and-web-tools/decision:
+  en: 734b6c63eae28714
+  zh: 7f8cfa5b82f7022f
+/agent-note-bilibili-connector-with-qr-login-wbi-signing-and-web-tools/alternatives-considered:
+  en: 9ac6179200bbc296
+  zh: 8319edffe144c38c
+/agent-note-bilibili-connector-with-qr-login-wbi-signing-and-web-tools/consequences:
+  en: 7be94422621d8522
+  zh: e47e50e6a0fdc31e
