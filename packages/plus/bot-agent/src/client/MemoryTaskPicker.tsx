@@ -11,7 +11,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { IconCloseOutlineRegular, IconSearchOutlineRegular, Input } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { MemoryTaskWire } from '../api.ts'
 import type { BotLocaleKey } from './locales.ts'
-import { MEMORY_TASK_KIND_LABEL, memoryTaskMetaText } from './memoryTaskView.ts'
+import { MEMORY_TASK_KIND_LABEL, memoryTaskMetaText, memoryTaskSummary } from './memoryTaskView.ts'
 import css from './MemoryTaskPicker.module.css'
 
 /** Props of the searchable memory task picker. */
@@ -41,7 +41,7 @@ export function MemoryTaskPicker({ t, tasks, value, onChange }: MemoryTaskPicker
     const needle = query.trim().toLowerCase()
     if (needle === '') return candidates
     return candidates.filter(task => {
-      const haystack = [task.name, task.prompt, t(MEMORY_TASK_KIND_LABEL[task.kind]), memoryTaskMetaText(task, t)].join(' ').toLowerCase()
+      const haystack = [task.name, task.description, task.prompt, t(MEMORY_TASK_KIND_LABEL[task.kind]), memoryTaskMetaText(task, t)].join(' ').toLowerCase()
       return needle.split(/\s+/u).filter(Boolean).every(term => haystack.includes(term))
     })
   }, [candidates, query, t])
@@ -127,7 +127,7 @@ export function MemoryTaskPicker({ t, tasks, value, onChange }: MemoryTaskPicker
                 <span className={css.check} aria-hidden="true">{selected ? '✓' : ''}</span>
                 <span className={css.optionBody}>
                   <span className={css.optionName}>{task.name}</span>
-                  <span className={css.optionMeta}>{memoryTaskMetaText(task, t)}</span>
+                  <span className={css.optionMeta}>{memoryTaskSummary(task, t)}</span>
                 </span>
               </button>
             )

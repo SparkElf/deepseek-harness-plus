@@ -8,6 +8,7 @@
 |---|---|
 | `id` | 稳定标识：内置任务 id（`memory-guardian`、`memory-extract`、`proactive-heartbeat`、`proactive-14` 等）或本地任务 `task-<hex>` |
 | `name` | 显示名称（非空） |
+| `description` | 一句话介绍（可选，最多 200 字）；展示在任务卡片标题下，未填写时卡片回落到提示词第一句 |
 | `kind` | `perception`（主动感知观察）、`extract`（记忆抽取）、`organize`（整理） |
 | `dims` | perception 任务的感知维度 1–9；其他类型为空 |
 | `types` | extract/organize 任务的记忆类型（`preference`、`lesson`、`fact`、`episodic`、`sop`）；perception 为空 |
@@ -34,6 +35,7 @@
 参数：
 
 - `name`（必填）、`kind`（必填）、`prompt`（必填）；
+- `description`（可选，一句话介绍，最多 200 字；会去掉首尾空白并把换行折叠为空格）；
 - `dims`（perception 必填，1–9 的整数数组，至少一个）；
 - `types`（extract/organize 必填，五类之一或多个）；
 - `enabled`（可选，默认 `true`）。
@@ -45,6 +47,7 @@
 ```json
 {
   "name": "每日主线观察",
+  "description": "每天看一眼主线与情绪负荷，写进本智能体的主动感知记忆。",
   "kind": "perception",
   "dims": [1, 5],
   "prompt": "观察今天的主线与情绪负荷，按记忆准则写入本智能体的主动感知命名空间。"
@@ -56,6 +59,7 @@
 参数 `id`（必填）加上要修改的字段；**只传要改的字段**，未传的字段保持原值（服务端会把提交字段合并到现有任务后再校验）。
 
 - 内置任务更新返回 403：先 `memory_task_install` 安装到本地再改副本，或 `memory_task_copy` 复制后编辑。
+- `description` 可单独更新；不传时保持原值。
 - 修改只更新本地任务记录，不创建、不修改任何调度自动化任务；绑定该任务的智能体在下一次主动感知心跳读取到新指令。
 
 ## `memory_task_delete`
@@ -64,7 +68,7 @@
 
 ## `memory_task_copy`
 
-参数 `id`（必填，内置或本地均可）。复制为新的本地可编辑任务（新 id，`builtin: false`，不继承绑定，不继承 `installedFrom`）。与市场安装的区别：复制用于改出一份新任务；安装用于把某个内置推荐任务登记为本地安装副本（同来源幂等）。
+参数 `id`（必填，内置或本地均可）。复制为新的本地可编辑任务（新 id，`builtin: false`，复制名称、`description` 与提示词等字段，不继承绑定，不继承 `installedFrom`）。与市场安装的区别：复制用于改出一份新任务；安装用于把某个内置推荐任务登记为本地安装副本（同来源幂等）。
 
 ## 与页面/接口的对应
 

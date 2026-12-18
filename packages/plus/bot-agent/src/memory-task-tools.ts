@@ -9,6 +9,7 @@
  */
 import type { Context } from '@deepseek-ai/cordis'
 import { defineTool, ToolArgsError } from '@deepseek-ai/dsh-tools'
+import { MEMORY_TASK_DESCRIPTION_MAX_LENGTH } from './api.ts'
 import type { MemoryTaskDraftWire } from './api.ts'
 import type { MemoryTaskService } from './memory-task-service.ts'
 import type { MemoryTask } from './storage.ts'
@@ -37,6 +38,7 @@ function plainTask(task: MemoryTask) {
   return {
     id: String(task.id),
     name: task.name,
+    description: task.description,
     kind: task.kind,
     dims: [...task.dims],
     types: [...task.types],
@@ -52,6 +54,7 @@ function plainTask(task: MemoryTask) {
 /** Parameter schema shared by create and update for one memory task draft. */
 const TASK_FIELD_PARAMS = {
   name: { type: 'string', description: '任务名称（非空）。' },
+  description: { type: 'string', description: `一句话介绍（可选，最多 ${String(MEMORY_TASK_DESCRIPTION_MAX_LENGTH)} 字）：展示在任务卡片上，说明这个任务做什么。` },
   kind: { type: 'string', enum: ['perception', 'extract', 'organize'], description: '任务类型：perception 主动感知观察、extract 记忆抽取、organize 整理。' },
   dims: { type: 'array', items: { type: 'number' }, description: 'perception 任务的感知维度（1–9，至少一个）。' },
   types: { type: 'array', items: { type: 'string' }, description: 'extract/organize 任务的记忆类型（preference、lesson、fact、episodic、sop，至少一个）。' },
@@ -64,7 +67,8 @@ function renderList(tasks: readonly ReturnType<typeof plainTask>[]): string {
   if (tasks.length === 0) return '没有匹配的记忆任务。'
   return tasks.map(task => {
     const source = task.builtin ? '内置' : task.installedFrom === undefined ? '本地' : `本地（安装自 ${task.installedFrom}）`
-    return `- ${task.id}｜${task.name}｜${task.kind}｜${task.enabled ? '启用' : '停用'}｜${source}`
+    const intro = task.description === '' ? '' : `｜${task.description}`
+    return `- ${task.id}｜${task.name}${intro}｜${task.kind}｜${task.enabled ? '启用' : '停用'}｜${source}`
   }).join('\n')
 }
 
@@ -134,6 +138,7 @@ export function registerMemoryTaskTools(ctx: Context, deps: MemoryTaskToolDeps):
         name: args.name,
         kind: args.kind,
         prompt: args.prompt,
+        ...(args.description === undefined ? {} : { description: args.description }),
         ...(args.dims === undefined ? {} : { dims: args.dims }),
         ...(args.types === undefined ? {} : { types: args.types }),
         ...(args.enabled === undefined ? {} : { enabled: args.enabled }),
@@ -162,7 +167,7 @@ export function registerMemoryTaskTools(ctx: Context, deps: MemoryTaskToolDeps):
     },
     execute: async (args) => {
       const body: Record<string, unknown> = { id: args.id }
-      for (const key of ['name', 'kind', 'dims', 'types', 'prompt', 'enabled'] as const) {
+      for (const key of ['name', 'description', 'kind', 'dims', 'types', 'prompt', 'enabled'] as const) {
         if (args[key] !== undefined) body[key] = args[key]
       }
       return { task: plainTask(await deps.service.update(body)) }

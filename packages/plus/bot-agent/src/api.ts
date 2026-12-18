@@ -79,10 +79,15 @@ export const DEFAULT_MEMORY_POLICY_TASK_IDS: readonly string[] = [
 /** Memory task kinds: proactive perception, memory extraction, or memory organizing. */
 export type MemoryTaskKindWire = 'perception' | 'extract' | 'organize'
 
+/** Maximum length of a memory task's one-line introduction. */
+export const MEMORY_TASK_DESCRIPTION_MAX_LENGTH = 200
+
 /** One memory task as the browser receives it. */
 export interface MemoryTaskWire {
   id: string
   name: string
+  /** One-line introduction shown on task cards; empty when the task has none. */
+  description: string
   kind: MemoryTaskKindWire
   /** Perception dimensions 1–9; empty for extract/organize tasks. */
   dims: number[]
@@ -102,6 +107,8 @@ export interface MemoryTaskWire {
 /** Fields a memory task create or update accepts; the Host fills id, createdAt, and builtin. */
 export interface MemoryTaskDraftWire {
   name: string
+  /** Optional one-line introduction; trimmed, capped at {@link MEMORY_TASK_DESCRIPTION_MAX_LENGTH}. */
+  description?: string
   kind: MemoryTaskKindWire
   dims?: number[]
   types?: string[]

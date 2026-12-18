@@ -8,7 +8,7 @@
 
 内置目录任务本身只读（`builtin: true`），不能被智能体直接引用；用户需要**安装到本地**，市场会创建一条可编辑的本地副本：
 
-- 新任务 `builtin: false`，带 `installedFrom: <内置 id>`；
+- 新任务 `builtin: false`，带 `installedFrom: <内置 id>`，并复制内置任务的名称、一句话介绍（`description`）、提示词、类型与维度/记忆类型；
 - 出现在「个人」页签，可在智能体详情的「记忆策略」中绑定；
 - 同一个内置任务重复安装是幂等的：已有 `installedFrom` 相同的本地副本时直接返回该副本（`created: false`）。
 
@@ -20,7 +20,7 @@
 |---|---|---|
 | `id` | string（必填） | 内置市场任务 id，例如 `memory-guardian`、`memory-extract`、`proactive-heartbeat`、`proactive-14` |
 
-输出 `{ task, created }`：`task` 是本地安装副本（含 `installedFrom`），`created` 表示本次是否新建。
+输出 `{ task, created }`：`task` 是本地安装副本（含 `installedFrom` 与内置任务的 `description`），`created` 表示本次是否新建。
 
 - 传未知 id → 报错。
 - 传本地任务 id → 报错（只能安装内置市场任务；修改本地任务直接 `memory_task_update`，复制用 `memory_task_copy`）。
@@ -44,4 +44,4 @@
 
 ## 界面入口
 
-「智能体」页签 →「记忆任务」→「记忆任务市场」，卡片显示类型与维度/记忆类型摘要，点击「安装到本地」或在卡片「…」菜单里安装；安装成功后卡片显示「已安装」，切到「个人」页签即可编辑/复制/删除或停用开关。
+「智能体」页签 →「记忆任务」→「记忆任务市场」，卡片显示标题与一句话介绍（`description`），类型与维度/记忆类型信息在卡片悬停提示与编辑器中查看；点击「安装到本地」或在卡片「…」菜单里安装；安装成功后卡片显示「已安装」，切到「个人」页签即可编辑/复制/删除或停用开关。

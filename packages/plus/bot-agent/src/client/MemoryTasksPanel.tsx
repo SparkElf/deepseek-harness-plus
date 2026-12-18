@@ -27,6 +27,7 @@ import {
   Modal,
   Pill,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { MEMORY_TASK_DESCRIPTION_MAX_LENGTH } from '../api.ts'
 import type {
   MemoryTaskDraftWire,
   MemoryTaskKindWire,
@@ -39,6 +40,7 @@ import {
   MEMORY_TASK_KIND_LABEL,
   MEMORY_TASK_TYPE_LABEL,
   memoryTaskMetaText,
+  memoryTaskSummary,
 } from './memoryTaskView.ts'
 import css from './MemoryTasksPanel.module.css'
 
@@ -57,6 +59,7 @@ export interface MemoryTasksPanelProps {
 /** Editor form state. */
 interface FormState {
   name: string
+  description: string
   kind: MemoryTaskKindWire
   dims: number[]
   types: string[]
@@ -76,13 +79,14 @@ const MEMORY_TYPES = ['preference', 'lesson', 'fact', 'episodic', 'sop'] as cons
 
 /** Selected text of one task-local control. */
 function emptyForm(): FormState {
-  return { name: '', kind: 'perception', dims: [], types: [], prompt: '', enabled: true }
+  return { name: '', description: '', kind: 'perception', dims: [], types: [], prompt: '', enabled: true }
 }
 
 /** Convert one stored task into editor state. */
 function formOf(task: MemoryTaskWire): FormState {
   return {
     name: task.name,
+    description: task.description,
     kind: task.kind,
     dims: [...task.dims],
     types: [...task.types],
@@ -105,6 +109,7 @@ function toggleString(list: string[], value: string): string[] {
 function draftOf(task: MemoryTaskWire): MemoryTaskDraftWire {
   return {
     name: task.name,
+    description: task.description,
     kind: task.kind,
     dims: [...task.dims],
     types: [...task.types],
@@ -119,6 +124,7 @@ function matchesQuery(task: MemoryTaskWire, query: string, t: (key: BotLocaleKey
   if (needle === '') return true
   const haystack = [
     task.name,
+    task.description,
     task.prompt,
     task.kind,
     task.installedFrom ?? '',
@@ -205,11 +211,16 @@ export function MemoryTasksPanel({
 
   const submit = (): void => {
     if (form.name.trim() === '') { setFormError(t('memoryTaskNameRequired')); return }
+    if (form.description.replace(/\s+/gu, ' ').trim().length > MEMORY_TASK_DESCRIPTION_MAX_LENGTH) {
+      setFormError(t('memoryTaskDescriptionTooLong').replace('{max}', String(MEMORY_TASK_DESCRIPTION_MAX_LENGTH)))
+      return
+    }
     if (form.prompt.trim() === '') { setFormError(t('memoryTaskPromptRequired')); return }
     if (form.kind === 'perception' && form.dims.length === 0) { setFormError(t('memoryTaskDimsRequired')); return }
     if (form.kind !== 'perception' && form.types.length === 0) { setFormError(t('memoryTaskTypesRequired')); return }
     const draft: MemoryTaskDraftWire = {
       name: form.name.trim(),
+      description: form.description.trim(),
       kind: form.kind,
       dims: form.kind === 'perception' ? form.dims : [],
       types: form.kind === 'perception' ? [] : form.types,
@@ -279,6 +290,18 @@ export function MemoryTasksPanel({
           onChange={(event) => {
             const value = event.currentTarget.value
             setForm(prev => ({ ...prev, name: value }))
+          }}
+        />
+      </label>
+      <label className={css.field}>
+        <span className={css.label}>{t('memoryTaskDescription')}</span>
+        <Input
+          value={form.description}
+          maxLength={MEMORY_TASK_DESCRIPTION_MAX_LENGTH}
+          placeholder={t('memoryTaskDescriptionPlaceholder')}
+          onChange={(event) => {
+            const value = event.currentTarget.value
+            setForm(prev => ({ ...prev, description: value }))
           }}
         />
       </label>
@@ -365,7 +388,8 @@ export function MemoryTasksPanel({
             {!shownEnabled && <span className={css.badgeOff}>{t('memoryTaskDisabled')}</span>}
           </>
         )}
-        summary={memoryTaskMetaText(task, t)}
+        summary={memoryTaskSummary(task, t)}
+        tooltip={memoryTaskMetaText(task, t)}
         trailing={(
           <>
             {source === 'market' && (installedCopy === undefined ? (

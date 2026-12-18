@@ -115,6 +115,8 @@ export const botSchema = botFields.transform((value): Bot => {
 const memoryTaskRowSchema = z.object({
   id: memoryTaskIdSchema,
   name: z.string().min(1),
+  /** One-line introduction shown on cards; older rows without it read as empty. */
+  description: z.string().default(''),
   kind: z.enum(['perception', 'extract', 'organize']),
   dims: z.array(z.number().int().min(1).max(9)).default([]),
   types: z.array(z.string()).default([]),

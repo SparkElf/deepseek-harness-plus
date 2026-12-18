@@ -139,7 +139,8 @@ describe('bot management page', () => {
 
   it('offers the memory tasks tab and renders the task library', async () => {
     const listMemoryTasks = vi.fn(async () => [{
-      id: 'memory-guardian', name: '记忆守护（整理）', kind: 'organize', dims: [], types: ['fact'],
+      id: 'memory-guardian', name: '记忆守护（整理）', description: '整理本智能体的记忆库。',
+      kind: 'organize', dims: [], types: ['fact'],
       prompt: 'p', enabled: true, builtin: true, createdAt: 0,
     }])
     const state: BotState = { ...ready([]), view: 'tasks' }

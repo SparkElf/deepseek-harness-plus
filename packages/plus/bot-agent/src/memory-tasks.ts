@@ -14,6 +14,7 @@
 import { randomBytes } from 'node:crypto'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { DEFAULT_MEMORY_GUARDIAN_PROMPT } from './memory-guardian.ts'
+import { MEMORY_TASK_DESCRIPTION_MAX_LENGTH } from './api.ts'
 import type {
   MemoryTaskDraftWire,
   MemoryTaskKindWire,
@@ -47,6 +48,15 @@ export function normalizeMemoryTaskDraft(draft: MemoryTaskDraftWire): Required<M
   if (typeof draft !== 'object' || draft === null) throw new Error('memory task draft must be an object')
   const name = typeof draft.name === 'string' ? draft.name.trim() : ''
   if (name === '') throw new Error('memory task name is required')
+  if (draft.description !== undefined && typeof draft.description !== 'string') {
+    throw new Error('memory task description must be a string')
+  }
+  const description = typeof draft.description === 'string'
+    ? draft.description.replace(/\s+/gu, ' ').trim()
+    : ''
+  if (description.length > MEMORY_TASK_DESCRIPTION_MAX_LENGTH) {
+    throw new Error(`memory task description must be at most ${MEMORY_TASK_DESCRIPTION_MAX_LENGTH} characters`)
+  }
   if (!MEMORY_TASK_KINDS.includes(draft.kind)) throw new Error('memory task kind must be perception, extract, or organize')
   const prompt = typeof draft.prompt === 'string' ? draft.prompt.trim() : ''
   if (prompt === '') throw new Error('memory task prompt is required')
@@ -78,6 +88,7 @@ export function normalizeMemoryTaskDraft(draft: MemoryTaskDraftWire): Required<M
   }
   return {
     name,
+    description,
     kind: draft.kind,
     dims,
     types,
@@ -126,6 +137,36 @@ const PROACTIVE_TASK_NAMES: Readonly<Record<string, string>> = {
   A1: '我反复提同一件事时，它替我看出来并把提案备好',
   A2: '我几个关注点总一起出现时，它替我找出背后的规律',
   B1: '我一阵子没来时，它顺着我的主线把设计/优化/调研方案备好，等我回来拍板',
+}
+
+
+/** One-line introduction for each proactive-agent task, from the task reference's 人话说明. */
+const PROACTIVE_TASK_DESCRIPTIONS: Readonly<Record<string, string>> = {
+  '01': '聊完天后它悄悄记下这些承诺，平时完全感觉不到它，只有快到期时才会由任务 2 出来说话。',
+  '02': '每天早上查一遍快到期的小事：已经做完的悄悄核销，没做完的给我一张提醒卡并附上准备好的下一步草稿；没有到期项就安静。',
+  '03': '每天查我发出去的事：超期没回音就拟一份温和催促稿排队等我批；对方回了或我说忽略，就不再打扰。',
+  '04': '每周翻一遍账单和到期日：快要自动扣费或长期吃灰的订阅列给我看；没发现就一句话也不说。',
+  '05': '我扔进链接或截图的那一刻它自动归类存好，静悄悄完成只记日志；重复或空内容就跳过。',
+  '06': '邮件或聊天里出现明确时间约定时，它给我一张变更确认卡，我点确认才动日历；模糊提及或集成没接就安静。',
+  '07': '每天傍晚看一遍未来几天日历：撞车或连轴转就给预警卡和改期建议；日历干净就安静。',
+  '08': '会议开始前 45 分钟递给我一分钟简报（历史纪要+未闭环项）；会议取消或没素材就不出现。',
+  '09': '部署或合并完成后自动跑登记过的验收检查：通过就悄悄归档，失败立刻叫我并附证据；没登记的事件不理。',
+  '10': '常规来信到来时按我的口吻预拟好回复等我一眼过审；我点发送才发；垃圾信或已回复的不出现。',
+  '11': '出发前 24 小时内盯航班和天气：延误或坏天气给强提醒并附替代方案；一切正常就安静，行程结束停止轮询。',
+  '12': '定时抓取我关注的信源，滤掉绝大部分噪音，把相关的几条折进晨间简报；重大异动才单独推；没有新东西就一句话也不说。',
+  '13': '深夜替我深挖一两个与我最近忙的事相关的新发现，次晨简报里给我看；没发现或断网就安静。',
+  '14': '每天早上 8:30 把今天要注意的事压成一页卡片给我；没什么可说的就不发空简报。',
+  '15': '每 10 分钟看一眼服务和磁盘：一切正常就完全安静；越界就交给任务 16 找原因、备好修复方案等我批。',
+  '16': '巡检发现异常时它查明原因、备好修复命令等我批准；我点了才执行，高危操作只给指引不代跑；已自愈就不出现。',
+  '17': '每晚查用量、备份和密钥暴露面：暴露或备份缺失立刻叫我，普通波动进周报；一切正常就安静，凭据内容绝不出现在任何消息里。',
+  '22': '每周盘点我的长期目标：停滞的温和助推并提议留出一小时专注块；进展正常或我说本周跳过，就不打扰。',
+  '23': '察觉我深夜高强度赶工时自动把非紧急通知静音；冲刺结束后一次性给我摘要；普通时段不出现。',
+  '24': '我布置任务时它先扫一遍我没明说但强相关的前提和历史教训，动手前最多问两条关键的；我说「直接做」或没有遗漏就直接开工。',
+  '25': '工具报错时它先试低风险绕路，不行就带着备选方案来问我；高危路径绝不替我试；尝试一次为限，不连环碰运气。',
+  '26': '看到我反复卡在同一报错时，轻轻递一条能直接套用的修复建议；用不用我自己定，它绝不动我的工作区；我已解决或集成没接就不出现。',
+  A1: '我在不同会话里反复提同一件事、同一要求或类似疑问时，它替我看出来这是个模式，把一份能拍板的提案备好，等我回归或晨间简报时一并给我；模式不成立或我已自己处理过，就不打扰。',
+  A2: '我几个关注点在不同会话里总是一起出现时，它替我找出背后的联系规律，把一份带假设验证的提案备好，等我回归或晨间简报时一并给我；共现不足或没有新见解，就不打扰。',
+  B1: '我长时间没出现，但近期活动和记忆显示我有一条长期主线时，它趁空闲窗替我把低危预工作做好——设计方案、优化方案或联网调研报告——等我回来一次性聚合给我逐件拍板；没有主线证据或空闲窗不成立就不打扰，预工作期间绝不动运行态、绝不发消息、绝不改配置。',
 }
 
 /** One proactive-agent task: id suffix, perception dims, and optional exact prompt. */
@@ -194,6 +235,7 @@ export const BUILTIN_MEMORY_TASKS: readonly MemoryTaskWire[] = [
   {
     id: 'memory-guardian',
     name: '记忆守护（整理）',
+    description: '整理本智能体的记忆库：抽取、合并、纠偏、遗忘与晋升，并写审计与 Git 恢复点。',
     kind: 'organize',
     dims: [],
     types: [...MEMORY_TASK_TYPES],
@@ -205,6 +247,7 @@ export const BUILTIN_MEMORY_TASKS: readonly MemoryTaskWire[] = [
   {
     id: 'memory-extract',
     name: '记忆抽取',
+    description: '从近期会话轨迹中抽取带原文证据的五类记忆候选，交给记忆守护合并。',
     kind: 'extract',
     dims: [],
     types: [...MEMORY_TASK_TYPES],
@@ -220,6 +263,7 @@ export const BUILTIN_MEMORY_TASKS: readonly MemoryTaskWire[] = [
   {
     id: 'proactive-heartbeat',
     name: '主动感知心跳',
+    description: '定时做一次轻量巡检与事件兜底，清理过期归档；没有异常就不打扰你。',
     kind: 'perception',
     dims: [1, 2, 3, 4, 5, 6, 7, 8, 9],
     types: [],
@@ -231,9 +275,12 @@ export const BUILTIN_MEMORY_TASKS: readonly MemoryTaskWire[] = [
   ...PROACTIVE_TASK_SEEDS.map((seed): MemoryTaskWire => {
     const name = PROACTIVE_TASK_NAMES[seed.suffix]
     if (name === undefined) throw new Error(`bot-agent: missing proactive task name for ${seed.suffix}`)
+    const description = PROACTIVE_TASK_DESCRIPTIONS[seed.suffix]
+    if (description === undefined) throw new Error(`bot-agent: missing proactive task description for ${seed.suffix}`)
     return {
       id: `proactive-${seed.suffix.toLowerCase()}`,
       name,
+      description,
       kind: 'perception',
       dims: [...seed.dims],
       types: [],
