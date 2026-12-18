@@ -65,8 +65,8 @@ describe('BotDetail self-profile card', () => {
 })
 
 describe('BotDetail memory policy', () => {
-  const task = (id: string, name: string, builtin = true) => ({
-    id, name, kind: 'perception' as const, dims: [1], types: [], prompt: 'p',
+  const task = (id: string, name: string, builtin = true, description = '') => ({
+    id, name, description, kind: 'perception' as const, dims: [1], types: [], prompt: 'p',
     enabled: true, builtin, createdAt: 0,
   })
 
@@ -77,7 +77,7 @@ describe('BotDetail memory policy', () => {
       memoryPolicy: { proactive: true, taskIds: ['task-a'] },
     }
     render(<BotDetail
-      {...props({ bot: botWithPolicy, onSave, memoryTasks: [task('task-a', '任务甲'), task('task-b', '任务乙', false)] })}
+      {...props({ bot: botWithPolicy, onSave, memoryTasks: [task('task-a', '任务甲'), task('task-b', '任务乙', false, '乙任务的一句话介绍')] })}
     />)
     const toggle = screen.getByRole('switch', { name: zh.proactiveToggle })
     expect((toggle as HTMLInputElement).checked).toBe(true)
@@ -88,7 +88,8 @@ describe('BotDetail memory policy', () => {
     expect(picker.textContent).toContain(zh.taskPolicySelectedCount.replace('{n}', '1'))
     const search = screen.getByPlaceholderText(zh.taskPolicySearchPlaceholder)
     fireEvent.click(search)
-    expect(screen.getByRole('option', { name: /任务乙/ })).toBeTruthy()
+    const option = screen.getByRole('option', { name: /任务乙/ })
+    expect(option.textContent).toContain('乙任务的一句话介绍')
     expect(screen.queryByRole('option', { name: /任务甲/ })).toBeNull()
     fireEvent.change(search, { target: { value: '任务乙' } })
     fireEvent.click(screen.getByRole('option', { name: /任务乙/ }))

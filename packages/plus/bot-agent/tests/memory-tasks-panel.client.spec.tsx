@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryTasksPanel, type MemoryTasksPanelProps } from '../src/client/MemoryTasksPanel.tsx'
 import { zh } from '../src/client/locales.ts'
+import { memoryTaskMetaText, memoryTaskSummary } from '../src/client/memoryTaskView.ts'
 import type { MemoryTaskWire } from '../src/api.ts'
 
 afterEach(cleanup)
@@ -10,16 +11,18 @@ afterEach(cleanup)
 const t = (key: keyof typeof zh): string => zh[key]
 
 const BUILTIN: MemoryTaskWire = {
-  id: 'proactive-14', name: '每天早上给我一页今天要注意什么', kind: 'perception',
+  id: 'proactive-14', name: '每天早上给我一页今天要注意什么',
+  description: '每天早上 8:30 把今天要注意的事压成一页卡片给我。', kind: 'perception',
   dims: [1, 5], types: [], prompt: '执行任务 14',
   enabled: true, builtin: true, createdAt: 0,
 }
 const GUARDIAN: MemoryTaskWire = {
-  id: 'memory-guardian', name: '记忆守护（整理）', kind: 'organize', dims: [], types: ['fact'],
+  id: 'memory-guardian', name: '记忆守护（整理）', description: '整理本智能体的记忆库。',
+  kind: 'organize', dims: [], types: ['fact'],
   prompt: '整理记忆', enabled: true, builtin: true, createdAt: 0,
 }
 const USER_TASK: MemoryTaskWire = {
-  id: 'task-1', name: '我的整理', kind: 'organize', dims: [], types: ['fact', 'sop'], prompt: '整理',
+  id: 'task-1', name: '我的整理', description: '整理记忆事实与 SOP', kind: 'organize', dims: [], types: ['fact', 'sop'], prompt: '整理',
   enabled: false, builtin: false, createdAt: 1,
 }
 
@@ -61,12 +64,17 @@ describe('memory tasks panel', () => {
     expect(Array.from(grid.children).every(child => child.tagName === 'LI')).toBe(true)
     expect(document.querySelector('[data-memory-task="task-1"]')).toBeNull()
     const builtinCard = document.querySelector('[data-memory-task="proactive-14"]') as HTMLElement
-    expect(builtinCard.textContent).toContain('维度 1, 5')
+    expect(builtinCard.querySelector('[data-card-summary]')?.textContent).toBe(BUILTIN.description)
+    expect(builtinCard.textContent).not.toContain('维度 1, 5')
+    expect(builtinCard.getAttribute('title')).toContain('维度 1, 5')
     expect(builtinCard.textContent).not.toContain('每日')
     expect(builtinCard.textContent).not.toContain(BUILTIN.prompt)
 
     fireEvent.click(tab('personal'))
     expect(await screen.findByText(USER_TASK.name)).toBeTruthy()
+    const userCard = document.querySelector('[data-memory-task="task-1"]') as HTMLElement
+    expect(userCard.querySelector('[data-card-summary]')?.textContent).toBe(USER_TASK.description)
+    expect(userCard.textContent).not.toContain('记忆类型')
     expect(document.querySelector('[data-memory-task="proactive-14"]')).toBeNull()
 
     fireEvent.click(tab('market'))
@@ -82,6 +90,8 @@ describe('memory tasks panel', () => {
     fireEvent.click(tab('personal'))
     await screen.findByText(USER_TASK.name)
 
+    fireEvent.change(screen.getByPlaceholderText(zh.memoryTaskSearchPlaceholder), { target: { value: '记忆事实与 SOP' } })
+    expect(screen.getByText(USER_TASK.name)).toBeTruthy()
     fireEvent.change(screen.getByPlaceholderText(zh.memoryTaskSearchPlaceholder), { target: { value: '不存在的任务' } })
     expect(screen.getByText(zh.memoryTaskNoMatches)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: zh.memoryTaskSearchClear }))
@@ -103,12 +113,13 @@ describe('memory tasks panel', () => {
     fireEvent.click(screen.getByText(zh.memoryTaskCreate))
     expect(screen.getByRole('dialog')).toBeTruthy()
     fireEvent.change(screen.getByPlaceholderText(zh.memoryTaskNamePlaceholder), { target: { value: '我的观察' } })
+    fireEvent.change(screen.getByPlaceholderText(zh.memoryTaskDescriptionPlaceholder), { target: { value: '  每天看一眼主线与情绪  ' } })
     fireEvent.change(screen.getByLabelText(zh.memoryTaskPrompt), { target: { value: '看主线' } })
     fireEvent.click(screen.getByLabelText(/主线与目标/))
     fireEvent.click(screen.getByText(zh.memoryTaskSave))
     await waitFor(() => { expect(create).toHaveBeenCalled() })
     expect(create.mock.calls[0]![0]).toMatchObject({
-      name: '我的观察', kind: 'perception', dims: [1], types: [], prompt: '看主线',
+      name: '我的观察', description: '每天看一眼主线与情绪', kind: 'perception', dims: [1], types: [], prompt: '看主线',
       enabled: true,
     })
     expect(create.mock.calls[0]![0]).not.toHaveProperty('trigger')
@@ -124,6 +135,10 @@ describe('memory tasks panel', () => {
     fireEvent.change(screen.getByLabelText(zh.memoryTaskPrompt), { target: { value: 'p' } })
     fireEvent.click(screen.getByText(zh.memoryTaskSave))
     expect((await screen.findByRole('alert')).textContent).toBe(zh.memoryTaskDimsRequired)
+    fireEvent.change(screen.getByPlaceholderText(zh.memoryTaskDescriptionPlaceholder), { target: { value: 'x'.repeat(201) } })
+    fireEvent.click(screen.getByText(zh.memoryTaskSave))
+    expect((await screen.findByRole('alert')).textContent)
+      .toBe(zh.memoryTaskDescriptionTooLong.replace('{max}', '200'))
   })
 
   it('copies a built-in task and edits, toggles, and deletes a user task through its menu', async () => {
@@ -147,9 +162,16 @@ describe('memory tasks panel', () => {
 
     await openMenu('task-1')
     fireEvent.click(await screen.findByText(zh.memoryTaskEdit))
+    expect((screen.getByPlaceholderText(zh.memoryTaskDescriptionPlaceholder) as HTMLInputElement).value)
+      .toBe(USER_TASK.description)
     fireEvent.change(screen.getByPlaceholderText(zh.memoryTaskNamePlaceholder), { target: { value: '改过的整理' } })
+    fireEvent.change(screen.getByPlaceholderText(zh.memoryTaskDescriptionPlaceholder), { target: { value: '改过的一句话介绍' } })
     fireEvent.click(screen.getByText(zh.memoryTaskSave))
-    await waitFor(() => { expect(update).toHaveBeenCalledWith('task-1', expect.objectContaining({ name: '改过的整理' })) })
+    await waitFor(() => {
+      expect(update).toHaveBeenCalledWith('task-1', expect.objectContaining({
+        name: '改过的整理', description: '改过的一句话介绍',
+      }))
+    })
     await waitFor(() => { expect(screen.queryByRole('dialog')).toBeNull() })
 
     await openMenu('task-1')
@@ -180,5 +202,38 @@ describe('memory tasks panel', () => {
       expect(document.querySelector('[data-memory-task="task-installed"]')).toBeTruthy()
       expect(document.querySelector('[data-installed-task]')).toBeTruthy()
     })
+    const installedCard = document.querySelector('[data-memory-task="task-installed"]') as HTMLElement
+    expect(installedCard.querySelector('[data-card-summary]')?.textContent).toBe(BUILTIN.description)
+  })
+
+  it('shows the prompt fallback summary for a legacy task without a description', async () => {
+    const legacy: MemoryTaskWire = { ...USER_TASK, description: '', prompt: '先读记录。再整理。' }
+    render(<MemoryTasksPanel {...props({ list: vi.fn(async () => [legacy]) })} />)
+    fireEvent.click(tab('personal'))
+    await screen.findByText(USER_TASK.name)
+    const card = document.querySelector('[data-memory-task="task-1"]') as HTMLElement
+    expect(card.querySelector('[data-card-summary]')?.textContent).toBe('先读记录。')
+  })
+})
+
+describe('memoryTaskSummary', () => {
+  const base = {
+    kind: 'perception' as const, dims: [1, 5], types: [],
+    prompt: '第一句。第二句', description: '',
+  }
+
+  it('prefers the stored description over the kind and dimensions line', () => {
+    expect(memoryTaskSummary({ ...base, description: '一句话介绍' }, t)).toBe('一句话介绍')
+  })
+
+  it('falls back to the first prompt sentence and caps it at 60 characters', () => {
+    expect(memoryTaskSummary({ ...base, description: '  ' }, t)).toBe('第一句。')
+    const long = memoryTaskSummary({ ...base, prompt: '很长的句子'.repeat(20) }, t)
+    expect(long).toHaveLength(60)
+    expect(long.endsWith('…')).toBe(true)
+  })
+
+  it('falls back to the meta line only when both description and prompt are empty', () => {
+    expect(memoryTaskSummary({ ...base, prompt: '  ' }, t)).toBe(memoryTaskMetaText(base, t))
   })
 })

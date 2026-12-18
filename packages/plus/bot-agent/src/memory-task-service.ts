@@ -179,6 +179,7 @@ export function createMemoryTaskService(options: MemoryTaskServiceOptions): Memo
     const task = memoryTaskSchema.parse({
       id: newMemoryTaskId(),
       name: sourceCopy.name,
+      description: sourceCopy.description,
       kind: sourceCopy.kind,
       dims: sourceCopy.dims,
       types: sourceCopy.types,
@@ -206,6 +207,7 @@ export function createMemoryTaskService(options: MemoryTaskServiceOptions): Memo
     const task = memoryTaskSchema.parse({
       id: newMemoryTaskId(),
       name: sourceCopy.name,
+      description: sourceCopy.description,
       kind: sourceCopy.kind,
       dims: sourceCopy.dims,
       types: sourceCopy.types,

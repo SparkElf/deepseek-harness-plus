@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import { DEFAULT_MEMORY_POLICY_TASK_IDS, type MemoryTaskWire } from '../src/api.ts'
+import { DEFAULT_MEMORY_POLICY_TASK_IDS, MEMORY_TASK_DESCRIPTION_MAX_LENGTH, type MemoryTaskWire } from '../src/api.ts'
 import { BUILTIN_MEMORY_TASKS, MEMORY_TASK_TYPES, normalizeMemoryTaskDraft } from '../src/memory-tasks.ts'
 import {
   deleteMemoryTaskAutomations,
@@ -85,9 +85,27 @@ describe('built-in memory task catalog', () => {
     expect(heartbeat.prompt).not.toContain('30 分钟')
     for (const task of tasks) {
       expect(task).not.toHaveProperty('trigger')
+      expect(task.description.trim()).not.toBe('')
+      expect(task.description).not.toContain('\n')
+      expect(task.description).not.toContain('**')
+      expect(task.description.length).toBeLessThanOrEqual(MEMORY_TASK_DESCRIPTION_MAX_LENGTH)
     }
     const defaultBound = DEFAULT_MEMORY_POLICY_TASK_IDS.map(id => tasks.find(task => task.id === id)!)
     expect(defaultBound.every(task => task.builtin)).toBe(true)
+  })
+
+  it('gives every built-in a one-line introduction taken from the task reference or prompt', () => {
+    const byId = new Map(tasks.map(task => [task.id, task]))
+    expect(byId.get('proactive-14')?.description)
+      .toBe('每天早上 8:30 把今天要注意的事压成一页卡片给我；没什么可说的就不发空简报。')
+    expect(byId.get('proactive-01')?.description).toContain('记下这些承诺')
+    expect(byId.get('proactive-a1')?.description).toContain('反复提同一件事')
+    expect(byId.get('proactive-b1')?.description).toContain('长期主线')
+    expect(byId.get('memory-guardian')?.description).toContain('整理本智能体的记忆库')
+    expect(byId.get('memory-extract')?.description).toContain('记忆候选')
+    expect(byId.get('proactive-heartbeat')?.description).toContain('巡检')
+    const proactive = tasks.filter(task => task.id.startsWith('proactive-') && task.id !== 'proactive-heartbeat')
+    expect(new Set(proactive.map(task => task.description)).size).toBe(proactive.length)
   })
 
   it('every built-in task passes draft validation and keeps valid dimensions or types', () => {
@@ -123,14 +141,30 @@ describe('memory task validation', () => {
 
   it('normalizes dims/types order, deduplicates them, and ignores a retired trigger field', () => {
     const legacy = {
-      name: ' T ', kind: 'perception', dims: [9, 1, 9], types: [], prompt: ' P ', enabled: false,
+      name: ' T ', description: ' 第一句\n第二句 ', kind: 'perception', dims: [9, 1, 9], types: [], prompt: ' P ', enabled: false,
       trigger: { kind: 'daily', time: '08:00' },
     }
     const draft = normalizeMemoryTaskDraft(legacy as never)
     expect(draft).toEqual({
-      name: 'T', kind: 'perception', dims: [1, 9], types: [], prompt: 'P', enabled: false,
+      name: 'T', description: '第一句 第二句', kind: 'perception', dims: [1, 9], types: [], prompt: 'P', enabled: false,
     })
     expect(draft).not.toHaveProperty('trigger')
+  })
+
+  it('defaults a missing description to empty and trims and caps a supplied one', () => {
+    const base = {
+      name: 'T', kind: 'perception' as const, dims: [1], types: [],
+      prompt: 'P',
+    }
+    expect(normalizeMemoryTaskDraft(base).description).toBe('')
+    expect(normalizeMemoryTaskDraft({ ...base, description: '  一句话介绍  ' }).description).toBe('一句话介绍')
+    expect(normalizeMemoryTaskDraft({
+      ...base, description: 'x'.repeat(MEMORY_TASK_DESCRIPTION_MAX_LENGTH),
+    }).description).toHaveLength(MEMORY_TASK_DESCRIPTION_MAX_LENGTH)
+    expect(() => normalizeMemoryTaskDraft({
+      ...base, description: 'x'.repeat(MEMORY_TASK_DESCRIPTION_MAX_LENGTH + 1),
+    })).toThrow(/description/)
+    expect(() => normalizeMemoryTaskDraft({ ...base, description: 42 as never })).toThrow(/description/)
   })
 
   it('drops a stored trigger when parsing a durable row', () => {
@@ -140,6 +174,15 @@ describe('memory task validation', () => {
     })
     expect(parsed).not.toHaveProperty('trigger')
     expect(parsed.name).toBe('T')
+    expect(parsed.description).toBe('')
+  })
+
+  it('keeps a stored description on a durable row', () => {
+    const parsed = memoryTaskSchema.parse({
+      id: 'task-new', name: 'T', description: '一句话介绍', kind: 'organize', dims: [], types: ['fact'],
+      prompt: 'P', enabled: true, builtin: false, createdAt: 1,
+    })
+    expect(parsed.description).toBe('一句话介绍')
   })
 })
 

@@ -5,6 +5,7 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import { callRoute, harness } from './harness.ts'
 import { BUILTIN_BOT_ID } from '../src/builtin.ts'
 import { DEFAULT_MEMORY_POLICY_TASK_IDS, type BotWire, type MemoryTaskWire } from '../src/api.ts'
+import { BUILTIN_MEMORY_TASKS } from '../src/memory-tasks.ts'
 import { agentsDomain, botSchema, type BotId } from '../src/storage.ts'
 
 interface StoredScheduleTask {
@@ -73,28 +74,36 @@ describe('memory task API', () => {
     const tasks = json.tasks as MemoryTaskWire[]
     expect(tasks.length).toBe(28)
     expect(tasks.every(task => task.builtin)).toBe(true)
+    expect(tasks.every(task => task.description.trim() !== '')).toBe(true)
     const bot = (await callRoute(routes, 'get', { id: BUILTIN_BOT_ID })).json.bot as BotWire
     expect(bot.memoryPolicy).toEqual({ proactive: true, taskIds: [...DEFAULT_MEMORY_POLICY_TASK_IDS] })
   })
 
   it('creates, updates, and deletes a user memory task', async () => {
     const created = await callRoute(routes, 'memory-task-create', {
-      name: '我的整理', kind: 'organize', dims: [], types: ['fact'], prompt: '整理事实',
+      name: '我的整理', description: '  整理记忆里的关键事实  ', kind: 'organize', dims: [], types: ['fact'], prompt: '整理事实',
     })
     expect(created.status).toBe(200)
     const task = created.json.task as MemoryTaskWire
-    expect(task).toMatchObject({ builtin: false, name: '我的整理', enabled: true })
+    expect(task).toMatchObject({ builtin: false, name: '我的整理', description: '整理记忆里的关键事实', enabled: true })
     expect(task.id).toMatch(/^task-/)
 
     const updated = await callRoute(routes, 'memory-task-update', {
-      id: task.id, name: '我的整理 2', kind: 'organize', dims: [], types: ['fact', 'sop'],
+      id: task.id, name: '我的整理 2', description: '更新后的一句话介绍', kind: 'organize', dims: [], types: ['fact', 'sop'],
       prompt: '整理事实与 SOP', enabled: false,
     })
     expect(updated.status).toBe(200)
     expect((updated.json.task as MemoryTaskWire)).toMatchObject({
-      name: '我的整理 2', enabled: false,
+      name: '我的整理 2', description: '更新后的一句话介绍', enabled: false,
     })
     expect(updated.json.task).not.toHaveProperty('trigger')
+
+    const keptDescription = await callRoute(routes, 'memory-task-update', {
+      id: task.id, name: '我的整理 3', kind: 'organize', dims: [], types: ['fact', 'sop'],
+      prompt: '整理事实与 SOP', enabled: false,
+    })
+    expect(keptDescription.status).toBe(200)
+    expect((keptDescription.json.task as MemoryTaskWire).description).toBe('更新后的一句话介绍')
 
     const removed = await callRoute(routes, 'memory-task-delete', { id: task.id })
     expect(removed.status).toBe(200)
@@ -113,6 +122,7 @@ describe('memory task API', () => {
     expect(task.builtin).toBe(false)
     expect(task.id).not.toBe('memory-guardian')
     expect(task.name).toBe('记忆守护（整理）')
+    expect(task.description).toBe(BUILTIN_MEMORY_TASKS.find(item => item.id === 'memory-guardian')?.description)
     expect((await callRoute(routes, 'memory-task-update', {
       ...task, name: '我的守护', kind: task.kind, dims: task.dims, types: task.types, prompt: task.prompt,
     })).status).toBe(200)

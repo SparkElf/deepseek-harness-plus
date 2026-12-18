@@ -16,7 +16,7 @@ Memory tasks carried their own `trigger` (`daily`/`weekly`/`interval`/`event`) a
 
 **Legacy per-task automations are paused, not deleted.** Boot and policy reconciliation pause active `记忆任务:<taskId> · <agent name>` automations bound to the bot; deleting a memory task deletes its legacy automations; deleting a bot pauses its legacy automations. Titles beginning `记忆守护会话` and proactive-agent's `proactive:` schedules are not touched.
 
-**Memory task cards mirror the skill center.** The library uses single-column skill-center rows: per-kind icon, title, one-line kind/dims summary, enable switch, and overflow menu, with the market install button in the row end. The editor has no trigger inputs.
+**Memory task cards mirror the skill center.** The library uses single-column skill-center rows: per-kind icon, title, one-line `description` introduction (prompt first-sentence fallback; kind/dims stay in the card tooltip), enable switch, and overflow menu, with the market install button in the row end. The editor has no trigger inputs.
 
 This supersedes the trigger model and per-task automation ownership in [per-agent memory tasks and proactive capability](2026-12-17-agent-memory-policy.md).
 

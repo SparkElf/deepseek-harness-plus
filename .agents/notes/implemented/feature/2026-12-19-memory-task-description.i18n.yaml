@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-19-memory-task-description.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-19-memory-task-description.md
+/agent-note-memory-task-one-line-description:
+  en: f74306a85b8ea7e8
+  zh: d63cc8f1b014092d
+/agent-note-memory-task-one-line-description/problem:
+  en: f6676a6916186f54
+  zh: 27adcac5ef8fe537
+/agent-note-memory-task-one-line-description/decision:
+  en: 87490bac54a8b765
+  zh: 0e83446ede346abb
+/agent-note-memory-task-one-line-description/alternatives-considered:
+  en: 1e3369baae90ad13
+  zh: 3930aba5b9f725d3
+/agent-note-memory-task-one-line-description/consequences:
+  en: be319485df0c3287
+  zh: 749d389645b75436
+/agent-note-memory-task-one-line-description/testing:
+  en: 75a8f575cb42a894
+  zh: 75c2f472eadbfbe6
