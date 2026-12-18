@@ -1,0 +1,28 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write downstream/packages/plugins/bilibili/README.md
+/sparkelf-dsh-bilibili:
+  en: 0463c885f3995679
+  zh: 641907c58b1c810f
+/sparkelf-dsh-bilibili/install:
+  en: ee5f89185d07bcc5
+  zh: 656ef6cb533d7b20
+/sparkelf-dsh-bilibili/configuration:
+  en: 0ca3909c6027fc0a
+  zh: a4caac7cf0cffb65
+/sparkelf-dsh-bilibili/qr-login:
+  en: bc378a436207bbf4
+  zh: 5d122764ff26af9c
+/sparkelf-dsh-bilibili/tools-and-skill:
+  en: 3515f14c2daa1d28
+  zh: f4cb2bbef2e5da8e
+/sparkelf-dsh-bilibili/session-storage-and-signing:
+  en: 60c47c0f59c20e01
+  zh: bbb175d0ce3136c9
+/sparkelf-dsh-bilibili/known-limitations:
+  en: 6d15e80d16807a7a
+  zh: 81add812a761bde9
+/sparkelf-dsh-bilibili/verification:
+  en: 6d545b1758782571
+  zh: 2e945c721f893e64

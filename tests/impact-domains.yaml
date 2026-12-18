@@ -377,6 +377,7 @@ domains:
       - downstream/packages/plugins/wechat/**
       - downstream/packages/plugins/xiaohongshu/**
       - downstream/packages/plugins/douyin/**
+      - downstream/packages/plugins/bilibili/**
       - downstream/packages/plugins/dataops-im/**
       - downstream/packages/plugins/mobile-bridge/**
       - downstream/packages/plugins/mobile-bridge-server/**

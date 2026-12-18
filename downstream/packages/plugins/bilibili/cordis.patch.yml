@@ -1,0 +1,7 @@
+- insert:
+    - id: bilibili
+      name: '@sparkelf/dsh-bilibili'
+      config:
+        enabled: true
+        sessionPath: ''
+        requestDelayMs: 1200
