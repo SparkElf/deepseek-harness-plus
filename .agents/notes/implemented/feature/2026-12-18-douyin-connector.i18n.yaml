@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-18-douyin-connector.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-18-douyin-connector.md
+/agent-note-douyin-connector-with-cookie-jar-login-and-web-tools:
+  en: 1ee91b1c2619828a
+  zh: 87b455bab590cd5c
+/agent-note-douyin-connector-with-cookie-jar-login-and-web-tools/problem:
+  en: 25e64c13ecf73e35
+  zh: 5c72ddcc4eb7420f
+/agent-note-douyin-connector-with-cookie-jar-login-and-web-tools/decision:
+  en: 69ea74a3a2889739
+  zh: 31d150e5e06a14d7
+/agent-note-douyin-connector-with-cookie-jar-login-and-web-tools/alternatives-considered:
+  en: 447efc89ef9158c6
+  zh: 42356e3180e6655b
+/agent-note-douyin-connector-with-cookie-jar-login-and-web-tools/consequences:
+  en: 442a1456b3b6348a
+  zh: 55569b602779f21e
