@@ -10,6 +10,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   Button,
+  CardGrid,
+  CardRow,
   IconCloseOutlineRegular,
   IconCopyOutlineRegular,
   IconDownloadOutlineRegular,
@@ -350,117 +352,117 @@ export function MemoryTasksPanel({
     const toggleDisabled = toggleTarget === undefined || busyId !== null
     const menuOpen = openMenuId === task.id
     return (
-      <li
+      <CardRow
         key={task.id}
-        className={css.row}
-        data-memory-task={task.id}
-        data-memory-task-tab={source}
-        data-memory-task-kind={task.kind}
-      >
-        <div className={css.rowMain}>
-          <MemoryTaskIcon kind={task.kind} size={40} />
-          <div className={css.rowBody}>
-            <div className={css.rowTitleRow}>
-              <span className={css.rowTitle}>{task.name}</span>
-              {task.builtin && <span className={css.badge}>{t('memoryTaskBuiltin')}</span>}
-              {!task.builtin && task.installedFrom !== undefined && (
-                <span className={css.badgeInstalled} data-installed-task>{t('memoryTaskInstalled')}</span>
-              )}
-              {!shownEnabled && <span className={css.badgeOff}>{t('memoryTaskDisabled')}</span>}
-            </div>
-            <span className={css.rowSummary}>{memoryTaskMetaText(task, t)}</span>
-          </div>
-        </div>
-        <div className={css.rowEnd}>
-          {source === 'market' && (installedCopy === undefined ? (
-            <Button
-              variant="primary"
-              size="sm"
-              disabled={busyId !== null || install === undefined}
-              icon={busyId === task.id ? undefined : <IconDownloadOutlineRegular size={14} />}
-              onClick={() => { installTask(task) }}
-            >
-              {busyId === task.id ? t('memoryTaskInstalling') : t('memoryTaskInstall')}
-            </Button>
-          ) : (
-            <span className={css.installedTag} data-market-installed>
-              {t('memoryTaskInstalled')}
-            </span>
-          ))}
-          <button
-            type="button"
-            className={shownEnabled && toggleTarget !== undefined ? css.switch + ' ' + css.switchOn : css.switch}
-            role="switch"
-            aria-label={t('memoryTaskEnabled')}
-            aria-checked={shownEnabled}
-            aria-disabled={toggleDisabled}
-            disabled={toggleDisabled}
-            title={task.builtin && toggleTarget === undefined ? t('memoryTaskBuiltinReadonly') : t('memoryTaskEnabled')}
-            onClick={() => { if (toggleTarget !== undefined) toggleTask(toggleTarget, !toggleTarget.enabled) }}
-          />
-          <Menu
-            open={menuOpen}
-            onClose={() => { setOpenMenuId(null) }}
-            align="end"
-            portal
-            anchor={(
-              <button
-                type="button"
-                className={css.iconButton}
-                aria-label={t('memoryTaskMore')}
-                aria-haspopup="menu"
-                aria-expanded={menuOpen}
-                onClick={() => { setOpenMenuId(open => open === task.id ? null : task.id) }}
+        icon={<MemoryTaskIcon kind={task.kind} size={40} />}
+        title={task.name}
+        badges={(
+          <>
+            {task.builtin && <span className={css.badge}>{t('memoryTaskBuiltin')}</span>}
+            {!task.builtin && task.installedFrom !== undefined && (
+              <span className={css.badgeInstalled} data-installed-task>{t('memoryTaskInstalled')}</span>
+            )}
+            {!shownEnabled && <span className={css.badgeOff}>{t('memoryTaskDisabled')}</span>}
+          </>
+        )}
+        summary={memoryTaskMetaText(task, t)}
+        trailing={(
+          <>
+            {source === 'market' && (installedCopy === undefined ? (
+              <Button
+                variant="primary"
+                size="sm"
+                disabled={busyId !== null || install === undefined}
+                icon={busyId === task.id ? undefined : <IconDownloadOutlineRegular size={14} />}
+                onClick={() => { installTask(task) }}
               >
-                <IconEllipsisOutlineRegular size={16} />
-              </button>
-            )}
-          >
-            {source === 'personal' ? (
-              <>
-                <MenuItemButton
-                  icon={<IconEditOutlineRegular size={14} />}
-                  onSelect={() => { setOpenMenuId(null); openEdit(task) }}
-                >
-                  {t('memoryTaskEdit')}
-                </MenuItemButton>
-                <MenuItemButton
-                  icon={<IconCopyOutlineRegular size={14} />}
-                  onSelect={() => { setOpenMenuId(null); copyTask(task) }}
-                >
-                  {t('memoryTaskCopy')}
-                </MenuItemButton>
-                <MenuItemButton
-                  danger
-                  separatorBefore
-                  icon={<IconTrashOutlineRegular size={14} />}
-                  onSelect={() => { setOpenMenuId(null); removeTask(task) }}
-                >
-                  {t('memoryTaskDelete')}
-                </MenuItemButton>
-              </>
+                {busyId === task.id ? t('memoryTaskInstalling') : t('memoryTaskInstall')}
+              </Button>
             ) : (
-              <>
-                {task.builtin && (
-                  <MenuItemButton
-                    icon={<IconDownloadOutlineRegular size={14} />}
-                    disabled={installedCopy !== undefined || busyId !== null || install === undefined}
-                    onSelect={() => { setOpenMenuId(null); installTask(task) }}
-                  >
-                    {installedCopy === undefined ? t('memoryTaskInstall') : t('memoryTaskInstalled')}
-                  </MenuItemButton>
-                )}
-                <MenuItemButton
-                  icon={<IconCopyOutlineRegular size={14} />}
-                  onSelect={() => { setOpenMenuId(null); copyTask(task) }}
+              <span className={css.installedTag} data-market-installed>
+                {t('memoryTaskInstalled')}
+              </span>
+            ))}
+            <button
+              type="button"
+              className={shownEnabled && toggleTarget !== undefined ? css.switch + ' ' + css.switchOn : css.switch}
+              role="switch"
+              aria-label={t('memoryTaskEnabled')}
+              aria-checked={shownEnabled}
+              aria-disabled={toggleDisabled}
+              disabled={toggleDisabled}
+              title={task.builtin && toggleTarget === undefined ? t('memoryTaskBuiltinReadonly') : t('memoryTaskEnabled')}
+              onClick={() => { if (toggleTarget !== undefined) toggleTask(toggleTarget, !toggleTarget.enabled) }}
+            />
+            <Menu
+              open={menuOpen}
+              onClose={() => { setOpenMenuId(null) }}
+              align="end"
+              portal
+              anchor={(
+                <button
+                  type="button"
+                  className={css.iconButton}
+                  aria-label={t('memoryTaskMore')}
+                  aria-haspopup="menu"
+                  aria-expanded={menuOpen}
+                  onClick={() => { setOpenMenuId(open => open === task.id ? null : task.id) }}
                 >
-                  {t('memoryTaskCopy')}
-                </MenuItemButton>
-              </>
-            )}
-          </Menu>
-        </div>
-      </li>
+                  <IconEllipsisOutlineRegular size={16} />
+                </button>
+              )}
+            >
+              {source === 'personal' ? (
+                <>
+                  <MenuItemButton
+                    icon={<IconEditOutlineRegular size={14} />}
+                    onSelect={() => { setOpenMenuId(null); openEdit(task) }}
+                  >
+                    {t('memoryTaskEdit')}
+                  </MenuItemButton>
+                  <MenuItemButton
+                    icon={<IconCopyOutlineRegular size={14} />}
+                    onSelect={() => { setOpenMenuId(null); copyTask(task) }}
+                  >
+                    {t('memoryTaskCopy')}
+                  </MenuItemButton>
+                  <MenuItemButton
+                    danger
+                    separatorBefore
+                    icon={<IconTrashOutlineRegular size={14} />}
+                    onSelect={() => { setOpenMenuId(null); removeTask(task) }}
+                  >
+                    {t('memoryTaskDelete')}
+                  </MenuItemButton>
+                </>
+              ) : (
+                <>
+                  {task.builtin && (
+                    <MenuItemButton
+                      icon={<IconDownloadOutlineRegular size={14} />}
+                      disabled={installedCopy !== undefined || busyId !== null || install === undefined}
+                      onSelect={() => { setOpenMenuId(null); installTask(task) }}
+                    >
+                      {installedCopy === undefined ? t('memoryTaskInstall') : t('memoryTaskInstalled')}
+                    </MenuItemButton>
+                  )}
+                  <MenuItemButton
+                    icon={<IconCopyOutlineRegular size={14} />}
+                    onSelect={() => { setOpenMenuId(null); copyTask(task) }}
+                  >
+                    {t('memoryTaskCopy')}
+                  </MenuItemButton>
+                </>
+              )}
+            </Menu>
+          </>
+        )}
+        dataAttributes={{
+          'data-memory-task': task.id,
+          'data-memory-task-tab': source,
+          'data-memory-task-kind': task.kind,
+        }}
+      />
     )
   }
 
@@ -556,9 +558,9 @@ export function MemoryTasksPanel({
         <div className={css.state}>{t('memoryTaskNoMatches')}</div>
       )}
       {status === 'ready' && visibleTasks.length > 0 && (
-        <ul className={css.list}>
+        <CardGrid>
           {visibleTasks.map(task => renderCard(task, tab))}
-        </ul>
+        </CardGrid>
       )}
 
       <Modal

@@ -25,7 +25,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Button, IconChevronDownOutlineRegular, IconChevronsUpDownOutlineRegular, IconDownloadOutlineRegular, Menu, Modal, Pill } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Button, CardGrid, CardRow, IconChevronDownOutlineRegular, IconChevronsUpDownOutlineRegular, IconDownloadOutlineRegular, Menu, Modal, Pill } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { SkillApi } from './api.ts'
 import type { MarketListing, MarketSkill, MarketSourceId, MarketSourceState } from './api.ts'
 import { categoryCounts, classifySkill, type SkillCategory } from './categories.ts'
@@ -224,54 +224,51 @@ export function MarketSection({ query, t, onInstalled }: MarketSectionProps): Re
         </Burger>
       ) : null}
       {blocked.length === 0 ? null : (
-        <ul className={css.cards} data-market-source-rows>
+        <CardGrid dataAttributes={{ 'data-market-source-rows': '' }}>
           {blocked.map(status => (
-            <li
+            <CardRow
               key={status.source}
-              className={css.row}
-              data-market-source={status.source}
-              data-market-state={status.state}
-              {...status.message === undefined ? {} : { title: status.message }}
-            >
-              <div className={css.rowMainStatic}>
-                <SkillFileIcon name={status.source} category="general" size={40} />
-                <span className={css.rowBody}>
-                  <span className={css.rowTitleRow}>
-                    <span className={css.rowTitle}>{t(SOURCE_LABEL_KEY[status.source])}</span>
-                  </span>
-                  <span className={css.rowSummary}>{t(STATE_KEY[status.state])}</span>
-                </span>
-              </div>
-            </li>
+              icon={<SkillFileIcon name={status.source} category="general" size={40} />}
+              title={t(SOURCE_LABEL_KEY[status.source])}
+              summary={t(STATE_KEY[status.state])}
+              tooltip={status.message}
+              dataAttributes={{
+                'data-market-source': status.source,
+                'data-market-state': status.state,
+              }}
+            />
           ))}
-        </ul>
+        </CardGrid>
       )}
       {shown.length === 0 ? <div className={css.status}>{t('market.empty')}</div> : (
         <>
-          <ul className={css.cards} data-market-list ref={listRef}>
+          <CardGrid listRef={listRef} dataAttributes={{ 'data-market-list': '' }}>
             {paged.map(({ skill, category: skillCategory }) => (
-              <li key={skill.source + ':' + skill.id} className={css.row} data-market-card={skill.name} data-market-source={skill.source} data-category={skillCategory}>
-                <button type="button" className={css.rowMain} onClick={() => { openConfirm(skill) }}>
-                  <SkillFileIcon name={skill.name} category={skillCategory} description={skill.description} size={40} />
-                  <span className={css.rowBody}>
-                    <span className={css.rowTitleRow}>
-                      <span className={css.rowTitle}>{skill.displayName ?? skill.name}</span>
-                      <span className={css.marketBadge} data-market-badge={skill.source}>
-                        {t(SOURCE_LABEL_KEY[skill.source])}
-                        <span className={css.marketBadgeCapability}>{SOURCE_PUBLISHABLE[skill.source] ? t('market.publishable') : t('market.readOnly')}</span>
-                      </span>
-                    </span>
-                    <span className={css.rowSummary}>{skill.description ?? ''}</span>
+              <CardRow
+                key={skill.source + ':' + skill.id}
+                icon={<SkillFileIcon name={skill.name} category={skillCategory} description={skill.description} size={40} />}
+                title={skill.displayName ?? skill.name}
+                badges={(
+                  <span className={css.marketBadge} data-market-badge={skill.source}>
+                    {t(SOURCE_LABEL_KEY[skill.source])}
+                    <span className={css.marketBadgeCapability}>{SOURCE_PUBLISHABLE[skill.source] ? t('market.publishable') : t('market.readOnly')}</span>
                   </span>
-                </button>
-                <div className={css.rowEnd}>
+                )}
+                summary={skill.description ?? ''}
+                trailing={(
                   <Button variant="outline" size="sm" icon={<IconDownloadOutlineRegular size={14} />} disabled={busy} onClick={() => { openConfirm(skill) }}>
                     {t('market.install')}
                   </Button>
-                </div>
-              </li>
+                )}
+                onOpen={() => { openConfirm(skill) }}
+                dataAttributes={{
+                  'data-market-card': skill.name,
+                  'data-market-source': skill.source,
+                  'data-category': skillCategory,
+                }}
+              />
             ))}
-          </ul>
+          </CardGrid>
           <ListPager page={current} pageCount={pageCount} t={t} onPageChange={setPage} listRef={listRef} />
         </>
       )}

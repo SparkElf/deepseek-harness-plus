@@ -11,10 +11,12 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 const css = readFileSync(fileURLToPath(new URL('../src/client/SkillCenterPage.module.css', import.meta.url)), 'utf8')
+const cardGridCss = readFileSync(fileURLToPath(new URL('../../../client/ui-primitives/src/client/CardGrid.module.css', import.meta.url)), 'utf8')
+const cardRowCss = readFileSync(fileURLToPath(new URL('../../../client/ui-primitives/src/client/CardRow.module.css', import.meta.url)), 'utf8')
 
-/** Declarations of one exact selector. */
-function declarations(selector: string): Map<string, string> | undefined {
-  const withoutComments = css.replace(/\/\*[\s\S]*?\*\//g, ' ')
+/** Declarations of one exact selector in one stylesheet. */
+function declarationsIn(source: string, selector: string): Map<string, string> | undefined {
+  const withoutComments = source.replace(/\/\*[\s\S]*?\*\//g, ' ')
   for (const [, selectorList = '', body = ''] of withoutComments.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     if (!selectorList.split(',').map(value => value.trim()).includes(selector)) continue
     const found = new Map<string, string>()
@@ -28,18 +30,23 @@ function declarations(selector: string): Map<string, string> | undefined {
   return undefined
 }
 
+/** Declarations of one exact selector in the skill center stylesheet. */
+function declarations(selector: string): Map<string, string> | undefined {
+  return declarationsIn(css, selector)
+}
+
 describe('SkillCenterPage grid layout', () => {
   it('lets rows grow to the tallest card instead of compressing them to a fraction', () => {
-    const cards = declarations('.cards')
+    const cards = declarationsIn(cardGridCss, '.cards')
     expect(cards).toBeDefined()
     expect(cards?.get('grid-auto-rows')).toBeUndefined()
     expect(cards?.get('align-content')).toBe('start')
     expect(cards?.get('align-items')).toBe('stretch')
-    expect(css).not.toMatch(/grid-auto-rows\s*:\s*(?:1fr|\d+px)/u)
+    expect(cardGridCss).not.toMatch(/grid-auto-rows\s*:\s*(?:1fr|\d+px)/u)
   })
 
   it('does not pin a row to a percentage of a grid track that is still being sized', () => {
-    const row = declarations('.row')
+    const row = declarationsIn(cardRowCss, '.row')
     expect(row?.get('height')).toBeUndefined()
     expect(row?.get('max-height')).toBeUndefined()
     expect(row?.get('display')).toBe('flex')
@@ -47,28 +54,28 @@ describe('SkillCenterPage grid layout', () => {
   })
 
   it('keeps rows equal-height within a grid row and the controls on one edge', () => {
-    expect(declarations('.cards')?.get('align-items')).toBe('stretch')
-    expect(declarations('.rowEnd')?.get('flex')).toBe('none')
-    expect(declarations('.row')?.get('min-height')).toBe('0')
+    expect(declarationsIn(cardGridCss, '.cards')?.get('align-items')).toBe('stretch')
+    expect(declarationsIn(cardRowCss, '.rowEnd')?.get('flex')).toBe('none')
+    expect(declarationsIn(cardRowCss, '.row')?.get('min-height')).toBe('0')
   })
 })
 
 describe('SkillCenterPage market row measurements', () => {
   it('uses the reference flat row: gap, padding, radius, and translucent hover fill', () => {
-    const row = declarations('.row')
+    const row = declarationsIn(cardRowCss, '.row')
     expect(row?.get('gap')).toBe('12px')
     expect(row?.get('padding')).toBe('8px')
     expect(row?.get('border-radius')).toBe('12px')
     expect(row?.get('background')).toBe('transparent')
     expect(row?.get('border')).toBe('0')
-    expect(css).toMatch(/\.row:hover\s*\{[^}]*background: var\(--dsw-alias-interactive-bg-hover\)/u)
+    expect(cardRowCss).toMatch(/\.row:hover\s*\{[^}]*background: var\(--dsw-alias-interactive-bg-hover\)/u)
     // Keyboard and touch get the fill without a hover pointer.
-    expect(css).toMatch(/\.row:focus-within\s*\{[^}]*background: var\(--dsw-alias-interactive-bg-hover\)/u)
-    expect(css).toMatch(/@media \(hover: none\)[\s\S]*?\.row:active/u)
+    expect(cardRowCss).toMatch(/\.row:focus-within\s*\{[^}]*background: var\(--dsw-alias-interactive-bg-hover\)/u)
+    expect(cardRowCss).toMatch(/@media \(hover: none\)[\s\S]*?\.row:active/u)
   })
 
   it('fills the column with readable rows and no fixed fraction track', () => {
-    const cards = declarations('.cards')
+    const cards = declarationsIn(cardGridCss, '.cards')
     expect(cards?.get('grid-template-columns')).toBe('repeat(auto-fill, minmax(min(100%, 320px), 1fr))')
     expect(cards?.get('column-gap')).toBe('16px')
     expect(cards?.get('row-gap')).toBe('4px')
@@ -86,9 +93,9 @@ describe('SkillCenterPage market row measurements', () => {
     expect(declarations('.group + .group')?.get('padding-top')).toBe('20px')
     expect(declarations('.groupTitle')?.get('font-size')).toBe('15px')
     expect(declarations('.groupTitle')?.get('font-weight')).toBe('600')
-    expect(declarations('.rowTitle')?.get('font-size')).toBe('15px')
-    expect(declarations('.rowSummary')?.get('font-size')).toBe('13px')
-    expect(declarations('.rowSummary')?.get('white-space')).toBe('nowrap')
+    expect(declarationsIn(cardRowCss, '.rowTitle')?.get('font-size')).toBe('15px')
+    expect(declarationsIn(cardRowCss, '.rowSummary')?.get('font-size')).toBe('13px')
+    expect(declarationsIn(cardRowCss, '.rowSummary')?.get('white-space')).toBe('nowrap')
     expect(declarations('.viewAll')?.get('margin-inline-start')).toBe('auto')
   })
 })
@@ -106,7 +113,7 @@ describe('SkillCenterPage narrow-screen framework', () => {
   it('collapses to one column and moves the tab strip to a fixed bottom bar at ≤860px', () => {
     expect(css).toMatch(/@media \(max-width: 860px\)/u)
     const narrow = css.slice(css.indexOf('@media (max-width: 860px)'))
-    expect(narrow).toMatch(/\.cards\s*\{[^}]*grid-template-columns: 1fr/u)
+    expect(cardGridCss).toMatch(/@media \(max-width: 860px\)[\s\S]*?\.cards\s*\{[^}]*grid-template-columns: 1fr/u)
     expect(narrow).toMatch(/\.tabs\s*\{[^}]*position: fixed/u)
     expect(narrow).toMatch(/\.tabs\s*\{[^}]*env\(safe-area-inset-bottom\)/u)
     expect(narrow).toMatch(/\.page\s*\{[^}]*env\(safe-area-inset-bottom\)/u)

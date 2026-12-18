@@ -1,0 +1,21 @@
+/* Responsive card track shared by catalog pages: as many cards as fit at a
+   readable 320px minimum, content-sized rows, and one column on narrow screens. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  align-content: start;
+  align-items: stretch;
+  column-gap: 16px;
+  row-gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 860px) {
+  .cards {
+    grid-template-columns: 1fr;
+    column-gap: 0;
+    row-gap: 8px;
+  }
+}

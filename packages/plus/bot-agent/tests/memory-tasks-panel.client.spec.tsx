@@ -56,6 +56,9 @@ describe('memory tasks panel', () => {
     expect(tab('market').textContent).toContain('2')
     expect(document.querySelector('[data-memory-task-tab="builtin"]')).toBeTruthy()
     expect(document.querySelector('[data-memory-task-icon="perception"]')).toBeTruthy()
+    const grid = document.querySelector('[data-memory-tasks] ul') as HTMLUListElement
+    expect(grid).toBeTruthy()
+    expect(Array.from(grid.children).every(child => child.tagName === 'LI')).toBe(true)
     expect(document.querySelector('[data-memory-task="task-1"]')).toBeNull()
     const builtinCard = document.querySelector('[data-memory-task="proactive-14"]') as HTMLElement
     expect(builtinCard.textContent).toContain('维度 1, 5')

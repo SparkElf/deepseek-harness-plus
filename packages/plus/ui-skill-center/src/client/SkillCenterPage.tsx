@@ -18,6 +18,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   Button,
+  CardGrid,
   FileTypeIcon,
   IconChevronRightOutlineRegular,
   IconPlusOutlineRegular,
@@ -164,9 +165,9 @@ function SkillGroupSection({ group, expanded, t, onToggle, renderRow }: SkillGro
           </button>
         ) : null}
       </h2>
-      <ul className={css.cards} ref={listRef}>
+      <CardGrid listRef={listRef}>
         {group.skills.length === 0 ? null : shown.map(skill => renderRow(skill, classifySkill(skill), group.key))}
-      </ul>
+      </CardGrid>
       {expanded ? <ListPager page={current} pageCount={pageCount} t={t} onPageChange={setPage} listRef={listRef} /> : null}
     </div>
   )
@@ -859,9 +860,9 @@ export function SkillCenterPage({
 
                     {state.kind === 'ready' && flat ? (
                       <>
-                        <ul className={css.cards} data-flat-list ref={flatListRef}>
+                        <CardGrid listRef={flatListRef} dataAttributes={{ 'data-flat-list': '' }}>
                           {pagedSkills.map(skill => renderRow(skill, skill.category, skill.groupKey))}
-                        </ul>
+                        </CardGrid>
                         <ListPager page={flatCurrent} pageCount={flatPageCount} t={t} onPageChange={setFlatPage} listRef={flatListRef} />
                       </>
                     ) : null}
