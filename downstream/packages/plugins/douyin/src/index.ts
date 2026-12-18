@@ -22,9 +22,12 @@ import {
   DouyinApiError,
   DouyinClient,
   DouyinVerifyError,
+  parseSearchResponse,
   type DouyinPublishTimeOption,
+  type DouyinSearchResult,
   type DouyinSortOption,
 } from './protocol.ts'
+import { runBrowserSearchCommand } from './browser-search.ts'
 
 /** The profile entry id the settings service addresses this plugin's config by. */
 export const DOUYIN_SETTINGS_NAMESPACE = 'douyin'
@@ -47,6 +50,13 @@ export interface DouyinConfig {
   requestDelayMs: Volatile<number>
   /** Per-request timeout in milliseconds. */
   requestTimeoutMs: Volatile<number>
+  /**
+   * Optional browser-assisted search fallback command. When non-empty and the
+   * protocol search fails with `verify_check` (or no cookie session exists),
+   * the Host runs this command with a JSON request on stdin and reads the raw
+   * search envelope JSON from stdout. Empty disables the fallback.
+   */
+  searchCommand: Volatile<string>
 }
 
 /** One resolved snapshot of the config, read live per operation. */
@@ -55,6 +65,7 @@ export interface ResolvedDouyinConfig {
   sessionPath: string
   requestDelayMs: number
   requestTimeoutMs: number
+  searchCommand: string
 }
 
 /** Schema for the settings section. */
@@ -63,6 +74,7 @@ export const Config = z.object({
   sessionPath: z.string().default('').volatile(),
   requestDelayMs: z.number().step(1).min(0).max(10000).default(DEFAULT_REQUEST_DELAY_MS).volatile(),
   requestTimeoutMs: z.number().step(1).min(1000).max(120000).default(DEFAULT_REQUEST_TIMEOUT_MS).volatile(),
+  searchCommand: z.string().default('').volatile(),
 })
 
 /** Cordis assembly must provide WebServer before the plugin registers its routes. */
@@ -183,6 +195,7 @@ export function apply(ctx: Context, config: DouyinConfig): void {
     sessionPath: config.sessionPath.get(),
     requestDelayMs: config.requestDelayMs.get(),
     requestTimeoutMs: config.requestTimeoutMs.get(),
+    searchCommand: config.searchCommand.get(),
   })
   const current = (): ResolvedDouyinConfig => ({ ...resolved(), ...overrides })
   const log = ctx.logger
@@ -274,6 +287,30 @@ export function apply(ctx: Context, config: DouyinConfig): void {
     requireEnabled()
     if (!state.hasSession) throw new Error(NOT_LOGGED_IN_MESSAGE)
     return client
+  }
+
+  /** Run the optional browser-assisted fallback command and parse its search envelope. */
+  const browserFallbackSearch = async (
+    keyword: string,
+    options: { count: number; offset: number; sort: DouyinSortOption; publishTime: DouyinPublishTimeOption },
+  ): Promise<DouyinSearchResult> => {
+    const command = current().searchCommand.trim()
+    if (command === '') throw new Error('未配置浏览器辅助搜索命令（searchCommand）。')
+    const timeoutMs = Math.max(current().requestTimeoutMs, 30000)
+    const stdout = await runBrowserSearchCommand(command, { keyword, ...options }, timeoutMs)
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(stdout.trim()) as unknown
+    } catch (error) {
+      const sample = stdout.trim().slice(0, 160)
+      throw new Error(`浏览器辅助搜索命令没有输出合法的 JSON（stderr/stdout 片段：${sample === '' ? '空' : sample}）。`, { cause: error })
+    }
+    const record = typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? parsed as Record<string, unknown> : {}
+    const nil = record.search_nil_info
+    if (typeof nil === 'object' && nil !== null && (nil as Record<string, unknown>).search_nil_type === 'verify_check') {
+      throw new DouyinVerifyError('浏览器辅助搜索也收到了 verify_check：请确认已登录的抖音页面在 ego-browser 中打开并处于可搜索状态。')
+    }
+    return parseSearchResponse(record)
   }
 
   /** Verify the stored session live through the self-profile endpoint. */
@@ -388,14 +425,28 @@ export function apply(ctx: Context, config: DouyinConfig): void {
         if (!['all', 'day', 'week', 'half_year'].includes(publishTime)) throw new Error('publish_time 仅支持 all、day、week、half_year。')
         const count = Number.isFinite(args.count) ? Math.min(50, Math.max(1, Math.floor(args.count ?? 16))) : 16
         const offset = Number.isFinite(args.offset) ? Math.max(0, Math.floor(args.offset ?? 0)) : 0
-        const active = await requireSession()
-        const result = await active.searchVideos(keyword, {
+        await ensureReady()
+        requireEnabled()
+        const options = {
           count,
           offset,
           sort: sort as DouyinSortOption,
           publishTime: publishTime as DouyinPublishTimeOption,
-        })
-        return jsonResult({ keyword, offset, ...result })
+        }
+        const hasFallback = current().searchCommand.trim() !== ''
+        if (!state.hasSession) {
+          if (!hasFallback) throw new Error(NOT_LOGGED_IN_MESSAGE)
+          const fallback = await browserFallbackSearch(keyword, options)
+          return jsonResult({ keyword, offset, source: 'browser-fallback', ...fallback })
+        }
+        try {
+          const result = await client.searchVideos(keyword, options)
+          return jsonResult({ keyword, offset, source: 'protocol', ...result })
+        } catch (error) {
+          if (!(error instanceof DouyinVerifyError) || !hasFallback) throw error
+          const fallback = await browserFallbackSearch(keyword, options)
+          return jsonResult({ keyword, offset, source: 'browser-fallback', ...fallback })
+        }
       },
     })))
 
@@ -471,6 +522,11 @@ export function apply(ctx: Context, config: DouyinConfig): void {
             if ('requestTimeoutMs' in body) {
               if (typeof body.requestTimeoutMs !== 'number' || !Number.isFinite(body.requestTimeoutMs)) throw new Error('requestTimeoutMs 必须是数字。')
               patch.requestTimeoutMs = Math.min(120000, Math.max(1000, Math.floor(body.requestTimeoutMs)))
+            }
+            if ('searchCommand' in body) {
+              if (typeof body.searchCommand !== 'string') throw new Error('searchCommand 必须是字符串。')
+              if (body.searchCommand.length > 2000) throw new Error('searchCommand 过长。')
+              patch.searchCommand = body.searchCommand.trim()
             }
             await persistConfig(patch)
             client.setRequestDelayMs(current().requestDelayMs)

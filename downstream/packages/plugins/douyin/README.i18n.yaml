@@ -9,20 +9,23 @@
   en: 57bf449efac2cbf9
   zh: 6d62200d694acd5c
 /sparkelf-dsh-douyin/configuration:
-  en: bf274256f19a42f6
-  zh: 4c821b27da599247
+  en: 81af7ff0740cc253
+  zh: 5e90f9feabbcfc00
 /sparkelf-dsh-douyin/cookie-login:
   en: 2f9ce034154e492e
   zh: 904cd71d572b59c4
 /sparkelf-dsh-douyin/tools-and-skill:
-  en: 30dde81fb7182701
-  zh: cf130ee4da0e615d
+  en: fe43e222fadb0a22
+  zh: a2c00acc44c128a1
 /sparkelf-dsh-douyin/session-storage-and-signing:
   en: 3445aaefe8bc4fce
   zh: fa2c7c943db20120
+/sparkelf-dsh-douyin/browser-assisted-search-fallback:
+  en: ddb838cd972d361f
+  zh: 93ee20052b40939b
 /sparkelf-dsh-douyin/known-limitations:
-  en: 6e9620a7e3981019
-  zh: 85249fdb4971b573
+  en: f2af4abac72714cc
+  zh: 56eb6cbf4e11c7fe
 /sparkelf-dsh-douyin/verification:
-  en: 608a08264beee0eb
-  zh: 3483a80d1300cfc7
+  en: bbde14586f62f94a
+  zh: ee4623893273c11b

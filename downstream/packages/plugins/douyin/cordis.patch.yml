@@ -6,3 +6,4 @@
         sessionPath: ''
         requestDelayMs: 1500
         requestTimeoutMs: 20000
+        searchCommand: ''

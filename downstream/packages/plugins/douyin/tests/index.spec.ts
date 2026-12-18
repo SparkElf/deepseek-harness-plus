@@ -298,6 +298,68 @@ describe('data tools', () => {
     await expect(h.tool('dy_search_videos').execute({ keyword: '', sort: 'general' } as never)).rejects.toThrow('keyword 不能为空')
   })
 
+  it('falls back to the configured browser-assisted search command after verify_check', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'douyin-helper-'))
+    cleanup.push(() => rm(dir, { recursive: true, force: true }))
+    const helper = join(dir, 'helper.mjs')
+    const { writeFile } = await import('node:fs/promises')
+    await writeFile(helper, [
+      "let raw = ''",
+      "process.stdin.setEncoding('utf8')",
+      "process.stdin.on('data', c => { raw += c })",
+      "process.stdin.on('end', () => {",
+      "  const req = JSON.parse(raw)",
+      "  if (req.keyword !== '宠物' || req.count !== 12) { process.exit(2) }",
+      "  process.stdout.write(JSON.stringify({ status_code: 0, cursor: 16, has_more: 1, data: [{ aweme_info: " + JSON.stringify(AWEME) + " }] }))",
+      '})',
+    ].join('\n'))
+    const h = await boot({
+      session: SESSION,
+      config: { searchCommand: `${JSON.stringify(process.execPath)} ${JSON.stringify(helper)}` },
+      handler: () => jsonResponse({ status_code: 0, aweme_list: null, data: [], search_nil_info: { search_nil_type: 'verify_check' } }),
+    })
+    const result = await h.tool('dy_search_videos').execute({ keyword: '宠物', count: 12 } as never) as {
+      source: string
+      items: Array<{ id: string; desc: string }>
+      hasMore: boolean
+    }
+    expect(result.source).toBe('browser-fallback')
+    expect(result.hasMore).toBe(true)
+    expect(result.items[0]).toMatchObject({ id: '7693908395836919049', desc: '宠物排名从夯到拉！' })
+  })
+
+  it('uses the fallback without a cookie session when a search command is configured, and reports helper failures', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'douyin-helper-'))
+    cleanup.push(() => rm(dir, { recursive: true, force: true }))
+    const helper = join(dir, 'helper.mjs')
+    const { writeFile } = await import('node:fs/promises')
+    await writeFile(helper, "process.stdin.resume(); process.stdin.on('end', () => process.stdout.write(JSON.stringify({ status_code: 0, cursor: 16, has_more: 0, data: [{ aweme_info: " + JSON.stringify(AWEME) + " }] })))")
+    const h = await boot({
+      config: { searchCommand: `${JSON.stringify(process.execPath)} ${JSON.stringify(helper)}` },
+      handler: () => { throw new Error('unexpected network call') },
+    })
+    const result = await h.tool('dy_search_videos').execute({ keyword: '宠物' } as never) as { source: string; items: unknown[] }
+    expect(result.source).toBe('browser-fallback')
+    expect(result.items).toHaveLength(1)
+    expect(h.calls).toHaveLength(0)
+
+    const bad = await boot({
+      session: SESSION,
+      config: { searchCommand: `${JSON.stringify(process.execPath)} -e "process.exit(3)"` },
+      handler: () => jsonResponse({ status_code: 0, aweme_list: null, data: [], search_nil_info: { search_nil_type: 'verify_check' } }),
+    })
+    await expect(bad.tool('dy_search_videos').execute({ keyword: '宠物' } as never)).rejects.toThrow('浏览器辅助搜索命令失败')
+  })
+
+  it('stores searchCommand through the config route', async () => {
+    const h = await boot({ handler: () => jsonResponse({ status_code: 0 }) })
+    const saved = await h.call('POST', '/api/douyin/config', { searchCommand: '  node helper.mjs  ' })
+    expect(saved.status).toBe(200)
+    const rejected = await h.call('POST', '/api/douyin/config', { searchCommand: 42 })
+    expect(rejected.status).toBe(400)
+    expect(String(rejected.json.error)).toContain('searchCommand 必须是字符串')
+  })
+
   it('reads comments and video detail through their signed endpoints', async () => {
     const h = await boot({
       session: SESSION,

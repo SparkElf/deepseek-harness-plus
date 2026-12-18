@@ -41,7 +41,8 @@
     "README.zh.md",
     "LICENSE",
     "skills/douyin/SKILL.md",
-    "skills/douyin/references/**/*"
+    "skills/douyin/references/**/*",
+    "scripts/ego-search.mjs"
   ],
   "scripts": {
     "build": "rm -rf lib && tsdown",
