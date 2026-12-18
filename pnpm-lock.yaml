@@ -5743,10 +5743,10 @@ importers:
         specifier: ^0.35.2-sparkelf.1
         version: link:../../../downstream/packages/forks/dsh-better-sidebar
       '@sparkelf/dsh-bot-agent':
-        specifier: ^0.2.9-alpha.295
+        specifier: ^0.2.9-alpha.296
         version: link:../../plus/bot-agent
       '@sparkelf/dsh-client-ui-skill-center':
-        specifier: ^0.2.9-alpha.286
+        specifier: ^0.2.9-alpha.287
         version: link:../../plus/ui-skill-center
       '@sparkelf/dsh-cockpit-3d-generator':
         specifier: ^0.1.4
