@@ -5,8 +5,10 @@ import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import * as Xiaohongshu from '../src/index.ts'
+import { decryptCaptchaValue, encryptCaptchaValue, CAPTCHA_INFO_KEY } from '../src/captcha.ts'
 import { XhsVerifyError } from '../src/protocol.ts'
 import { XhsSessionStore, type XiaohongshuSession } from '../src/session.ts'
+import { encodePng, makeSyntheticCaptcha, makeSyntheticCaptchaPngs } from './png-fixture.ts'
 
 /** WebServer stub: captures the plugin's route registration. */
 class WebServerStub extends Service {
@@ -221,6 +223,7 @@ describe('registration', () => {
   it('registers all xhs tools with the hidden xiaohongshu group and the skill carrier', async () => {
     const h = await boot({ handler: () => jsonResponse({ code: 0, success: true, data: {} }) })
     expect([...h.tools.tools.keys()].sort()).toEqual([
+      'xhs_captcha_solve',
       'xhs_collect_note',
       'xhs_comment_note',
       'xhs_delete_comment',
@@ -714,6 +717,136 @@ describe('write tools after login', () => {
         : jsonResponse({ code: 0, success: true, data: {} }),
     })
     await expect(h.tool('xhs_delete_note').execute({ note_id: 'n-1' } as never)).rejects.toThrow('未被确认删除')
+  })
+})
+
+describe('captcha solving through model tools', () => {
+  it('captures a 471 challenge, downloads images, submits the angle, and lets the next request pass', async () => {
+    const { backgroundPng, captchaPng } = makeSyntheticCaptchaPngs(73)
+    const encryptedInfo = encryptCaptchaValue(JSON.stringify({
+      backgroundUrl: 'https://picasso-static.xiaohongshu.com/bg_test.png',
+      captchaUrl: 'https://picasso-static.xiaohongshu.com/center_test.png',
+    }), CAPTCHA_INFO_KEY)
+    let solved = false
+    let searchCalls = 0
+    let checkBody: Record<string, unknown> | undefined
+    const h = await boot({
+      session: SESSION,
+      handler: (call) => {
+        if (call.path === '/api/sns/web/v1/search/notes') {
+          searchCalls += 1
+          if (!solved) return jsonResponse({ code: 0, success: true, data: {} }, 471, { verifytype: '124', verifyuuid: 'uuid-1' })
+          return jsonResponse({ code: 0, success: true, data: { items: [], has_more: false } })
+        }
+        if (call.path === '/api/redcaptcha/v2/captcha/register') {
+          return jsonResponse({ code: 0, success: true, data: { rid: 'rid-1', captchaInfo: encryptedInfo } })
+        }
+        if (call.path === '/api/redcaptcha/v2/captcha/check') {
+          checkBody = call.body
+          solved = true
+          return jsonResponse({ code: 0, success: true, data: { result: { success: true } } })
+        }
+        if (call.url === 'https://picasso-static.xiaohongshu.com/bg_test.png') {
+          return new Response(new Uint8Array(backgroundPng), { status: 200, headers: { 'content-type': 'image/png' } })
+        }
+        if (call.url === 'https://picasso-static.xiaohongshu.com/center_test.png') {
+          return new Response(new Uint8Array(captchaPng), { status: 200, headers: { 'content-type': 'image/png' } })
+        }
+        return jsonResponse({ code: 0, success: true, data: {} })
+      },
+    })
+
+    await expect(h.tool('xhs_search_notes').execute({ keyword: '咖啡' } as never)).rejects.toThrow('人机验证')
+    expect(h.calls.filter(call => call.path === '/api/redcaptcha/v2/captcha/register')).toHaveLength(0)
+
+    const started = await h.tool('xhs_captcha_solve').execute({} as never) as Record<string, unknown>
+    expect(started.rid).toBe('rid-1')
+    expect(String(started.backgroundPath)).toContain('background-rid-1.png')
+    expect(String(started.captchaPath)).toContain('captcha-rid-1.png')
+    expect(typeof started.suggestedAngle).toBe('number')
+    const suggested = Number(started.suggestedAngle)
+    expect(Math.min(Math.abs(suggested - 73), 360 - Math.abs(suggested - 73))).toBeLessThanOrEqual(2)
+    expect(String(started.instructions)).toContain('read_image')
+    await stat(String(started.backgroundPath))
+    await stat(String(started.captchaPath))
+
+    const registerCall = h.calls.find(call => call.path === '/api/redcaptcha/v2/captcha/register')!
+    expect(registerCall.method).toBe('POST')
+    expect(registerCall.headers['x-s']).toMatch(/^XYS_/)
+    expect(registerCall.body).toEqual({
+      captchaVersion: '2.0.0',
+      secretId: '000',
+      sourceSite: '',
+      verifyBiz: 471,
+      verifyType: '124',
+      verifyUuid: 'uuid-1',
+    })
+
+    const submitted = await h.tool('xhs_captcha_solve').execute({ angle: 90 } as never) as Record<string, unknown>
+    expect(submitted).toMatchObject({ success: true, rid: 'rid-1', angle: 90, mouseEnd: 72 })
+    expect(checkBody).toBeDefined()
+    const check = checkBody!
+    expect(check).toMatchObject({
+      captchaVersion: '2.0.0',
+      checkCount: 2,
+      rid: 'rid-1',
+      sourceSite: '',
+      verifyBiz: 471,
+      verifyType: '124',
+      verifyUuid: 'uuid-1',
+    })
+    const fields = JSON.parse(String(check.captchaInfo)) as Record<string, string>
+    expect(decryptCaptchaValue(fields.mouseEnd ?? '', 'WquqhEkd')).toBe('72')
+    expect(decryptCaptchaValue(fields.width ?? '', 'WquqhEkd')).toBe('286')
+    expect(Number(decryptCaptchaValue(fields.time ?? '', 'vPMvCY4K'))).toBeGreaterThan(0)
+    const track = JSON.parse(decryptCaptchaValue(fields.track ?? '', 'PYrm8rMk')) as number[][]
+    expect(track[track.length - 1]?.[0]).toBe(72)
+    await expect(stat(String(started.backgroundPath))).rejects.toThrow()
+
+    const after = await h.tool('xhs_search_notes').execute({ keyword: '咖啡' } as never) as Record<string, unknown>
+    expect(after).toMatchObject({ keyword: '咖啡', items: [], hasMore: false })
+    expect(searchCalls).toBe(2)
+  })
+
+  it('reports missing challenges, failed checks, and the disabled state clearly', async () => {
+    const png = encodePng(makeSyntheticCaptcha(0))
+    const h = await boot({
+      session: SESSION,
+      handler: (call) => {
+        if (call.path === '/api/sns/web/v1/search/notes') {
+          return jsonResponse({ code: 0, success: true, data: {} }, 471, { verifytype: '124', verifyuuid: 'uuid-2' })
+        }
+        if (call.path === '/api/redcaptcha/v2/captcha/register') {
+          return jsonResponse({
+            code: 0,
+            success: true,
+            data: {
+              rid: 'rid-2',
+              captchaInfo: encryptCaptchaValue(JSON.stringify({
+                backgroundUrl: 'https://picasso-static.xiaohongshu.com/bg2.png',
+                captchaUrl: 'https://picasso-static.xiaohongshu.com/center2.png',
+              }), CAPTCHA_INFO_KEY),
+            },
+          })
+        }
+        if (call.path === '/api/redcaptcha/v2/captcha/check') {
+          return jsonResponse({ code: 0, success: true, data: { result: { success: false, code: 421, message: 'fail to pass ps' } } })
+        }
+        if (call.url.endsWith('bg2.png') || call.url.endsWith('center2.png')) {
+          return new Response(new Uint8Array(png), { status: 200, headers: { 'content-type': 'image/png' } })
+        }
+        return jsonResponse({ code: 0, success: true, data: {} })
+      },
+    })
+    await expect(h.tool('xhs_captcha_solve').execute({} as never)).rejects.toThrow('没有待处理')
+    await expect(h.tool('xhs_captcha_solve').execute({ angle: 10 } as never)).rejects.toThrow('没有待提交')
+    await expect(h.tool('xhs_search_notes').execute({ keyword: '咖啡' } as never)).rejects.toThrow('人机验证')
+    const started = await h.tool('xhs_captcha_solve').execute({} as never) as Record<string, unknown>
+    expect(started.rid).toBe('rid-2')
+    await expect(h.tool('xhs_captcha_solve').execute({ angle: 10 } as never)).rejects.toThrow('code=421')
+    const disabled = await h.call('POST', '/api/xiaohongshu/config', { enabled: false })
+    expect(disabled.status).toBe(200)
+    await expect(h.tool('xhs_captcha_solve').execute({ angle: 10 } as never)).rejects.toThrow('已停用')
   })
 })
 

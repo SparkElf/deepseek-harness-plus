@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-18-xiaohongshu-captcha-assist.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-18-xiaohongshu-captcha-assist.md
+/agent-note-xiaohongshu-rotation-captcha-assist:
+  en: eda00acd0f5505cf
+  zh: f2e1060a2d9e5d28
+/agent-note-xiaohongshu-rotation-captcha-assist/problem:
+  en: d834a9fc679a172f
+  zh: 27a28053e9a7527b
+/agent-note-xiaohongshu-rotation-captcha-assist/decision:
+  en: 4bcd6f04c240f1d7
+  zh: 515ec1a9aa02b5e1
+/agent-note-xiaohongshu-rotation-captcha-assist/alternatives-considered:
+  en: 49de244f2ff5522e
+  zh: 5cb0ecb55d06851d
+/agent-note-xiaohongshu-rotation-captcha-assist/consequences:
+  en: 76ca613f66248a37
+  zh: 869fb3183e4851e1
