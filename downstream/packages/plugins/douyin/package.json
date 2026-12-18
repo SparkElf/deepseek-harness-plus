@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-douyin",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "icon": "./icon.svg",
   "description": "Douyin (抖音) connector: durable web cookie-jar session, signed Douyin web API client, and hidden model tools for searching public videos, reading video comments, and checking login status. Unofficial web API; no browser required.",
   "type": "module",
