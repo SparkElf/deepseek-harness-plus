@@ -1,5 +1,6 @@
 /** Host registry and HTTP adapter for generic Connection RPC channels. */
 
+import { createHash } from 'node:crypto'
 import { Context, Service } from '@deepseek-ai/cordis'
 import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
 import type { PeerScope, Principal } from '@deepseek-ai/dsh-typert-protocol'
@@ -29,6 +30,8 @@ import type {
 const INVALID_REQUEST_RPC_ID = brandString<RpcIdType>('invalid-request')
 const CHANNEL_PATTERN = /^\/[A-Za-z0-9._~-]+$/
 const ENDPOINT_SEGMENT_PATTERN = /^[A-Za-z0-9_$.-]+$/
+/** Opt-in request header enabling ETag/304 revalidation for a read RPC response. */
+const RPC_ETAG_REQUEST_HEADER = 'x-dsh-rpc-etag'
 
 interface ConnectionRpcInterceptor {
   readonly matches: ConnectionRpcEndpointMatcher
@@ -273,12 +276,33 @@ function rpcFetchHandler(
 
       try {
         const result = await handler(endpoint, message.payload, request.signal, peer)
-        return fullResponse(message.rpcId, result)
+        return conditionalResponse(request, message.rpcId, result)
       } catch (error) {
         return new Response(`handler failure: ${String(error)}`, { status: 500 })
       }
     },
   }
+}
+
+/**
+ * Answer one opt-in cacheable RPC read. The ETag hashes only the stable result
+ * (never the per-request rpcId), so an unchanged value answers 304 and the
+ * caller can replay its cached envelope under the current rpcId.
+ * @param request - RPC HTTP request carrying the opt-in and conditional headers.
+ * @param rpcId - Correlation id of the current request.
+ * @param result - Handler result before envelope framing.
+ * @returns the ordinary envelope, an ETag-tagged envelope, or 304 when unchanged.
+ */
+function conditionalResponse(request: Request, rpcId: RpcIdType, result: Awaited<ReturnType<ConnectionRpcHandler>>): Response {
+  if (request.headers.get(RPC_ETAG_REQUEST_HEADER) !== '1' || !result.ok || (result.attachments?.length ?? 0) > 0) {
+    return fullResponse(rpcId, result)
+  }
+  const etag = '"' + createHash('sha256').update(JSON.stringify(result)).digest('base64url') + '"'
+  if (request.headers.get('if-none-match') === etag) return new Response(null, { status: 304, headers: { etag } })
+  const response = fullResponse(rpcId, result)
+  const headers = new Headers(response.headers)
+  headers.set('etag', etag)
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers })
 }
 
 function invalidEnvelopeResponse(body: unknown, issues: readonly object[]): Response {

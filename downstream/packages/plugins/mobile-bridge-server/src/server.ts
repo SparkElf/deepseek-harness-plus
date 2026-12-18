@@ -111,10 +111,10 @@ button.ghost:hover{background:var(--secondary-hover)}
 button:disabled{opacity:.6;cursor:wait}
 #l{margin-top:22px}
 p.err{min-height:20px;margin:12px 0 0;color:var(--danger);font-size:13px;line-height:20px}
-@media(max-width:340px){main{padding:0 2px}.brand img{width:168px}.preferences{justify-content:flex-start}.preferences button{padding:0 8px}.codeRow{grid-template-columns:minmax(0,1fr) 82px}}
+select{width:100%;min-width:0;height:46px;border:0;border-radius:8px;font:inherit;padding:0 13px;outline:none;background:var(--field);color:var(--label);font-size:15px}select:focus{background:var(--field-focus);box-shadow:inset 0 -2px 0 var(--primary)}.service{display:grid;gap:8px;margin-top:18px}.serviceHint{margin:0;color:var(--muted);font-size:12px;line-height:18px;word-break:break-all}.serviceCustom{display:grid;gap:8px}.pairOptions{display:grid;gap:12px;margin-top:26px}.pairCodeRow{display:grid;grid-template-columns:minmax(0,1fr) 118px;align-items:end;gap:8px}.pairDivider{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px}.pairDivider::before,.pairDivider::after{content:"";height:1px;flex:1;background:var(--secondary)}.hint{margin:0;color:var(--muted);font-size:12px;line-height:18px}@media(max-width:340px){main{padding:0 2px}.brand img{width:168px}.preferences{justify-content:flex-start}.preferences button{padding:0 8px}.codeRow{grid-template-columns:minmax(0,1fr) 82px}.pairCodeRow{grid-template-columns:minmax(0,1fr) 102px}}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 </style></head><body>
-<main aria-labelledby="title"><header class="brand"><img src="${DEEPSEEK_LOGO_DATA_URL}" alt="DeepSeek"><span class="product">Harness Mobile</span></header><nav class="preferences" aria-label="显示偏好"><div class="segmented"><button id="langZh" type="button" aria-pressed="true">中文</button><button id="langEn" type="button" aria-pressed="false">EN</button></div><div class="segmented"><button id="themeLight" type="button" aria-pressed="false" data-i18n="light">浅色</button><button id="themeDark" type="button" aria-pressed="true" data-i18n="dark">深色</button></div></nav><div class="intro"><h1 id="title" data-i18n="title">移动连接</h1></div><section class="scanFirst" id="scanFirst"><p data-i18n="scanFirst">请扫描桌面端二维码</p><button id="openScanner" class="scanButton" type="button" data-i18n="openScanner">打开相机扫码</button></section><section id="loginForm" hidden><div class="field"><label for="e" data-i18n="email">邮箱</label><input id="e" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com" data-i18n-placeholder="emailPlaceholder"></div><div class="codeRow"><div class="field"><label for="c" data-i18n="code">验证码</label><input id="c" inputmode="numeric" autocomplete="one-time-code" placeholder="6 位验证码" data-i18n-placeholder="codePlaceholder"></div><button id="s" class="ghost" type="button" data-i18n="send">发送</button></div><div class="field"><label for="b" data-i18n="pairingCode">配对码</label><input id="b" autocomplete="off" placeholder="6 位字符" data-i18n-placeholder="pairingPlaceholder"></div><button id="l" type="button" data-i18n="connect">登录并连接</button><p class="err" id="x" role="alert"></p></section></main><section id="scanner" class="scanner" role="dialog" aria-modal="true" aria-labelledby="scannerTitle" hidden><header class="scannerHeader"><h2 id="scannerTitle" data-i18n="scannerTitle">扫描配对二维码</h2><button id="closeScanner" class="scannerClose" type="button" aria-label="关闭相机" data-i18n-aria-label="closeScanner">×</button></header><div class="scannerStage"><video id="scannerVideo" autoplay muted playsinline></video><div id="scannerFrame" class="scannerFrame" aria-hidden="true"><svg id="wasmOutline" class="wasmOutline" aria-hidden="true"><polygon id="wasmOutlinePolygon"></polygon></svg></div></div><p id="scannerStatus" class="scannerStatus" role="status" data-i18n="cameraStarting">正在打开相机</p></section>
+<main aria-labelledby="title"><header class="brand"><img src="${DEEPSEEK_LOGO_DATA_URL}" alt="DeepSeek"><span class="product">Harness Mobile</span></header><nav class="preferences" aria-label="显示偏好"><div class="segmented"><button id="langZh" type="button" aria-pressed="true">中文</button><button id="langEn" type="button" aria-pressed="false">EN</button></div><div class="segmented"><button id="themeLight" type="button" aria-pressed="false" data-i18n="light">浅色</button><button id="themeDark" type="button" aria-pressed="true" data-i18n="dark">深色</button></div></nav><div class="intro"><h1 id="title" data-i18n="title">移动连接</h1></div><section class="service" id="serviceSection" aria-labelledby="serviceLabel"><label id="serviceLabel" for="serviceSelect" data-i18n="service">桥接服务</label><select id="serviceSelect" autocomplete="off"><option value="default" data-i18n="serviceDefault">tokensfree（https://www.tokensfree.eu.cc）</option><option value="custom" data-i18n="serviceCustom">自定义服务…</option></select><p class="serviceHint" id="serviceHint"></p><div class="serviceCustom" id="customService" hidden><input id="serviceUrl" type="url" inputmode="url" autocomplete="url" placeholder="https://example.com" data-i18n-placeholder="serviceUrlPlaceholder"><button id="serviceSwitch" class="ghost" type="button" data-i18n="serviceSwitch">使用此服务</button></div><p class="err" id="serviceError" role="alert"></p></section><section class="pairOptions" id="pairOptions" aria-labelledby="pairOptionsTitle"><section class="scanFirst" id="scanFirst"><p data-i18n="scanFirst">请扫描桌面端二维码</p><button id="openScanner" class="scanButton" type="button" data-i18n="openScanner">打开相机扫码</button></section><div class="pairDivider" data-i18n="orPairCode">或输入配对码</div><div class="pairCodeRow"><div class="field"><label for="pc" data-i18n="pairingCode">配对码</label><input id="pc" autocomplete="off" autocapitalize="characters" maxlength="6" placeholder="6 位配对码" data-i18n-placeholder="pairingCodePlaceholder"></div><button id="pairConnect" type="button" data-i18n="pairConnect">用配对码连接</button></div><p class="hint" data-i18n="pairCodeHint">输入桌面端显示的 6 位配对码即可配对，无需扫码。</p></section><section id="loginForm" hidden><div class="field"><label for="e" data-i18n="email">邮箱</label><input id="e" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com" data-i18n-placeholder="emailPlaceholder"></div><div class="codeRow"><div class="field"><label for="c" data-i18n="code">验证码</label><input id="c" inputmode="numeric" autocomplete="one-time-code" placeholder="6 位验证码" data-i18n-placeholder="codePlaceholder"></div><button id="s" class="ghost" type="button" data-i18n="send">发送</button></div><div class="field"><label for="b" data-i18n="pairingCode">配对码</label><input id="b" autocomplete="off" placeholder="6 位字符" data-i18n-placeholder="pairingPlaceholder"></div><button id="l" type="button" data-i18n="connect">登录并连接</button></section><p class="err" id="x" role="alert"></p></main><section id="scanner" class="scanner" role="dialog" aria-modal="true" aria-labelledby="scannerTitle" hidden><header class="scannerHeader"><h2 id="scannerTitle" data-i18n="scannerTitle">扫描配对二维码</h2><button id="closeScanner" class="scannerClose" type="button" aria-label="关闭相机" data-i18n-aria-label="closeScanner">×</button></header><div class="scannerStage"><video id="scannerVideo" autoplay muted playsinline></video><div id="scannerFrame" class="scannerFrame" aria-hidden="true"><svg id="wasmOutline" class="wasmOutline" aria-hidden="true"><polygon id="wasmOutlinePolygon"></polygon></svg></div></div><p id="scannerStatus" class="scannerStatus" role="status" data-i18n="cameraStarting">正在打开相机</p></section>
 <script src="/bridge/shell-guard.js"></script><script src="/bridge/client.js"></script></body></html>`
 
 function json(res: ServerResponse, status: number, body: unknown): void {
@@ -178,6 +178,8 @@ interface PairingTicketRecord {
   used: boolean
   sessionDays: number
   email2fa?: string
+  /** E2EE pairing payload sealed under the pairing code; absent for older desktop clients. */
+  sealedSecret?: string
 }
 
 function bearerToken(req: IncomingMessage): string {
@@ -554,6 +556,15 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
         } catch (error) { fail(res, 401, 'pairing verification failed', error) }
         return
       }
+      if (req.method === 'POST' && url.pathname === '/bridge/api/pair/code') {
+        try {
+          const { code } = JSON.parse(await readBody(req)) as { code: string }
+          const ticket = liveTicket(code)
+          if (ticket.sealedSecret === undefined) throw new Error('pairing code requires QR scan')
+          json(res, 200, { sealedSecret: ticket.sealedSecret, expiresAt: ticket.expiresAt })
+        } catch (error) { fail(res, 401, 'pairing code secret read failed', error) }
+        return
+      }
       const token = cookieToken(req) || bearerToken(req)
       if (req.method === 'POST' && url.pathname === PUSH_REGISTER_PATH) {
         try {
@@ -626,6 +637,22 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
           const openlink = await generateScheme(options.wechatScheme, query.slice(0, 512))
           json(res, 200, { openlink })
         } catch (error) { fail(res, 502, 'wechat scheme failed', error) }
+        return
+      }
+      if (req.method === 'POST' && url.pathname === '/bridge/api/bridge/secret') {
+        try {
+          const { bridgeId, bridgeToken, code, sealedSecret } = JSON.parse(await readBody(req)) as { bridgeId: string; bridgeToken: string; code: string; sealedSecret: string }
+          if (!/^[a-f0-9]{32}$/u.test(bridgeId) || typeof bridgeToken !== 'string') throw new Error('invalid bridge credentials')
+          store.verifyBridge(bridgeId, bridgeToken)
+          if (typeof code !== 'string' || !/^[a-f0-9]{6}$/u.test(code)) throw new Error('invalid pairing code')
+          const ticket = tickets.get(code)
+          if (ticket === undefined || ticket.bridgeId !== bridgeId) throw new Error('unknown pairing code')
+          if (ticket.used) throw new Error('pairing code already used')
+          if (ticket.expiresAt <= Date.now()) throw new Error('pairing code expired')
+          if (typeof sealedSecret !== 'string' || sealedSecret.length < 16 || sealedSecret.length > 4096 || !/^[A-Za-z0-9+/]+={0,2}$/u.test(sealedSecret)) throw new Error('invalid sealed pairing secret')
+          ticket.sealedSecret = sealedSecret
+          json(res, 200, { stored: true })
+        } catch (error) { fail(res, 401, 'pairing secret upload failed', error) }
         return
       }
       if (req.method === 'POST' && url.pathname === '/bridge/api/bridge/start') {

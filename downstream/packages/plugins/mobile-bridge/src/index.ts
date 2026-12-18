@@ -24,7 +24,7 @@ import { dirname, join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import WebSocket from 'ws'
 import type { PushEventKind } from '@sparkelf/dsh-mobile-shell-contract'
-import { base64ToBytes, bytesToBase64, decryptJSON, deriveKey, encryptJSON } from './crypto.ts'
+import { base64ToBytes, bytesToBase64, decryptJSON, deriveKey, encryptJSON, sealPairingSecret } from './crypto.ts'
 import { COPY, MobileBridgeAccount, NOTICES, present } from './account.ts'
 
 const DEFAULT_SERVER_URL = 'https://www.tokensfree.eu.cc'
@@ -250,10 +250,11 @@ export async function relayToLocalWeb(
     const bytes = Buffer.from(await response.arrayBuffer())
     const compressed = TEXTUAL.test(contentType)
     const body = compressed ? gzipSync(bytes) : bytes
+    const etag = response.headers.get('etag')
     const frame: RelayFrame = {
       id: request.id,
       status: response.status,
-      headers: { 'content-type': contentType },
+      headers: { 'content-type': contentType, ...(etag === null ? {} : { etag }) },
       body: body.toString('base64'),
       bodyEncoding: 'base64',
       ...(compressed ? { compression: 'gzip' as const } : {}),
@@ -628,7 +629,8 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
     if (!next.domDiagnostics) state.domDiagnostics.clear()
     // 手机侧缓存/心跳配置随配对 QR 下发；刷新 QR 但不重建隧道。
     if (state.pairing !== undefined) {
-      state.lastQrUrl = pairingUrl(next.serverUrl, state.pairing.code, next.bridgeSecret, next.userKey, phonePairConfig(next))
+      state.lastQrUrl = pairingUrl(next, state.pairing)
+      if (!connectionChanged) void publishPairingSecret(next, state.pairing).catch(error => { console.error('[dsh-mobile-bridge] pairing secret upload failed', error) })
     }
     emitStatus()
     if (connectionChanged) restartConnection()
@@ -681,9 +683,31 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
     }, delayMs)
   }
 
-  const pairingUrl = (serverUrl: string, code: string, secret: string, userKey: string, phone: PhonePairConfig): string => {
-    const payload = encodeURIComponent(JSON.stringify({ u: serverUrl, c: code, s: secret, ...(userKey ? {} : { k: '' }), b: code, ...phone }))
-    return serverUrl + '/bridge/#' + payload
+  // The QR payload and the sealed code-pairing payload carry the same phone-side facts.
+  const phonePairPayload = (live: MobileBridgeConfig, code: string, expiresAt: number) => ({
+    u: live.serverUrl,
+    c: code,
+    s: live.bridgeSecret,
+    ...(live.userKey ? {} : { k: '' }),
+    b: code,
+    ...phonePairConfig(live),
+    exp: expiresAt,
+  })
+
+  const pairingUrl = (live: MobileBridgeConfig, ticket: { code: string; expiresAt: number }): string => {
+    const payload = encodeURIComponent(JSON.stringify(phonePairPayload(live, ticket.code, ticket.expiresAt)))
+    return live.serverUrl + '/bridge/#' + payload
+  }
+
+  // Relay 只保存密文；旧中继没有该路由时二维码配对仍然可用，所以上传失败不阻断隧道连接。
+  const publishPairingSecret = async (live: MobileBridgeConfig, ticket: { code: string; expiresAt: number }): Promise<void> => {
+    const sealedSecret = await sealPairingSecret(ticket.code, phonePairPayload(live, ticket.code, ticket.expiresAt))
+    const response = await fetch(live.serverUrl + '/bridge/api/bridge/secret', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ bridgeId: live.bridgeId, bridgeToken: live.bridgeToken, code: ticket.code, sealedSecret }),
+    })
+    if (!response.ok) throw new Error('pairing secret upload failed with ' + response.status + ': ' + await response.text())
   }
 
   const loadDevices = async (): Promise<void> => {
@@ -740,7 +764,9 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
       const next = await response.json() as PairingTicket
       if (state.pairing !== pairing) return
       state.pairing = next
-      state.lastQrUrl = pairingUrl(live.serverUrl, next.code, live.bridgeSecret, live.userKey, phonePairConfig(live))
+      state.lastQrUrl = pairingUrl(live, next)
+      await publishPairingSecret(live, next).catch(error => { console.error('[dsh-mobile-bridge] pairing secret upload failed', error) })
+      if (state.pairing !== next) return
       state.pairingRefreshing = false
       schedulePairingRotation(Math.max(0, next.expiresAt - Date.now() - PAIRING_ROTATE_LEAD_MS))
     } catch (error) {
@@ -828,6 +854,8 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
       if (!response.ok) throw new Error('pairing start failed with ' + response.status + ': ' + await response.text())
       const started = await response.json() as PairingTicket
       if (generation !== connectionGeneration || !connectionRequested) return
+      await publishPairingSecret(live, started).catch(error => { console.error('[dsh-mobile-bridge] pairing secret upload failed', error) })
+      if (generation !== connectionGeneration || !connectionRequested) return
       state.pairing = started
       state.lastQrUrl = ''
       const key = await deriveKey(live.userKey, live.bridgeSecret)
@@ -860,7 +888,7 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
         }
         heartbeat = setTimeout(ping, current().heartbeatMs)
         state.connected = true
-        state.lastQrUrl = pairingUrl(live.serverUrl, started.code, live.bridgeSecret, live.userKey, phonePairConfig(live))
+        state.lastQrUrl = pairingUrl(live, started)
         state.pairingRefreshing = false
         schedulePairingRotation(Math.max(0, started.expiresAt - Date.now() - PAIRING_ROTATE_LEAD_MS))
         void loadDevices().catch(error => { console.error('[dsh-mobile-bridge] device list refresh failed', error) })

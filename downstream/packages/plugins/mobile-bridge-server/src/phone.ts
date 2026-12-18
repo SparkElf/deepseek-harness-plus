@@ -6,7 +6,7 @@
  * @module @sparkelf/dsh-mobile-bridge-server/phone
  */
 
-const CRYPTO_JS = `
+export const CRYPTO_JS = `
 async function deriveKey(userKey, pairingSecret) {
   const material = await crypto.subtle.importKey('raw', new TextEncoder().encode('dsh-mobile-bridge/v1:' + userKey + ':' + pairingSecret), 'HKDF', false, ['deriveKey']);
   return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new TextEncoder().encode('dsh-mobile-bridge'), info: new Uint8Array(0) }, material, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
@@ -22,6 +22,24 @@ async function encryptJSON(key, value) {
 async function decryptJSON(key, blob) {
   const raw = base64ToBytes(blob);
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, key, raw.slice(12));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function pairingSecretKey(code) {
+  const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: new TextEncoder().encode('dsh-mobile-bridge/pair-sealed/v1'), iterations: 100000, hash: 'SHA-256' }, material, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function sealPairingSecret(code, payload) {
+  const key = await pairingSecretKey(code);
+  const nonce = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce, additionalData: new TextEncoder().encode('dsh-mobile-bridge/pair-sealed/v1:' + code) }, key, new TextEncoder().encode(JSON.stringify(payload)));
+  const out = new Uint8Array(12 + ct.byteLength); out.set(nonce, 0); out.set(new Uint8Array(ct), 12);
+  return bytesToBase64(out);
+}
+async function openPairingSecret(code, blob) {
+  const raw = base64ToBytes(blob);
+  if (raw.length <= 28) throw new Error('invalid sealed pairing secret');
+  const key = await pairingSecretKey(code);
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12), additionalData: new TextEncoder().encode('dsh-mobile-bridge/pair-sealed/v1:' + code) }, key, raw.slice(12));
   return JSON.parse(new TextDecoder().decode(pt));
 }
 `
@@ -246,6 +264,19 @@ function sessionCacheKeyFor(pathname, bodyText) {
   }
   return pathname + '#' + sessionId
 }
+// 请求语义指纹（剔除 rpcId），只有同一请求才能复用上一份 ETag 缓存。
+function requestFingerprint(bodyText) {
+  try {
+    const request = JSON.parse(bodyText)
+    if (request && typeof request === 'object') delete request.rpcId
+    const text = JSON.stringify(request)
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)).then(function (digest) {
+      return Array.from(new Uint8Array(digest)).slice(0, 8).map(function (byte) { return byte.toString(16).padStart(2, '0') }).join('')
+    })
+  } catch (error) {
+    return Promise.resolve('')
+  }
+}
 function setOffline(value) {
   if (offline === value) return
   offline = value
@@ -321,7 +352,8 @@ async function snapshotSessionResponse(read, status, headers, bodyBytes) {
     headers,
     body: bytesToBase64(new TextEncoder().encode(JSON.stringify(response))),
   })
-  await cache.put(read.cacheKey, new Response(JSON.stringify({ storedAt: Date.now(), envelope }), { headers: { 'content-type': 'application/json' } }))
+  const etag = headers && typeof headers.etag === 'string' && headers.etag !== '' ? headers.etag : undefined
+  await cache.put(read.cacheKey, new Response(JSON.stringify({ storedAt: Date.now(), fingerprint: read.fingerprint || '', etag, envelope }), { headers: { 'content-type': 'application/json' } }))
   // 只保留最近 N 个会话快照；list 是单键侧栏快照，不参与会话计数。
   const entries = []
   for (const request of await cache.keys()) {
@@ -332,28 +364,27 @@ async function snapshotSessionResponse(read, status, headers, bodyBytes) {
   entries.sort((left, right) => right.storedAt - left.storedAt)
   for (const entry of entries.slice(cacheConfig.sessions)) await cache.delete(entry.request)
 }
-async function serveCachedSession(url, bodyText) {
+async function serveCachedSession(read) {
   if (!cacheConfig.enabled || !pairValue) return null
   const cache = await sessionCache()
-  const cacheKey = sessionCacheKeyFor(url.pathname, bodyText)
-  const hit = await cache.match(cacheKey)
+  const hit = await cache.match(read.cacheKey)
   if (!hit) return null
-  const stored = await hit.json()
+  const stored = await hit.clone().json()
   if (Date.now() - stored.storedAt > cacheConfig.ttlDays * 86400000) {
-    await cache.delete(cacheKey)
+    await cache.delete(read.cacheKey)
     return null
   }
   const plain = await decryptJSON(await sessionCacheKey(), stored.envelope)
   const response = JSON.parse(new TextDecoder().decode(base64ToBytes(plain.body)))
-  // 缓存响应携带产生它的请求 rpcId；离线回放时改写为当前请求的关联 id。
-  response.rpcId = JSON.parse(bodyText).rpcId
+  // 缓存响应携带产生它的请求 rpcId；离线回放或 304 复用时改写为当前请求的关联 id。
+  response.rpcId = JSON.parse(read.bodyText).rpcId
   return new Response(JSON.stringify(response), { status: plain.status, headers: plain.headers })
 }
 async function offlineResponse(url, sessionRead) {
   setOffline(true)
   if (sessionRead) {
     try {
-      const cached = await serveCachedSession(url, sessionRead.bodyText)
+      const cached = await serveCachedSession(sessionRead)
       if (cached) return cached
     } catch (error) {
       console.error('[dsh-mobile-bridge] offline cache serve failed', error)
@@ -576,6 +607,19 @@ function wsReady() {
           body = new Uint8Array(await new Response(decompressed).arrayBuffer())
         }
         setOffline(false)
+        if (entry.sessionRead && full.status === 304) {
+          let replayed = null
+          try {
+            replayed = await serveCachedSession(entry.sessionRead)
+          } catch (error) {
+            console.error('[dsh-mobile-bridge] session cache revalidation replay failed', error)
+          }
+          if (replayed) {
+            pending.delete(frame.id)
+            entry.resolve(replayed)
+            return
+          }
+        }
         if (entry.sessionRead && full.status === 200) {
           void snapshotSessionResponse(entry.sessionRead, full.status, full.headers, body).catch(error => { console.error('[dsh-mobile-bridge] session cache snapshot failed', error) })
         }
@@ -665,11 +709,27 @@ async function relayFetch(request, url, pair, plan, cache) {
   let sessionRead = null
   if (cacheConfig.enabled && request.method === 'POST' && SESSION_READ_PATHS.has(url.pathname)) {
     const bodyText = new TextDecoder().decode(bodyBytes)
-    sessionRead = { pathname: url.pathname, bodyText, cacheKey: sessionCacheKeyFor(url.pathname, bodyText) }
+    sessionRead = { pathname: url.pathname, bodyText, cacheKey: sessionCacheKeyFor(url.pathname, bodyText), fingerprint: await requestFingerprint(bodyText) }
+    try {
+      const cache = await sessionCache()
+      const hit = await cache.match(sessionRead.cacheKey)
+      if (hit) {
+        const stored = await hit.clone().json()
+        if (Date.now() - stored.storedAt > cacheConfig.ttlDays * 86400000) await cache.delete(sessionRead.cacheKey)
+        else if (typeof stored.etag === 'string' && stored.etag !== '' && stored.fingerprint === sessionRead.fingerprint) sessionRead.etag = stored.etag
+      }
+    } catch (error) {
+      console.error('[dsh-mobile-bridge] session cache metadata failed', error)
+    }
   }
   const headers = { accept: request.headers.get('accept') ?? '' }
   const contentType = request.headers.get('content-type')
   if (contentType !== null) headers['content-type'] = contentType
+  // 会话读取走条件请求：内容未变时桌面端回 304，SW 复用加密快照，只传少量头部。
+  if (sessionRead) {
+    headers['x-dsh-rpc-etag'] = '1'
+    if (sessionRead.etag) headers['if-none-match'] = sessionRead.etag
+  }
   const blob = await encryptJSON(key, {
     kind: 'http',
     method: request.method,
@@ -1053,6 +1113,7 @@ export const SHELL_GUARD_SOURCE = `/* DSH mobile bridge shell guard: biometric l
 
 export const CLIENT_SOURCE = `/* DSH mobile bridge client bootstrap: login, pairing, preferences, and SW registration. */
 (function () {
+${CRYPTO_JS}
   var $ = function (id) { return document.getElementById(id) }
   var COPY = {
     zh: {
@@ -1060,18 +1121,28 @@ export const CLIENT_SOURCE = `/* DSH mobile bridge client bootstrap: login, pair
       code: '验证码', codePlaceholder: '6 位验证码', send: '发送', sending: '发送中', sent: '验证码已发送',
       pairingCode: '配对码', pairingPlaceholder: '6 位字符', connect: '登录并连接', connecting: '正在连接', light: '浅色', dark: '深色',
       ownerCode: '桌面所有者邮箱收到验证码，请输入', passphrase: '输入桌面端设置的加密口令', cancelled: '已取消',
-      serviceWorkerUnsupported: '此浏览器不支持 Service Worker。', serviceWorkerTimeout: '移动连接初始化超时，请重新扫描最新二维码。', serviceWorkerUpdateFailed: '移动连接更新失败，请刷新页面后重新扫描。',
-      unknownPair: '配对码无效或桌面端已离线，请扫描最新二维码。', expiredPair: '配对码已过期，请扫描最新二维码。',
-      usedPair: '配对码已使用，请扫描最新二维码。', invalidCode: '验证码无效或已过期。'
+      serviceWorkerUnsupported: '此浏览器不支持 Service Worker。', serviceWorkerTimeout: '移动连接初始化超时，请重新扫描最新二维码或输入最新配对码。', serviceWorkerUpdateFailed: '移动连接更新失败，请刷新页面后重新配对。',
+      unknownPair: '配对码无效或桌面端已离线，请扫描最新二维码或输入最新配对码。', expiredPair: '配对码已过期，请扫描最新二维码或输入最新配对码。',
+      usedPair: '配对码已使用，请扫描最新二维码或输入最新配对码。', invalidCode: '验证码无效或已过期。',
+      service: '桥接服务', serviceDefault: 'tokensfree（https://www.tokensfree.eu.cc）', serviceCustom: '自定义服务…', serviceUrlPlaceholder: 'https://example.com', serviceSwitch: '使用此服务',
+      serviceCurrent: '当前服务：', serviceDefaultName: 'tokensfree', serviceCustomName: '自定义服务', serviceSame: '当前已使用此服务。', serviceSwitching: '正在切换桥接服务…',
+      serviceInvalid: '请输入合法的 http(s) 服务地址，例如 https://www.tokensfree.eu.cc。',
+      orPairCode: '或输入配对码', pairingCodePlaceholder: '6 位配对码', pairConnect: '用配对码连接', pairConnecting: '正在配对', pairCodeHint: '输入桌面端显示的 6 位配对码即可配对，无需扫码。',
+      pairCodeInvalid: '请输入桌面端显示的 6 位配对码。', qrRequired: '该配对码暂不支持直接输入，请扫描桌面端二维码。', sealedInvalid: '配对信息无效，请重新输入配对码。'
     },
     en: {
       preferences: 'Display preferences', title: 'Mobile connection', scanFirst: 'Scan the pairing QR shown on the desktop', openScanner: 'Open camera scanner', scannerTitle: 'Scan pairing QR', closeScanner: 'Close camera', cameraStarting: 'Opening camera', cameraReady: 'Place the QR code inside the frame', cameraFocused: 'Continuous focus active. Place the QR code inside the frame', cameraAdjusting: 'Adjusting focus automatically', cameraLocked: 'Sharpest focus locked. Place the QR code inside the frame', qrDetected: 'QR recognized. Connecting', cameraUnavailable: 'The camera is unavailable. Check this browser’s camera permission.', invalidPairQr: 'Scan the Mobile Bridge pairing QR shown on the desktop.', email: 'Email', emailPlaceholder: 'name@example.com',
       code: 'Verification code', codePlaceholder: '6-digit code', send: 'Send', sending: 'Sending', sent: 'Code sent',
       pairingCode: 'Pairing code', pairingPlaceholder: '6 characters', connect: 'Sign in and connect', connecting: 'Connecting', light: 'Light', dark: 'Dark',
       ownerCode: 'Enter the code sent to the desktop owner email', passphrase: 'Enter the passphrase configured on the desktop', cancelled: 'Cancelled',
-      serviceWorkerUnsupported: 'This browser does not support Service Workers.', serviceWorkerTimeout: 'Mobile connection setup timed out. Scan the latest QR code again.', serviceWorkerUpdateFailed: 'Mobile connection update failed. Refresh the page and scan again.',
-      unknownPair: 'The pairing code is invalid or the desktop is offline. Scan the latest QR code.', expiredPair: 'The pairing code expired. Scan the latest QR code.',
-      usedPair: 'The pairing code was already used. Scan the latest QR code.', invalidCode: 'The verification code is invalid or expired.'
+      serviceWorkerUnsupported: 'This browser does not support Service Workers.', serviceWorkerTimeout: 'Mobile connection setup timed out. Scan the latest QR code or enter the latest pairing code.', serviceWorkerUpdateFailed: 'Mobile connection update failed. Refresh the page and pair again.',
+      unknownPair: 'The pairing code is invalid or the desktop is offline. Scan the latest QR code or enter the latest pairing code.', expiredPair: 'The pairing code expired. Scan the latest QR code or enter the latest pairing code.',
+      usedPair: 'The pairing code was already used. Scan the latest QR code or enter the latest pairing code.', invalidCode: 'The verification code is invalid or expired.',
+      service: 'Bridge service', serviceDefault: 'tokensfree (https://www.tokensfree.eu.cc)', serviceCustom: 'Custom service…', serviceUrlPlaceholder: 'https://example.com', serviceSwitch: 'Use this service',
+      serviceCurrent: 'Current service:', serviceDefaultName: 'tokensfree', serviceCustomName: 'Custom service', serviceSame: 'This service is already active.', serviceSwitching: 'Switching bridge service…',
+      serviceInvalid: 'Enter a valid http(s) service URL, for example https://www.tokensfree.eu.cc.',
+      orPairCode: 'Or enter a pairing code', pairingCodePlaceholder: '6-character pairing code', pairConnect: 'Connect with pairing code', pairConnecting: 'Pairing', pairCodeHint: 'Enter the 6-character pairing code shown on the desktop to pair without scanning a QR code.',
+      pairCodeInvalid: 'Enter the 6-character pairing code shown on the desktop.', qrRequired: 'This pairing code does not support direct entry yet. Scan the desktop QR code instead.', sealedInvalid: 'The pairing data is invalid. Enter the pairing code again.'
     }
   }
   var language = localStorage.getItem('dshmb-language') || (navigator.language.toLowerCase().startsWith('zh') ? 'zh' : 'en')
@@ -1085,6 +1156,7 @@ export const CLIENT_SOURCE = `/* DSH mobile bridge client bootstrap: login, pair
     document.querySelectorAll('[data-i18n-aria-label]').forEach(function (node) { node.setAttribute('aria-label', tr(node.getAttribute('data-i18n-aria-label'))) })
     $('langZh').setAttribute('aria-pressed', String(language === 'zh'))
     $('langEn').setAttribute('aria-pressed', String(language === 'en'))
+    renderServiceHint()
   }
   function applyTheme() {
     document.documentElement.dataset.theme = theme
@@ -1095,6 +1167,67 @@ export const CLIENT_SOURCE = `/* DSH mobile bridge client bootstrap: login, pair
   $('langEn').onclick = function () { language = 'en'; localStorage.setItem('dshmb-language', language); applyLanguage() }
   $('themeLight').onclick = function () { theme = 'light'; localStorage.setItem('dshmb-theme', theme); applyTheme() }
   $('themeDark').onclick = function () { theme = 'dark'; localStorage.setItem('dshmb-theme', theme); applyTheme() }
+
+  var DEFAULT_BRIDGE_URL = 'https://www.tokensfree.eu.cc'
+  // 外部输入只接受 http(s) 的 origin（可带 /bridge 后缀），拒绝凭据、查询串和其他路径。
+  function bridgeOriginOf(raw) {
+    var value = String(raw || '').trim()
+    if (!value) return ''
+    var parsed
+    try { parsed = new URL(value) } catch (error) { return '' }
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return ''
+    if (!parsed.hostname || parsed.username || parsed.password) return ''
+    var path = parsed.pathname
+    while (path.length > 1 && path.charAt(path.length - 1) === '/') path = path.slice(0, -1)
+    if (path === '/') path = ''
+    if (path !== '' && path !== '/bridge') return ''
+    return parsed.origin
+  }
+  var currentBridgeOrigin = bridgeOriginOf(location.origin) || location.origin
+  var storedBridgeUrl = ''
+  try { storedBridgeUrl = bridgeOriginOf(localStorage.getItem('dshmb-bridge-url')) } catch (error) {}
+  function renderServiceHint() {
+    var target = $('serviceHint')
+    if (!target) return
+    var isDefault = currentBridgeOrigin === DEFAULT_BRIDGE_URL
+    target.textContent = tr('serviceCurrent') + ' ' + (isDefault ? tr('serviceDefaultName') : tr('serviceCustomName')) + ' · ' + currentBridgeOrigin
+  }
+  function syncServiceOption() {
+    var isDefault = currentBridgeOrigin === DEFAULT_BRIDGE_URL
+    $('serviceSelect').value = isDefault ? 'default' : 'custom'
+    $('customService').hidden = isDefault
+    if (!isDefault) $('serviceUrl').value = currentBridgeOrigin
+    renderServiceHint()
+  }
+  function switchBridgeService(origin) {
+    if (origin === currentBridgeOrigin) {
+      $('serviceError').textContent = tr('serviceSame')
+      return
+    }
+    $('serviceError').textContent = tr('serviceSwitching')
+    try { localStorage.setItem('dshmb-bridge-url', origin) } catch (error) {}
+    location.assign(origin + '/bridge/')
+  }
+  $('serviceSelect').onchange = function () {
+    $('serviceError').textContent = ''
+    if ($('serviceSelect').value === 'default') {
+      if (currentBridgeOrigin !== DEFAULT_BRIDGE_URL) switchBridgeService(DEFAULT_BRIDGE_URL)
+      else { $('customService').hidden = true; renderServiceHint() }
+      return
+    }
+    $('customService').hidden = false
+    if (!$('serviceUrl').value) $('serviceUrl').value = storedBridgeUrl || (currentBridgeOrigin === DEFAULT_BRIDGE_URL ? '' : currentBridgeOrigin)
+    $('serviceUrl').focus()
+  }
+  $('serviceSwitch').onclick = function () {
+    var origin = bridgeOriginOf($('serviceUrl').value)
+    if (!origin) { $('serviceError').textContent = tr('serviceInvalid'); return }
+    switchBridgeService(origin)
+  }
+  $('serviceUrl').addEventListener('keydown', function (event) {
+    if (event.key === 'Enter') { event.preventDefault(); $('serviceSwitch').onclick() }
+  })
+  syncServiceOption()
   applyLanguage()
   applyTheme()
 
@@ -1112,6 +1245,9 @@ export const CLIENT_SOURCE = `/* DSH mobile bridge client bootstrap: login, pair
     if (message === 'pairing code expired') return tr('expiredPair')
     if (message === 'pairing code already used') return tr('usedPair')
     if (message === 'invalid or expired code') return tr('invalidCode')
+    if (message === 'pairing code requires QR scan') return tr('qrRequired')
+    if (message === 'sealedInvalid' || message === 'invalid sealed pairing secret') return tr('sealedInvalid')
+    if (message === 'pairCodeInvalid') return tr('pairCodeInvalid')
     if (message === 'serviceWorkerUnsupported') return tr('serviceWorkerUnsupported')
     if (message === 'serviceWorkerTimeout') return tr('serviceWorkerTimeout')
     if (message === 'serviceWorkerUpdateFailed') return tr('serviceWorkerUpdateFailed')
@@ -1198,6 +1334,27 @@ export const CLIENT_SOURCE = `/* DSH mobile bridge client bootstrap: login, pair
     }).catch(function (error) {
       console.info('[dsh-mobile-bridge] push registration skipped', error)
     })
+  }
+
+  function completePairLogin(pair) {
+    $('x').textContent = tr('connecting')
+    if (!pair.b && pair.c) pair.b = pair.c
+    localStorage.setItem('dshmb-pair', JSON.stringify(pair))
+    // 先确认 Service Worker 已持久化密钥并接管页面，再消费一次性票据。
+    return registerSw(pair)
+      .then(function () {
+        return api('/api/login/bridge', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: pair.b || pair.c }) })
+      })
+      .then(function (result) {
+        if (result && result.challenge === 'email') {
+          var mailCode = prompt(tr('ownerCode'))
+          if (mailCode === null) throw new Error('cancelled')
+          return api('/api/login/bridge/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: pair.b || pair.c, emailCode: mailCode }) })
+        }
+        return result
+      })
+      .then(registerPush)
+      .then(navigateToHarness)
   }
 
   var scannerInstance = null
@@ -1724,25 +1881,8 @@ export const CLIENT_SOURCE = `/* DSH mobile bridge client bootstrap: login, pair
     try {
       var pair = JSON.parse(decodeURIComponent(fragment))
       var proceed = function () {
-        $('x').textContent = tr('connecting')
         $('b').value = pair.b || pair.c
-        localStorage.setItem('dshmb-pair', JSON.stringify(pair))
-        // 先确认 Service Worker 已持久化密钥并接管页面，再消费一次性票据。
-        registerSw(pair)
-          .then(function () {
-            return api('/api/login/bridge', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: pair.b || pair.c }) })
-          })
-          .then(function (result) {
-            if (result.challenge === 'email') {
-              var mailCode = prompt(tr('ownerCode'))
-              if (mailCode === null) throw new Error('cancelled')
-              return api('/api/login/bridge/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: pair.b || pair.c, emailCode: mailCode }) })
-            }
-            return result
-          })
-          .then(registerPush)
-          .then(navigateToHarness)
-          .catch(function (error) { history.replaceState(null, '', '/bridge/'); showError(error) })
+        completePairLogin(pair).catch(function (error) { history.replaceState(null, '', '/bridge/'); showError(error) })
       }
       if (pair.k === undefined) {
         var passphrase = prompt(tr('passphrase'))
@@ -1754,9 +1894,55 @@ export const CLIENT_SOURCE = `/* DSH mobile bridge client bootstrap: login, pair
     }
   }
 
+  // 配对码直连：向中继取回用配对码封存的 E2EE 密钥，解密出与二维码相同的 pair 结构。
+  $('pairConnect').onclick = function () {
+    var button = $('pairConnect')
+    var code = String($('pc').value || '').trim().toLowerCase()
+    if (!/^[0-9a-f]{6}$/.test(code)) { $('x').textContent = tr('pairCodeInvalid'); return }
+    var previousStored = null
+    try { previousStored = localStorage.getItem('dshmb-pair') } catch (error) {}
+    button.disabled = true
+    button.textContent = tr('pairConnecting')
+    $('x').textContent = ''
+    var written = false
+    api('/api/pair/code', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: code }) })
+      .then(function (result) {
+        if (!result || typeof result.sealedSecret !== 'string') throw new Error('sealedInvalid')
+        return openPairingSecret(code, result.sealedSecret).catch(function () { throw new Error('sealedInvalid') })
+      })
+      .then(function (payload) {
+        if (!payload || typeof payload.s !== 'string' || payload.s === '') throw new Error('sealedInvalid')
+        if (typeof payload.exp === 'number' && payload.exp <= Date.now()) throw new Error('expiredPair')
+        var next = { u: typeof payload.u === 'string' && payload.u ? payload.u : location.origin, c: code, b: code, s: payload.s }
+        if (payload.k !== undefined) next.k = String(payload.k)
+        ;['oc', 'ocn', 'ocm', 'oct', 'hw', 'hc', 'hj'].forEach(function (key) { if (payload[key] !== undefined) next[key] = payload[key] })
+        return next
+      })
+      .then(function (next) {
+        if (next.k !== undefined) return next
+        var passphrase = prompt(tr('passphrase'))
+        if (passphrase === null) throw new Error('cancelled')
+        next.k = passphrase
+        return next
+      })
+      .then(function (next) {
+        written = true
+        return completePairLogin(next)
+      })
+      .catch(function (error) {
+        if (written) {
+          try {
+            if (previousStored === null) localStorage.removeItem('dshmb-pair')
+            else localStorage.setItem('dshmb-pair', previousStored)
+          } catch (ignored) {}
+        }
+        showError(error)
+      })
+      .finally(function () { button.disabled = false; button.textContent = tr('pairConnect') })
+  }
+
   var stored = localStorage.getItem('dshmb-pair')
   $('loginForm').hidden = !stored
-  $('scanFirst').hidden = !!stored
   if (!fragment && stored) {
     $('x').textContent = tr('connecting')
     api('/api/me')
