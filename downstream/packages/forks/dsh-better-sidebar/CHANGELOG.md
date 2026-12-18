@@ -1,5 +1,10 @@
 # Changelog
 
+### Unreleased
+
+- 🩹 **超大 HTML 文件恢复渲染预览**：超过编辑上限（5 MiB）或含超长单行（#1165，例如压缩成单行的 2.8 MB HTML）的 HTML 文件，此前会被只读分页文本预览（`LargeFileView`，提示「文件含超长单行，仅提供分页预览」）挡在渲染预览之前，只能分页看源码。现在 HTML 查看器在 `largeFile` 状态下仍渲染页面预览：iframe 通过 `/sidebar/html` 路由流式读取已保存文件，不把文档装进编辑器内存；沙箱询问、拒绝后的无沙箱预览与全局 `htmlViewerNoSandbox` 设置保持一致，顶部保留只读提示与下载入口，不载入 CodeMirror、不提供编辑/保存/预览编辑切换。非 HTML 的超限文件仍走原只读分页文本预览。
+  - 🧪 测试：`tests/editor/editor-large-file.spec.tsx` 覆盖超大/超长单行 HTML 的沙箱询问确认、拒绝与全局免询问三条预览路径，以及非 HTML 超限文件仍显示分页文本预览。
+
 ### v0.35.1-sparkelf.1
 
 - ⬆️ **同步上游 v0.33.0 → v0.35.1**（三方合并，merge-base v0.33.0）：跟进上游大重构（源码按 `shared / host / client/<domain>` 重排；全插件 UI 控件统一与样式表拆分；新增线索收集与增强版时间线；DSH 0.3.0 适配，14 条 DSH peer 与 `engines.dsh` 为 `0.3.0-rc.1+` 并兼容 `0.3.0-rc.2`；侧边对话改为使用官方 `@deepseek-ai/dsh-client-ui-sidechat` 插件）。发布依赖保持干净：`peerDependencies` 用上游的浮动范围、开发依赖指向 workspace，不再把 `workspace:` 协议带进 npm 包。

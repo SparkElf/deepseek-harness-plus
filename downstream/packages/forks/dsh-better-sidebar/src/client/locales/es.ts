@@ -257,6 +257,7 @@ export const es: Record<string, string> = {
   saveConflictReload: "Recargar desde el disco",
   previewOnlyNotice: "El archivo es demasiado grande ({size}); solo vista previa paginada; editable hasta {limit}",
   previewLongLineNotice: "El archivo contiene una línea muy larga ({size}); solo vista previa paginada",
+  previewLargeHtmlNotice: "El archivo es demasiado grande o tiene una línea muy larga ({size}); solo vista previa renderizada, no editable",
   largeFileEmpty: "(archivo vacío)",
   pagedLineRange: "Líneas {from}–{to}",
   loadAll: "Cargar todo",

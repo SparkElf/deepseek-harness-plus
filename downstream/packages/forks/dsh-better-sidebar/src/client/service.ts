@@ -390,10 +390,13 @@ export interface FileViewerProps {
   /**
    * Present when the host refused to hand the document over because the file
    * is above the editable threshold, or because one of its lines is too long
-   * for CodeMirror's per-line virtualization (#1165). The viewer renders a
-   * read-only paged preview instead of an editor: CodeMirror has to hold the
-   * whole document in the browser, which is exactly what a file this size —
-   * or this line — makes impossible. `reason` carries which limit was hit.
+   * for CodeMirror's per-line virtualization (#1165). The built-in text
+   * viewers render a read-only paged preview instead of an editor: CodeMirror
+   * has to hold the whole document in the browser, which is exactly what a
+   * file this size — or this line — makes impossible. The built-in HTML
+   * viewer keeps its rendered preview (the iframe streams the saved file
+   * through the html route) with a read-only notice. `reason` carries which
+   * limit was hit.
    */
   largeFile?: { size: number; reason?: EditLimitReason }
   /** Last-modified time (ms) of the loaded bytes — the built-in text editor's
@@ -430,10 +433,11 @@ export interface EditorToolbarState {
   dirty: boolean
   /** Whether saving applies (an editable document was loaded). */
   editable: boolean
-  /** Whether the viewer is showing the read-only paged preview for an
-   *  over-limit file. Nothing can be edited or saved in that state, so the
-   *  header drops the save button and the viewer's own notice carries the
-   *  size and the download escape hatch. */
+  /** Whether the viewer is showing a read-only surface for an over-limit
+   *  file (the paged text preview, or the rendered HTML preview). Nothing can
+   *  be edited or saved in that state, so the header drops the save button
+   *  and the viewer's own notice carries the size and the download escape
+   *  hatch. */
   largeFile?: boolean
   saveState: 'idle' | 'saving' | 'saved' | 'failed'
   /** HTML previews only: the current embedding-sandbox state for the header icon. */

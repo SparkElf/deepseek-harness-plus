@@ -28,7 +28,7 @@ import {
   useEditorGitGutter,
   type GitGutterHost,
 } from './editor-git-gutter.ts'
-import { api, htmlUrl, SidebarApiError } from '../shell/api.ts'
+import { api, downloadUrl, htmlUrl, SidebarApiError } from '../shell/api.ts'
 import { hostHttpBase } from '../shell/desktop-env.ts'
 import { markdownPreviewSource } from './markdown-frontmatter.ts'
 import { createMarkdownPathImages } from './markdown-images.ts'
@@ -53,13 +53,14 @@ import { insertQuoteChip, type QuoteSelection } from '../sidechat/selection-quot
 import { analyzeMarkdownHtml } from './markdown-html.ts'
 import { LazyMermaidMarkdown, MarkdownDocument, type MarkdownHtmlMedia } from './MarkdownHtml.tsx'
 import { LargeFileView } from './LargeFileView.tsx'
+import { formatByteSize } from '../../shared/editor-limits.ts'
 import { useMarkdownSurface } from './use-markdown-surface.ts'
 import { MdToc } from './MdToc.tsx'
 import { splitMermaidBlocks } from './mermaid-blocks.ts'
 import { localeSignature, t } from '../locales/index.ts'
 import { HtmlPreviewFrame } from './HtmlPreviewFrame.tsx'
 import type { EditorToolbarState, FileViewerProps } from '../service.ts'
-import { ActionButton, ConfirmDialog, IconButton, Tabs } from '../ui/index.ts'
+import { ActionButton, ConfirmDialog, DownloadLink, IconButton, Tabs } from '../ui/index.ts'
 import css from './editor.module.css'
 
 /** Previewable files (rendered output vs source editing). */
@@ -1162,11 +1163,61 @@ export function TextEditor(props: FileViewerProps & TextEditorSelectionProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hostToolbar])
 
-  // Above the editable threshold there is no document to edit: the viewer is
-  // the read-only paged preview and nothing else. Returning before the editor
-  // subtree exists is deliberate — it is what guarantees no CodeMirror state
-  // can be built for a file we never loaded.
+  /** The saved-file HTML preview shared by the editable viewer and the
+   *  over-limit preview-only branch. Route-src on an unsandboxed desktop
+   *  shell; everywhere else the frame is a self-contained blob (opaque when
+   *  sandboxed, GUI-origin when unsandboxed web). Never srcdoc: an
+   *  unsandboxed srcdoc frame inherits the parent origin. The preview shows
+   *  the SAVED file; the draft is only visible in edit mode. */
+  const htmlPreviewFrame = mode === 'preview' && sandboxPrompt === null
+    ? (
+        <HtmlPreviewFrame
+          key={`${path}:${htmlNoSandbox ? 'unsandboxed' : 'sandboxed'}`}
+          className={css.editorHtml}
+          src={htmlUrl(scope, path)}
+          title={path}
+          sandboxed={!htmlNoSandbox}
+        />
+      )
+    : null
+  const sandboxDialog = (
+    <ConfirmDialog
+      open={sandboxPrompt !== null}
+      title={t('sandboxPromptTitle')}
+      description={t('sandboxPromptDesc')}
+      confirmLabel={t('sandboxPromptEnable')}
+      cancelLabel={t('sandboxPromptDisable')}
+      onConfirm={() => { setSandboxChoice(true); setSandboxPrompt(null) }}
+      onClose={() => { setSandboxChoice(false); setSandboxPrompt(null) }}
+    />
+  )
+
+  // Above the editable threshold there is no document to edit. A non-HTML
+  // file has no other surface than the read-only paged text view, so it
+  // returns before the editor subtree exists — that is what guarantees no
+  // CodeMirror state can be built for a file we never loaded. HTML keeps its
+  // rendered preview: the iframe streams the saved file through the html
+  // route and never needs the document in memory, so only the preview-only
+  // notice (with the download escape hatch) and the sandbox prompt remain.
   if (readOnly && largeFile !== undefined) {
+    if (html) {
+      return (
+        <>
+          <div className={css.editorBanner}>
+            <span>{t('previewLargeHtmlNotice', { size: formatByteSize(largeFile.size) })}</span>
+            <DownloadLink
+              variant="inline"
+              className={css.editorBannerAction}
+              href={downloadUrl(scope, path)}
+            >
+              {t('downloadToView')}
+            </DownloadLink>
+          </div>
+          {htmlPreviewFrame}
+          {sandboxDialog}
+        </>
+      )
+    }
     return (
       <LargeFileView
         scope={scope}
@@ -1308,31 +1359,8 @@ export function TextEditor(props: FileViewerProps & TextEditorSelectionProps) {
           </MarkdownDelegateProvider>
         </div>
       )}
-      {html && mode === 'preview' && sandboxPrompt === null && (
-        <>
-          {/* Route-src on an unsandboxed desktop shell; everywhere else the frame
-              is a self-contained blob (opaque when sandboxed, GUI-origin when
-              unsandboxed web). Never srcdoc: an unsandboxed srcdoc frame
-              inherits the parent origin. The preview shows the SAVED file; the
-              draft is only visible in edit mode. */}
-          <HtmlPreviewFrame
-            key={`${path}:${htmlNoSandbox ? 'unsandboxed' : 'sandboxed'}`}
-            className={css.editorHtml}
-            src={htmlUrl(scope, path)}
-            title={path}
-            sandboxed={!htmlNoSandbox}
-          />
-        </>
-      )}
-      <ConfirmDialog
-        open={sandboxPrompt !== null}
-        title={t('sandboxPromptTitle')}
-        description={t('sandboxPromptDesc')}
-        confirmLabel={t('sandboxPromptEnable')}
-        cancelLabel={t('sandboxPromptDisable')}
-        onConfirm={() => { setSandboxChoice(true); setSandboxPrompt(null) }}
-        onClose={() => { setSandboxChoice(false); setSandboxPrompt(null) }}
-      />
+      {html && htmlPreviewFrame}
+      {sandboxDialog}
       {selectionSettings.enabled && selectionPopup.popup !== null && createPortal(
         selectionActionTarget !== undefined
           ? <SelectionActionMenu

@@ -1,13 +1,15 @@
 /**
  * Over-limit reads: a file above the editable threshold (`MAX_EDITABLE_BYTES`)
- * is never handed to a viewer as a document. The viewer that owns its
- * extension still renders, but as the read-only paged preview — so the pane
- * carries the too-large notice and a download link, and there is NO editor at
- * all: no CodeMirror instance and no save surface. This replaces the retired
- * #732 premise (a capped read rendered a read-only editor over a prefix of the
- * file): the host refuses the document instead of handing over a prefix, so
- * "save the prefix back over the file" is not a state that can exist any more
- * (see src/editor-limits.ts).
+ * or with an over-long line (#1165) is never handed to a viewer as a document.
+ * Built-in text viewers render the read-only paged preview — the too-large
+ * notice and a download link, with NO editor at all: no CodeMirror instance
+ * and no save surface. The built-in HTML viewer keeps its rendered preview
+ * (the iframe streams the saved file through the html route) with the same
+ * read-only notice and sandbox prompt. This replaces the retired #732 premise
+ * (a capped read rendered a read-only editor over a prefix of the file): the
+ * host refuses the document instead of handing over a prefix, so "save the
+ * prefix back over the file" is not a state that can exist any more (see
+ * src/editor-limits.ts).
  */
 // @vitest-environment jsdom
 import '../browser-globals.ts'
@@ -17,6 +19,7 @@ import { act } from 'react-dom/test-utils'
 import type { Context } from '../../src/shared/context-types.ts'
 import { downloadUrl } from '../../src/client/shell/api.ts'
 import { LargeFileView, MAX_PREVIEW_ROWS } from '../../src/client/editor/LargeFileView.tsx'
+import { HTML_IFRAME_SANDBOX } from '../../src/client/editor/html-preview.ts'
 import { TextEditor } from '../../src/client/editor/TextEditor.tsx'
 import { createSidebarStore } from '../../src/client/shell/state.ts'
 import { attachLocale, t } from '../../src/client/locales/index.ts'
@@ -90,6 +93,9 @@ async function flush(): Promise<void> {
 afterEach(() => {
   attachLocale(undefined)
   readPage.mockReset()
+  vi.unstubAllGlobals()
+  delete (URL as unknown as { createObjectURL?: unknown }).createObjectURL
+  delete (URL as unknown as { revokeObjectURL?: unknown }).revokeObjectURL
 })
 
 describe('TextEditor over-limit preview', () => {
@@ -173,6 +179,150 @@ describe('TextEditor over-limit preview', () => {
       expect(container.querySelector('.cm-editor')).not.toBeNull()
       expect(container.querySelector('button[aria-label="Save"]')).not.toBeNull()
       expect(readPage, 'an editable load never pages').not.toHaveBeenCalled()
+    } finally {
+      unmount()
+    }
+  })
+})
+
+describe('TextEditor over-limit HTML preview', () => {
+  const HTML_PATH = '/p/big.html'
+  /** The reported ocean-child-blender.html shape: 2.8 MB on a single line. */
+  const HTML_SIZE = 2_800_000
+  const fetchCalls: string[] = []
+
+  /** Serve the preview document and stub the blob factory the inliner needs. */
+  function stubHtmlFetch(): void {
+    fetchCalls.length = 0
+    vi.stubGlobal('fetch', async (input: string | URL | Request) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+      fetchCalls.push(url)
+      return {
+        ok: true,
+        status: 200,
+        text: async () => '<!doctype html><h1>big</h1>',
+        headers: new Headers(),
+      } as unknown as Response
+    })
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: () => 'blob:mock-1' })
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() })
+  }
+
+  /** Settle the preview's fetch → inline → state chain. */
+  async function settle(): Promise<void> {
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)) })
+  }
+
+  function dialogButton(label: string): HTMLButtonElement {
+    const button = [...document.querySelectorAll<HTMLButtonElement>('button')]
+      .find(candidate => candidate.textContent?.trim() === label)
+    if (button === undefined) throw new Error(`dialog button not found: ${label}`)
+    return button
+  }
+
+  function htmlProps(store = createSidebarStore()): FileViewerProps {
+    return viewerProps({
+      store,
+      path: HTML_PATH,
+      title: 'big.html',
+      viewerId: 'html',
+      size: HTML_SIZE,
+      largeFile: { size: HTML_SIZE, reason: 'line' },
+    })
+  }
+
+  it('keeps the rendered preview (not the paged text view) behind the sandbox prompt', async () => {
+    attachLocale(new FakeLocale())
+    stubHtmlFetch()
+    const { container, unmount } = renderRoot(createElement(TextEditor, htmlProps()))
+    try {
+      // The read-only notice names the file's size and keeps the download escape hatch.
+      expect(container.textContent).toContain(
+        t('previewLargeHtmlNotice', { size: formatByteSize(HTML_SIZE) }),
+      )
+      const link = container.querySelector('a[download]')
+      expect(link, 'the over-limit HTML preview offers the download').not.toBeNull()
+      expect(link!.getAttribute('href')).toBe(downloadUrl(SCOPE, HTML_PATH))
+      expect(link!.textContent).toBe(t('downloadToView'))
+      // Read-only: no paged text view, no CodeMirror, no save and no preview/edit toggle.
+      expect(readPage, 'the HTML preview never pages the file').not.toHaveBeenCalled()
+      expect(container.textContent).not.toContain(
+        t('previewLongLineNotice', { size: formatByteSize(HTML_SIZE) }),
+      )
+      expect(container.querySelector('.cm-editor')).toBeNull()
+      expect(container.querySelector('button[aria-label="Save"]')).toBeNull()
+      expect(container.querySelector('[role="tablist"]')).toBeNull()
+      // The sandbox question still comes first: nothing is framed while it is open.
+      expect(container.querySelector('iframe')).toBeNull()
+      expect(document.body.textContent).toContain(t('sandboxPromptTitle'))
+      expect(fetchCalls).toHaveLength(0)
+      await act(async () => { dialogButton(t('sandboxPromptEnable')).click() })
+      await settle()
+      const iframe = container.querySelector('iframe')
+      expect(iframe, 'confirming the prompt frames the saved HTML file').not.toBeNull()
+      expect(iframe!.getAttribute('sandbox')).toBe(HTML_IFRAME_SANDBOX)
+      expect(iframe!.getAttribute('src')).toBe('blob:mock-1')
+      expect(fetchCalls[0]).toContain('/sidebar/html/s1/p/big.html')
+      expect(document.body.textContent).not.toContain(t('sandboxPromptTitle'))
+    } finally {
+      unmount()
+    }
+  })
+
+  it('declining the sandbox prompt frames the unsandboxed preview for a large HTML file', async () => {
+    attachLocale(new FakeLocale())
+    stubHtmlFetch()
+    const { container, unmount } = renderRoot(createElement(TextEditor, htmlProps()))
+    try {
+      await act(async () => { dialogButton(t('sandboxPromptDisable')).click() })
+      await settle()
+      const iframe = container.querySelector('iframe')
+      expect(iframe).not.toBeNull()
+      expect(iframe!.hasAttribute('sandbox')).toBe(false)
+      expect(container.querySelector('a[download]')).not.toBeNull()
+      expect(readPage).not.toHaveBeenCalled()
+    } finally {
+      unmount()
+    }
+  })
+
+  it('honours the global no-sandbox setting without asking', async () => {
+    attachLocale(new FakeLocale())
+    stubHtmlFetch()
+    const store = createSidebarStore()
+    store.setPrefs({ ...store.getPrefs(), htmlViewerNoSandbox: true })
+    const { container, unmount } = renderRoot(createElement(TextEditor, htmlProps(store)))
+    try {
+      await settle()
+      expect(document.body.textContent).not.toContain(t('sandboxPromptTitle'))
+      const iframe = container.querySelector('iframe')
+      expect(iframe).not.toBeNull()
+      expect(iframe!.hasAttribute('sandbox')).toBe(false)
+      expect(container.querySelector('a[download]')).not.toBeNull()
+    } finally {
+      unmount()
+    }
+  })
+
+  it('keeps the paged text preview for a non-HTML over-limit file', async () => {
+    attachLocale(new FakeLocale())
+    readPage.mockResolvedValue({
+      kind: 'text', text: 'alpha\n', offset: 0, nextOffset: HTML_SIZE, eof: true, size: HTML_SIZE, encoding: 'utf8',
+    })
+    const { container, unmount } = renderRoot(createElement(TextEditor, viewerProps({
+      path: '/p/big.md',
+      title: 'big.md',
+      viewerId: 'markdown',
+      size: HTML_SIZE,
+      largeFile: { size: HTML_SIZE, reason: 'line' },
+    })))
+    try {
+      await flush()
+      expect(container.querySelector('iframe')).toBeNull()
+      expect(container.textContent).toContain(
+        t('previewLongLineNotice', { size: formatByteSize(HTML_SIZE) }),
+      )
+      expect(readPage).toHaveBeenCalledWith(expect.anything(), '/p/big.md', 0)
     } finally {
       unmount()
     }
