@@ -5791,6 +5791,9 @@ importers:
       '@sparkelf/dsh-better-sidebar':
         specifier: ^0.35.2-sparkelf.2
         version: link:../../../downstream/packages/forks/dsh-better-sidebar
+      '@sparkelf/dsh-bilibili':
+        specifier: ^0.1.0
+        version: link:../../../downstream/packages/plugins/bilibili
       '@sparkelf/dsh-bot-agent':
         specifier: ^0.2.9-alpha.296
         version: link:../../plus/bot-agent
@@ -5822,7 +5825,7 @@ importers:
         specifier: ^0.1.5
         version: link:../../../downstream/packages/plugins/mineru
       '@sparkelf/dsh-mobile-bridge':
-        specifier: ^0.2.25
+        specifier: ^0.2.26
         version: link:../../../downstream/packages/plugins/mobile-bridge
       '@sparkelf/dsh-office-viewer-fonts':
         specifier: ^0.1.10
