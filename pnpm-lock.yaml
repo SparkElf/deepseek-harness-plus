@@ -5757,6 +5757,9 @@ importers:
       '@sparkelf/dsh-dolphinscheduler':
         specifier: ^0.1.1
         version: link:../../../downstream/packages/plugins/dolphinscheduler
+      '@sparkelf/dsh-douyin':
+        specifier: ^0.1.0
+        version: link:../../../downstream/packages/plugins/douyin
       '@sparkelf/dsh-frontend-dev':
         specifier: ^0.1.5
         version: link:../../../downstream/packages/plugins/frontend-dev-skills
