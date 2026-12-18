@@ -4,11 +4,11 @@
   "ref": "refs/tags/v0.35.1",
   "commit": "4306b053bee98a5e6c5ea6285a4d697adea4f28d",
   "commitDate": "2026-12-13T17:09:25+08:00",
-  "version": "0.35.2-sparkelf.1",
+  "version": "0.35.2-sparkelf.2",
   "published": {
     "registry": "npm",
     "package": "@sparkelf/dsh-better-sidebar",
-    "version": "0.35.2-sparkelf.1"
+    "version": "0.35.2-sparkelf.2"
   },
   "source": "three-way merge in a scratch clone: base upstream v0.33.0 (0f4b87c4), ours monorepo 0.33.0-sparkelf.2, theirs upstream v0.35.1 (4306b053). Upstream refactored src into shared/host/client domains, retired the plugin's own sidechat backend for the official @deepseek-ai/dsh-client-ui-sidechat plugin, added Clues and Timeline, unified the UI kit and adapted to DSH 0.3.0.",
   "sourceDeltas": [
