@@ -13,14 +13,17 @@
  * logged-in www.douyin.com tab open in a task space.
  */
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const SORT_VALUES = { general: '0', most_liked: '1', latest: '2' }
 const PUBLISH_TIME_VALUES = { all: '0', day: '1', week: '7', half_year: '180' }
 const MARKER = '__DOUYIN_SEARCH_JSON__'
+const DEFAULT_EGO_BROWSER_EXE = 'C:\\Program Files\\Citro Labs\\ego lite\\Application\\Current\\ego-browser.exe'
+const EGO_BROWSER_TIMEOUT_MS = 90000
+const EGO_BROWSER_MAX_BUFFER = 32 * 1024 * 1024
 
 function readStdin() {
   return new Promise((resolve, reject) => {
@@ -38,6 +41,94 @@ function isWsl() {
   } catch {
     return false
   }
+}
+
+/**
+ * Convert a Windows drive-letter path (`C:\dir\file`) to its WSL mount path
+ * (`/mnt/c/dir/file`). Returns undefined for other path forms.
+ * @param value - path to convert.
+ * @returns the WSL path or undefined.
+ */
+export function windowsPathToWslPath(value) {
+  const match = /^([A-Za-z]):[\\/](.*)$/.exec(value)
+  if (match === null) return undefined
+  return `/mnt/${match[1].toLowerCase()}/${match[2].replace(/\\/g, '/')}`
+}
+
+/**
+ * Convert a WSL drive mount path (`/mnt/c/dir/file`) to a Windows path
+ * (`C:\dir\file`). Returns undefined for other path forms.
+ * @param value - path to convert.
+ * @returns the Windows path or undefined.
+ */
+export function wslPathToWindowsPath(value) {
+  const match = /^\/mnt\/([A-Za-z])(?:\/(.*))?$/.exec(value)
+  if (match === null) return undefined
+  const rest = (match[2] ?? '').replace(/\//g, '\\')
+  return `${match[1].toUpperCase()}:\\${rest}`
+}
+
+/**
+ * Resolve the WSL invocation forms of the ego-browser executable. The direct
+ * `/mnt/<drive>/...` path is preferred when it exists; `windowsExe` remains
+ * available for the powershell.exe fallback.
+ * @param env - environment containing the optional `EGO_BROWSER_BIN` override.
+ * @param exists - path-existence check (injectable for tests).
+ * @returns direct WSL path when present, plus the Windows path form.
+ */
+export function resolveWslEgoBrowser(env = process.env, exists = existsSync) {
+  const configured = (env.EGO_BROWSER_BIN ?? '').trim()
+  const raw = configured === '' ? DEFAULT_EGO_BROWSER_EXE : configured
+  const directCandidate = windowsPathToWslPath(raw) ?? (raw.startsWith('/') ? raw : undefined)
+  const windowsExe = wslPathToWindowsPath(raw) ?? raw
+  return {
+    directExe: directCandidate !== undefined && exists(directCandidate) ? directCandidate : undefined,
+    windowsExe,
+  }
+}
+
+function prepareWslPaths(taskFile, outFile) {
+  try {
+    return {
+      winTask: execFileSync('wslpath', ['-w', taskFile], { encoding: 'utf8' }).trim(),
+      winOut: execFileSync('wslpath', ['-w', outFile], { encoding: 'utf8' }).trim(),
+    }
+  } catch {
+    throw new Error('ego-search: 在 WSL 中无法用 wslpath 转换临时文件路径。')
+  }
+}
+
+/**
+ * Spawn ego-browser's embedded nodejs runtime for one task module. On WSL the
+ * Windows executable is spawned directly through its `/mnt/<drive>` interop
+ * path when that path exists (no powershell.exe startup); powershell.exe stays
+ * as the fallback when the direct executable is absent.
+ * @param taskFile - POSIX path of the task module to import.
+ * @param options - host/environment overrides, injectable for tests.
+ * @returns the spawnSync result of the ego-browser invocation.
+ */
+export function spawnEgoNodejs(taskFile, options = {}) {
+  const env = options.env ?? process.env
+  const spawnOptions = {
+    encoding: 'utf8',
+    timeout: options.timeout ?? EGO_BROWSER_TIMEOUT_MS,
+    maxBuffer: options.maxBuffer ?? EGO_BROWSER_MAX_BUFFER,
+  }
+  if (options.wsl ?? isWsl()) {
+    const winTask = options.winTask
+    if (typeof winTask !== 'string' || winTask === '') {
+      throw new Error('ego-search: 在 WSL 中无法用 wslpath 转换临时文件路径。')
+    }
+    const fileUrl = 'file:' + winTask.replace(/\\/g, '/')
+    const { directExe, windowsExe } = resolveWslEgoBrowser(env, options.exists ?? existsSync)
+    if (directExe !== undefined) {
+      return spawnSync(directExe, ['nodejs', '-e', `await import('${fileUrl}')`], spawnOptions)
+    }
+    const ps = `& '${windowsExe}' nodejs -e "await import('${fileUrl}')"`
+    return spawnSync('powershell.exe', ['-NoProfile', '-Command', ps], spawnOptions)
+  }
+  const bin = env.EGO_BROWSER_BIN || 'ego-browser'
+  return spawnSync(bin, ['nodejs', '-e', `await import('${pathToFileURL(taskFile).href}')`], spawnOptions)
 }
 
 async function main() {
@@ -105,26 +196,16 @@ console.log('DOUYIN_SEARCH_OK ' + text.length)
   writeFileSync(taskFile, taskScript, 'utf8')
   let result
   try {
-    if (isWsl()) {
-      let winTask
-      let winOut
-      try {
-        winTask = execFileSync('wslpath', ['-w', taskFile], { encoding: 'utf8' }).trim()
-        winOut = execFileSync('wslpath', ['-w', outFile], { encoding: 'utf8' }).trim()
-      } catch {
-        throw new Error('ego-search: 在 WSL 中无法用 wslpath 转换临时文件路径。')
-      }
+    const wsl = isWsl()
+    let winTask
+    if (wsl) {
+      const paths = prepareWslPaths(taskFile, outFile)
+      winTask = paths.winTask
       // Replace the POSIX temp path inside the task script with the Windows UNC path
       // so the Windows-side ego nodejs process can write the output file.
-      writeFileSync(taskFile, taskScript.replace(JSON.stringify(outFile), JSON.stringify(winOut)), 'utf8')
-      const fileUrl = 'file:' + winTask.replace(/\\/g, '/')
-      const exe = process.env.EGO_BROWSER_BIN || 'C:\\Program Files\\Citro Labs\\ego lite\\Application\\Current\\ego-browser.exe'
-      const ps = `& '${exe}' nodejs -e "await import('${fileUrl}')"`
-      result = spawnSync('powershell.exe', ['-NoProfile', '-Command', ps], { encoding: 'utf8', timeout: 90000, maxBuffer: 32 * 1024 * 1024 })
-    } else {
-      const bin = process.env.EGO_BROWSER_BIN || 'ego-browser'
-      result = spawnSync(bin, ['nodejs', '-e', `await import('${pathToFileURL(taskFile).href}')`], { encoding: 'utf8', timeout: 90000, maxBuffer: 32 * 1024 * 1024 })
+      writeFileSync(taskFile, taskScript.replace(JSON.stringify(outFile), JSON.stringify(paths.winOut)), 'utf8')
     }
+    result = spawnEgoNodejs(taskFile, wsl ? { wsl: true, winTask } : { wsl: false })
     if (result.error) throw result.error
     if (existsSync(outFile) && readFileSync(outFile, 'utf8').trim() !== '') {
       process.stdout.write(readFileSync(outFile, 'utf8'))
@@ -143,7 +224,18 @@ console.log('DOUYIN_SEARCH_OK ' + text.length)
   }
 }
 
-main().catch((error) => {
-  console.error(error instanceof Error ? error.message : String(error))
-  process.exit(1)
-})
+function isMainModule() {
+  if (process.argv[1] === undefined) return false
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+  } catch {
+    return false
+  }
+}
+
+if (isMainModule()) {
+  main().catch((error) => {
+    console.error(error instanceof Error ? error.message : String(error))
+    process.exit(1)
+  })
+}

@@ -54,7 +54,7 @@ Host 插件把 `{ cookies, userId, nickname, savedAt }` 以 JSON 保存在会话
 searchCommand: node /path/to/@sparkelf/dsh-douyin/scripts/ego-search.mjs
 ```
 
-该脚本驱动 [ego-browser](https://github.com/citro-labs/ego) 中已登录的抖音页面：找到一个已打开的 `douyin.com` 标签页，在该页面内发起搜索请求（由页面自身的安全 SDK 为 `a_bogus` 签名），并把原始搜索响应输出到 stdout。前提是已安装 ego-browser 且某个任务空间里有已登录的 www.douyin.com 标签页。在 WSL 中脚本会用默认的 ego-lite 可执行文件路径调用 `powershell.exe`；可用 `EGO_BROWSER_BIN` 环境变量覆盖可执行文件路径。当协议搜索因 `verify_check` 失败（或未导入 Cookie 会话但配置了 `searchCommand`）时，`dy_search_videos` 会把 `{ keyword, count, offset, sort, publishTime }` 作为 JSON 写入命令的 stdin，并把归一化后的结果以 `source: "browser-fallback"` 返回。评论与用户资料读取仍走直连签名 HTTP 路径，不受影响。
+该脚本驱动 [ego-browser](https://github.com/citro-labs/ego) 中已登录的抖音页面：找到一个已打开的 `douyin.com` 标签页，在该页面内发起搜索请求（由页面自身的安全 SDK 为 `a_bogus` 签名），并把原始搜索响应输出到 stdout。前提是已安装 ego-browser 且某个任务空间里有已登录的 www.douyin.com 标签页。在 WSL 中，如果 Windows 侧 ego-lite 可执行文件的 `/mnt/<drive>/...` 路径存在，脚本会直接启动该可执行文件（不经过 `powershell.exe`），否则回退到 `powershell.exe`；可用 `EGO_BROWSER_BIN` 环境变量覆盖可执行文件路径（`C:\...` 与 `/mnt/c/...` 两种写法都支持）。当协议搜索因 `verify_check` 失败（或未导入 Cookie 会话但配置了 `searchCommand`）时，`dy_search_videos` 会把 `{ keyword, count, offset, sort, publishTime }` 作为 JSON 写入命令的 stdin，并把归一化后的结果以 `source: "browser-fallback"` 返回。配置了 `searchCommand` 时，一次 `verify_check` 之后的 10 分钟内，后续搜索会跳过直连协议尝试并直接走浏览器辅助回退；会话变更（导入或退出登录）、`searchCommand` 变更、TTL 到期或直连搜索成功都会清除该标记。评论与用户资料读取仍走直连签名 HTTP 路径，不受影响。
 
 ### 已知限制
 
@@ -66,4 +66,4 @@ searchCommand: node /path/to/@sparkelf/dsh-douyin/scripts/ego-search.mjs
 
 ### 验证
 
-单测覆盖响应归一化、签名请求参数与请求头、限速、错误映射、会话存储/权限与 Cookie 输入解析、工具隐藏披露注册、Host 路由、停用/需要会话时的拒绝、`searchCommand` 回退（verify_check 后重试、无会话回退、命令失败）、客户端路由调用以及技能载体 sections。本机用导出的已登录 Cookie 容器做了真实冒烟：当前账号资料校验返回账号信息（`uid`、`nickname`、`uniqueId`），评论列表返回真实评论，搜索与详情以明确错误失败。把随包的 `ego-search.mjs` 配置为 `searchCommand` 后，Host 回退命令返回了含 10 条 `aweme_info` 的真实搜索响应，并归一化为视频行（首条结果 `7709448346464816422`，作者 郝好做宠物，2024 赞）。完成新的登录仍需运营者从浏览器导出 Cookie，浏览器回退需要 ego-browser 中已登录的抖音页面。
+单测覆盖响应归一化、签名请求参数与请求头、限速、错误映射、会话存储/权限与 Cookie 输入解析、工具隐藏披露注册、Host 路由、停用/需要会话时的拒绝、`searchCommand` 回退（verify_check 后重试、无会话回退、命令失败）、verify_check 跳过窗口（TTL 到期、直连成功复位、会话与配置变更复位）、WSL 下 ego-browser 的启动路径、客户端路由调用以及技能载体 sections。本机用导出的已登录 Cookie 容器做了真实冒烟：当前账号资料校验返回账号信息（`uid`、`nickname`、`uniqueId`），评论列表返回真实评论，搜索与详情以明确错误失败。把随包的 `ego-search.mjs` 配置为 `searchCommand` 后，Host 回退命令返回了含 10 条 `aweme_info` 的真实搜索响应，并归一化为视频行（首条结果 `7709448346464816422`，作者 郝好做宠物，2024 赞）。完成新的登录仍需运营者从浏览器导出 Cookie，浏览器回退需要 ego-browser 中已登录的抖音页面。
