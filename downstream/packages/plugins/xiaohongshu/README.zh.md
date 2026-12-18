@@ -2,7 +2,7 @@
 
 [English](README.md) | 中文
 
-DeepSeek Harness 的小红书连接器，提供只读工具与经用户明确授权的写操作。Host 插件不依赖浏览器，直接访问小红书网页与创作者接口：使用 `@ikenxuan/xhshow-ts` 为每个请求生成签名，维护带签名的 Cookie 容器，并把登录态保存到 `$DSH_HOME/data/xiaohongshu/session.json`（权限 0600）。用户在插件连接器页或通过 `xhs_login_qr_create` / `xhs_login_qr_poll` 模型工具，用小红书 App 扫码并确认登录。登录后，隐藏的模型工具通过随包 `xiaohongshu` 技能解锁，用于搜索笔记、读取笔记详情、评论、用户资料、点赞/收藏/评论/关注、发布图文笔记以及管理自己的笔记。**网页接口为非官方接口：端点可能随时变化，高频自动化访问可能触发人机验证或账号限制。写操作仅在用户明确要求时执行；连接器不会自动绕过人机验证。**
+DeepSeek Harness 的小红书连接器，提供只读工具与经用户明确授权的写操作。Host 插件不依赖浏览器，直接访问小红书网页与创作者接口：使用 `@ikenxuan/xhshow-ts` 为每个请求生成签名，维护带签名的 Cookie 容器，并把登录态保存到 `$DSH_HOME/data/xiaohongshu/session.json`（权限 0600）。用户在插件连接器页或通过 `xhs_login_qr_create` / `xhs_login_qr_poll` 模型工具，用小红书 App 扫码并确认登录。登录后，隐藏的模型工具通过随包 `xiaohongshu` 技能解锁，用于搜索笔记、读取笔记详情、评论、用户资料、点赞/收藏/评论/关注、发布图文笔记以及管理自己的笔记；遇到 HTTP 461/471 旋转验证码时，`xhs_captcha_solve` 会下载两张 redcaptcha 图片供查看并提交解出的旋转角度。**网页接口为非官方接口：端点可能随时变化，高频自动化访问可能触发人机验证或账号限制。写操作仅在用户明确要求时执行；人机验证辅助仅用于解决当前遇到的人机验证。**
 
 ### 安装
 
@@ -10,7 +10,7 @@ DeepSeek Harness 的小红书连接器，提供只读工具与经用户明确授
 dsh plugin --profile web add @sparkelf/dsh-xiaohongshu@0.1.0
 ```
 
-包的 `dsh.bundle` 挂载 Host 插件，`dsh.client` 加载连接器页区块。安装 bundle 会一并注册 `/api/xiaohongshu/*` 路由、`xiaohongshu` 技能提供者和 22 个模型工具（9 个登录/读取工具与 13 个写操作/管理工具）；停用或移除 bundle 会一并收回工具、路由与技能提供者。
+包的 `dsh.bundle` 挂载 Host 插件，`dsh.client` 加载连接器页区块。安装 bundle 会一并注册 `/api/xiaohongshu/*` 路由、`xiaohongshu` 技能提供者和 23 个模型工具（9 个登录/读取工具、13 个写操作/管理工具与 1 个人机验证工具）；停用或移除 bundle 会一并收回工具、路由与技能提供者。
 
 ### 配置
 
@@ -32,7 +32,7 @@ dsh plugin --profile web add @sparkelf/dsh-xiaohongshu@0.1.0
 
 ### 工具与技能
 
-全部 22 个工具都以 `group: 'xiaohongshu'` 与 `disclosure: { default: 'hidden', unlockBy: ['skill:xiaohongshu'] }` 注册；读取随包技能中的 `references/tools.md` 后才会出现在工具列表中（frontmatter 的 `sections` 把该参考绑定到 `xiaohongshu` 工具组）：
+全部 23 个工具都以 `group: 'xiaohongshu'` 与 `disclosure: { default: 'hidden', unlockBy: ['skill:xiaohongshu'] }` 注册；读取随包技能中的 `references/tools.md` 后才会出现在工具列表中（frontmatter 的 `sections` 把该参考绑定到 `xiaohongshu` 工具组）：
 
 - `xhs_login_status` — 读取登录状态；已有会话时会实时校验，过期则清除。
 - `xhs_login_qr_create` / `xhs_login_qr_poll` — 创建并轮询扫码登录。
@@ -51,8 +51,13 @@ dsh plugin --profile web add @sparkelf/dsh-xiaohongshu@0.1.0
 - `xhs_publish_note` — 读取本机 JPG/JPEG/PNG 图片（1–18 张），通过创作者上传授权与 COS PUT 上传、解析可选话题，再经 `/web_api/sns/v2/note` 发布图文笔记；返回创建后的 `noteId` 与笔记链接。
 - `xhs_my_notes` — 列出当前登录账号自己发布的笔记；优先调用创作者平台（`/api/galaxy/v2/creator/note/user/posted`，HTTP 404 时尝试旧路径 `/api/galaxy/creator/note/user/posted`），失败后回退网页版个人主页接口（`source: "web"`）。
 - `xhs_delete_note` — 通过 `/api/galaxy/creator/note/delete` 删除当前账号自己的笔记；接口拒绝或不可用时明确报错说明删除未确认，不会谎报成功。
+- `xhs_captcha_solve` — 注册 redcaptcha 旋转验证码，返回本地图片路径与可选的程序角度估算，再提交顺时针对齐角度。
 
-写操作工具在描述中要求用户明确意图：评论内容必须来自用户本人，删除操作需先确认，发布默认公开、仅在明确要求时传 `private: true`。删除笔记与删除评论不可恢复；发布时会校验标题长度（≤20 字）、正文长度（≤1000 字）、图片数量（1–18 张）、图片格式与话题数量（≤10 个）。读写工具都要求 `enabled=true` 且已登录；失败信息使用中文诊断，区分已停用、未登录、登录过期、人机验证（`verifytype`/`verifyuuid`）、请求限流（HTTP 429）、接口不支持（code -1）以及创作者平台授权失败或删除未确认。视频笔记发布、草稿、编辑笔记与私信未实现。
+写操作工具在描述中要求用户明确意图：评论内容必须来自用户本人，删除操作需先确认，发布默认公开、仅在明确要求时传 `private: true`。删除笔记与删除评论不可恢复；发布时会校验标题长度（≤20 字）、正文长度（≤1000 字）、图片数量（1–18 张）、图片格式与话题数量（≤10 个）。读写工具都要求 `enabled=true` 且已登录；`xhs_captcha_solve` 只要求 `enabled=true`，不要求已登录，因此扫码登录轮询遇到 461/471 也可以处理。失败信息使用中文诊断，区分已停用、未登录、登录过期、人机验证（`verifytype`/`verifyuuid`）、请求限流（HTTP 429）、接口不支持（code -1）以及创作者平台授权失败或删除未确认。视频笔记发布、草稿、编辑笔记与私信未实现。
+
+### 人机验证（旋转验证码）
+
+小红书返回 HTTP 461/471 且响应头带 `verifytype`/`verifyuuid` 时，模型先不带角度调用 `xhs_captcha_solve`。连接器调用 `POST /api/redcaptcha/v2/captcha/register` 注册验证码，用 DES-ECB（密钥 `76a2171c`）解密返回的 `captchaInfo`，把 334x222 背景图和 222x222 中心图下载到会话文件同目录的 `captcha/` 下，并返回 `{ rid, backgroundPath, captchaPath, suggestedAngle? }`。可选的 `suggestedAngle` 由纯 TypeScript 的 PNG 解码与圆边颜色连续性匹配估算；非 PNG 或不支持的图片会省略该字段。模型用 `read_image` 等工具查看两张图片（或参考 `suggestedAngle`）后，再次调用 `xhs_captcha_solve` 并传入 `angle`：把中心圆图**顺时针**旋转并与背景圆边对齐的角度（0–360）。连接器把角度换算为服务端固定的 286 单位刻度，合成鼠标轨迹，用协议规定的 DES-ECB 密钥加密 `mouseEnd`/`time`/`track`，再提交到 `/api/redcaptcha/v2/captcha/check`。返回 `result.success` 后删除待处理图片，模型重试刚才触发 461/471 的请求；下一次签名请求携带已通过验证的状态。提交失败会保留服务端错误码与信息，并要求重新获取验证码，而不是连续盲试。
 
 ### 会话存储与签名
 
@@ -69,3 +74,4 @@ Host 插件把 `{ cookies, userId, nickname, redId, savedAt }` 以 JSON 保存�
 - 每个配置的 `sessionPath` 只保存一个登录会话；不支持多账号。
 - 连接器不为拒绝 API 的端点提供 HTML 回退，也没有自动挂载到任何 profile 版本或 Connectors 目录行；请显式安装 bundle，或由 profile 自行携带。
 - 请保持低请求量；内置请求间隔只是最低限制，不代表允许批量抓取、批量点赞或自动化发帖。
+- 人机验证辅助依赖非官方 redcaptcha v2 接口、DES 密钥与 286 单位旋转刻度；小红书修改后工具会如实报解密或 HTTP 错误，直到更新适配。程序估算的 `suggestedAngle` 仅支持 8 位非隔行 PNG；其他图片需要模型或用户给出角度，角度错误会被校验接口拒绝，不会自动重试。下载的验证码图片保留在会话文件同目录的 `captcha/` 下，直到下次获取验证码或退出登录。

@@ -9,7 +9,8 @@ import z from '@deepseek-ai/schemastery'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type SettingsForms from '@deepseek-ai/dsh-settings'
 import { readFile } from 'node:fs/promises'
-import { extname } from 'node:path'
+import { dirname, extname, join } from 'node:path'
+import { XhsCaptchaAssistant, createCaptchaSolveTool } from './captcha-tools.ts'
 import { xiaohongshuSkillProvider } from './skill.ts'
 import { defaultSessionPath, XhsSessionStore, type XiaohongshuSession } from './session.ts'
 import {
@@ -318,6 +319,13 @@ export function apply(ctx: Context, config: XiaohongshuConfig): void {
     return client
   }
 
+  const captcha = new XhsCaptchaAssistant({
+    client: () => client,
+    dataDir: () => join(dirname(store.path()), 'captcha'),
+    requireEnabled,
+    warn: (message, error) => { log.warn(message, error) },
+  })
+
   /** Create a fresh guest identity and QR code for the next login attempt. */
   const createQr = async (): Promise<XhsQrCreateView> => {
     await ensureReady()
@@ -380,6 +388,7 @@ export function apply(ctx: Context, config: XiaohongshuConfig): void {
   const logout = async (): Promise<XhsStatusView> => {
     await ensureReady()
     await store.clear()
+    await captcha.reset()
     state.loggedIn = false
     state.userId = ''
     state.nickname = ''
@@ -461,6 +470,8 @@ export function apply(ctx: Context, config: XiaohongshuConfig): void {
         return jsonResult(await pollQr(args.qr_id, args.code))
       },
     })))
+
+    registrations.push(registerTool(createCaptchaSolveTool(captcha)))
 
     registrations.push(registerTool(defineTool({
       name: 'xhs_search_notes',

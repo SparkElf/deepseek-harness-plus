@@ -6,6 +6,7 @@
  * @module @sparkelf/dsh-xiaohongshu/protocol
  */
 import { CryptoConfig, SessionManager, Xhshow } from '@ikenxuan/xhshow-ts'
+import { RED_CAPTCHA_CHECK_PATH, RED_CAPTCHA_REGISTER_PATH } from './captcha.ts'
 
 /** Desktop Chrome user agent used for both the signing config and request headers. */
 export const XHS_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
@@ -310,7 +311,7 @@ export class XhsVerifyError extends XhsApiError {
   readonly verifyUuid: string
 
   constructor(verifyType: string, verifyUuid: string, status: number) {
-    super(`小红书要求人机验证（verifytype=${verifyType}${verifyUuid === '' ? '' : `，verifyuuid=${verifyUuid}`}），请降低请求频率并稍后重试。`, {
+    super(`小红书要求人机验证（verifytype=${verifyType}${verifyUuid === '' ? '' : `，verifyuuid=${verifyUuid}`}），请调用 xhs_captcha_solve 获取旋转验证码并提交角度，或降低请求频率并稍后重试。`, {
       status,
       code: status,
       details: { verifyType, verifyUuid },
@@ -319,6 +320,16 @@ export class XhsVerifyError extends XhsApiError {
     this.verifyType = verifyType
     this.verifyUuid = verifyUuid
   }
+}
+
+/** Latest HTTP 461/471 captcha challenge observed by an {@link XhsClient}. */
+export interface XhsVerifyChallenge {
+  /** Value of the `verifytype` response header. */
+  verifyType: string
+  /** Value of the `verifyuuid` response header. */
+  verifyUuid: string
+  /** HTTP status that carried the challenge (461 or 471). */
+  status: number
 }
 
 /** Coerce a JSON value into a plain object. */
@@ -721,6 +732,7 @@ export class XhsClient {
   private requestDelayMs: number
   private timeoutMs: number
   private lastRequestAt = 0
+  private verifyChallenge: XhsVerifyChallenge | undefined
 
   /**
    * Create a client around a cookie jar. Missing `a1`/`webId` cookies are generated.
@@ -787,6 +799,38 @@ export class XhsClient {
     const a1 = Xhshow.generateA1()
     this.jar = { a1, webId: Xhshow.generateWebId(a1) }
     this.userId = ''
+    this.verifyChallenge = undefined
+  }
+
+  /**
+   * Latest captcha challenge observed from an HTTP 461/471 response.
+   * @returns a copy of the captured verifytype/verifyuuid challenge, or `undefined`.
+   */
+  lastVerifyChallenge(): XhsVerifyChallenge | undefined {
+    return this.verifyChallenge === undefined ? undefined : { ...this.verifyChallenge }
+  }
+
+  /** Clear the stored captcha challenge after a successful check. */
+  clearVerifyChallenge(): void {
+    this.verifyChallenge = undefined
+  }
+
+  /**
+   * Request a redcaptcha rotation challenge for a 461/471 verify response.
+   * @param body - register payload built by the captcha module.
+   * @returns raw register data containing `rid` and encrypted `captchaInfo`.
+   */
+  async redCaptchaRegister(body: XhsJson): Promise<XhsJson> {
+    return this.request<XhsJson>({ method: 'POST', path: RED_CAPTCHA_REGISTER_PATH, body })
+  }
+
+  /**
+   * Submit an encrypted rotation-captcha answer to the redcaptcha check endpoint.
+   * @param body - check payload built by the captcha module.
+   * @returns raw check data containing `result.success`.
+   */
+  async redCaptchaCheck(body: XhsJson): Promise<XhsJson> {
+    return this.request<XhsJson>({ method: 'POST', path: RED_CAPTCHA_CHECK_PATH, body })
   }
 
   /** Send a signed request, merge response cookies, and return the envelope data. */
@@ -824,7 +868,10 @@ export class XhsClient {
     this.mergeSetCookies(response.headers)
     const status = response.status
     if (status === 461 || status === 471) {
-      throw new XhsVerifyError(response.headers.get('verifytype') ?? 'unknown', response.headers.get('verifyuuid') ?? '', status)
+      const verifyType = response.headers.get('verifytype') ?? 'unknown'
+      const verifyUuid = response.headers.get('verifyuuid') ?? ''
+      this.verifyChallenge = { verifyType, verifyUuid, status }
+      throw new XhsVerifyError(verifyType, verifyUuid, status)
     }
     const text = await response.text()
     if (status === 429) {

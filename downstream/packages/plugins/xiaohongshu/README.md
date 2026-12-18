@@ -2,7 +2,7 @@
 
 English | [中文](README.zh.md)
 
-A Xiaohongshu (小红书) connector for DeepSeek Harness with read tools and user-authorized write actions. The Host plugin talks directly to the Xiaohongshu web and creator APIs without a browser: it signs requests with `@ikenxuan/xhshow-ts`, keeps a signed cookie jar, and stores the login session under `$DSH_HOME/data/xiaohongshu/session.json` (mode 0600). Users log in by scanning a QR code with the Xiaohongshu mobile app on the plugin's connect page or through the `xhs_login_qr_create` / `xhs_login_qr_poll` model tools. After login, hidden model tools unlock through the bundled `xiaohongshu` skill for note search, note detail, comments, user profiles, like/collect/comment/follow actions, image-note publishing, and own-note management. **Unofficial web API: endpoints may change without notice, and automated access at high frequency can trigger captcha challenges or account restrictions. Write actions run only when the user explicitly asks; the connector does not auto-bypass captcha verification.**
+A Xiaohongshu (小红书) connector for DeepSeek Harness with read tools and user-authorized write actions. The Host plugin talks directly to the Xiaohongshu web and creator APIs without a browser: it signs requests with `@ikenxuan/xhshow-ts`, keeps a signed cookie jar, and stores the login session under `$DSH_HOME/data/xiaohongshu/session.json` (mode 0600). Users log in by scanning a QR code with the Xiaohongshu mobile app on the plugin's connect page or through the `xhs_login_qr_create` / `xhs_login_qr_poll` model tools. After login, hidden model tools unlock through the bundled `xiaohongshu` skill for note search, note detail, comments, user profiles, like/collect/comment/follow actions, image-note publishing, and own-note management; when Xiaohongshu answers HTTP 461/471 with a rotation-captcha challenge, `xhs_captcha_solve` downloads the two redcaptcha images for inspection and submits the solved angle. **Unofficial web API: endpoints may change without notice, and automated access at high frequency can trigger captcha challenges or account restrictions. Write actions run only when the user explicitly asks; captcha assistance is limited to solving the challenge the user is currently facing.**
 
 ### Install
 
@@ -10,7 +10,7 @@ A Xiaohongshu (小红书) connector for DeepSeek Harness with read tools and use
 dsh plugin --profile web add @sparkelf/dsh-xiaohongshu@0.1.0
 ```
 
-The package's `dsh.bundle` mounts the Host plugin and `dsh.client` loads the connect-page section. Installing the bundle registers the `/api/xiaohongshu/*` routes, the `xiaohongshu` skill provider, and the 22 model tools (9 login/read tools and 13 write/management tools). Disabling or removing the bundle withdraws tools, routes, and the skill provider together.
+The package's `dsh.bundle` mounts the Host plugin and `dsh.client` loads the connect-page section. Installing the bundle registers the `/api/xiaohongshu/*` routes, the `xiaohongshu` skill provider, and the 23 model tools (9 login/read tools, 13 write/management tools, and 1 captcha tool). Disabling or removing the bundle withdraws tools, routes, and the skill provider together.
 
 ### Configuration
 
@@ -32,7 +32,7 @@ The connect page shows the current login state (nickname, user id, Xiaohongshu I
 
 ### Tools and skill
 
-All 22 tools are registered with `group: 'xiaohongshu'` and `disclosure: { default: 'hidden', unlockBy: ['skill:xiaohongshu'] }`; they appear after the bundled skill's `references/tools.md` is read (the frontmatter `sections` binds that reference to the `xiaohongshu` group):
+All 23 tools are registered with `group: 'xiaohongshu'` and `disclosure: { default: 'hidden', unlockBy: ['skill:xiaohongshu'] }`; they appear after the bundled skill's `references/tools.md` is read (the frontmatter `sections` binds that reference to the `xiaohongshu` group):
 
 - `xhs_login_status` — read login status; verifies an existing session live and clears an expired one.
 - `xhs_login_qr_create` / `xhs_login_qr_poll` — start and poll a QR login.
@@ -51,8 +51,13 @@ All 22 tools are registered with `group: 'xiaohongshu'` and `disclosure: { defau
 - `xhs_publish_note` — publish an image note by reading local JPG/JPEG/PNG files (1–18), uploading them through creator upload permits and COS PUT, resolving optional topics, and creating the note through `/web_api/sns/v2/note`; returns the created `noteId` and note URL.
 - `xhs_my_notes` — list the logged-in account's own notes; tries the creator platform first (`/api/galaxy/v2/creator/note/user/posted`, legacy `/api/galaxy/creator/note/user/posted` on HTTP 404) and falls back to the web profile endpoint (`source: "web"`).
 - `xhs_delete_note` — delete one of the logged-in account's own notes through `/api/galaxy/creator/note/delete`; returns an explicit error that deletion is unconfirmed when the endpoint rejects the request or is unavailable.
+- `xhs_captcha_solve` — register a redcaptcha rotation captcha, return local image paths and an optional programmatic angle guess, then submit the clockwise alignment angle.
 
-Write tools require explicit user intent encoded in their descriptions: comment content must come from the user, delete actions must be confirmed first, and publishing is public unless `private: true` is explicitly requested. Delete note and delete comment are irreversible; publish validates title length (≤20), body length (≤1000), image count (1–18), image format, and topic count (≤10). Write and read tools all require `enabled=true` and a logged-in session; failures use Chinese diagnostics that distinguish disabled, not logged in, expired session, captcha (`verifytype`/`verifyuuid`), rate limiting (HTTP 429), unsupported endpoint (code -1), and creator-platform authorization or unconfirmed deletion. Video note publishing, drafts, note editing, and direct messages are not implemented.
+Write tools require explicit user intent encoded in their descriptions: comment content must come from the user, delete actions must be confirmed first, and publishing is public unless `private: true` is explicitly requested. Delete note and delete comment are irreversible; publish validates title length (≤20), body length (≤1000), image count (1–18), image format, and topic count (≤10). Write and read tools all require `enabled=true` and a logged-in session; `xhs_captcha_solve` requires only `enabled=true` (not a logged-in session), so a QR-login poll that raises 461/471 can be solved too. Failures use Chinese diagnostics that distinguish disabled, not logged in, expired session, captcha (`verifytype`/`verifyuuid`), rate limiting (HTTP 429), unsupported endpoint (code -1), and creator-platform authorization or unconfirmed deletion. Video note publishing, drafts, note editing, and direct messages are not implemented.
+
+### Captcha assist
+
+When Xiaohongshu answers HTTP 461/471 with `verifytype`/`verifyuuid` headers, the model calls `xhs_captcha_solve` without an angle. The connector registers a challenge with `POST /api/redcaptcha/v2/captcha/register`, decrypts the returned `captchaInfo` (DES-ECB, key `76a2171c`), downloads the 334x222 background and 222x222 center image into a `captcha/` directory beside the session file, and returns `{ rid, backgroundPath, captchaPath, suggestedAngle? }`. A pure-TypeScript PNG decoder and circular seam color matching provide the optional `suggestedAngle`; non-PNG or unsupported images omit it. The model views both images (for example with `read_image`) or uses the suggestion, then calls `xhs_captcha_solve` with `angle`: the clockwise rotation in degrees (0–360) that aligns the center image with the background. The connector maps the angle onto the server's fixed 286-unit scale, synthesizes a mouse trajectory, encrypts `mouseEnd`/`time`/`track` with the protocol's DES-ECB keys, and posts to `/api/redcaptcha/v2/captcha/check`. On `result.success` the pending images are deleted and the model retries the request that raised 461/471; the next signed request carries the cleared verification state. A failed check keeps the handler error visible (server code/message) and asks for a fresh captcha rather than guessing repeatedly.
 
 ### Session storage and signing
 
@@ -69,3 +74,4 @@ The Host plugin persists `{ cookies, userId, nickname, redId, savedAt }` as JSON
 - One login session is stored per configured `sessionPath`; there is no multi-account support.
 - The connector does not integrate an HTML fallback for endpoints that reject the API, and it does not mount itself into any profile edition or Connectors catalog row; install the bundle explicitly or let a profile ship it.
 - Please keep request volume low; the built-in request delay is a minimum, not permission for bulk scraping, bulk likes, or automated posting.
+- Captcha assist depends on the unofficial redcaptcha v2 endpoints, DES keys, and the 286-unit rotation scale; if Xiaohongshu changes them the tool returns a clear decrypt or HTTP error until updated. Programmatic `suggestedAngle` is available only for 8-bit non-interlaced PNG images; otherwise the model or user must supply the angle, and a wrong angle is rejected by the check endpoint without automatic retry. Downloaded captcha images stay under the `captcha/` directory beside the session file until the next solve or logout.

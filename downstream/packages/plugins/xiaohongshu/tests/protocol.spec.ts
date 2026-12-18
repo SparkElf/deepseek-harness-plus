@@ -214,6 +214,38 @@ describe('cookie jar and envelope handling', () => {
     expect(networkError).toBeInstanceOf(XhsApiError)
     expect((networkError as Error).message).toContain('网络错误')
   })
+
+  it('records the latest 471 challenge and posts signed redcaptcha requests', async () => {
+    const { impl, calls } = makeFetch((call) => {
+      if (call.url.endsWith('/api/redcaptcha/v2/captcha/register')) {
+        return jsonResponse({ code: 0, success: true, data: { rid: 'rid-1', captchaInfo: 'encrypted' } })
+      }
+      if (call.url.endsWith('/api/redcaptcha/v2/captcha/check')) {
+        return jsonResponse({ code: 0, success: true, data: { result: { success: true } } })
+      }
+      return jsonResponse({ code: 0, success: true, data: {} }, 471, { verifytype: '124', verifyuuid: 'uuid-1' })
+    })
+    const client = new XhsClient({ cookies: COOKIES, fetch: impl, requestDelayMs: 0 })
+    await expect(client.selfInfo()).rejects.toBeInstanceOf(XhsVerifyError)
+    expect(client.lastVerifyChallenge()).toEqual({ verifyType: '124', verifyUuid: 'uuid-1', status: 471 })
+
+    const registered = await client.redCaptchaRegister({ verifyType: '124' })
+    expect(registered).toEqual({ rid: 'rid-1', captchaInfo: 'encrypted' })
+    expect(calls[1]!.url).toBe('https://edith.xiaohongshu.com/api/redcaptcha/v2/captcha/register')
+    expect(calls[1]!.method).toBe('POST')
+    expect(calls[1]!.headers['x-s']).toMatch(/^XYS_/)
+    expect(JSON.parse(calls[1]!.body ?? '{}')).toEqual({ verifyType: '124' })
+
+    const checked = await client.redCaptchaCheck({ rid: 'rid-1' })
+    expect(checked).toEqual({ result: { success: true } })
+    expect(calls[2]!.url).toBe('https://edith.xiaohongshu.com/api/redcaptcha/v2/captcha/check')
+    expect(calls[2]!.headers['x-s']).toMatch(/^XYS_/)
+
+    client.clearVerifyChallenge()
+    expect(client.lastVerifyChallenge()).toBeUndefined()
+    client.resetGuest()
+    expect(client.lastVerifyChallenge()).toBeUndefined()
+  })
 })
 
 describe('QR-code login flow', () => {
