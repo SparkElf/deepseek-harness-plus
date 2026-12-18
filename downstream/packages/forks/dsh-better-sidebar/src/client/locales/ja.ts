@@ -266,6 +266,7 @@ export const ja: Record<string, string> = {
   saveConflictReload: 'ディスクの内容を再読み込み',
   previewOnlyNotice: 'ファイルが大きすぎます（{size}）— ページ分割プレビューのみ、{limit} 以内は編集可能',
    previewLongLineNotice: 'ファイルに非常に長い行があります（{size}） — ページ分割プレビューのみ',
+   previewLargeHtmlNotice: 'ファイルが大きすぎるか非常に長い行があります（{size}）— レンダリングプレビューのみ、編集不可',
   largeFileEmpty: '（空のファイル）',
   pagedLineRange: '{from}–{to} 行',
   loadAll: 'すべて読み込む',

@@ -260,6 +260,7 @@ export const fr: Record<string, string> = {
   saveConflictReload: 'Recharger depuis le disque',
   previewOnlyNotice: 'Fichier trop volumineux ({size}) — aperçu paginé uniquement ; modifiable jusqu’à {limit}',
    previewLongLineNotice: 'Le fichier contient une ligne très longue ({size}) — aperçu paginé uniquement',
+   previewLargeHtmlNotice: 'Fichier trop volumineux ou ligne très longue ({size}) — aperçu rendu uniquement, non modifiable',
   largeFileEmpty: '(fichier vide)',
   pagedLineRange: 'Lignes {from}–{to}',
   loadAll: 'Tout charger',

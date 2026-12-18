@@ -264,6 +264,7 @@ export const ru: Record<string, string> = {
   saveConflictReload: 'Перезагрузить с диска',
   previewOnlyNotice: 'Файл слишком большой ({size}) — доступен только постраничный просмотр; редактирование до {limit}',
    previewLongLineNotice: 'В файле есть очень длинная строка ({size}) — доступен только постраничный просмотр',
+   previewLargeHtmlNotice: 'Файл слишком большой или содержит очень длинную строку ({size}) — только отрендеренный просмотр, без редактирования',
   largeFileEmpty: '(пустой файл)',
   pagedLineRange: 'Строки {from}–{to}',
   loadAll: 'Загрузить всё',

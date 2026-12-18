@@ -1,5 +1,10 @@
 # Changelog
 
+### Unreleased
+
+- 🩹 **Over-limit HTML files render the preview again**: an HTML file above the edit limit (5 MiB) or with an over-long line (#1165, e.g. a minified 2.8 MB single-line HTML) used to hit the read-only paged text preview (`LargeFileView`, "File has a very long line — paged preview only") before the rendered preview branch, leaving only paged source. The HTML viewer now keeps the rendered page preview in the `largeFile` state: the iframe streams the saved file through the `/sidebar/html` route without loading the document into editor memory; the sandbox prompt, the declined unsandboxed preview and the global `htmlViewerNoSandbox` setting behave as before, the slim read-only banner keeps the download link, and no CodeMirror, Save, or preview/edit toggle is mounted. Non-HTML over-limit files still use the read-only paged text preview.
+  - 🧪 Tests: `tests/editor/editor-large-file.spec.tsx` covers the sandbox-prompt confirm, decline, and global no-sandbox paths for an over-limit HTML file, plus the unchanged paged text preview for non-HTML over-limit files.
+
 ### v0.35.1-sparkelf.1
 
 - ⬆️ **Synced upstream v0.33.0 → v0.35.1** (three-way merge, merge-base v0.33.0): follows the large upstream refactor (sources reorganised into `shared / host / client/<domain>`, unified UI kit and split stylesheets, new Clues collection and enhanced Timeline, DSH 0.3.0 support with `engines.dsh` `0.3.0-rc.1+` covering `0.3.0-rc.2`, and the official `@deepseek-ai/dsh-client-ui-sidechat` plugin replacing the plugin's own side-chat backend). Published metadata stays clean: `peerDependencies` use upstream's floating ranges and devDependencies point at the workspace, so no `workspace:` protocol reaches the npm package.

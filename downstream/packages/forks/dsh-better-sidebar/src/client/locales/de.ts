@@ -254,6 +254,7 @@ export const de: Record<string, string> = {
   saveConflictReload: 'Inhalt von der Platte neu laden',
   previewOnlyNotice: 'Datei zu groß ({size}) – nur seitenweise Vorschau; bis {limit} bearbeitbar',
    previewLongLineNotice: 'Datei enthält eine sehr lange Zeile ({size}) – nur seitenweise Vorschau',
+   previewLargeHtmlNotice: 'Datei zu groß oder enthält eine sehr lange Zeile ({size}) – nur gerenderte Vorschau, nicht bearbeitbar',
   largeFileEmpty: '(leere Datei)',
   pagedLineRange: 'Zeilen {from}–{to}',
   loadAll: 'Alle laden',
