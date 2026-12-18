@@ -284,8 +284,8 @@ describe('data tools', () => {
     const h = await boot({
       session: SESSION,
       handler: (call) => {
-        if (call.path === '/aweme/v1/web/search/item/') {
-          return jsonResponse({ status_code: 0, cursor: 16, has_more: 1, data: [{ type: 1, aweme_info: AWEME }] })
+        if (call.path === '/aweme/v1/web/general/search/single/') {
+          return jsonResponse({ status_code: 0, cursor: '10', has_more: 1, data: [{ type: 1, aweme_info: AWEME }] })
         }
         return jsonResponse({ status_code: 0 })
       },
@@ -299,6 +299,7 @@ describe('data tools', () => {
     }
     expect(result.keyword).toBe('宠物')
     expect(result.hasMore).toBe(true)
+    expect(result.cursor).toBe(10)
     expect(result.items).toEqual([
       expect.objectContaining({
         id: '7693908395836919049',
@@ -309,13 +310,19 @@ describe('data tools', () => {
         videoUrl: 'https://video/play.mp4',
       }),
     ])
-    const searchCall = h.calls.find(call => call.path.endsWith('/search/item/'))!
-    const params = new URL(searchCall.url).searchParams
+    const searchCall = h.calls.find(call => call.path.endsWith('/general/search/single/'))!
+    const searchUrl = new URL(searchCall.url)
+    expect(searchUrl.pathname).toBe('/aweme/v1/web/general/search/single/')
+    const params = searchUrl.searchParams
     expect(params.get('keyword')).toBe('宠物')
+    expect(params.get('search_channel')).toBe('aweme_general')
+    expect(params.get('search_source')).toBe('tab_search')
+    expect(params.get('type')).toBe('video')
+    expect(params.get('list_type')).toBe('multi')
     expect(params.get('count')).toBe('12')
     expect(params.get('sort_type')).toBe('1')
     expect(params.get('publish_time')).toBe('7')
-    expect(params.get('a_bogus')).toBeTruthy()
+    expect(params.get('a_bogus')).toBeNull()
     expect(searchCall.headers.cookie).toContain('ttwid=ttwid-seed')
   })
 
@@ -326,7 +333,7 @@ describe('data tools', () => {
     })
     await expect(h.tool('dy_search_videos').execute({ keyword: '宠物' } as never)).rejects.toThrow(DouyinVerifyError)
     await expect(h.tool('dy_search_videos').execute({ keyword: '宠物' } as never)).rejects.toThrow('verify_check')
-    expect(h.calls.filter(call => call.path.endsWith('/search/item/'))).toHaveLength(2)
+    expect(h.calls.filter(call => call.path.endsWith('/general/search/single/'))).toHaveLength(2)
     expect(() => h.tool('dy_search_videos').parameters).not.toThrow()
     await expect(h.tool('dy_search_videos').execute({ keyword: '', sort: 'general' } as never)).rejects.toThrow('keyword 不能为空')
   })
@@ -436,7 +443,7 @@ describe('verify_check skip window', () => {
   const SEARCH_OK = { status_code: 0, cursor: 16, has_more: 1, data: [{ aweme_info: AWEME }] }
 
   function searchCalls(h: Awaited<ReturnType<typeof boot>>): number {
-    return h.calls.filter(call => call.path.endsWith('/search/item/')).length
+    return h.calls.filter(call => call.path.endsWith('/general/search/single/')).length
   }
 
   it('skips the direct protocol attempt after verify_check until the TTL expires, and direct success resets the marker', async () => {
@@ -450,7 +457,7 @@ describe('verify_check skip window', () => {
     const h = await boot({
       session: SESSION,
       config: { searchCommand: `${JSON.stringify(process.execPath)} ${JSON.stringify(helper)}` },
-      handler: (call) => call.path.endsWith('/search/item/') ? jsonResponse(searchResponse) : jsonResponse({ status_code: 0 }),
+      handler: (call) => call.path.endsWith('/general/search/single/') ? jsonResponse(searchResponse) : jsonResponse({ status_code: 0 }),
     })
     const search = async () => await h.tool('dy_search_videos').execute({ keyword: '宠物' } as never) as { source: string; items: unknown[] }
 
@@ -486,7 +493,7 @@ describe('verify_check skip window', () => {
     const h = await boot({
       session: SESSION,
       config: { searchCommand: `${JSON.stringify(process.execPath)} ${JSON.stringify(helperA)}` },
-      handler: (call) => call.path.endsWith('/search/item/') ? jsonResponse(VERIFY_CHECK) : jsonResponse({ status_code: 0 }),
+      handler: (call) => call.path.endsWith('/general/search/single/') ? jsonResponse(VERIFY_CHECK) : jsonResponse({ status_code: 0 }),
     })
     const search = async () => await h.tool('dy_search_videos').execute({ keyword: '宠物' } as never) as { source: string }
 
@@ -508,7 +515,7 @@ describe('verify_check skip window', () => {
       session: SESSION,
       config: { searchCommand: `${JSON.stringify(process.execPath)} ${JSON.stringify(helper)}` },
       handler: (call) => {
-        if (call.path.endsWith('/search/item/')) return jsonResponse(VERIFY_CHECK)
+        if (call.path.endsWith('/general/search/single/')) return jsonResponse(VERIFY_CHECK)
         if (call.path.endsWith('/user/profile/self/')) return jsonResponse({ status_code: 0, user: { uid: 'me-1', nickname: '我', unique_id: 'dy-1', sec_uid: 'sec' } })
         return jsonResponse({ status_code: 0 })
       },

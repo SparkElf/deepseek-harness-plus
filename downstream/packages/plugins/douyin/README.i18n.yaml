@@ -3,29 +3,29 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write downstream/packages/plugins/douyin/README.md
 /sparkelf-dsh-douyin:
-  en: 281f0ee75cdc4404
-  zh: f784179a507235a0
+  en: b3041fbba1213a43
+  zh: 230b9f0a08756593
 /sparkelf-dsh-douyin/install:
   en: 57bf449efac2cbf9
   zh: 6d62200d694acd5c
 /sparkelf-dsh-douyin/configuration:
-  en: 81af7ff0740cc253
-  zh: 5e90f9feabbcfc00
+  en: f750f8158d628b9d
+  zh: 5b31359116d926ca
 /sparkelf-dsh-douyin/cookie-login:
   en: 2f9ce034154e492e
   zh: 904cd71d572b59c4
 /sparkelf-dsh-douyin/tools-and-skill:
-  en: fe43e222fadb0a22
-  zh: a2c00acc44c128a1
+  en: dcf7037a643897cb
+  zh: ec53860435f3b9f2
 /sparkelf-dsh-douyin/session-storage-and-signing:
-  en: 3445aaefe8bc4fce
-  zh: fa2c7c943db20120
+  en: 39490546c5588405
+  zh: b9113cea36d9972c
 /sparkelf-dsh-douyin/browser-assisted-search-fallback:
-  en: 3784a81b63d688ac
-  zh: 69b338b3a96c7905
+  en: b2a0e361ab865246
+  zh: 589ec9e8dbe6c662
 /sparkelf-dsh-douyin/known-limitations:
-  en: f2af4abac72714cc
-  zh: 56eb6cbf4e11c7fe
+  en: 1630a9b99b5d305a
+  zh: 28741c51e2c24622
 /sparkelf-dsh-douyin/verification:
-  en: e36ffdae4f904b25
-  zh: 61e9a216b9bbeaef
+  en: 896f37769f00b8ef
+  zh: 919542bb6ed55edf
