@@ -34,7 +34,7 @@ sections:
 
 ## 搜索回退（浏览器辅助）
 
-- 直连协议搜索可能返回 `verify_check`（搜索页安全 SDK 的签名无法在 Node 侧复现）。如果连接器配置了 `searchCommand`，`dy_search_videos` 会自动改走浏览器辅助回退：通过已登录的抖音页面在 ego-browser 中发起搜索，返回结果里的 `source` 会是 `browser-fallback`；未配置 `searchCommand` 时工具会如实报 `verify_check` 错误，不要编造结果。
+- 直连协议搜索可能返回 `verify_check`（搜索页安全 SDK 的签名无法在 Node 侧复现）。如果连接器配置了 `searchCommand`，`dy_search_videos` 会自动改走浏览器辅助回退：通过已登录的抖音页面在 ego-browser 中发起搜索，返回结果里的 `source` 会是 `browser-fallback`；此后 10 分钟内的搜索会直接走回退，不再重复尝试直连（会话或配置变更、到期或直连成功后恢复）。未配置 `searchCommand` 时工具会如实报 `verify_check` 错误，不要编造结果。
 - 浏览器辅助回退返回结果时，向用户说明结果来自浏览器辅助搜索即可；评论与用户资料仍走直连接口，不受回退影响。
 
 ## 纪律与风控

@@ -1,7 +1,7 @@
 /** Plugin wiring: tool disclosure, cookie import routes, session persistence, data tools, disabled state. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context, Service } from '@deepseek-ai/cordis'
-import { mkdtemp, readFile, rm, stat } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import * as Douyin from '../src/index.ts'
@@ -71,6 +71,7 @@ function jsonResponse(value: unknown, status = 200): Response {
 const cleanup: Array<() => void | Promise<void>> = []
 afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close()
+  vi.useRealTimers()
   vi.restoreAllMocks()
 })
 
@@ -161,6 +162,37 @@ async function boot(options: {
     return definition
   }
   return { ctx, calls, tools, skills, call, tool, sessionPath, dir }
+}
+
+/** Write a fallback helper that optionally logs each invocation. */
+async function writeFallbackHelper(logPath?: string): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), 'douyin-helper-'))
+  cleanup.push(() => rm(dir, { recursive: true, force: true }))
+  const helper = join(dir, 'helper.mjs')
+  const lines: string[] = []
+  if (logPath !== undefined) lines.push("import { appendFileSync } from 'node:fs'")
+  lines.push(
+    "let raw = ''",
+    "process.stdin.setEncoding('utf8')",
+    "process.stdin.on('data', c => { raw += c })",
+    "process.stdin.on('end', () => {",
+  )
+  if (logPath !== undefined) lines.push(`  appendFileSync(${JSON.stringify(logPath)}, 'x\\n')`)
+  lines.push(
+    '  const req = JSON.parse(raw)',
+    "  process.stdout.write(JSON.stringify({ status_code: 0, cursor: 16, has_more: 1, data: [{ aweme_info: " + JSON.stringify(AWEME) + " }] }))",
+    '})',
+  )
+  await writeFile(helper, lines.join('\n'))
+  return helper
+}
+
+async function countLogLines(path: string): Promise<number> {
+  try {
+    return (await readFile(path, 'utf8')).split('\n').filter(line => line !== '').length
+  } catch {
+    return 0
+  }
 }
 
 describe('registration', () => {
@@ -294,6 +326,7 @@ describe('data tools', () => {
     })
     await expect(h.tool('dy_search_videos').execute({ keyword: '宠物' } as never)).rejects.toThrow(DouyinVerifyError)
     await expect(h.tool('dy_search_videos').execute({ keyword: '宠物' } as never)).rejects.toThrow('verify_check')
+    expect(h.calls.filter(call => call.path.endsWith('/search/item/'))).toHaveLength(2)
     expect(() => h.tool('dy_search_videos').parameters).not.toThrow()
     await expect(h.tool('dy_search_videos').execute({ keyword: '', sort: 'general' } as never)).rejects.toThrow('keyword 不能为空')
   })
@@ -395,5 +428,106 @@ describe('data tools', () => {
     const commentCall = h.calls.find(call => call.path.endsWith('/comment/list/'))!
     expect(new URL(commentCall.url).searchParams.get('aweme_id')).toBe('7693908395836919049')
     expect(new URL(commentCall.url).searchParams.get('a_bogus')).toBeTruthy()
+  })
+})
+
+describe('verify_check skip window', () => {
+  const VERIFY_CHECK = { status_code: 0, aweme_list: null, data: [], search_nil_info: { search_nil_type: 'verify_check' } }
+  const SEARCH_OK = { status_code: 0, cursor: 16, has_more: 1, data: [{ aweme_info: AWEME }] }
+
+  function searchCalls(h: Awaited<ReturnType<typeof boot>>): number {
+    return h.calls.filter(call => call.path.endsWith('/search/item/')).length
+  }
+
+  it('skips the direct protocol attempt after verify_check until the TTL expires, and direct success resets the marker', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-18T00:00:00.000Z'))
+    const logDir = await mkdtemp(join(tmpdir(), 'douyin-helper-log-'))
+    cleanup.push(() => rm(logDir, { recursive: true, force: true }))
+    const log = join(logDir, 'calls.log')
+    const helper = await writeFallbackHelper(log)
+    let searchResponse: unknown = VERIFY_CHECK
+    const h = await boot({
+      session: SESSION,
+      config: { searchCommand: `${JSON.stringify(process.execPath)} ${JSON.stringify(helper)}` },
+      handler: (call) => call.path.endsWith('/search/item/') ? jsonResponse(searchResponse) : jsonResponse({ status_code: 0 }),
+    })
+    const search = async () => await h.tool('dy_search_videos').execute({ keyword: '宠物' } as never) as { source: string; items: unknown[] }
+
+    const first = await search()
+    expect(first.source).toBe('browser-fallback')
+    expect(first.items).toHaveLength(1)
+    expect(searchCalls(h)).toBe(1)
+    expect(await countLogLines(log)).toBe(1)
+
+    vi.setSystemTime(new Date('2026-12-18T00:09:00.000Z'))
+    const second = await search()
+    expect(second.source).toBe('browser-fallback')
+    expect(searchCalls(h)).toBe(1)
+    expect(await countLogLines(log)).toBe(2)
+
+    searchResponse = SEARCH_OK
+    vi.setSystemTime(new Date('2026-12-18T00:10:00.000Z'))
+    const third = await search()
+    expect(third.source).toBe('protocol')
+    expect(searchCalls(h)).toBe(2)
+    expect(await countLogLines(log)).toBe(2)
+
+    const fourth = await search()
+    expect(fourth.source).toBe('protocol')
+    expect(searchCalls(h)).toBe(3)
+  })
+
+  it('resets the skip marker when searchCommand changes', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-18T01:00:00.000Z'))
+    const helperA = await writeFallbackHelper()
+    const helperB = await writeFallbackHelper()
+    const h = await boot({
+      session: SESSION,
+      config: { searchCommand: `${JSON.stringify(process.execPath)} ${JSON.stringify(helperA)}` },
+      handler: (call) => call.path.endsWith('/search/item/') ? jsonResponse(VERIFY_CHECK) : jsonResponse({ status_code: 0 }),
+    })
+    const search = async () => await h.tool('dy_search_videos').execute({ keyword: '宠物' } as never) as { source: string }
+
+    expect((await search()).source).toBe('browser-fallback')
+    expect((await search()).source).toBe('browser-fallback')
+    expect(searchCalls(h)).toBe(1)
+
+    const saved = await h.call('POST', '/api/douyin/config', { searchCommand: `${JSON.stringify(process.execPath)} ${JSON.stringify(helperB)}` })
+    expect(saved.status).toBe(200)
+    expect((await search()).source).toBe('browser-fallback')
+    expect(searchCalls(h)).toBe(2)
+  })
+
+  it('resets the skip marker when the session is cleared or re-imported', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-18T02:00:00.000Z'))
+    const helper = await writeFallbackHelper()
+    const h = await boot({
+      session: SESSION,
+      config: { searchCommand: `${JSON.stringify(process.execPath)} ${JSON.stringify(helper)}` },
+      handler: (call) => {
+        if (call.path.endsWith('/search/item/')) return jsonResponse(VERIFY_CHECK)
+        if (call.path.endsWith('/user/profile/self/')) return jsonResponse({ status_code: 0, user: { uid: 'me-1', nickname: '我', unique_id: 'dy-1', sec_uid: 'sec' } })
+        return jsonResponse({ status_code: 0 })
+      },
+    })
+    const search = async () => await h.tool('dy_search_videos').execute({ keyword: '宠物' } as never) as { source: string }
+
+    expect((await search()).source).toBe('browser-fallback')
+    expect((await search()).source).toBe('browser-fallback')
+    expect(searchCalls(h)).toBe(1)
+
+    expect((await h.call('POST', '/api/douyin/logout', {})).status).toBe(200)
+    expect((await h.call('POST', '/api/douyin/login/import', { cookies: 'ttwid=t2; sessionid=s2' })).status).toBe(200)
+    expect((await search()).source).toBe('browser-fallback')
+    expect(searchCalls(h)).toBe(2)
+
+    expect((await search()).source).toBe('browser-fallback')
+    expect(searchCalls(h)).toBe(2)
+    expect((await h.call('POST', '/api/douyin/login/import', { cookies: 'ttwid=t3; sessionid=s3' })).status).toBe(200)
+    expect((await search()).source).toBe('browser-fallback')
+    expect(searchCalls(h)).toBe(3)
   })
 })

@@ -36,6 +36,11 @@ const MAX_BODY_BYTES = 256 * 1024
 const DISABLED_MESSAGE = '抖音连接器已停用（enabled=false）；请在「连接器 → 抖音」设置中开启。'
 const NOT_LOGGED_IN_MESSAGE = '抖音尚未导入登录 Cookie；请先在「连接器 → 抖音」页面导入浏览器导出的抖音 Cookie，或调用 dy_login_status 查看状态。'
 const LOGIN_HINT = '在浏览器登录抖音网页版后导出 douyin.com 的 Cookie（JSON 数组 [{name,value}] 或 name=value; ... 文本），粘贴到「连接器 → 抖音」页面的「导入 Cookie」输入框，或手动写入会话文件。'
+/**
+ * How long a protocol-search `verify_check` keeps subsequent searches on the
+ * configured browser fallback before the direct endpoint is retried.
+ */
+export const SEARCH_VERIFY_CHECK_TTL_MS = 10 * 60 * 1000
 
 /**
  * Plugin row config. Every user-editable field is volatile so the settings form
@@ -222,6 +227,19 @@ export function apply(ctx: Context, config: DouyinConfig): void {
   let client = createClient()
   let ready: Promise<void> | undefined
   let disposed = false
+  let verifyCheck: { at: number; command: string } | undefined
+  const resetVerifyCheck = (): void => {
+    verifyCheck = undefined
+  }
+  const verifyCheckActive = (command: string): boolean => {
+    if (verifyCheck === undefined) return false
+    const expired = Date.now() - verifyCheck.at >= SEARCH_VERIFY_CHECK_TTL_MS
+    if (verifyCheck.command !== command || expired) {
+      verifyCheck = undefined
+      return false
+    }
+    return true
+  }
 
   const loadSession = async (): Promise<void> => {
     let session: DouyinSession | undefined
@@ -233,6 +251,7 @@ export function apply(ctx: Context, config: DouyinConfig): void {
     if (disposed) return
     if (session !== undefined) {
       client = createClient(session)
+      resetVerifyCheck()
       state.hasSession = true
       state.loggedIn = hasLoginCookie(session.cookies)
       state.userId = session.userId
@@ -247,7 +266,9 @@ export function apply(ctx: Context, config: DouyinConfig): void {
   void ensureReady()
 
   const persistConfig = async (patch: Partial<ResolvedDouyinConfig>): Promise<void> => {
+    const previousSearchCommand = current().searchCommand.trim()
     Object.assign(overrides, patch)
+    if (current().searchCommand.trim() !== previousSearchCommand) resetVerifyCheck()
     const settings = ctx.get('settings') as SettingsForms | undefined
     if (settings !== undefined) {
       try {
@@ -259,10 +280,12 @@ export function apply(ctx: Context, config: DouyinConfig): void {
   }
 
   ctx.on('app-boot/config-reload', () => {
+    const previousSearchCommand = current().searchCommand.trim()
     const assembled = resolved()
     for (const [key, value] of Object.entries(overrides)) {
       if (assembled[key as keyof ResolvedDouyinConfig] === value) delete overrides[key as keyof ResolvedDouyinConfig]
     }
+    if (current().searchCommand.trim() !== previousSearchCommand) resetVerifyCheck()
     client.setRequestDelayMs(current().requestDelayMs)
     client.setTimeoutMs(current().requestTimeoutMs)
   })
@@ -354,6 +377,7 @@ export function apply(ctx: Context, config: DouyinConfig): void {
     }
     await store.save(session)
     client = createClient(session)
+    resetVerifyCheck()
     state.hasSession = true
     state.loggedIn = hasLoginCookie(cookies)
     state.savedAt = session.savedAt
@@ -377,6 +401,7 @@ export function apply(ctx: Context, config: DouyinConfig): void {
     state.nickname = ''
     state.savedAt = ''
     client = createClient()
+    resetVerifyCheck()
     return statusView()
   }
 
@@ -407,7 +432,7 @@ export function apply(ctx: Context, config: DouyinConfig): void {
 
     registrations.push(registerTool(defineTool({
       name: 'dy_search_videos',
-      description: 'Search public Douyin videos by keyword through the logged-in web session. Returns compact video rows (id, desc, createTime, durationMs, author { uid, secUid, nickname, avatar }, stats { diggCount, commentCount, collectCount, shareCount, playCount }, cover, videoUrl, shareUrl) plus cursor and hasMore. Pass the returned id to dy_get_video or dy_get_comments. Requires an imported Douyin web cookie session; requests are rate limited by the connector. A verify_check response raises an explicit error instead of an empty list.',
+      description: 'Search public Douyin videos by keyword through the logged-in web session. Returns compact video rows (id, desc, createTime, durationMs, author { uid, secUid, nickname, avatar }, stats { diggCount, commentCount, collectCount, shareCount, playCount }, cover, videoUrl, shareUrl) plus cursor and hasMore. Pass the returned id to dy_get_video or dy_get_comments. Requires an imported Douyin web cookie session; requests are rate limited by the connector. A verify_check response raises an explicit error instead of an empty list; when searchCommand is configured the tool retries through the browser-assisted fallback and skips the direct attempt for 10 minutes after a verify_check.',
       parameters: {
         keyword: { type: 'string', required: true, description: 'Search keyword, e.g. 宠物.' },
         count: { type: 'number', description: 'Results per page, 1-50 (default 16).' },
@@ -433,17 +458,24 @@ export function apply(ctx: Context, config: DouyinConfig): void {
           sort: sort as DouyinSortOption,
           publishTime: publishTime as DouyinPublishTimeOption,
         }
-        const hasFallback = current().searchCommand.trim() !== ''
+        const searchCommand = current().searchCommand.trim()
+        const hasFallback = searchCommand !== ''
         if (!state.hasSession) {
           if (!hasFallback) throw new Error(NOT_LOGGED_IN_MESSAGE)
           const fallback = await browserFallbackSearch(keyword, options)
           return jsonResult({ keyword, offset, source: 'browser-fallback', ...fallback })
         }
+        if (hasFallback && verifyCheckActive(searchCommand)) {
+          const fallback = await browserFallbackSearch(keyword, options)
+          return jsonResult({ keyword, offset, source: 'browser-fallback', ...fallback })
+        }
         try {
           const result = await client.searchVideos(keyword, options)
+          resetVerifyCheck()
           return jsonResult({ keyword, offset, source: 'protocol', ...result })
         } catch (error) {
           if (!(error instanceof DouyinVerifyError) || !hasFallback) throw error
+          verifyCheck = { at: Date.now(), command: searchCommand }
           const fallback = await browserFallbackSearch(keyword, options)
           return jsonResult({ keyword, offset, source: 'browser-fallback', ...fallback })
         }
