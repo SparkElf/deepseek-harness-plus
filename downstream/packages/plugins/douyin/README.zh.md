@@ -2,7 +2,7 @@
 
 [English](README.md) | 中文
 
-DeepSeek Harness 的抖音连接器。Host 插件不依赖浏览器，直接调用抖音网页接口：使用 `abogus` 生成 `a_bogus` 与浏览器网页参数的签名，维护 Cookie 容器，并把登录会话保存在 `$DSH_HOME/data/douyin/session.json`（权限 0600）。运营者从浏览器中登录 douyin.com 后导出 Cookie，在连接器页面导入即可；随包技能 `douyin` 的参考被读取后，模型工具才会解锁。**抖音网页接口是非官方接口：端点、签名与风控可能随时变化；高频自动化访问可能触发验证或账号限制。**
+DeepSeek Harness 的抖音连接器。Host 插件不依赖浏览器，直接调用抖音网页接口：搜索走综合搜索接口并使用浏览器网页参数、不带 `a_bogus`，其余接口使用 `abogus` 生成 `a_bogus` 与浏览器网页参数的签名；维护 Cookie 容器，并把登录会话保存在 `$DSH_HOME/data/douyin/session.json`（权限 0600）。运营者从浏览器中登录 douyin.com 后导出 Cookie，在连接器页面导入即可；随包技能 `douyin` 的参考被读取后，模型工具才会解锁。**抖音网页接口是非官方接口：端点、签名与风控可能随时变化；高频自动化访问可能触发验证或账号限制。**
 
 ### 安装
 
@@ -20,7 +20,7 @@ dsh plugin --profile web add @sparkelf/dsh-douyin@0.1.0
 | `sessionPath` | 会话文件路径；留空使用 `$DSH_HOME/data/douyin/session.json`。在插件启动时读取。 |
 | `requestDelayMs` | 抖音接口请求之间的最小间隔（毫秒），默认 1500。 |
 | `requestTimeoutMs` | 单次请求超时（毫秒），默认 20000。 |
-| `searchCommand` | 可选的浏览器辅助搜索回退命令；留空表示关闭回退。命令从 stdin 读取 JSON 搜索请求，并向 stdout 输出 `/aweme/v1/web/search/item/` 的原始 JSON 响应。见「浏览器辅助搜索回退」。 |
+| `searchCommand` | 可选的浏览器辅助搜索回退命令；留空表示关闭回退。命令从 stdin 读取 JSON 搜索请求，并向 stdout 输出抖音搜索的原始 JSON 响应。见「浏览器辅助搜索回退」。 |
 
 ### Cookie 登录
 
@@ -36,7 +36,7 @@ Cookie 不会通过模型工具参数传递；模型工具 `dy_login_status` 只
 4 个工具统一以 `group: 'douyin'` 和 `disclosure: { default: 'hidden', unlockBy: ['skill:douyin'] }` 注册；读取随包技能的 `references/tools.md` 后才会出现（技能 frontmatter 的 `sections` 把该参考绑定到 `douyin` 工具组）：
 
 - `dy_login_status`：读取连接器与登录状态；对已保存会话实时调用当前账号资料接口校验，失败原因放在 `message`。停用时也可调用。
-- `dy_search_videos`：按关键词搜索公开视频，支持 `count`、`offset`、`sort`（`general` / `most_liked` / `latest`）和 `publish_time`（`all` / `day` / `week` / `half_year`）。每行包含 `id`、`desc`、`createTime`、`durationMs`、`author { uid, secUid, nickname, avatar }`、`stats { diggCount, commentCount, collectCount, shareCount, playCount }`、`cover`、`videoUrl`、`shareUrl`，以及 `cursor`、`hasMore`、`source`（`protocol` 或 `browser-fallback`）。收到 `verify_check` 信封时会抛出明确错误，而不是返回空列表；配置了 `searchCommand` 时会改用浏览器辅助回退重试。
+- `dy_search_videos`：按关键词搜索公开视频，支持 `count`（1-20）、`offset`、`sort`（`general` / `most_liked` / `latest`）和 `publish_time`（`all` / `day` / `week` / `half_year`）。直连协议路径调用 `/aweme/v1/web/general/search/single/`，使用浏览器网页参数且不带 `a_bogus`；同一会话与 IP 连续约两次成功后，抖音可能返回 `verify_check` 进入冷却期。每行包含 `id`、`desc`、`createTime`、`durationMs`、`author { uid, secUid, nickname, avatar }`、`stats { diggCount, commentCount, collectCount, shareCount, playCount }`、`cover`、`videoUrl`、`shareUrl`，以及 `cursor`、`hasMore`、`source`（`protocol` 或 `browser-fallback`）。收到 `verify_check` 信封时会抛出明确错误，而不是返回空列表；配置了 `searchCommand` 时会改用浏览器辅助回退重试，并在之后 10 分钟内跳过直连尝试。
 - `dy_get_video`：通过 `/aweme/v1/web/aweme/detail/` 读取一条视频详情。该接口目前返回 HTTP 403 `Blocked by ArgusSecurityPlugin Signature Not Found`；工具会明确报告错误，搜索结果行里已经带有同样的详情字段。
 - `dy_get_comments`：读取一条视频的一页评论（作者、正文、点赞数、回复数、时间、IP 属地、`cursor`、`hasMore`、`total`）。
 
@@ -44,11 +44,11 @@ Cookie 不会通过模型工具参数传递；模型工具 `dy_login_status` 只
 
 ### 会话存储与签名
 
-Host 插件把 `{ cookies, userId, nickname, savedAt }` 以 JSON 保存在会话路径。写入先写临时文件、`chmod 0600`、再原子重命名；父目录以 0700 创建。每个响应的 `Set-Cookie` 都会合并进 Cookie 容器。请求使用 `abogus` 的 `signParams` 为完整的浏览器网页参数集与匹配的 User-Agent 指纹生成 `a_bogus`，再附带 `cookie`、`uifid`、`referer`、`accept-language`、`user-agent` 请求头调用 `search/item`、`aweme/detail`、`comment/list` 或 `user/profile/self`。`msToken` 取自会话/客户端，首次使用时通过 `abogus` 的 `getMsToken` 生成。所有请求都经过 `requestDelayMs` 限速。
+Host 插件把 `{ cookies, userId, nickname, savedAt }` 以 JSON 保存在会话路径。写入先写临时文件、`chmod 0600`、再原子重命名；父目录以 0700 创建。每个响应的 `Set-Cookie` 都会合并进 Cookie 容器。搜索请求不带 `a_bogus`，直接把完整的浏览器网页参数集（`pc_client_type`、浏览器指纹字段、存在时的 `uifid`、`msToken`、`verifyFp`/`fp`）发往 `/aweme/v1/web/general/search/single/`。详情、评论与当前账号资料请求使用 `abogus` 的 `signParams` 为完整的浏览器网页参数集与匹配的 User-Agent 指纹生成 `a_bogus`，再附带 `cookie`、`uifid`、`referer`、`accept-language`、`user-agent` 请求头调用 `aweme/detail`、`comment/list` 或 `user/profile/self`。`msToken` 取自会话/客户端，首次使用时通过 `abogus` 的 `getMsToken` 生成。所有请求都经过 `requestDelayMs` 限速。
 
 ### 浏览器辅助搜索回退
 
-搜索接口目前会以 `verify_check` 拒绝 `abogus` v2.1.1 生成的签名（见「已知限制」）。作为可选回退，可以把 `searchCommand` 配置为随包提供的辅助脚本：
+直连协议搜索使用不带 `a_bogus` 的 `/aweme/v1/web/general/search/single/`；同一会话与 IP 连续约两次成功后，抖音仍会返回 `verify_check` 进入冷却期（见「已知限制」）。作为可选回退，可以把 `searchCommand` 配置为随包提供的辅助脚本：
 
 ```yaml
 searchCommand: node /path/to/@sparkelf/dsh-douyin/scripts/ego-search.mjs
@@ -58,7 +58,7 @@ searchCommand: node /path/to/@sparkelf/dsh-douyin/scripts/ego-search.mjs
 
 ### 已知限制
 
-- **网页搜索的直连协议路径会被抖音的 `verify_check` 响应拦截。** 2026-12-18 用已登录的 Cookie 容器实测：浏览器自身发往 `/aweme/v1/web/search/item/` 的签名请求在 `data[].aweme_info` 中返回 16 条结果，从 Node 立即重放这条完全相同的请求 URL 与请求头同样能拿到结果；但用 `abogus` v2.1.1 以相同参数、Cookie 和请求头重新签名的请求返回 HTTP 200 `{"aweme_list":null,"data":[],"search_nil_info":{"search_nil_type":"verify_check"}}`。搜索页加载了更新的安全 SDK（`bdms 1.0.1.19-fix.01` + `webmssdk.es5.js 1.0.0.53`，初始化参数为 `aid=6383, pageId=11881, ddrt=8.5, ic=8.5`），它会 hook `fetch`/`XMLHttpRequest` 并注入自己的 `a_bogus`；从已登录页面内发起的 fetch 可以成功。把同一套 SDK 放进 jsdom 并配上匹配的 Chrome User-Agent、屏幕与视口后依然得到 `verify_check`，说明该签名依赖浏览器运行时环境值（canvas/DOM 探测与计时等），无法在浏览器外复现。给 `abogus` 传入 `pageId: 11881` 或其他环境覆盖同样无效。同一个 `abogus` 签名器对 `/aweme/v1/web/comment/list/` 与 `/aweme/v1/web/user/profile/self/` 有效。未配置 `searchCommand` 时，`dy_search_videos` 会以 `DouyinVerifyError` 报告 `verify_check` 错误，不会伪造空结果；配置了 `searchCommand` 时则使用浏览器辅助回退。
+- **网页搜索的直连协议路径可能进入 `verify_check` 冷却期。** 直连协议搜索调用 `/aweme/v1/web/general/search/single/`，携带综合搜索页参数（`search_channel=aweme_general`、`search_source=tab_search`、`query_correct_type=1`、`is_filter_search=0`、`offset`、最多 20 的 `count`、`list_type=multi`、`need_filter_settings=1`、`enable_history=1`、`type=video`）以及标准浏览器网页参数（`uifid`、`verifyFp`/`fp`、`msToken`），并且**不带 `a_bogus`**。2026-12-18 实测返回 HTTP 200 与 `data[].aweme_info` 结果行，耗时约 1.2–1.35 秒；但同一会话与 IP 连续约两次成功后，接口会切换为 `search_nil_info.search_nil_type: "verify_check"` 进入冷却期。旧的 `/aweme/v1/web/search/item/` 接口会以 `verify_check` 拒绝 `abogus` v2.1.1 新签名的请求，因为搜索页的 `bdms`/`webmssdk` 安全 SDK 依赖页面运行时值注入自己的 `a_bogus`；浏览器辅助回退在已登录页面内发起 fetch，由页面的 SDK 完成签名。同一个 `abogus` 签名器对 `/aweme/v1/web/comment/list/` 与 `/aweme/v1/web/user/profile/self/` 有效。未配置 `searchCommand` 时，`dy_search_videos` 会以 `DouyinVerifyError` 报告 `verify_check` 错误，不会伪造空结果；配置了 `searchCommand` 时则使用浏览器辅助回退，并在一次 `verify_check` 后的 10 分钟内跳过直连尝试。
 - **视频详情被 Argus 签名校验拦截。** `/aweme/v1/web/aweme/detail/` 在普通签名请求下返回 HTTP 403 `Blocked by ArgusSecurityPlugin Signature Not Found`，附加 `x-secsdk-web-signature` 时返回 HTTP 200 但响应体为空。搜索结果行已包含 desc、作者、统计数据、封面和视频链接。
 - 抖音网页接口是非官方接口；端点与签名要求可能随时变化，高频使用可能触发验证或限制。
 - 只实现了公开视频搜索、详情与评论读取；不包含发布、点赞、评论、关注和私信。
@@ -66,4 +66,4 @@ searchCommand: node /path/to/@sparkelf/dsh-douyin/scripts/ego-search.mjs
 
 ### 验证
 
-单测覆盖响应归一化、签名请求参数与请求头、限速、错误映射、会话存储/权限与 Cookie 输入解析、工具隐藏披露注册、Host 路由、停用/需要会话时的拒绝、`searchCommand` 回退（verify_check 后重试、无会话回退、命令失败）、verify_check 跳过窗口（TTL 到期、直连成功复位、会话与配置变更复位）、WSL 下 ego-browser 的启动路径、客户端路由调用以及技能载体 sections。本机用导出的已登录 Cookie 容器做了真实冒烟：当前账号资料校验返回账号信息（`uid`、`nickname`、`uniqueId`），评论列表返回真实评论，搜索与详情以明确错误失败。把随包的 `ego-search.mjs` 配置为 `searchCommand` 后，Host 回退命令返回了含 10 条 `aweme_info` 的真实搜索响应，并归一化为视频行（首条结果 `7709448346464816422`，作者 郝好做宠物，2024 赞）。完成新的登录仍需运营者从浏览器导出 Cookie，浏览器回退需要 ego-browser 中已登录的抖音页面。
+单测覆盖响应归一化、综合搜索请求参数与请求头（不带 `a_bogus`、`count` 最多 20、过滤参数映射）、数字与字符串 `cursor`/`has_more` 解析、其余签名接口请求、限速、错误映射、会话存储/权限与 Cookie 输入解析、工具隐藏披露注册、Host 路由、停用/需要会话时的拒绝、`searchCommand` 回退（verify_check 后重试、无会话回退、命令失败）、verify_check 跳过窗口（TTL 到期、直连成功复位、会话与配置变更复位）、WSL 下 ego-browser 的启动路径、客户端路由调用以及技能载体 sections。本机用导出的已登录 Cookie 容器做了真实冒烟：当前账号资料校验返回账号信息（`uid`、`nickname`、`uniqueId`），评论列表返回真实评论，直连综合搜索首次调用返回 9 条 `aweme_info` 结果（`cursor` 10、`hasMore: true`），耗时 1.6 秒；连续搜索可能进入 `verify_check` 冷却期。把随包的 `ego-search.mjs` 配置为 `searchCommand` 后，Host 回退命令返回了含 10 条 `aweme_info` 的真实搜索响应，并归一化为视频行（首条结果 `7709448346464816422`，作者 郝好做宠物，2024 赞）。详情接口仍以明确错误报告上面描述的 Argus 拦截。完成新的登录仍需运营者从浏览器导出 Cookie，浏览器回退需要 ego-browser 中已登录的抖音页面。

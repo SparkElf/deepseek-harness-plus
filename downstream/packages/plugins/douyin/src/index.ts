@@ -435,7 +435,7 @@ export function apply(ctx: Context, config: DouyinConfig): void {
       description: 'Search public Douyin videos by keyword through the logged-in web session. Returns compact video rows (id, desc, createTime, durationMs, author { uid, secUid, nickname, avatar }, stats { diggCount, commentCount, collectCount, shareCount, playCount }, cover, videoUrl, shareUrl) plus cursor and hasMore. Pass the returned id to dy_get_video or dy_get_comments. Requires an imported Douyin web cookie session; requests are rate limited by the connector. A verify_check response raises an explicit error instead of an empty list; when searchCommand is configured the tool retries through the browser-assisted fallback and skips the direct attempt for 10 minutes after a verify_check.',
       parameters: {
         keyword: { type: 'string', required: true, description: 'Search keyword, e.g. 宠物.' },
-        count: { type: 'number', description: 'Results per page, 1-50 (default 16).' },
+        count: { type: 'number', description: 'Results per page, 1-20 (default 16).' },
         offset: { type: 'number', description: 'Result offset, starting at 0 (default 0). Pass the previous cursor for the next page.' },
         sort: { type: 'string', description: 'Sort order: general (default), most_liked, or latest.' },
         publish_time: { type: 'string', description: 'Publish-time filter: all (default), day, week, or half_year.' },
@@ -448,7 +448,7 @@ export function apply(ctx: Context, config: DouyinConfig): void {
         if (!['general', 'most_liked', 'latest'].includes(sort)) throw new Error('sort 仅支持 general、most_liked、latest。')
         const publishTime = args.publish_time ?? 'all'
         if (!['all', 'day', 'week', 'half_year'].includes(publishTime)) throw new Error('publish_time 仅支持 all、day、week、half_year。')
-        const count = Number.isFinite(args.count) ? Math.min(50, Math.max(1, Math.floor(args.count ?? 16))) : 16
+        const count = Number.isFinite(args.count) ? Math.min(20, Math.max(1, Math.floor(args.count ?? 16))) : 16
         const offset = Number.isFinite(args.offset) ? Math.max(0, Math.floor(args.offset ?? 0)) : 0
         await ensureReady()
         requireEnabled()

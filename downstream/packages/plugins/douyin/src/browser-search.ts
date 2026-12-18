@@ -14,7 +14,7 @@ const MAX_STDOUT_BYTES = 16 * 1024 * 1024
 export interface BrowserSearchRequest {
   /** Search keyword. */
   keyword: string
-  /** Rows per page (1-50). */
+  /** Rows per page (1-20). */
   count: number
   /** Result offset, starting at 0. */
   offset: number

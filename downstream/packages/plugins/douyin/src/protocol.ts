@@ -1,7 +1,8 @@
 /**
  * Douyin web API client: `abogus` request signing, cookie-jar handling, web
- * search, video detail, comment listing, and self-profile verification. No
- * browser or embedded webview is involved.
+ * search (general search tab, without `a_bogus`), video detail, comment
+ * listing, and self-profile verification. No browser or embedded webview is
+ * involved.
  * @module @sparkelf/dsh-douyin/protocol
  */
 import { signParams } from 'abogus'
@@ -96,7 +97,7 @@ export interface DouyinSelfInfo {
 export interface DouyinSearchOptions {
   /** Result page offset; 0 for the first page. */
   offset?: number
-  /** Rows per page, 1-50 (default 16). */
+  /** Rows per page, 1-20 (default 16). */
   count?: number
   /** Sort order; `general` keeps the default ranking. */
   sort?: DouyinSortOption
@@ -210,9 +211,11 @@ export function normalizeAweme(value: unknown): DouyinVideo | undefined {
 }
 
 /**
- * Parse a search envelope (`/aweme/v1/web/search/item/` or general search).
- * Video rows live in `data[].aweme_info` (with occasional `data[].aweme_list`
- * batches); a top-level `aweme_list` is also accepted.
+ * Parse a search envelope from the general search tab endpoint
+ * (`/aweme/v1/web/general/search/single/`) or the browser fallback
+ * (`/aweme/v1/web/search/item/`). Video rows live in `data[].aweme_info`
+ * (with occasional `data[].aweme_list` batches); a top-level `aweme_list` is
+ * also accepted.
  * @param json - decoded search response envelope.
  * @returns normalized video rows plus the next cursor and `hasMore` flag.
  */
@@ -443,10 +446,11 @@ export class DouyinClient {
     return params
   }
 
-  /** Build the full signed request URL for one endpoint. */
-  private async signedUrl(path: string, params: Record<string, string>): Promise<string> {
+  /** Build the full request URL for one endpoint; signs with `a_bogus` unless `sign` is false. */
+  private async requestUrl(path: string, params: Record<string, string>, sign = true): Promise<string> {
     const msToken = await this.resolveMsToken()
     const full: Record<string, string> = { ...params, ...this.webParams(msToken) }
+    if (!sign) return DOUYIN_API_HOST + path + '?' + new URLSearchParams(full).toString()
     const { searchParams, aBogus } = signParams(full, { url: DOUYIN_API_HOST + path, body: '', userAgent: this.userAgent })
     searchParams.set('a_bogus', aBogus)
     return DOUYIN_API_HOST + path + '?' + searchParams.toString()
@@ -496,10 +500,10 @@ export class DouyinClient {
     this.lastRequestAt = this.now()
   }
 
-  /** Send one signed GET request and return its decoded JSON envelope. */
-  private async requestJson<T>(path: string, params: Record<string, string>): Promise<T> {
+  /** Send one GET request (signed with `a_bogus` by default) and return its decoded JSON envelope. */
+  private async requestJson<T>(path: string, params: Record<string, string>, options: { sign?: boolean } = {}): Promise<T> {
     await this.throttle()
-    const url = await this.signedUrl(path, params)
+    const url = await this.requestUrl(path, params, options.sign ?? true)
     const fetchImpl = this.options.fetch ?? globalThis.fetch
     const controller = new AbortController()
     const timer = setTimeout(() => { controller.abort() }, this.timeoutMs)
@@ -545,7 +549,7 @@ export class DouyinClient {
     }
     const nil = asRecord(record.search_nil_info)
     if (str(nil?.search_nil_type) === 'verify_check') {
-      throw new DouyinVerifyError('抖音接口要求人机校验（verify_check）：当前客户端签名未被搜索接口接受。请稍后再试或更新连接器，不要高频重试。', { status, details: record })
+      throw new DouyinVerifyError('抖音接口要求人机校验（verify_check）：搜索接口触发了风控校验或处于冷却期，请稍后再试，不要高频重试。', { status, details: record })
     }
     return parsed as T
   }
@@ -560,23 +564,27 @@ export class DouyinClient {
   }
 
   /**
-   * Search public Douyin videos by keyword through the web search endpoint.
-   * @param query - keyword, offset, page size, sort, and publish-time filter.
+   * Search public Douyin videos by keyword through the general search tab
+   * endpoint. The endpoint takes the browser web parameters without `a_bogus`
+   * and accepts up to 20 rows per page; after a couple of successful searches
+   * Douyin may answer `verify_check` for a cooldown window.
+   * @param keyword - search keyword.
+   * @param options - offset, page size, sort, and publish-time filter.
    * @returns normalized video rows plus the next cursor and `hasMore`.
    */
   async searchVideos(keyword: string, options: DouyinSearchOptions = {}): Promise<DouyinSearchResult> {
     const clean = keyword.trim()
     if (clean === '') throw new Error('搜索关键词 keyword 不能为空。')
-    const count = Math.min(50, Math.max(1, Math.floor(options.count ?? 16)))
+    const count = Math.min(20, Math.max(1, Math.floor(options.count ?? 16)))
     const offset = Math.max(0, Math.floor(options.offset ?? 0))
     const sort = options.sort ?? 'general'
     const publishTime = options.publishTime ?? 'all'
     const filtered = sort !== 'general' || publishTime !== 'all'
     const params: Record<string, string> = {
-      search_channel: 'aweme_video_web',
+      search_channel: 'aweme_general',
       enable_history: '1',
       keyword: clean,
-      search_source: 'normal_search',
+      search_source: 'tab_search',
       query_correct_type: '1',
       is_filter_search: filtered ? '1' : '0',
       from_group_id: '',
@@ -584,14 +592,14 @@ export class DouyinClient {
       offset: String(offset),
       count: String(count),
       need_filter_settings: '1',
-      list_type: 'single',
-      pc_search_top_1_params: '{"enable_ai_search_top_1":1}',
+      list_type: 'multi',
+      type: 'video',
     }
     if (filtered) {
       params.sort_type = SORT_VALUES[sort]
       params.publish_time = PUBLISH_TIME_VALUES[publishTime]
     }
-    const json = await this.requestJson<DouyinJson>('/aweme/v1/web/search/item/', params)
+    const json = await this.requestJson<DouyinJson>('/aweme/v1/web/general/search/single/', params, { sign: false })
     return parseSearchResponse(json)
   }
 

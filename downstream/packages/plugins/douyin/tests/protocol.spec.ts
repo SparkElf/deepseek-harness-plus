@@ -61,6 +61,16 @@ describe('response parsing', () => {
     expect(result.cursor).toBe(16)
     expect(result.hasMore).toBe(true)
 
+    const stringCursor = parseSearchResponse({
+      status_code: 0,
+      cursor: '20',
+      has_more: '1',
+      data: [{ type: 1, aweme_info: SAMPLE_AWEME }],
+    })
+    expect(stringCursor.items.map(item => item.id)).toEqual(['7693908395836919049'])
+    expect(stringCursor.cursor).toBe(20)
+    expect(stringCursor.hasMore).toBe(true)
+
     const fallback = parseSearchResponse({ aweme_list: [SAMPLE_AWEME], has_more: false })
     expect(fallback.items).toHaveLength(1)
     expect(fallback.hasMore).toBe(false)
@@ -113,12 +123,12 @@ describe('response parsing', () => {
   })
 })
 
-describe('signed requests', () => {
-  it('signs search requests with web params, headers, and cookies, and parses rows', async () => {
+describe('web requests', () => {
+  it('requests general search with web params, headers, and cookies without a_bogus, and parses rows', async () => {
     const calls: Array<{ url: string; headers: Record<string, string> }> = []
     const fetchMock: typeof fetch = async (input, init) => {
       calls.push({ url: String(input), headers: (init?.headers ?? {}) as Record<string, string> })
-      return jsonResponse({ status_code: 0, cursor: 16, has_more: 1, data: [{ aweme_info: SAMPLE_AWEME }] })
+      return jsonResponse({ status_code: 0, cursor: '10', has_more: 1, data: [{ type: 1, aweme_info: SAMPLE_AWEME }] })
     }
     const client = new DouyinClient({
       cookies: { ttwid: 'ttwid-seed', sessionid: 'sid-seed', UIFID: 'uifid-seed', s_v_web_id: 'verify_seed' },
@@ -129,15 +139,24 @@ describe('signed requests', () => {
     })
     const result = await client.searchVideos('宠物', { count: 12, offset: 0, sort: 'latest', publishTime: 'week' })
     expect(result.items.map(item => item.id)).toEqual(['7693908395836919049'])
+    expect(result.cursor).toBe(10)
     expect(result.hasMore).toBe(true)
 
     expect(calls).toHaveLength(1)
     const url = new URL(calls[0]!.url)
-    expect(url.pathname).toBe('/aweme/v1/web/search/item/')
+    expect(url.pathname).toBe('/aweme/v1/web/general/search/single/')
     const params = url.searchParams
     expect(params.get('keyword')).toBe('宠物')
-    expect(params.get('search_channel')).toBe('aweme_video_web')
-    expect(params.get('search_source')).toBe('normal_search')
+    expect(params.get('search_channel')).toBe('aweme_general')
+    expect(params.get('search_source')).toBe('tab_search')
+    expect(params.get('query_correct_type')).toBe('1')
+    expect(params.get('type')).toBe('video')
+    expect(params.get('list_type')).toBe('multi')
+    expect(params.get('need_filter_settings')).toBe('1')
+    expect(params.get('enable_history')).toBe('1')
+    expect(params.get('from_group_id')).toBe('')
+    expect(params.get('disable_rs')).toBe('0')
+    expect(params.get('offset')).toBe('0')
     expect(params.get('count')).toBe('12')
     expect(params.get('sort_type')).toBe('2')
     expect(params.get('publish_time')).toBe('7')
@@ -147,8 +166,8 @@ describe('signed requests', () => {
     expect(params.get('msToken')).toBe('mstoken-seed')
     expect(params.get('verifyFp')).toBe('verify_seed')
     expect(params.get('fp')).toBe('verify_seed')
-    expect(params.get('a_bogus')).toBeTruthy()
-    expect(params.get('a_bogus')!.length).toBeGreaterThan(20)
+    expect(params.get('a_bogus')).toBeNull()
+    expect(params.get('pc_client_type')).toBe('1')
 
     const headers = calls[0]!.headers
     expect(headers.cookie).toContain('ttwid=ttwid-seed')
@@ -156,6 +175,26 @@ describe('signed requests', () => {
     expect(headers.uifid).toBe('uifid-seed')
     expect(headers['user-agent']).toContain('Chrome/158')
     expect(headers.referer).toBe('https://www.douyin.com/')
+  })
+
+  it('clamps general search count to 20 and omits filter params by default', async () => {
+    const calls: string[] = []
+    const client = new DouyinClient({
+      cookies: { ttwid: 'ttwid-seed' },
+      msToken: 'mstoken-seed',
+      requestDelayMs: 0,
+      fetch: async (input) => {
+        calls.push(String(input))
+        return jsonResponse({ status_code: 0, cursor: 10, has_more: 0, data: [] })
+      },
+    })
+    await client.searchVideos('宠物', { count: 50 })
+    const params = new URL(calls[0]!).searchParams
+    expect(params.get('count')).toBe('20')
+    expect(params.get('is_filter_search')).toBe('0')
+    expect(params.get('sort_type')).toBeNull()
+    expect(params.get('publish_time')).toBeNull()
+    expect(params.get('a_bogus')).toBeNull()
   })
 
   it('reads comments and self profile through their endpoints', async () => {
