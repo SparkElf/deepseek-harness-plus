@@ -2658,6 +2658,52 @@ importers:
         specifier: ^0.22.2
         version: 0.22.2(oxc-resolver@11.20.0)(publint@0.3.24)(tsx@4.23.13)(typescript@6.0.3)(unrun@0.2.39)
 
+  downstream/packages/plugins/douyin:
+    dependencies:
+      '@deepseek-ai/schemastery':
+        specifier: link:../../../../vendor/schemastery
+        version: link:../../../../vendor/schemastery
+      abogus:
+        specifier: ^2.1.1
+        version: 2.1.1
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../../../vendor/cordis
+      '@deepseek-ai/dsh-client-locale':
+        specifier: workspace:*
+        version: link:../../../../packages/client/locale
+      '@deepseek-ai/dsh-client-ui-plugin-manager':
+        specifier: workspace:*
+        version: link:../../../../packages/client/ui-plugin-manager
+      '@deepseek-ai/dsh-client-ui-primitives':
+        specifier: workspace:*
+        version: link:../../../../packages/client/ui-primitives
+      '@deepseek-ai/dsh-client-ui-slots':
+        specifier: workspace:*
+        version: link:../../../../packages/client/ui-slots
+      '@deepseek-ai/dsh-home-paths':
+        specifier: workspace:*
+        version: link:../../../../packages/util/home-paths
+      '@deepseek-ai/dsh-settings':
+        specifier: workspace:*
+        version: link:../../../../packages/settings/settings
+      '@deepseek-ai/dsh-tools':
+        specifier: workspace:*
+        version: link:../../../../packages/core/tools
+      '@types/react':
+        specifier: ~19.3.0
+        version: 19.3.2
+      lightningcss:
+        specifier: ^1.32.0
+        version: 1.33.0
+      react:
+        specifier: ^18.2.0
+        version: 18.3.1
+      tsdown:
+        specifier: ^0.22.2
+        version: 0.22.2(oxc-resolver@11.20.0)(publint@0.3.24)(tsx@4.23.13)(typescript@6.0.3)(unrun@0.2.39)
+
   downstream/packages/plugins/dsh-right-bg-anim: {}
 
   downstream/packages/plugins/frontend-dev-skills:
@@ -33869,6 +33915,10 @@ packages:
     resolution: {integrity: sha512-a1wflyaL0tHtJSmLSOVybYhy22vRih4eduhhrkcjgrWGnRfrZtovJ2FRjxuTtkkj47O/baf0R86QU5OuYpz8fA==}
     engines: {node: ^20.17.0 || >=22.9.0}
 
+  abogus@2.1.1:
+    resolution: {integrity: sha512-3wJxqPxt0vSNZDgcWQU8T3GZUwcWsUuLXnSImKc2UzO/LipHKmx4xsbTcJeS8j+7TzPwt0HKhgR94GbIsCTt5A==}
+    engines: {node: '>=18.14.1'}
+
   abort-controller@3.0.0:
     resolution: {integrity: sha512-h8lQ8tacZYnR3vNQTgibj+tODHI5/+l06Au2Pcriv/Gmet0eaj4TwWH41sO9wnHDiQsEj19q0drzdWdeAHtweg==}
     engines: {node: '>=6.5'}
@@ -44707,6 +44757,8 @@ snapshots:
       libqp: 3.0.2
 
   abbrev@4.0.0: {}
+
+  abogus@2.1.1: {}
 
   abort-controller@3.0.0:
     dependencies:

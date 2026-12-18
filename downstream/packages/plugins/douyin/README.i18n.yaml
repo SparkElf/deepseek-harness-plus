@@ -1,0 +1,28 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write downstream/packages/plugins/douyin/README.md
+/sparkelf-dsh-douyin:
+  en: 281f0ee75cdc4404
+  zh: f784179a507235a0
+/sparkelf-dsh-douyin/install:
+  en: 57bf449efac2cbf9
+  zh: 6d62200d694acd5c
+/sparkelf-dsh-douyin/configuration:
+  en: bf274256f19a42f6
+  zh: 4c821b27da599247
+/sparkelf-dsh-douyin/cookie-login:
+  en: 2f9ce034154e492e
+  zh: 904cd71d572b59c4
+/sparkelf-dsh-douyin/tools-and-skill:
+  en: 30dde81fb7182701
+  zh: cf130ee4da0e615d
+/sparkelf-dsh-douyin/session-storage-and-signing:
+  en: 3445aaefe8bc4fce
+  zh: fa2c7c943db20120
+/sparkelf-dsh-douyin/known-limitations:
+  en: 6e9620a7e3981019
+  zh: 85249fdb4971b573
+/sparkelf-dsh-douyin/verification:
+  en: 608a08264beee0eb
+  zh: 3483a80d1300cfc7

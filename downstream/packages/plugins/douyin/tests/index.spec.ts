@@ -1,0 +1,337 @@
+/** Plugin wiring: tool disclosure, cookie import routes, session persistence, data tools, disabled state. */
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { Context, Service } from '@deepseek-ai/cordis'
+import { mkdtemp, readFile, rm, stat } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import * as Douyin from '../src/index.ts'
+import { DouyinVerifyError } from '../src/protocol.ts'
+import { DouyinSessionStore, type DouyinSession } from '../src/session.ts'
+
+/** WebServer stub: captures the plugin's route registration. */
+class WebServerStub extends Service {
+  routes: Array<{ path: string; handler: (req: never, res: never) => void }> = []
+  constructor(ctx: Context) {
+    super(ctx, 'webServer')
+  }
+  register(route: { path: string; handler: (req: never, res: never) => void }) {
+    this.routes.push(route)
+    return () => {}
+  }
+}
+
+/** Tools stub: captures definitions and their disclosure metadata. */
+class ToolsStub extends Service {
+  tools = new Map<string, {
+    execute: (args: never) => Promise<unknown>
+    description?: string
+    parameters?: Record<string, unknown>
+    group?: string
+    disclosure?: { default: string; unlockBy?: readonly string[] }
+  }>()
+  constructor(ctx: Context) {
+    super(ctx, 'tools')
+  }
+  register(definition: {
+    name: string
+    execute: (args: never) => Promise<unknown>
+    description?: string
+    parameters?: Record<string, unknown>
+    group?: string
+    disclosure?: { default: string; unlockBy?: readonly string[] }
+  }) {
+    this.tools.set(definition.name, definition)
+    return () => { this.tools.delete(definition.name) }
+  }
+}
+
+/** Skills stub: captures the bundled provider factory. */
+class SkillsStub extends Service {
+  providers: Array<() => unknown> = []
+  constructor(ctx: Context) {
+    super(ctx, 'skills')
+  }
+  registerProvider(provider: () => unknown) {
+    this.providers.push(provider)
+    return () => {}
+  }
+}
+
+interface FetchCall {
+  url: string
+  path: string
+  method: string
+  headers: Record<string, string>
+}
+
+function jsonResponse(value: unknown, status = 200): Response {
+  return new Response(JSON.stringify(value), { status, headers: { 'content-type': 'application/json' } })
+}
+
+const cleanup: Array<() => void | Promise<void>> = []
+afterEach(async () => {
+  for (const close of cleanup.splice(0).reverse()) await close()
+  vi.restoreAllMocks()
+})
+
+const SESSION: DouyinSession = {
+  cookies: { ttwid: 'ttwid-seed', sessionid: 'session-seed', UIFID: 'uifid-seed', s_v_web_id: 'verify_seed' },
+  userId: 'me-1',
+  nickname: '我',
+  savedAt: '2026-12-18T00:00:00.000Z',
+}
+
+const AWEME = {
+  aweme_id: '7693908395836919049',
+  desc: '宠物排名从夯到拉！',
+  create_time: 1791377654,
+  author: { uid: 'author-1', sec_uid: 'sec-1', nickname: '笑嘻了' },
+  video: { duration: 45000, cover: { url_list: ['https://img/cover.jpg'] }, play_addr: { url_list: ['https://video/play.mp4'] } },
+  statistics: { digg_count: 67657, comment_count: 6179, collect_count: 1200, share_count: 300, play_count: 900000 },
+  share_info: { share_url: 'https://www.iesdouyin.com/share/video/7693908395836919049/' },
+}
+
+function callRoute(
+  handler: (req: never, res: never) => void,
+  method: string,
+  url: string,
+  body?: unknown,
+): Promise<{ status: number; json: Record<string, unknown> }> {
+  return new Promise((resolve) => {
+    let status = 0
+    let payload = ''
+    const req = {
+      method,
+      url,
+      headers: {},
+      on(event: string, listener: (chunk?: Buffer | string) => void) {
+        if (event === 'data' && body !== undefined) listener(Buffer.from(JSON.stringify(body)))
+        if (event === 'end') queueMicrotask(() => { listener() })
+        return req
+      },
+    }
+    const res = {
+      writeHead(value: number) { status = value },
+      end(chunk?: string) {
+        payload = chunk ?? ''
+        resolve({ status, json: payload === '' ? {} : JSON.parse(payload) as Record<string, unknown> })
+      },
+    }
+    handler(req as never, res as never)
+  })
+}
+
+async function boot(options: {
+  session?: DouyinSession
+  handler: (call: FetchCall) => Response | Promise<Response>
+  config?: Record<string, unknown>
+}) {
+  const dir = await mkdtemp(join(tmpdir(), 'douyin-index-'))
+  cleanup.push(() => rm(dir, { recursive: true, force: true }))
+  const sessionPath = join(dir, 'session.json')
+  if (options.session !== undefined) {
+    await new DouyinSessionStore({ path: () => sessionPath }).save(options.session)
+  }
+  const calls: FetchCall[] = []
+  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const headers: Record<string, string> = {}
+    for (const [key, value] of Object.entries((init?.headers ?? {}) as Record<string, string>)) headers[key.toLowerCase()] = String(value)
+    const call: FetchCall = { url: String(input), path: new URL(String(input)).pathname, method: init?.method ?? 'GET', headers }
+    calls.push(call)
+    return await options.handler(call)
+  })
+  const ctx = new Context()
+  await ctx.plugin(WebServerStub)
+  await ctx.plugin(ToolsStub)
+  await ctx.plugin(SkillsStub)
+  await ctx.plugin(Douyin, { enabled: true, sessionPath, requestDelayMs: 0, requestTimeoutMs: 5000, ...options.config })
+  cleanup.push(async () => {
+    fetchMock.mockRestore()
+    await ctx.fiber.dispose()
+  })
+  const web = ctx.get('webServer') as unknown as WebServerStub
+  const tools = ctx.get('tools') as unknown as ToolsStub
+  const skills = ctx.get('skills') as unknown as SkillsStub
+  const route = web.routes.find(candidate => candidate.path === '/api/douyin')
+  if (route === undefined) throw new Error('route not registered')
+  const call = (method: string, url: string, body?: unknown) => callRoute(route.handler, method, url, body)
+  const tool = (name: string) => {
+    const definition = tools.tools.get(name)
+    if (definition === undefined) throw new Error(`tool not registered: ${name}`)
+    return definition
+  }
+  return { ctx, calls, tools, skills, call, tool, sessionPath, dir }
+}
+
+describe('registration', () => {
+  it('registers all dy tools with the hidden douyin group and the skill carrier', async () => {
+    const h = await boot({ handler: () => jsonResponse({ status_code: 0 }) })
+    expect([...h.tools.tools.keys()].sort()).toEqual(['dy_get_comments', 'dy_get_video', 'dy_login_status', 'dy_search_videos'])
+    for (const definition of h.tools.tools.values()) {
+      expect(definition.group).toBe('douyin')
+      expect(definition.disclosure).toEqual({ default: 'hidden', unlockBy: ['skill:douyin'] })
+    }
+    expect(h.skills.providers).toHaveLength(1)
+    const provider = h.skills.providers[0]!() as { list: () => Promise<Array<{ name: string; metadata?: { sections?: unknown } }>> }
+    const [candidate] = await provider.list()
+    expect(candidate?.name).toBe('douyin')
+    expect(candidate?.metadata?.sections).toEqual([{ ref: 'references/tools.md', tools: ['douyin'] }])
+  })
+
+  it('starts without a session: status route and status tool report the empty state', async () => {
+    const h = await boot({ handler: () => { throw new Error('unexpected network call') } })
+    const status = await h.call('GET', '/api/douyin/status')
+    expect(status.status).toBe(200)
+    expect(status.json).toMatchObject({ enabled: true, hasSession: false, loggedIn: false, userId: '', sessionPath: h.sessionPath })
+    const result = await h.tool('dy_login_status').execute({} as never) as Record<string, unknown>
+    expect(result).toMatchObject({ enabled: true, hasSession: false, loggedIn: false, verified: false })
+    await expect(h.tool('dy_search_videos').execute({ keyword: '宠物' } as never)).rejects.toThrow('尚未导入登录 Cookie')
+  })
+})
+
+describe('cookie import and status', () => {
+  it('imports operator cookies, saves with 0600, verifies the identity, and clears on logout', async () => {
+    const h = await boot({
+      handler: (call) => {
+        if (call.path === '/aweme/v1/web/user/profile/self/') {
+          return jsonResponse({ status_code: 0, user: { uid: 'me-1', nickname: '我', unique_id: 'dy-1', sec_uid: 'sec' } })
+        }
+        return jsonResponse({ status_code: 0 })
+      },
+    })
+    const imported = await h.call('POST', '/api/douyin/login/import', { cookies: 'ttwid=t1; sessionid=s1; UIFID=u1; s_v_web_id=v1' })
+    expect(imported.status).toBe(200)
+    expect(imported.json).toMatchObject({ hasSession: true, loggedIn: true, verified: true, userId: 'me-1', nickname: '我' })
+
+    const fileInfo = await stat(h.sessionPath)
+    expect(fileInfo.mode & 0o777).toBe(0o600)
+    const saved = JSON.parse(await readFile(h.sessionPath, 'utf8')) as { cookies: Record<string, string>; userId: string; nickname: string }
+    expect(saved.cookies.sessionid).toBe('s1')
+    expect(saved.userId).toBe('me-1')
+    expect(saved.nickname).toBe('我')
+
+    const profileCall = h.calls.find(call => call.path.endsWith('/user/profile/self/'))!
+    expect(profileCall.headers.cookie).toContain('sessionid=s1')
+    expect(new URL(profileCall.url).searchParams.get('a_bogus')).toBeTruthy()
+
+    const live = await h.tool('dy_login_status').execute({} as never) as Record<string, unknown>
+    expect(live).toMatchObject({ hasSession: true, loggedIn: true, verified: true, userId: 'me-1' })
+
+    const loggedOut = await h.call('POST', '/api/douyin/logout', {})
+    expect(loggedOut.status).toBe(200)
+    expect(loggedOut.json).toMatchObject({ hasSession: false, loggedIn: false, userId: '' })
+    await expect(stat(h.sessionPath)).rejects.toThrow()
+  })
+
+  it('rejects cookie input without ttwid or sessionid, and blocks import while disabled', async () => {
+    const h = await boot({ handler: () => { throw new Error('unexpected network call') } })
+    const bad = await h.call('POST', '/api/douyin/login/import', { cookies: 'foo=bar' })
+    expect(bad.status).toBe(400)
+    expect(String(bad.json.error)).toContain('ttwid 或 sessionid')
+
+    await h.call('POST', '/api/douyin/config', { enabled: false })
+    const disabled = await h.call('POST', '/api/douyin/login/import', { cookies: 'ttwid=t1; sessionid=s1' })
+    expect(disabled.status).toBe(400)
+    expect(String(disabled.json.error)).toContain('已停用')
+    await expect(h.tool('dy_search_videos').execute({ keyword: '宠物' } as never)).rejects.toThrow('已停用')
+  })
+
+  it('reports a live verification failure without clearing the session', async () => {
+    const h = await boot({
+      session: SESSION,
+      handler: () => jsonResponse({ status_code: 0, aweme_list: null, data: [], search_nil_info: { search_nil_type: 'verify_check' } }),
+    })
+    const result = await h.tool('dy_login_status').execute({} as never) as Record<string, unknown>
+    expect(result).toMatchObject({ hasSession: true, verified: false })
+    expect(String(result.message)).toContain('verify_check')
+  })
+})
+
+describe('data tools', () => {
+  it('searches videos with the imported session and returns compact rows', async () => {
+    const h = await boot({
+      session: SESSION,
+      handler: (call) => {
+        if (call.path === '/aweme/v1/web/search/item/') {
+          return jsonResponse({ status_code: 0, cursor: 16, has_more: 1, data: [{ type: 1, aweme_info: AWEME }] })
+        }
+        return jsonResponse({ status_code: 0 })
+      },
+    })
+    const result = await h.tool('dy_search_videos').execute({ keyword: '宠物', count: 12, offset: 0, sort: 'most_liked', publish_time: 'week' } as never) as {
+      keyword: string
+      offset: number
+      cursor: number
+      hasMore: boolean
+      items: Array<{ id: string; desc: string; author: { nickname: string }; stats: { diggCount: number }; cover: string; videoUrl: string }>
+    }
+    expect(result.keyword).toBe('宠物')
+    expect(result.hasMore).toBe(true)
+    expect(result.items).toEqual([
+      expect.objectContaining({
+        id: '7693908395836919049',
+        desc: '宠物排名从夯到拉！',
+        author: expect.objectContaining({ nickname: '笑嘻了' }),
+        stats: expect.objectContaining({ diggCount: 67657 }),
+        cover: 'https://img/cover.jpg',
+        videoUrl: 'https://video/play.mp4',
+      }),
+    ])
+    const searchCall = h.calls.find(call => call.path.endsWith('/search/item/'))!
+    const params = new URL(searchCall.url).searchParams
+    expect(params.get('keyword')).toBe('宠物')
+    expect(params.get('count')).toBe('12')
+    expect(params.get('sort_type')).toBe('1')
+    expect(params.get('publish_time')).toBe('7')
+    expect(params.get('a_bogus')).toBeTruthy()
+    expect(searchCall.headers.cookie).toContain('ttwid=ttwid-seed')
+  })
+
+  it('surfaces verify_check from search as an explicit error', async () => {
+    const h = await boot({
+      session: SESSION,
+      handler: () => jsonResponse({ status_code: 0, aweme_list: null, data: [], search_nil_info: { search_nil_type: 'verify_check' } }),
+    })
+    await expect(h.tool('dy_search_videos').execute({ keyword: '宠物' } as never)).rejects.toThrow(DouyinVerifyError)
+    await expect(h.tool('dy_search_videos').execute({ keyword: '宠物' } as never)).rejects.toThrow('verify_check')
+    expect(() => h.tool('dy_search_videos').parameters).not.toThrow()
+    await expect(h.tool('dy_search_videos').execute({ keyword: '', sort: 'general' } as never)).rejects.toThrow('keyword 不能为空')
+  })
+
+  it('reads comments and video detail through their signed endpoints', async () => {
+    const h = await boot({
+      session: SESSION,
+      handler: (call) => {
+        if (call.path.endsWith('/comment/list/')) {
+          return jsonResponse({
+            status_code: 0,
+            cursor: 20,
+            has_more: 0,
+            total: 1,
+            comments: [{ cid: 'c-1', text: '太可爱了', digg_count: 10, reply_comment_total: 1, ip_label: '北京', create_time: 1792129241, user: { uid: 'u1', sec_uid: 's1', nickname: '用户' } }],
+          })
+        }
+        if (call.path.endsWith('/aweme/detail/')) {
+          return jsonResponse({ status_code: 0, aweme_detail: AWEME })
+        }
+        return jsonResponse({ status_code: 0 })
+      },
+    })
+    const comments = await h.tool('dy_get_comments').execute({ aweme_id: '7693908395836919049', cursor: 0, count: 20 } as never) as {
+      awemeId: string
+      total: number
+      hasMore: boolean
+      comments: Array<{ id: string; text: string }>
+    }
+    expect(comments.awemeId).toBe('7693908395836919049')
+    expect(comments.comments[0]).toMatchObject({ id: 'c-1', text: '太可爱了' })
+    expect(comments.total).toBe(1)
+
+    const detail = await h.tool('dy_get_video').execute({ aweme_id: '7693908395836919049' } as never) as { video: { id: string; desc: string } }
+    expect(detail.video).toMatchObject({ id: '7693908395836919049', desc: '宠物排名从夯到拉！' })
+
+    const commentCall = h.calls.find(call => call.path.endsWith('/comment/list/'))!
+    expect(new URL(commentCall.url).searchParams.get('aweme_id')).toBe('7693908395836919049')
+    expect(new URL(commentCall.url).searchParams.get('a_bogus')).toBeTruthy()
+  })
+})

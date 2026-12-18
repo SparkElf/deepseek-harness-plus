@@ -1,0 +1,8 @@
+- insert:
+    - id: douyin
+      name: '@sparkelf/dsh-douyin'
+      config:
+        enabled: true
+        sessionPath: ''
+        requestDelayMs: 1500
+        requestTimeoutMs: 20000
