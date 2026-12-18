@@ -5769,7 +5769,7 @@ importers:
         specifier: ^0.1.2
         version: link:../../../downstream/packages/plugins/workbench-vault
       '@sparkelf/dsh-xiaohongshu':
-        specifier: ^0.1.0
+        specifier: ^0.1.1
         version: link:../../../downstream/packages/plugins/xiaohongshu
       dsh-sql-workbench:
         specifier: npm:@sparkelf/dsh-sql-workbench@^0.6.1
