@@ -3,11 +3,11 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write downstream/packages/plugins/xiaohongshu/README.md
 /sparkelf-dsh-xiaohongshu:
-  en: afc35116fdd133fd
-  zh: 2c471f182e613757
+  en: 5bcd991e63b70b2a
+  zh: 12ebb1bcbae6a1e3
 /sparkelf-dsh-xiaohongshu/install:
-  en: 0c84356f5721b153
-  zh: 9f0a52fb5fc728d4
+  en: b9c543150cb46401
+  zh: 4d24927357dad3d1
 /sparkelf-dsh-xiaohongshu/configuration:
   en: 769a99e4f59f1fe9
   zh: 6af9df87258b14e3
@@ -15,11 +15,11 @@
   en: 8579426d78899334
   zh: 664c4e5a2b62e28e
 /sparkelf-dsh-xiaohongshu/tools-and-skill:
-  en: 39c4488bcd8fddcf
-  zh: 5a213dcf84930c0c
+  en: 96825671bc308d76
+  zh: 21277e153bb4178b
 /sparkelf-dsh-xiaohongshu/session-storage-and-signing:
-  en: 254031300c2433e9
-  zh: 7cb98033487d8bc6
+  en: d389d2de84b788e7
+  zh: dc4459ee0e6528e7
 /sparkelf-dsh-xiaohongshu/known-limitations:
-  en: 4fb92326f1d15718
-  zh: 0e6bfbb91d7c6c70
+  en: b5089a1880b92e7b
+  zh: 37592bafa207a5ac

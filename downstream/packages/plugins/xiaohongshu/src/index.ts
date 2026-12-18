@@ -1,13 +1,15 @@
 /**
  * Xiaohongshu connector plugin: QR-code login with the Xiaohongshu app, durable
- * session storage under the DSH home, read-only model tools, and the connect-page
- * routes consumed by the browser section.
+ * session storage under the DSH home, read and write model tools, and the
+ * connect-page routes consumed by the browser section.
  * @module @sparkelf/dsh-xiaohongshu
  */
 import type { Context, Volatile } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type SettingsForms from '@deepseek-ai/dsh-settings'
+import { readFile } from 'node:fs/promises'
+import { extname } from 'node:path'
 import { xiaohongshuSkillProvider } from './skill.ts'
 import { defaultSessionPath, XhsSessionStore, type XiaohongshuSession } from './session.ts'
 import {
@@ -174,6 +176,27 @@ type ToolJson = null | boolean | number | string | ToolJson[] | { [key: string]:
 /** Tool results are JSON-serializable records validated by `defineTool`. */
 function jsonResult(value: object): Record<string, ToolJson> {
   return value as Record<string, ToolJson>
+}
+
+const IMAGE_CONTENT_TYPES: Readonly<Record<string, { contentType: 'image/jpeg' | 'image/png'; mimeType: string }>> = {
+  '.jpg': { contentType: 'image/jpeg', mimeType: 'image/jpeg' },
+  '.jpeg': { contentType: 'image/jpeg', mimeType: 'image/jpeg' },
+  '.png': { contentType: 'image/png', mimeType: 'image/png' },
+}
+
+/** Read one local image file for publishing, with extension-based MIME detection. */
+async function loadImageUpload(filePath: string): Promise<{ data: Uint8Array; contentType: 'image/jpeg' | 'image/png'; mimeType: string }> {
+  const path = filePath.trim()
+  if (path === '') throw new Error('图片路径不能为空。')
+  const type = IMAGE_CONTENT_TYPES[extname(path).toLowerCase()]
+  if (type === undefined) throw new Error(`不支持的图片格式（${path}）：仅支持 JPG、JPEG、PNG 图片。`)
+  let data: Buffer
+  try {
+    data = await readFile(path)
+  } catch (error) {
+    throw new Error(`读取图片失败（${path}）：${messageOf(error)}`)
+  }
+  return { data: new Uint8Array(data), ...type }
 }
 
 /** The uniform open-object output shape used by every connector tool. */
@@ -550,6 +573,292 @@ export function apply(ctx: Context, config: XiaohongshuConfig): void {
         state.nickname = info.nickname === '' ? state.nickname : info.nickname
         state.redId = info.redId === '' ? state.redId : info.redId
         return jsonResult({ ...info, loggedIn: true })
+      },
+    })))
+
+    registrations.push(registerTool(defineTool({
+      name: 'xhs_like_note',
+      description: '给一篇小红书笔记点赞（需要已登录）。仅在用户明确要求给该笔记点赞时调用；不要批量点赞或替用户猜测喜好。',
+      parameters: {
+        note_id: { type: 'string', required: true, description: '要点赞的笔记 ID。' },
+      },
+      output: OPEN_OUTPUT,
+      async execute(args: { note_id: string }) {
+        const noteId = typeof args.note_id === 'string' ? args.note_id.trim() : ''
+        if (noteId === '') throw new Error('笔记 ID note_id 不能为空。')
+        const active = await requireLoggedIn()
+        const result = await active.likeNote(noteId)
+        return jsonResult({ ok: true, action: 'like_note', noteId: result.noteId, message: `已点赞笔记 ${result.noteId}。` })
+      },
+    })))
+
+    registrations.push(registerTool(defineTool({
+      name: 'xhs_unlike_note',
+      description: '取消对一篇小红书笔记的点赞（需要已登录）。仅在用户明确要求取消点赞时调用。',
+      parameters: {
+        note_id: { type: 'string', required: true, description: '要取消点赞的笔记 ID。' },
+      },
+      output: OPEN_OUTPUT,
+      async execute(args: { note_id: string }) {
+        const noteId = typeof args.note_id === 'string' ? args.note_id.trim() : ''
+        if (noteId === '') throw new Error('笔记 ID note_id 不能为空。')
+        const active = await requireLoggedIn()
+        const result = await active.unlikeNote(noteId)
+        return jsonResult({ ok: true, action: 'unlike_note', noteId: result.noteId, message: `已取消点赞笔记 ${result.noteId}。` })
+      },
+    })))
+
+    registrations.push(registerTool(defineTool({
+      name: 'xhs_collect_note',
+      description: '收藏一篇小红书笔记（需要已登录）。仅在用户明确要求收藏时调用；不要批量收藏。',
+      parameters: {
+        note_id: { type: 'string', required: true, description: '要收藏的笔记 ID。' },
+      },
+      output: OPEN_OUTPUT,
+      async execute(args: { note_id: string }) {
+        const noteId = typeof args.note_id === 'string' ? args.note_id.trim() : ''
+        if (noteId === '') throw new Error('笔记 ID note_id 不能为空。')
+        const active = await requireLoggedIn()
+        const result = await active.collectNote(noteId)
+        return jsonResult({ ok: true, action: 'collect_note', noteId: result.noteId, message: `已收藏笔记 ${result.noteId}。` })
+      },
+    })))
+
+    registrations.push(registerTool(defineTool({
+      name: 'xhs_uncollect_note',
+      description: '取消收藏一篇小红书笔记（需要已登录）。仅在用户明确要求取消收藏时调用。',
+      parameters: {
+        note_id: { type: 'string', required: true, description: '要取消收藏的笔记 ID。' },
+      },
+      output: OPEN_OUTPUT,
+      async execute(args: { note_id: string }) {
+        const noteId = typeof args.note_id === 'string' ? args.note_id.trim() : ''
+        if (noteId === '') throw new Error('笔记 ID note_id 不能为空。')
+        const active = await requireLoggedIn()
+        const result = await active.uncollectNote(noteId)
+        return jsonResult({ ok: true, action: 'uncollect_note', noteId: result.noteId, message: `已取消收藏笔记 ${result.noteId}。` })
+      },
+    })))
+
+    registrations.push(registerTool(defineTool({
+      name: 'xhs_comment_note',
+      description: '在指定小红书笔记下发表评论，或传入 target_comment_id 回复某条评论（需要已登录）。仅在用户明确给出评论内容并要求发表时调用；content 必须来自用户本人或经用户确认，不要代写、批量评论或重复发送。',
+      parameters: {
+        note_id: { type: 'string', required: true, description: '要评论的笔记 ID。' },
+        content: { type: 'string', required: true, description: '评论内容（非空）。' },
+        target_comment_id: { type: 'string', description: '可选：要回复的评论 ID；不传表示直接评论笔记。' },
+      },
+      output: OPEN_OUTPUT,
+      async execute(args: { note_id: string; content: string; target_comment_id?: string }) {
+        const noteId = typeof args.note_id === 'string' ? args.note_id.trim() : ''
+        if (noteId === '') throw new Error('笔记 ID note_id 不能为空。')
+        const content = typeof args.content === 'string' ? args.content.trim() : ''
+        if (content === '') throw new Error('评论内容 content 不能为空。')
+        const targetCommentId = typeof args.target_comment_id === 'string' ? args.target_comment_id.trim() : ''
+        const active = await requireLoggedIn()
+        const result = await active.commentNote(noteId, content, targetCommentId)
+        return jsonResult({
+          ok: true,
+          action: 'comment_note',
+          noteId: result.noteId,
+          commentId: result.commentId,
+          targetCommentId: result.targetCommentId,
+          message: targetCommentId === ''
+            ? `已发表评论${result.commentId === '' ? '' : `（comment_id=${result.commentId}）`}。`
+            : `已回复评论 ${targetCommentId}${result.commentId === '' ? '' : `（comment_id=${result.commentId}）`}。`,
+        })
+      },
+    })))
+
+    registrations.push(registerTool(defineTool({
+      name: 'xhs_delete_comment',
+      description: '删除当前小红书账号自己发表的某条评论（需要已登录）。不可恢复；仅在用户明确要求删除并确认 note_id 与 comment_id 后调用。',
+      parameters: {
+        note_id: { type: 'string', required: true, description: '评论所在笔记的 ID。' },
+        comment_id: { type: 'string', required: true, description: '要删除的评论 ID。' },
+      },
+      output: OPEN_OUTPUT,
+      async execute(args: { note_id: string; comment_id: string }) {
+        const noteId = typeof args.note_id === 'string' ? args.note_id.trim() : ''
+        if (noteId === '') throw new Error('笔记 ID note_id 不能为空。')
+        const commentId = typeof args.comment_id === 'string' ? args.comment_id.trim() : ''
+        if (commentId === '') throw new Error('评论 ID comment_id 不能为空。')
+        const active = await requireLoggedIn()
+        const result = await active.deleteComment(noteId, commentId)
+        return jsonResult({ ok: true, action: 'delete_comment', noteId: result.noteId, commentId: result.commentId, message: `已删除评论 ${result.commentId}。` })
+      },
+    })))
+
+    registrations.push(registerTool(defineTool({
+      name: 'xhs_like_comment',
+      description: '给指定小红书评论点赞（需要已登录）。仅在用户明确要求给该评论点赞时调用。',
+      parameters: {
+        note_id: { type: 'string', required: true, description: '评论所在笔记的 ID。' },
+        comment_id: { type: 'string', required: true, description: '要点赞的评论 ID。' },
+      },
+      output: OPEN_OUTPUT,
+      async execute(args: { note_id: string; comment_id: string }) {
+        const noteId = typeof args.note_id === 'string' ? args.note_id.trim() : ''
+        if (noteId === '') throw new Error('笔记 ID note_id 不能为空。')
+        const commentId = typeof args.comment_id === 'string' ? args.comment_id.trim() : ''
+        if (commentId === '') throw new Error('评论 ID comment_id 不能为空。')
+        const active = await requireLoggedIn()
+        const result = await active.likeComment(noteId, commentId)
+        return jsonResult({ ok: true, action: 'like_comment', noteId: result.noteId, commentId: result.commentId, message: `已点赞评论 ${result.commentId}。` })
+      },
+    })))
+
+    registrations.push(registerTool(defineTool({
+      name: 'xhs_unlike_comment',
+      description: '取消对指定小红书评论的点赞（需要已登录）。仅在用户明确要求取消点赞时调用。',
+      parameters: {
+        note_id: { type: 'string', required: true, description: '评论所在笔记的 ID。' },
+        comment_id: { type: 'string', required: true, description: '要取消点赞的评论 ID。' },
+      },
+      output: OPEN_OUTPUT,
+      async execute(args: { note_id: string; comment_id: string }) {
+        const noteId = typeof args.note_id === 'string' ? args.note_id.trim() : ''
+        if (noteId === '') throw new Error('笔记 ID note_id 不能为空。')
+        const commentId = typeof args.comment_id === 'string' ? args.comment_id.trim() : ''
+        if (commentId === '') throw new Error('评论 ID comment_id 不能为空。')
+        const active = await requireLoggedIn()
+        const result = await active.unlikeComment(noteId, commentId)
+        return jsonResult({ ok: true, action: 'unlike_comment', noteId: result.noteId, commentId: result.commentId, message: `已取消点赞评论 ${result.commentId}。` })
+      },
+    })))
+
+    registrations.push(registerTool(defineTool({
+      name: 'xhs_follow_user',
+      description: '关注一个小红书用户（需要已登录）。仅在用户明确要求关注该用户时调用；不要批量关注或替用户决定。',
+      parameters: {
+        user_id: { type: 'string', required: true, description: '要关注的用户 ID。' },
+      },
+      output: OPEN_OUTPUT,
+      async execute(args: { user_id: string }) {
+        const userId = typeof args.user_id === 'string' ? args.user_id.trim() : ''
+        if (userId === '') throw new Error('用户 ID user_id 不能为空。')
+        const active = await requireLoggedIn()
+        const result = await active.followUser(userId)
+        return jsonResult({ ok: true, action: 'follow_user', userId: result.userId, following: true, message: `已关注用户 ${result.userId}。` })
+      },
+    })))
+
+    registrations.push(registerTool(defineTool({
+      name: 'xhs_unfollow_user',
+      description: '取消关注一个小红书用户（需要已登录）。仅在用户明确要求取消关注时调用。',
+      parameters: {
+        user_id: { type: 'string', required: true, description: '要取消关注的用户 ID。' },
+      },
+      output: OPEN_OUTPUT,
+      async execute(args: { user_id: string }) {
+        const userId = typeof args.user_id === 'string' ? args.user_id.trim() : ''
+        if (userId === '') throw new Error('用户 ID user_id 不能为空。')
+        const active = await requireLoggedIn()
+        const result = await active.unfollowUser(userId)
+        return jsonResult({ ok: true, action: 'unfollow_user', userId: result.userId, following: false, message: `已取消关注用户 ${result.userId}。` })
+      },
+    })))
+
+    registrations.push(registerTool(defineTool({
+      name: 'xhs_publish_note',
+      description: '发布一篇小红书图文笔记（仅图片；需要已登录且账号具有发布权限）。仅在用户明确要求发布并确认标题、正文、图片与可见范围后调用；默认公开发布，private=true 时私密发布。image_paths 是本机图片文件路径（JPG/JPEG/PNG，1-18 张），工具会读取并上传。',
+      parameters: {
+        title: { type: 'string', required: true, description: '笔记标题（必填，最多 20 个字）。' },
+        desc: { type: 'string', description: '笔记正文（可选，最多 1000 个字）。' },
+        image_paths: { type: 'array', required: true, items: { type: 'string' }, description: '本机图片文件路径数组（JPG/JPEG/PNG，1-18 张）。' },
+        topics: { type: 'array', items: { type: 'string' }, description: '可选：话题名称数组（最多 10 个）。' },
+        private: { type: 'boolean', description: '可选：是否私密发布，默认 false（公开）。' },
+      },
+      output: OPEN_OUTPUT,
+      async execute(args: { title: string; desc?: string; image_paths: string[]; topics?: string[]; private?: boolean }) {
+        const title = typeof args.title === 'string' ? args.title.trim() : ''
+        if (title === '') throw new Error('笔记标题 title 不能为空。')
+        if ([...title].length > 20) throw new Error('笔记标题最多 20 个字。')
+        const desc = typeof args.desc === 'string' ? args.desc : ''
+        if ([...desc].length > 1000) throw new Error('笔记正文最多 1000 个字。')
+        const rawPaths = Array.isArray(args.image_paths) ? args.image_paths : []
+        if (rawPaths.length === 0) throw new Error('image_paths 至少需要一张本地图片。')
+        if (rawPaths.length > 18) throw new Error('图文笔记最多支持 18 张图片。')
+        const paths: string[] = []
+        for (const raw of rawPaths) {
+          if (typeof raw !== 'string' || raw.trim() === '') throw new Error('image_paths 中的每一项都必须是非空图片路径。')
+          paths.push(raw.trim())
+        }
+        let topics: string[] | undefined
+        if (args.topics !== undefined) {
+          if (!Array.isArray(args.topics)) throw new Error('topics 必须是话题名称数组。')
+          const cleaned: string[] = []
+          for (const raw of args.topics) {
+            if (typeof raw !== 'string') throw new Error('topics 中的每一项都必须是字符串话题名称。')
+            const name = raw.trim().replace(/^#+/u, '')
+            if (name !== '' && !cleaned.includes(name)) cleaned.push(name)
+          }
+          if (cleaned.length > 10) throw new Error('话题数量最多 10 个。')
+          topics = cleaned
+        }
+        if (args.private !== undefined && typeof args.private !== 'boolean') throw new Error('private 必须是布尔值。')
+        const active = await requireLoggedIn()
+        const images = []
+        for (const path of paths) images.push(await loadImageUpload(path))
+        const result = await active.publishImageNote({
+          title,
+          desc,
+          images,
+          ...topics === undefined ? {} : { topics },
+          private: args.private === true,
+        })
+        return jsonResult({
+          ok: true,
+          action: 'publish_note',
+          noteId: result.noteId,
+          noteUrl: result.url,
+          title: result.title,
+          private: result.private,
+          imageCount: result.imageCount,
+          fileIds: result.fileIds,
+          topics: result.topicNames,
+          message: result.noteId === ''
+            ? '发布请求已提交，但接口未返回笔记 ID；请调用 xhs_my_notes 核对发布结果，不要重复发布。'
+            : `已发布图文笔记（note_id=${result.noteId}${result.private ? '，私密' : '，公开'}）。`,
+        })
+      },
+    })))
+
+    registrations.push(registerTool(defineTool({
+      name: 'xhs_my_notes',
+      description: '列出当前登录账号自己发布的笔记（需要已登录）。优先调用小红书创作者平台接口；若当前登录态没有创作者平台权限或接口变更，会回退到网页版个人主页接口（source=web）。返回笔记 id、标题、类型、状态、点赞/评论/收藏/观看等数据（回退时部分字段可能缺失）以及 hasMore。',
+      parameters: {
+        page: { type: 'number', description: '页码，从 0 开始（默认 0）。' },
+        tab: { type: 'number', description: '创作者平台列表 tab，默认 0。' },
+      },
+      output: OPEN_OUTPUT,
+      async execute(args: { page?: number; tab?: number }) {
+        const page = args.page === undefined ? 0 : Math.floor(args.page)
+        if (!Number.isFinite(page) || page < 0) throw new Error('page 必须是不小于 0 的整数。')
+        const tab = args.tab === undefined ? 0 : Math.floor(args.tab)
+        if (!Number.isFinite(tab) || tab < 0) throw new Error('tab 必须是不小于 0 的整数。')
+        const active = await requireLoggedIn()
+        const result = await active.getMyNotes({ page, tab })
+        return jsonResult({
+          ...result,
+          message: `共返回 ${String(result.notes.length)} 条笔记（来源：${result.source === 'creator' ? '创作者平台' : '网页版个人主页回退'}）。`,
+        })
+      },
+    })))
+
+    registrations.push(registerTool(defineTool({
+      name: 'xhs_delete_note',
+      description: '删除当前登录账号的一篇小红书笔记（不可恢复，需要已登录且有创作者平台权限）。仅在用户明确指定 note_id 并再次确认“确认删除”后调用；删除前先用 xhs_my_notes 核对笔记归属。若接口不可用或删除未被确认，工具会明确报错而不会声称已删除。',
+      parameters: {
+        note_id: { type: 'string', required: true, description: '要删除的笔记 ID。' },
+      },
+      output: OPEN_OUTPUT,
+      async execute(args: { note_id: string }) {
+        const noteId = typeof args.note_id === 'string' ? args.note_id.trim() : ''
+        if (noteId === '') throw new Error('笔记 ID note_id 不能为空。')
+        const active = await requireLoggedIn()
+        const result = await active.deleteNote(noteId)
+        return jsonResult({ ok: true, action: 'delete_note', noteId: result.noteId, deleted: true, message: `已删除笔记 ${result.noteId}。` })
       },
     })))
 

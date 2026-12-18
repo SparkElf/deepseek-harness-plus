@@ -2,11 +2,11 @@
  * Bundled `xiaohongshu` skill carrier.
  *
  * The skill teaches the model the Xiaohongshu connector tool workflow when a
- * user asks to search notes, read a note or its comments, or look up a user
- * profile; its `references/tools.md` read unlocks the hidden `xiaohongshu` tool
- * group through the base-layer disclosure coordinator. The provider restates
- * the registry shapes structurally because the skill registry is an optional
- * neighbour.
+ * user asks to search or read notes, execute explicit write actions, publish an
+ * image note, or manage their own notes; its `references/tools.md` read unlocks
+ * the hidden `xiaohongshu` tool group through the base-layer disclosure
+ * coordinator. The provider restates the registry shapes structurally because
+ * the skill registry is an optional neighbour.
  */
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   normalizeComments,
+  normalizeCreatorNotes,
   normalizeNoteDetail,
   normalizeSearchResult,
   normalizeSelfInfo,
@@ -19,6 +20,7 @@ interface CapturedCall {
   method: string
   headers: Record<string, string>
   body: string | undefined
+  bodyBytes?: Uint8Array
 }
 
 function makeFetch(handler: (call: CapturedCall) => Response | Promise<Response>): { impl: typeof fetch; calls: CapturedCall[] } {
@@ -27,11 +29,18 @@ function makeFetch(handler: (call: CapturedCall) => Response | Promise<Response>
     const rawHeaders = (init?.headers ?? {}) as Record<string, string>
     const headers: Record<string, string> = {}
     for (const [key, value] of Object.entries(rawHeaders)) headers[key.toLowerCase()] = String(value)
+    const rawBody = init?.body
+    let body: string | undefined
+    let bodyBytes: Uint8Array | undefined
+    if (typeof rawBody === 'string') body = rawBody
+    else if (rawBody instanceof Uint8Array) bodyBytes = new Uint8Array(rawBody)
+    else if (rawBody instanceof ArrayBuffer) bodyBytes = new Uint8Array(rawBody)
     const call: CapturedCall = {
       url: String(input),
       method: init?.method ?? 'GET',
       headers,
-      body: init?.body === undefined ? undefined : String(init.body),
+      body,
+      ...bodyBytes === undefined ? {} : { bodyBytes },
     }
     calls.push(call)
     return await handler(call)
@@ -477,5 +486,310 @@ describe('request throttling', () => {
     await client.selfInfo()
     await client.selfInfo()
     expect(sleeps).toEqual([500])
+  })
+})
+
+describe('write actions and creator APIs', () => {
+  it('signs note, comment, and user write requests with documented paths and bodies', async () => {
+    const { impl, calls } = makeFetch((call) => {
+      if (call.url.endsWith('/api/sns/web/v1/comment/post')) {
+        return jsonResponse({ code: 0, success: true, data: { comment_id: 'c-new' } })
+      }
+      return jsonResponse({ code: 0, success: true, data: {} })
+    })
+    const client = new XhsClient({ cookies: COOKIES, fetch: impl, requestDelayMs: 0 })
+
+    await client.likeNote('note-1')
+    await client.unlikeNote('note-1')
+    await client.collectNote('note-1')
+    await client.uncollectNote('note-1')
+    const reply = await client.commentNote('note-1', '好喝', 'c-1')
+    await client.commentNote('note-2', '直接评论')
+    await client.deleteComment('note-1', 'c-1')
+    await client.likeComment('note-1', 'c-1')
+    await client.unlikeComment('note-1', 'c-1')
+    await client.followUser('u-1')
+    await client.unfollowUser('u-1')
+
+    const expected: Array<[string, Record<string, unknown>]> = [
+      ['/api/sns/web/v1/note/like', { note_oid: 'note-1' }],
+      ['/api/sns/web/v1/note/dislike', { note_oid: 'note-1' }],
+      ['/api/sns/web/v1/note/collect', { note_id: 'note-1' }],
+      ['/api/sns/web/v1/note/uncollect', { note_ids: 'note-1' }],
+      ['/api/sns/web/v1/comment/post', { note_id: 'note-1', content: '好喝', at_users: [], target_comment_id: 'c-1' }],
+      ['/api/sns/web/v1/comment/post', { note_id: 'note-2', content: '直接评论', at_users: [] }],
+      ['/api/sns/web/v1/comment/delete', { note_id: 'note-1', comment_id: 'c-1' }],
+      ['/api/sns/web/v1/comment/like', { note_id: 'note-1', comment_id: 'c-1' }],
+      ['/api/sns/web/v1/comment/dislike', { note_id: 'note-1', comment_id: 'c-1' }],
+      ['/api/sns/web/v1/user/follow', { target_user_id: 'u-1' }],
+      ['/api/sns/web/v1/user/unfollow', { target_user_id: 'u-1' }],
+    ]
+    expect(calls).toHaveLength(expected.length)
+    calls.forEach((call, index) => {
+      const [path, body] = expected[index]!
+      expect(call.url).toBe(`https://edith.xiaohongshu.com${path}`)
+      expect(call.method).toBe('POST')
+      expect(call.headers['x-s']).toMatch(/^XYS_/)
+      expect(call.headers.origin).toBe('https://www.xiaohongshu.com')
+      expect(call.headers.cookie).toContain('web_session=sess-test')
+      expect(JSON.parse(call.body ?? '{}')).toEqual(body)
+    })
+    expect(reply).toMatchObject({ noteId: 'note-1', commentId: 'c-new', targetCommentId: 'c-1' })
+  })
+
+  it('signs creator list requests with XYW ugc and falls back from v2 to the legacy creator path', async () => {
+    const { impl, calls } = makeFetch((call) => {
+      if (call.url.includes('/api/galaxy/v2/creator/note/user/posted')) {
+        return jsonResponse({ code: -1, success: false, msg: 'not found' }, 404)
+      }
+      if (call.url.includes('/api/galaxy/creator/note/user/posted')) {
+        return jsonResponse({
+          code: 0,
+          success: true,
+          data: {
+            notes: [{ note_id: 'n1', title: '标题', type: 'normal', status: 0, liked_count: '12', comment_count: '3', view_count: '99', xsec_token: 'tok' }],
+            has_more: true,
+          },
+        })
+      }
+      return jsonResponse({ code: 0, success: true, data: {} })
+    })
+    const client = new XhsClient({ cookies: COOKIES, fetch: impl, requestDelayMs: 0 })
+
+    const result = await client.getMyNotes({ page: 2 })
+
+    expect(result).toMatchObject({ page: 2, source: 'creator', hasMore: true })
+    expect(result.notes[0]).toMatchObject({ id: 'n1', title: '标题', likedCount: 12, commentCount: 3, viewCount: 99, status: '0' })
+    expect(calls).toHaveLength(2)
+    expect(calls[0]!.url).toBe('https://creator.xiaohongshu.com/api/galaxy/v2/creator/note/user/posted?tab=0&page=2')
+    expect(calls[0]!.method).toBe('GET')
+    expect(calls[0]!.headers['x-s']).toMatch(/^XYW_/)
+    expect(calls[0]!.headers.origin).toBe('https://creator.xiaohongshu.com')
+    expect(calls[0]!.headers.referer).toBe('https://creator.xiaohongshu.com/')
+    const envelope = JSON.parse(Buffer.from(calls[0]!.headers['x-s']!.slice(4), 'base64').toString('utf8')) as { appId: string }
+    expect(envelope.appId).toBe('ugc')
+    expect(calls[1]!.url).toBe('https://creator.xiaohongshu.com/api/galaxy/creator/note/user/posted?tab=0&page=2')
+  })
+
+  it('falls back to v2/user/me + user_posted when the creator endpoints reject the session', async () => {
+    const { impl, calls } = makeFetch((call) => {
+      if (call.url.includes('/api/galaxy/')) return jsonResponse({ code: -101, success: false, msg: '请先登录' }, 401)
+      if (call.url.endsWith('/api/sns/web/v2/user/me')) {
+        return jsonResponse({ code: 0, success: true, data: { user_id: 'me-1', guest: false } })
+      }
+      if (call.url.includes('/api/sns/web/v1/user_posted')) {
+        return jsonResponse({
+          code: 0,
+          success: true,
+          data: { notes: [{ note_id: 'w1', display_title: '网页笔记', type: 'normal', liked_count: '7', xsec_token: 'wtok' }], has_more: true },
+        })
+      }
+      return jsonResponse({ code: 0, success: true, data: {} })
+    })
+    const client = new XhsClient({ cookies: COOKIES, fetch: impl, requestDelayMs: 0 })
+
+    const result = await client.getMyNotes()
+
+    expect(result).toMatchObject({ source: 'web', hasMore: true, page: 0 })
+    expect(result.notes[0]).toMatchObject({ id: 'w1', title: '网页笔记', likedCount: 7, xsecToken: 'wtok' })
+    expect(calls.map(call => new URL(call.url).pathname)).toEqual([
+      '/api/galaxy/v2/creator/note/user/posted',
+      '/api/sns/web/v2/user/me',
+      '/api/sns/web/v1/user_posted',
+    ])
+    expect(calls[2]!.url).toContain('user_id=me-1')
+  })
+
+  it('publishes an image note through permit, COS upload, topic search, and note create', async () => {
+    const { impl, calls } = makeFetch((call) => {
+      if (call.url.includes('/api/media/v1/upload/web/permit')) {
+        return jsonResponse({
+          code: 0,
+          success: true,
+          data: { uploadTempPermits: [{ fileIds: ['f1', 'f2'], token: 'upload-token', uploadAddr: 'ros-upload.xiaohongshu.com' }] },
+        })
+      }
+      if (call.method === 'PUT') return new Response('', { status: 200 })
+      if (call.url.endsWith('/web_api/sns/v1/search/topic')) {
+        return jsonResponse({ code: 0, success: true, data: { topic_info_dtos: [{ id: 't1', name: '咖啡' }] } })
+      }
+      if (call.url.endsWith('/web_api/sns/v2/note')) {
+        return jsonResponse({ code: 0, success: true, data: { id: 'note-new' } })
+      }
+      return jsonResponse({ code: 0, success: true, data: {} })
+    })
+    const client = new XhsClient({ cookies: COOKIES, fetch: impl, requestDelayMs: 0 })
+    const jpg = Uint8Array.from([0xff, 0xd8, 0xff])
+    const png = Uint8Array.from([0x89, 0x50])
+
+    const result = await client.publishImageNote({
+      title: '咖啡测评',
+      desc: '好喝',
+      images: [
+        { data: jpg, contentType: 'image/jpeg', mimeType: 'image/jpeg' },
+        { data: png, contentType: 'image/png', mimeType: 'image/png' },
+      ],
+      topics: ['#咖啡'],
+      private: true,
+    })
+
+    expect(result).toMatchObject({
+      noteId: 'note-new',
+      url: 'https://www.xiaohongshu.com/explore/note-new',
+      title: '咖啡测评',
+      private: true,
+      imageCount: 2,
+      fileIds: ['f1', 'f2'],
+      topicNames: ['咖啡'],
+    })
+    expect(calls.map(call => `${call.method} ${new URL(call.url).host}${new URL(call.url).pathname}`)).toEqual([
+      'GET edith.xiaohongshu.com/api/media/v1/upload/web/permit',
+      'PUT ros-upload.xiaohongshu.com/f1',
+      'PUT ros-upload.xiaohongshu.com/f2',
+      'POST edith.xiaohongshu.com/web_api/sns/v1/search/topic',
+      'POST edith.xiaohongshu.com/web_api/sns/v2/note',
+    ])
+    const permitCall = calls[0]!
+    expect(permitCall.url).toContain('biz_name=spectrum')
+    expect(permitCall.url).toContain('scene=image')
+    expect(permitCall.url).toContain('file_count=2')
+    expect(permitCall.url).toContain('version=1')
+    expect(permitCall.url).toContain('source=web')
+    expect(permitCall.headers['x-s']).toMatch(/^XYW_/)
+    expect(permitCall.headers.origin).toBe('https://creator.xiaohongshu.com')
+    const uploadCall = calls[1]!
+    expect(uploadCall.headers['x-cos-security-token']).toBe('upload-token')
+    expect(uploadCall.headers['content-type']).toBe('image/jpeg')
+    expect(Array.from(uploadCall.bodyBytes ?? [])).toEqual(Array.from(jpg))
+    expect(calls[2]!.headers['content-type']).toBe('image/png')
+    const topicCall = calls[3]!
+    expect(JSON.parse(topicCall.body ?? '{}')).toMatchObject({ keyword: '咖啡' })
+    expect(topicCall.headers['x-s']).toMatch(/^XYS_/)
+    const createCall = calls[4]!
+    expect(createCall.headers['x-s']).toMatch(/^XYS_/)
+    expect(createCall.headers.origin).toBe('https://creator.xiaohongshu.com')
+    expect(createCall.headers.referer).toBe('https://creator.xiaohongshu.com/')
+    const body = JSON.parse(createCall.body ?? '{}') as { common: Record<string, unknown>; image_info: { images: unknown[] } }
+    expect(body.common).toMatchObject({
+      type: 'normal',
+      title: '咖啡测评',
+      desc: '好喝',
+      note_id: '',
+      ats: [],
+      hash_tag: [{ id: 't1', name: '咖啡', type: 'topic' }],
+      post_loc: {},
+      privacy_info: { op_type: 1, type: 1 },
+    })
+    expect(JSON.parse(String(body.common.business_binds))).toEqual({
+      version: 1,
+      noteId: 0,
+      noteOrderBind: {},
+      notePostTiming: { postTime: null },
+      noteCollectionBind: { id: '' },
+    })
+    expect(body.image_info.images).toEqual([
+      { file_id: 'f1', metadata: { source: -1 }, stickers: { version: 2, floating: [] }, extra_info_json: '{"mimeType":"image/jpeg"}' },
+      { file_id: 'f2', metadata: { source: -1 }, stickers: { version: 2, floating: [] }, extra_info_json: '{"mimeType":"image/png"}' },
+    ])
+  })
+
+  it('falls back across upload-permit hosts and uses the permit uploadAddr', async () => {
+    let permitAttempts = 0
+    const { impl, calls } = makeFetch((call) => {
+      if (call.url.includes('/api/media/v1/upload/web/permit')) {
+        permitAttempts += 1
+        if (permitAttempts === 1) return jsonResponse({ code: -101, success: false, msg: '请先登录' }, 401)
+        return jsonResponse({
+          code: 0,
+          success: true,
+          data: { uploadTempPermits: [{ fileIds: ['f1'], token: 'tok', uploadAddr: 'cos.example.com' }] },
+        })
+      }
+      if (call.method === 'PUT') return new Response('', { status: 200 })
+      if (call.url.endsWith('/web_api/sns/v2/note')) return jsonResponse({ code: 0, success: true, data: { id: 'n-fallback' } })
+      return jsonResponse({ code: 0, success: true, data: {} })
+    })
+    const client = new XhsClient({ cookies: COOKIES, fetch: impl, requestDelayMs: 0 })
+
+    const result = await client.publishImageNote({
+      title: '标题',
+      desc: '',
+      images: [{ data: Uint8Array.from([1]), contentType: 'image/jpeg', mimeType: 'image/jpeg' }],
+    })
+
+    expect(result.noteId).toBe('n-fallback')
+    const permitCalls = calls.filter(call => call.url.includes('/api/media/v1/upload/web/permit'))
+    expect(permitCalls).toHaveLength(2)
+    expect(new URL(permitCalls[0]!.url).host).toBe('edith.xiaohongshu.com')
+    expect(new URL(permitCalls[1]!.url).host).toBe('creator.xiaohongshu.com')
+    const upload = calls.find(call => call.method === 'PUT')!
+    expect(upload.url).toBe('https://cos.example.com/f1')
+  })
+
+  it('stops publishing immediately on a captcha response without trying other permit hosts', async () => {
+    const { impl, calls } = makeFetch(() => jsonResponse({ code: 0, success: true, data: {} }, 461, { verifytype: 'rotate', verifyuuid: 'v-2' }))
+    const client = new XhsClient({ cookies: COOKIES, fetch: impl, requestDelayMs: 0 })
+    await expect(client.publishImageNote({
+      title: '标题',
+      desc: '',
+      images: [{ data: Uint8Array.from([1]), contentType: 'image/jpeg', mimeType: 'image/jpeg' }],
+    })).rejects.toThrow('人机验证')
+    expect(calls).toHaveLength(1)
+  })
+
+  it('posts creator note delete signed with XYW and reports an unconfirmed delete on HTTP 404', async () => {
+    let fail = false
+    const { impl, calls } = makeFetch(() => fail
+      ? jsonResponse({ code: -1, success: false, msg: 'not found' }, 404)
+      : jsonResponse({ code: 0, success: true, data: {} }))
+    const client = new XhsClient({ cookies: COOKIES, fetch: impl, requestDelayMs: 0 })
+
+    const result = await client.deleteNote('n-1')
+    expect(result).toMatchObject({ noteId: 'n-1', deleted: true })
+    expect(calls[0]!.url).toBe('https://creator.xiaohongshu.com/api/galaxy/creator/note/delete')
+    expect(calls[0]!.method).toBe('POST')
+    expect(JSON.parse(calls[0]!.body ?? '{}')).toEqual({ note_id: 'n-1' })
+    expect(calls[0]!.headers['x-s']).toMatch(/^XYW_/)
+    expect(calls[0]!.headers.origin).toBe('https://creator.xiaohongshu.com')
+
+    fail = true
+    await expect(client.deleteNote('n-1')).rejects.toThrow('未被确认删除')
+  })
+
+  it('normalizes creator note rows with alternate field names', () => {
+    const result = normalizeCreatorNotes({
+      note_list: [
+        {
+          id: 'a1',
+          display_title: 'A',
+          note_type: 'video',
+          status: 'published',
+          interactInfo: { likedCount: '1.2万', commentCount: '5', collectedCount: '6', shareCount: '7' },
+          viewCount: '88',
+          cover: { url_default: 'https://c/a.jpg' },
+          xsecToken: 'ta',
+          create_time: '1700',
+        },
+        { note_id: '', title: 'skip' },
+      ],
+      hasMore: true,
+    })
+    expect(result).toEqual({
+      notes: [{
+        id: 'a1',
+        title: 'A',
+        type: 'video',
+        status: 'published',
+        cover: 'https://c/a.jpg',
+        xsecToken: 'ta',
+        likedCount: 12000,
+        commentCount: 5,
+        collectedCount: 6,
+        shareCount: 7,
+        viewCount: 88,
+        createTime: 1700,
+      }],
+      hasMore: true,
+    })
   })
 })

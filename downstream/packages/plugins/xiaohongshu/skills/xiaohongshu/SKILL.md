@@ -1,7 +1,7 @@
 ---
 name: xiaohongshu
-summary: 小红书连接器：扫码登录、笔记搜索与详情、评论、用户主页
-description: "使用小红书连接器模型工具：查看扫码登录状态、生成登录二维码并轮询扫码结果、按关键词搜索小红书笔记、读取笔记详情与评论、查看用户资料与用户笔记。Use when the user asks to search Xiaohongshu notes, read a Xiaohongshu note or its comments, or look up a Xiaohongshu user profile. Read-only: never publishes, likes, comments, or follows."
+summary: 小红书连接器：扫码登录、搜索与读取笔记、点赞收藏评论关注、发布图文与个人笔记管理
+description: "使用小红书连接器模型工具：查看扫码登录状态、生成登录二维码并轮询扫码结果、搜索与读取小红书笔记/评论/用户资料，并在用户明确要求时点赞、取消点赞、收藏、评论、删除评论、关注用户、发布图文笔记以及查看/删除自己的笔记。Use when the user asks to search or read Xiaohongshu notes, comments, or user profiles, or explicitly asks to like, collect, comment, follow, publish, list, or delete their own Xiaohongshu content."
 sections:
   - ref: references/tools.md
     tools: [xiaohongshu]
@@ -18,7 +18,8 @@ sections:
 - 用户想按关键词搜索小红书笔记、话题或内容；
 - 用户给出笔记或用户信息，要读取笔记正文、互动数据、标签、图片/视频链接或评论；
 - 用户想查看某个小红书用户的资料或主页笔记列表；
-- 用户要检查小红书连接器的登录状态，或让你引导其扫码登录。
+- 用户要检查小红书连接器的登录状态，或让你引导其扫码登录；
+- 用户**明确要求**执行写操作：给笔记点赞/取消点赞、收藏/取消收藏、评论或回复、删除自己发表的评论、关注/取消关注用户、发布图文笔记、查看或删除自己发布的笔记。
 
 ## 登录
 
@@ -32,11 +33,24 @@ sections:
 2. 用同一个 `xsec_token` 调用 `xhs_get_note` 读取笔记详情、`xhs_get_comments` 读取评论。也可以从 `xhs_list_user_notes` 拿到用户笔记及其 `xsec_token`。缺少 `xsec_token` 时接口可能拒绝或返回空结果，不要编造 token。
 3. 从笔记作者里拿到 `user_id` 后，用 `xhs_get_user` 读取资料、`xhs_list_user_notes` 列出其笔记；自己的资料用 `xhs_self_info`。
 
+## 写操作与确认
+
+1. 先读 `references/tools.md` 解锁工具。
+2. 写操作必须基于用户明确意图：用户没有明确要求时，不要主动点赞、收藏、评论、关注、发布或删除；不要批量、循环或重复执行写操作。
+3. 评论和回复内容必须来自用户本人或经用户确认的文案；删除评论、删除笔记不可恢复，执行前先向用户确认目标 ID（删除笔记先调用 `xhs_my_notes` 核对归属）。
+4. 发布笔记前向用户复述标题、正文、图片路径、话题和公开/私密范围并取得确认；默认公开发布，只有用户明确要求时才传 `private=true`。发布只支持图文笔记（JPG/JPEG/PNG，1–18 张），视频发布暂不支持。
+5. 写操作结果以工具返回的 `noteId` / `commentId` 为准；若接口未返回笔记 ID，不要声称发布成功，应先调用 `xhs_my_notes` 核对，避免重复发布。
+
+## 我的笔记
+
+- `xhs_my_notes` 优先调用小红书创作者平台接口；若当前登录态没有创作者平台权限，会回退到网页版个人主页接口（`source: "web"`），此时部分统计数据可能缺失。
+- `xhs_delete_note` 不可恢复；接口返回错误时会明确说明删除未确认或接口不可用，不要将其描述为已删除成功。失败时建议用户在小红书创作者平台网页版手动删除。
+- 发布、删除和创作者平台列表依赖当前扫码登录态；若缺少创作者平台权限，请用户先在网页版创作者平台登录或重新扫码，不要尝试绕过登录或验证。
+
 ## 纪律与风控
 
 1. 先读 `references/tools.md` 解锁工具。
-2. 连接器是**只读**的：不提供发布、点赞、收藏、评论、关注、私信等写操作。用户要求这些操作时明确说明当前不支持。
-3. 连接器内置请求最小间隔（默认约 1.2 秒）。不要为凑数据高频、批量、循环地翻页或抓取；按用户需求做有限次查询。
-4. 遇到人机验证（错误信息含 `verifytype=`）或 HTTP 429 时立即停止请求，如实告知用户稍后再试，不要换参数绕过。
-5. 不要猜测笔记 ID、用户 ID 或 xsec_token；不确定时先用搜索或已知链接确认。
-6. 只返回与用户请求相关的信息；登录会话保存在本机，不要在回复里输出 cookie、session 或任何凭据。
+2. 连接器内置请求最小间隔（默认约 1.2 秒）。不要为凑数据高频、批量、循环地翻页、抓取或执行写操作；按用户需求做有限次请求。
+3. 遇到人机验证（错误信息含「人机验证」以及 `verifytype`/`verifyuuid`）或 HTTP 429 时立即停止请求，如实告知用户稍后再试；不要重试、换参数或尝试自动绕过验证码。
+4. 不要猜测笔记 ID、用户 ID、评论 ID 或 xsec_token；不确定时先用搜索、评论列表或 `xhs_my_notes` 确认。
+5. 只返回与用户请求相关的信息；登录会话保存在本机，不要在回复里输出 cookie、session 或任何凭据。

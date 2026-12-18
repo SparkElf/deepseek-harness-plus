@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-18-xiaohongshu-write-tools.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-18-xiaohongshu-write-tools.md
+/agent-note-xiaohongshu-write-actions-image-publishing-and-own-note-management:
+  en: e1caa2775f350bfc
+  zh: a1cfe7fb0131b96b
+/agent-note-xiaohongshu-write-actions-image-publishing-and-own-note-management/problem:
+  en: 7fcc207ded93b07c
+  zh: 14edd8bf6a2721f1
+/agent-note-xiaohongshu-write-actions-image-publishing-and-own-note-management/decision:
+  en: 5e121a2af67337fb
+  zh: 3096f3f35e1130c5
+/agent-note-xiaohongshu-write-actions-image-publishing-and-own-note-management/alternatives-considered:
+  en: 36af47e0f718e1cb
+  zh: 10dc712f8798f587
+/agent-note-xiaohongshu-write-actions-image-publishing-and-own-note-management/consequences:
+  en: 4bb6a20cb42e6244
+  zh: 6ca4d4cb226adf0e

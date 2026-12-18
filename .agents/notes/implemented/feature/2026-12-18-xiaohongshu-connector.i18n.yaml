@@ -2,18 +2,18 @@
 # section, a hash of its English and Chinese blocks outside code blocks and generated regions.
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-18-xiaohongshu-connector.md
-/agent-note-xiaohongshu-connector-with-qr-login-and-read-only-model-tools:
-  en: e52e2aa39fa5c0e2
-  zh: f17baf4271f4b33d
-/agent-note-xiaohongshu-connector-with-qr-login-and-read-only-model-tools/problem:
-  en: ad67453ca46d97fb
-  zh: a8e05031e36fe05a
-/agent-note-xiaohongshu-connector-with-qr-login-and-read-only-model-tools/decision:
-  en: a399e688b680aa7b
-  zh: 2ce372ad98302358
-/agent-note-xiaohongshu-connector-with-qr-login-and-read-only-model-tools/alternatives-considered:
-  en: d7229441b0204834
-  zh: ec56b3b29ec2d4fe
-/agent-note-xiaohongshu-connector-with-qr-login-and-read-only-model-tools/consequences:
-  en: 3c852536595bc091
-  zh: aa37bd8b9f84974c
+/agent-note-xiaohongshu-connector-with-qr-login-and-model-tools:
+  en: 0f20792da4b8b01f
+  zh: aa6fa35be8fb64a9
+/agent-note-xiaohongshu-connector-with-qr-login-and-model-tools/problem:
+  en: 8d66c46e2ab28690
+  zh: 174855ae1f098a30
+/agent-note-xiaohongshu-connector-with-qr-login-and-model-tools/decision:
+  en: 934f9bb84da0e92b
+  zh: ccbf123147e902ad
+/agent-note-xiaohongshu-connector-with-qr-login-and-model-tools/alternatives-considered:
+  en: 80905e2ad722544c
+  zh: c8e523e0a012a7fe
+/agent-note-xiaohongshu-connector-with-qr-login-and-model-tools/consequences:
+  en: c71ac51524e7bb27
+  zh: fa110b8c9a50f1af
