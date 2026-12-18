@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for 2026-12-18-mobile-bridge-service-select-pair-code-cache.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-12-18-mobile-bridge-service-select-pair-code-cache.md
+/agent-note-mobile-bridge-service-selection-pairing-code-login-and-session-read-revalidation:
+  en: 965253eac278c977
+  zh: 9e14d91766a70d49
+/agent-note-mobile-bridge-service-selection-pairing-code-login-and-session-read-revalidation/problem:
+  en: 1a79de83d02e6566
+  zh: ad3099eed9331e50
+/agent-note-mobile-bridge-service-selection-pairing-code-login-and-session-read-revalidation/decision:
+  en: 98eccf8367e5856c
+  zh: 74ac4ed56814ec5c
+/agent-note-mobile-bridge-service-selection-pairing-code-login-and-session-read-revalidation/alternatives-considered:
+  en: 713f27c297ca7eab
+  zh: 651b3129fad9654c

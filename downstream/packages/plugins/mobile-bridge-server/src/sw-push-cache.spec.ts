@@ -43,7 +43,11 @@ function makeCaches() {
         if (!buckets.has(name)) buckets.set(name, new Map())
         const bucket = buckets.get(name)!
         return {
-          match: async (key: string | Request) => bucket.get(String(typeof key === 'string' ? key : key.url)) ?? undefined,
+          // Real CacheStorage returns a fresh Response; clone so repeated reads behave the same.
+          match: async (key: string | Request) => {
+            const hit = bucket.get(String(typeof key === 'string' ? key : key.url))
+            return hit === undefined ? undefined : hit.clone()
+          },
           put: async (key: string | Request, response: Response) => { bucket.set(String(typeof key === 'string' ? key : key.url), response) },
           delete: async (key: string | Request) => bucket.delete(String(typeof key === 'string' ? key : key.url)),
           keys: async () => [...bucket.keys()].map(url => ({ url })),
@@ -264,6 +268,65 @@ describe('offline read-only session cache', () => {
     }))
     expect(write.status).toBe(503)
     expect((await write.json() as { error: string }).error).toContain('离线')
+  })
+
+  it('revalidates session reads with If-None-Match and replays the cached value on 304', async () => {
+    const harness = bootSw()
+    await pairSw(harness, CALM_PAIR)
+    const key = await tunnelKey(PAIR)
+    const socket = harness.sockets.at(-1)!
+    const listValue = { items: [{ sessionId: 's1', title: '会话一' }] }
+    const call = async (path: string, payload: unknown, status: number, headers: Record<string, string>, value: unknown, withBody = true) => {
+      socket.sent.length = 0
+      const request = new Request('http://localhost' + path, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ type: 'client-request', rpcId: 'rpc-' + String(Math.random()), method: path.slice('/api/'.length), payload }),
+      })
+      const rpcId = (JSON.parse(await request.clone().text()) as { rpcId: string }).rpcId
+      const responsePromise = harness.dispatchFetch(request)
+      let frame: { id: string; blob: string } | null = null
+      for (let attempt = 0; attempt < 200 && frame === null; attempt += 1) {
+        await new Promise(resolve => setTimeout(resolve, 5))
+        const raw = socket.sent[0]
+        if (raw !== undefined) frame = JSON.parse(raw) as { id: string; blob: string }
+      }
+      if (frame === null) throw new Error('session read did not reach the relay')
+      const decoded = await decryptJSON(key, frame.blob) as { headers: Record<string, string> }
+      const responseBody = { type: 'server-response', rpcId, result: { ok: true, value } }
+      socket.onmessage?.({ data: JSON.stringify({ id: frame.id, blob: await encryptJSON(key, { status, headers, body: withBody ? Buffer.from(JSON.stringify(responseBody)).toString('base64') : '' }) }) })
+      const response = await responsePromise
+      return { response, decoded, rpcId }
+    }
+
+    const first = await call('/api/session/list', {}, 200, { 'content-type': 'application/json', etag: '"list-v1"' }, listValue)
+    expect(first.decoded.headers['x-dsh-rpc-etag']).toBe('1')
+    expect(first.decoded.headers['if-none-match']).toBeUndefined()
+    expect(first.response.status).toBe(200)
+    for (let attempt = 0; attempt < 100; attempt += 1) {
+      const bucket = [...harness.caches.buckets.entries()].find(([name]) => name.startsWith('dshmb-session-'))?.[1]
+      if (bucket?.has('/api/session/list')) break
+      await new Promise(resolve => setTimeout(resolve, 5))
+    }
+
+    const revalidated = await call('/api/session/list', {}, 304, { etag: '"list-v1"' }, null, false)
+    expect(revalidated.decoded.headers['if-none-match']).toBe('"list-v1"')
+    expect(revalidated.response.status).toBe(200)
+    const replayed = await revalidated.response.json() as { rpcId: string; result: { value: unknown } }
+    expect(replayed.rpcId).toBe(revalidated.rpcId)
+    expect(replayed.result.value).toEqual(listValue)
+
+    const pagePayload = (beforeSeq: number) => ({ address: { kind: 'session', sessionId: 's1' }, beforeSeq })
+    const page = await call('/api/session/page', pagePayload(10), 200, { 'content-type': 'application/json', etag: '"page-v1"' }, { records: [], hasMore: false })
+    expect(page.decoded.headers['if-none-match']).toBeUndefined()
+    for (let attempt = 0; attempt < 100; attempt += 1) {
+      const bucket = [...harness.caches.buckets.entries()].find(([name]) => name.startsWith('dshmb-session-'))?.[1]
+      if (bucket?.has('/api/session/page#s1')) break
+      await new Promise(resolve => setTimeout(resolve, 5))
+    }
+    const otherPage = await call('/api/session/page', pagePayload(20), 200, { 'content-type': 'application/json', etag: '"page-v2"' }, { records: [], hasMore: false })
+    expect(otherPage.decoded.headers['x-dsh-rpc-etag']).toBe('1')
+    expect(otherPage.decoded.headers['if-none-match']).toBeUndefined()
   })
 
   it('revocation clears every per-pair bucket and persists the revoked state', async () => {
