@@ -42,7 +42,8 @@
     "CHANGELOG.md",
     "LICENSE",
     "skills/bilibili/SKILL.md",
-    "skills/bilibili/references/**/*"
+    "skills/bilibili/references/**/*",
+    "skills/bilibili/i18n/**"
   ],
   "scripts": {
     "build": "rm -rf lib && tsdown",

@@ -28,7 +28,8 @@
     "skills/data-insight-analysis/i18n/*.json",
     "skills/data-insight-analysis/references/**/*.md",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "skills/data-insight-analysis/i18n/**"
   ],
   "scripts": {
     "build": "rm -rf lib && tsc-compat -p tsconfig.build.json && tsdown",

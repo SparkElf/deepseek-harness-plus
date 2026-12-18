@@ -38,7 +38,8 @@
     "cordis.patch.yml",
     "README.md",
     "skills/api-client/SKILL.md",
-    "skills/api-client/references/**/*"
+    "skills/api-client/references/**/*",
+    "skills/api-client/i18n/**"
   ],
   "scripts": {
     "build": "tsdown",

@@ -42,7 +42,8 @@
     "LICENSE",
     "skills/douyin/SKILL.md",
     "skills/douyin/references/**/*",
-    "scripts/ego-search.mjs"
+    "scripts/ego-search.mjs",
+    "skills/douyin/i18n/**"
   ],
   "scripts": {
     "build": "rm -rf lib && tsdown",

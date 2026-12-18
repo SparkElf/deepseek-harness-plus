@@ -40,7 +40,8 @@
     "README.md",
     "README.zh.md",
     "LICENSE",
-    "THIRD_PARTY_NOTICES.md"
+    "THIRD_PARTY_NOTICES.md",
+    "skills/cockpit-generator/i18n/**"
   ],
   "scripts": {
     "build": "rm -rf lib && tsc-compat -p tsconfig.build.json && tsdown",

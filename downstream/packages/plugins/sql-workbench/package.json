@@ -23,7 +23,8 @@
     "skills/sql-workbench/SKILL.md",
     "skills/sql-workbench/references/**/*",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "skills/sql-workbench/i18n/**"
   ],
   "scripts": {
     "build": "node -e \"require('node:fs').rmSync('lib',{recursive:true,force:true})\" && tsc-compat -p tsconfig.build.json && tsdown",

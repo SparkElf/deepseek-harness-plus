@@ -52,7 +52,17 @@
     "skills/**/SKILL.md",
     "skills/browser/references/**/*",
     "skills/**/i18n/*.json",
-    "skills/**/references/**/*.md"
+    "skills/**/references/**/*.md",
+    "skills/dataops-synonym-governance/i18n/**",
+    "skills/dataops-collect/i18n/**",
+    "skills/browser/i18n/**",
+    "skills/dataops-governance/i18n/**",
+    "skills/api-connector-authoring/i18n/**",
+    "skills/admin-workspace-rescue/i18n/**",
+    "skills/prefect-script-authoring/i18n/**",
+    "skills/skill-provisioning/i18n/**",
+    "skills/dataops-metadata-optimizer/i18n/**",
+    "skills/wanxiang-ai-admin/i18n/**"
   ],
   "scripts": {
     "build": "rm -rf lib && tsc-compat -p tsconfig.build.json && tsdown",

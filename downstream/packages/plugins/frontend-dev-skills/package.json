@@ -43,7 +43,11 @@
     "icon.svg",
     "README.md",
     "LICENSE",
-    "THIRD_PARTY_NOTICES.md"
+    "THIRD_PARTY_NOTICES.md",
+    "skills/modern-web-guidance/i18n/**",
+    "skills/extract-design-md/i18n/**",
+    "skills/dsh-official-plugin-artwork/i18n/**",
+    "skills/design-md-spec/i18n/**"
   ],
   "scripts": {
     "build": "rm -rf lib && tsc-compat -p tsconfig.build.json && tsdown",
