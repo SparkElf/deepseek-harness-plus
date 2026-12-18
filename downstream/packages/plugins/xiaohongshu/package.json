@@ -2,7 +2,7 @@
   "name": "@sparkelf/dsh-xiaohongshu",
   "version": "0.1.0",
   "icon": "./icon.svg",
-  "description": "Xiaohongshu (小红书) connector: QR-code login with the Xiaohongshu app, then read-only model tools for note search, note detail, comments, and user profiles through the signed XHS web API. Unofficial web API; no browser required; read-only (does not publish, like, or comment).",
+  "description": "Xiaohongshu (小红书) connector: QR-code login with the Xiaohongshu app, then read and write model tools for note search/detail, comments, user profiles, like/collect/comment/follow actions, image-note publishing, and own-note management through the signed XHS web and creator API. Unofficial web API; no browser required.",
   "type": "module",
   "main": "./lib/index.js",
   "types": "./lib/types/index.d.ts",
@@ -39,6 +39,7 @@
     "icon.svg",
     "README.md",
     "README.zh.md",
+    "CHANGELOG.md",
     "LICENSE",
     "skills/xiaohongshu/SKILL.md",
     "skills/xiaohongshu/references/**/*"

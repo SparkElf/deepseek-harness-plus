@@ -1,6 +1,6 @@
 # 小红书连接器工具参考
 
-读取本参考后，以下 `xiaohongshu` 工具组的 `xhs_*` 模型工具会在下一步解锁并出现在工具列表中。所有工具都需要插件 `enabled=true`（默认开启）；除登录状态、二维码创建与轮询外，其余工具都要求已登录小红书。
+读取本参考后，以下 `xiaohongshu` 工具组的 `xhs_*` 模型工具会在下一步解锁并出现在工具列表中。所有工具都需要插件 `enabled=true`（默认开启）；除登录状态、二维码创建与轮询外，其余工具都要求已登录小红书。写操作工具只应在用户明确要求并确认目标时调用；遇到人机验证或 429 时立即停止。
 
 ## 登录
 
@@ -17,11 +17,35 @@
 - `xhs_list_user_notes(user_id, cursor?, num?)`：读取用户主页的一页笔记。`num` 1–30（默认 30），`cursor` 传上一页返回值翻页。返回 `{ notes, cursor, hasMore }`；每条笔记含 `id`、`title`、`type`、`likedCount`、`cover`、`xsecToken`（可传给 `xhs_get_note`/`xhs_get_comments`）。
 - `xhs_self_info()`：读取当前登录账号自己的资料（`userId`、`nickname`、`redId`、`guest`、`loggedIn: true`）。未登录或会话已过期时会明确报错并清除过期会话。
 
+## 互动写操作（仅在用户明确要求时调用）
+
+- `xhs_like_note(note_id)`：给笔记点赞。返回 `{ ok: true, action: "like_note", noteId, message }`。
+- `xhs_unlike_note(note_id)`：取消点赞。返回 `{ ok: true, action: "unlike_note", noteId, message }`。
+- `xhs_collect_note(note_id)`：收藏笔记。返回 `{ ok: true, action: "collect_note", noteId, message }`。
+- `xhs_uncollect_note(note_id)`：取消收藏。返回 `{ ok: true, action: "uncollect_note", noteId, message }`。
+- `xhs_comment_note(note_id, content, target_comment_id?)`：发表评论；传入 `target_comment_id` 时回复该评论。`content` 不能为空，必须来自用户本人或经用户确认。返回 `{ ok: true, action: "comment_note", noteId, commentId, targetCommentId, message }`；`commentId` 以接口返回为准（可能为空字符串）。
+- `xhs_delete_comment(note_id, comment_id)`：删除当前账号自己发表的某条评论。不可恢复；执行前向用户确认 `comment_id`。返回 `{ ok: true, action: "delete_comment", noteId, commentId, message }`。
+- `xhs_like_comment(note_id, comment_id)` / `xhs_unlike_comment(note_id, comment_id)`：给评论点赞或取消点赞。返回 `{ ok: true, action, noteId, commentId, message }`。
+- `xhs_follow_user(user_id)` / `xhs_unfollow_user(user_id)`：关注或取消关注用户。返回 `{ ok: true, action, userId, following, message }`。
+
+## 发布与我的笔记
+
+- `xhs_publish_note(title, desc?, image_paths, topics?, private?)`：发布一篇小红书**图文**笔记（视频暂不支持）。
+  - `title`：必填，最多 20 个字；`desc`：可选，最多 1000 个字。
+  - `image_paths`：必填，本机图片文件路径数组，1–18 张，仅支持 JPG/JPEG/PNG；工具会读取本地文件并上传。
+  - `topics`：可选，话题名称数组，最多 10 个；每个话题会先搜索解析为小红书话题条目，解析不到时以无 ID 的话题名提交。
+  - `private`：可选，默认 `false`（公开）；`true` 表示私密发布。
+  - 返回 `{ ok: true, action: "publish_note", noteId, noteUrl, title, private, imageCount, fileIds, topics, message }`。若发布成功但接口未返回 `noteId`，`message` 会提示先调用 `xhs_my_notes` 核对，不要重复发布。
+  - 调用前必须向用户确认标题、正文、图片、话题与可见范围；需要账号具有发布权限。
+- `xhs_my_notes(page?, tab?)`：列出当前登录账号自己发布的笔记。`page` 从 0 开始（默认 0），`tab` 默认 0。优先调用小红书创作者平台接口；若当前登录态没有创作者平台权限或接口变更，会自动回退到网页版个人主页接口并使用 `source: "web"`。返回 `{ notes, page, hasMore, source, message }`；每条笔记含 `id`、`title`、`type`、`status`、`likedCount`、`collectedCount`、`commentCount`、`shareCount`、`viewCount`、`cover`、`xsecToken`、`createTime`（回退时部分统计字段可能缺失）。
+- `xhs_delete_note(note_id)`：删除当前账号的一篇笔记，**不可恢复**。仅在用户明确指定笔记并再次确认后调用；先用 `xhs_my_notes` 核对归属。返回 `{ ok: true, action: "delete_note", noteId, deleted: true, message }`。若小红书创作者平台删除接口不可用、返回 401/403/404 或网络失败，工具会明确报错说明“笔记未被确认删除”，不会谎报成功；此时请用户到小红书创作者平台网页版手动删除。
+
 ## 错误与风控
 
 - 未登录/登录过期：错误信息会提示先在「连接器 → 小红书」页面扫码登录，或调用 `xhs_login_qr_create`。先引导用户登录，不要重复调用需要登录的工具。
-- 人机验证：错误信息含「人机验证（verifytype=...）」；此时立即停止请求，告诉用户需要稍后再试，不要继续轮询或重试。
-- HTTP 429/请求过于频繁：降低请求频率并停止本轮查询，稍后再试。
-- 接口暂不支持（code -1）：诚实告知用户该查询当前不可用，不要用其他工具伪造结果。
-- 所有结果都来自小红书公开接口的快照，可能随时间变化；引用时如实说明来源笔记/用户，不要编造未返回的字段或数据。
-- 连接器不提供任何写操作（发布、点赞、收藏、评论、关注、私信），用户提出这类请求时直接说明当前不支持。
+- 人机验证：错误信息含「人机验证」以及 `verifytype`/`verifyuuid`；此时立即停止请求，告诉用户稍后再试，不要继续轮询、重试或尝试自动绕过验证码。
+- HTTP 429/请求过于频繁：降低请求频率并停止本轮操作，稍后再试。
+- 发布/删除/创作者平台接口错误：错误信息会说明是否缺少创作者平台权限、接口是否不可用以及删除是否未确认；据实告知用户，不要声称操作成功。发布接口未返回笔记 ID 时先调用 `xhs_my_notes` 核对，避免重复发布。
+- 接口暂不支持（code -1）：诚实告知用户该操作当前不可用，不要用其他工具伪造结果。
+- 所有结果都来自小红书接口的快照，可能随时间变化；引用时如实说明来源笔记/用户，不要编造未返回的字段或数据。
+- 写操作需遵守用户明确授权边界：不要主动点赞、收藏、评论、关注、发布或删除，不要批量刷量，不要在回复中输出 cookie 或会话凭据。

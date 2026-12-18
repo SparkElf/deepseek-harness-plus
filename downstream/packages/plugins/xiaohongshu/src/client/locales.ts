@@ -2,7 +2,7 @@
 
 export const zh = {
   sectionTitle: '小红书连接器',
-  riskHint: '登录态保存在本机 DSH 数据目录的会话文件中（仅当前用户可读，权限 0600）。本连接器通过小红书网页接口读取公开内容，仅支持只读查询，不会发布、点赞、评论或关注；请勿用于高频批量抓取，触发人机验证时请稍后再试。',
+  riskHint: '登录态保存在本机 DSH 数据目录的会话文件中（仅当前用户可读，权限 0600）。本连接器通过小红书网页接口读取内容，并仅在用户明确要求时执行点赞、收藏、评论、关注、发布图文或删除自己笔记等写操作；请勿用于高频批量抓取，触发人机验证时请稍后再试。',
   enabled: '启用',
   enabledHint: '关闭后模型工具与扫码登录都不可用，已保存的登录态保留',
   statusTitle: '登录状态',
@@ -40,7 +40,7 @@ export type XhsLocaleKey = keyof typeof zh
 
 export const en: Record<XhsLocaleKey, string> = {
   sectionTitle: 'Xiaohongshu connector',
-  riskHint: 'The login session is stored in a local DSH data file readable only by the current user (mode 0600). This connector reads public content through the Xiaohongshu web API and is read-only: it never publishes, likes, comments, or follows. Do not bulk-scrape at high frequency; wait a while if a captcha challenge appears.',
+  riskHint: 'The login session is stored in a local DSH data file readable only by the current user (mode 0600). This connector reads content through the Xiaohongshu web API and performs write actions (like, collect, comment, follow, publish image notes, delete own notes) only when the user explicitly asks. Do not bulk-scrape at high frequency; wait a while if a captcha challenge appears.',
   enabled: 'Enabled',
   enabledHint: 'Off disables the model tools and QR login while keeping the saved session',
   statusTitle: 'Login status',

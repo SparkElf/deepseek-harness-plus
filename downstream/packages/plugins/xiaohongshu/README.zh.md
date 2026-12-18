@@ -2,7 +2,7 @@
 
 [English](README.md) | 中文
 
-DeepSeek Harness 的只读小红书连接器。Host 插件不依赖浏览器，直接访问小红书网页接口：使用 `@ikenxuan/xhshow-ts` 为每个请求生成签名，维护带签名的 Cookie 容器，并把登录态保存到 `$DSH_HOME/data/xiaohongshu/session.json`（权限 0600）。用户在插件连接器页或通过 `xhs_login_qr_create` / `xhs_login_qr_poll` 模型工具，用小红书 App 扫码并确认登录。登录后，隐藏的模型工具通过随包 `xiaohongshu` 技能解锁，用于搜索笔记、读取笔记详情、评论、用户资料和本人账号信息。**网页接口为非官方接口：端点可能随时变化，高频自动化访问可能触发人机验证或账号限制。连接器绝不发布、点赞、评论或关注。**
+DeepSeek Harness 的小红书连接器，提供只读工具与经用户明确授权的写操作。Host 插件不依赖浏览器，直接访问小红书网页与创作者接口：使用 `@ikenxuan/xhshow-ts` 为每个请求生成签名，维护带签名的 Cookie 容器，并把登录态保存到 `$DSH_HOME/data/xiaohongshu/session.json`（权限 0600）。用户在插件连接器页或通过 `xhs_login_qr_create` / `xhs_login_qr_poll` 模型工具，用小红书 App 扫码并确认登录。登录后，隐藏的模型工具通过随包 `xiaohongshu` 技能解锁，用于搜索笔记、读取笔记详情、评论、用户资料、点赞/收藏/评论/关注、发布图文笔记以及管理自己的笔记。**网页接口为非官方接口：端点可能随时变化，高频自动化访问可能触发人机验证或账号限制。写操作仅在用户明确要求时执行；连接器不会自动绕过人机验证。**
 
 ### 安装
 
@@ -10,7 +10,7 @@ DeepSeek Harness 的只读小红书连接器。Host 插件不依赖浏览器，�
 dsh plugin --profile web add @sparkelf/dsh-xiaohongshu@0.1.0
 ```
 
-包的 `dsh.bundle` 挂载 Host 插件，`dsh.client` 加载连接器页区块。安装 bundle 会一并注册 `/api/xiaohongshu/*` 路由、`xiaohongshu` 技能提供者和九个模型工具；停用或移除 bundle 会一并收回工具、路由与技能提供者。
+包的 `dsh.bundle` 挂载 Host 插件，`dsh.client` 加载连接器页区块。安装 bundle 会一并注册 `/api/xiaohongshu/*` 路由、`xiaohongshu` 技能提供者和 22 个模型工具（9 个登录/读取工具与 13 个写操作/管理工具）；停用或移除 bundle 会一并收回工具、路由与技能提供者。
 
 ### 配置
 
@@ -32,7 +32,7 @@ dsh plugin --profile web add @sparkelf/dsh-xiaohongshu@0.1.0
 
 ### 工具与技能
 
-九个工具都以 `group: 'xiaohongshu'` 与 `disclosure: { default: 'hidden', unlockBy: ['skill:xiaohongshu'] }` 注册；读取随包技能中的 `references/tools.md` 后才会出现在工具列表中（frontmatter 的 `sections` 把该参考绑定到 `xiaohongshu` 工具组）：
+全部 22 个工具都以 `group: 'xiaohongshu'` 与 `disclosure: { default: 'hidden', unlockBy: ['skill:xiaohongshu'] }` 注册；读取随包技能中的 `references/tools.md` 后才会出现在工具列表中（frontmatter 的 `sections` 把该参考绑定到 `xiaohongshu` 工具组）：
 
 - `xhs_login_status` — 读取登录状态；已有会话时会实时校验，过期则清除。
 - `xhs_login_qr_create` / `xhs_login_qr_poll` — 创建并轮询扫码登录。
@@ -42,19 +42,30 @@ dsh plugin --profile web add @sparkelf/dsh-xiaohongshu@0.1.0
 - `xhs_get_user` — 读取用户公开资料与互动统计。
 - `xhs_list_user_notes` — 列出用户发布的笔记，并带上可供后续调用的 `xsecToken`。
 - `xhs_self_info` — 读取当前登录账号自己的资料。
+- `xhs_like_note` / `xhs_unlike_note` — 给笔记点赞或取消点赞。
+- `xhs_collect_note` / `xhs_uncollect_note` — 收藏或取消收藏笔记。
+- `xhs_comment_note` — 在笔记下发表评论；传入 `target_comment_id` 时回复该评论。
+- `xhs_delete_comment` — 删除当前登录账号自己发表的评论。
+- `xhs_like_comment` / `xhs_unlike_comment` — 给评论点赞或取消点赞。
+- `xhs_follow_user` / `xhs_unfollow_user` — 关注或取消关注用户。
+- `xhs_publish_note` — 读取本机 JPG/JPEG/PNG 图片（1–18 张），通过创作者上传授权与 COS PUT 上传、解析可选话题，再经 `/web_api/sns/v2/note` 发布图文笔记；返回创建后的 `noteId` 与笔记链接。
+- `xhs_my_notes` — 列出当前登录账号自己发布的笔记；优先调用创作者平台（`/api/galaxy/v2/creator/note/user/posted`，HTTP 404 时尝试旧路径 `/api/galaxy/creator/note/user/posted`），失败后回退网页版个人主页接口（`source: "web"`）。
+- `xhs_delete_note` — 通过 `/api/galaxy/creator/note/delete` 删除当前账号自己的笔记；接口拒绝或不可用时明确报错说明删除未确认，不会谎报成功。
 
-所有读取工具都要求 `enabled=true` 且已登录；失败信息使用中文诊断，区分已停用、未登录、登录过期、人机验证（`verifytype`）、请求限流（HTTP 429）与接口不支持（code -1）。连接器不提供任何写工具（不发布、不点赞、不评论、不关注、不发私信）。
+写操作工具在描述中要求用户明确意图：评论内容必须来自用户本人，删除操作需先确认，发布默认公开、仅在明确要求时传 `private: true`。删除笔记与删除评论不可恢复；发布时会校验标题长度（≤20 字）、正文长度（≤1000 字）、图片数量（1–18 张）、图片格式与话题数量（≤10 个）。读写工具都要求 `enabled=true` 且已登录；失败信息使用中文诊断，区分已停用、未登录、登录过期、人机验证（`verifytype`/`verifyuuid`）、请求限流（HTTP 429）、接口不支持（code -1）以及创作者平台授权失败或删除未确认。视频笔记发布、草稿、编辑笔记与私信未实现。
 
 ### 会话存储与签名
 
-Host 插件把 `{ cookies, userId, nickname, redId, savedAt }` 以 JSON 保存到会话路径。写入先落到临时文件、`chmod 0600` 后原子重命名；父目录以 0700 权限创建。每个响应的 `Set-Cookie` 都会合并进 Cookie 容器。请求同时携带 `@ikenxuan/xhshow-ts` 生成的签名头（`x-s`、`x-s-common`、`x-t`、`x-b3-traceid`、`x-xray-traceid`、`x-mns`、`xy-direction`，搜索/详情流还带 `x-rap-param`）、显式浏览器请求头、`Cookie`，以及扫码轮询时的 `service-tag: webcn`。用户资料与用户笔记接口使用 XYW 签名格式；搜索与详情流使用 x-rap-param。HTTP 461/471 会抛出人机验证错误，响应体 code -100 表示登录过期，code 300012/300015 分别映射为 IP 限制与签名错误。
+Host 插件把 `{ cookies, userId, nickname, redId, savedAt }` 以 JSON 保存到会话路径。写入先落到临时文件、`chmod 0600` 后原子重命名；父目录以 0700 权限创建。每个响应的 `Set-Cookie` 都会合并进 Cookie 容器。请求同时携带 `@ikenxuan/xhshow-ts` 生成的签名头（`x-s`、`x-s-common`、`x-t`、`x-b3-traceid`、`x-xray-traceid`、`x-mns`、`xy-direction`，搜索/详情流还带 `x-rap-param`）、显式浏览器请求头、`Cookie`，以及扫码轮询时的 `service-tag: webcn`。用户资料与用户笔记接口使用 XYW 签名格式；搜索与详情流使用 x-rap-param。写操作接口复用同一套签名 POST 到 `edith.xiaohongshu.com`；创作者平台接口向 `creator.xiaohongshu.com` 发送 app id 为 `ugc` 的 XYW_ 签名，上传授权按文档顺序尝试 edith/creator 签名变体，图片上传发往授权返回的 `uploadAddr`（缺省为 `ros-upload.xiaohongshu.com`）并携带 `X-Cos-Security-Token`。HTTP 461/471 会抛出携带 `verifytype` 与 `verifyuuid` 的人机验证错误，响应体 code -100 表示登录过期，code 300012/300015 分别映射为 IP 限制与签名错误。所有请求（包括上传 PUT）都经过 `requestDelayMs` 限速。
 
 ### 已知限制
 
-- 按设计只读；未实现发布、点赞、收藏、评论、关注与私信。
-- 小红书网页接口非官方，可能随时变化或要求额外校验；访客会话无法读取笔记搜索、详情流、评论或用户资料。
+- 小红书网页与创作者接口非官方，可能随时变化或要求额外校验；访客会话无法读取笔记搜索、详情流、评论或用户资料，创作者平台接口也可能需要网页扫码登录未提供的创作者平台 Cookie。
+- 发布与删除笔记依赖创作者平台登录态；缺失时会报告明确的授权错误。创作者删除接口来自社区观察而非官方确认，可能返回 HTTP 404；此时工具会报告删除未确认而不会声称成功，用户应在创作者平台网页版手动删除。
+- `xhs_my_notes` 在创作者接口拒绝会话时会回退到 `GET /api/sns/web/v1/user_posted`；回退结果可能缺少状态与部分互动计数。
+- 视频笔记发布、草稿、编辑笔记与私信未实现；`xhs_publish_note` 只支持图文笔记。
 - `xhs_get_note` 与 `xhs_get_comments` 依赖搜索或用户笔记结果返回的 `xsec_token`；不带该参数可能被拒绝或返回空结果。
 - 二维码约四分钟后过期；必须在有效期内调用 `xhs_login_qr_poll`。
 - 每个配置的 `sessionPath` 只保存一个登录会话；不支持多账号。
 - 连接器不为拒绝 API 的端点提供 HTML 回退，也没有自动挂载到任何 profile 版本或 Connectors 目录行；请显式安装 bundle，或由 profile 自行携带。
-- 请保持低请求量；内置请求间隔只是最低限制，不代表允许批量抓取。
+- 请保持低请求量；内置请求间隔只是最低限制，不代表允许批量抓取、批量点赞或自动化发帖。

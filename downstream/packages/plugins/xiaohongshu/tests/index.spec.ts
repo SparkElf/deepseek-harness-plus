@@ -1,10 +1,11 @@
 /** Plugin wiring: tool disclosure, QR login routes/tools, session persistence, data tools, disabled state. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context, Service } from '@deepseek-ai/cordis'
-import { mkdtemp, readFile, rm, stat } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import * as Xiaohongshu from '../src/index.ts'
+import { XhsVerifyError } from '../src/protocol.ts'
 import { XhsSessionStore, type XiaohongshuSession } from '../src/session.ts'
 
 /** WebServer stub: captures the plugin's route registration. */
@@ -62,6 +63,7 @@ interface FetchCall {
   method: string
   headers: Record<string, string>
   body: Record<string, unknown>
+  bodyBytes?: Uint8Array
 }
 
 function jsonResponse(value: unknown, status = 200, headers: Record<string, string> = {}): Response {
@@ -127,13 +129,23 @@ async function boot(options: {
   const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
     const headers: Record<string, string> = {}
     for (const [key, value] of Object.entries((init?.headers ?? {}) as Record<string, string>)) headers[key.toLowerCase()] = String(value)
-    const bodyText = init?.body === undefined ? '' : String(init.body)
+    const rawBody = init?.body
+    let body: Record<string, unknown> = {}
+    let bodyBytes: Uint8Array | undefined
+    if (typeof rawBody === 'string') {
+      body = rawBody === '' ? {} : JSON.parse(rawBody) as Record<string, unknown>
+    } else if (rawBody instanceof Uint8Array) {
+      bodyBytes = new Uint8Array(rawBody)
+    } else if (rawBody instanceof ArrayBuffer) {
+      bodyBytes = new Uint8Array(rawBody)
+    }
     const call: FetchCall = {
       url: String(input),
       path: new URL(String(input)).pathname,
       method: init?.method ?? 'GET',
       headers,
-      body: bodyText === '' ? {} : JSON.parse(bodyText) as Record<string, unknown>,
+      body,
+      ...bodyBytes === undefined ? {} : { bodyBytes },
     }
     calls.push(call)
     return await options.handler(call)
@@ -209,15 +221,28 @@ describe('registration', () => {
   it('registers all xhs tools with the hidden xiaohongshu group and the skill carrier', async () => {
     const h = await boot({ handler: () => jsonResponse({ code: 0, success: true, data: {} }) })
     expect([...h.tools.tools.keys()].sort()).toEqual([
+      'xhs_collect_note',
+      'xhs_comment_note',
+      'xhs_delete_comment',
+      'xhs_delete_note',
+      'xhs_follow_user',
       'xhs_get_comments',
       'xhs_get_note',
       'xhs_get_user',
+      'xhs_like_comment',
+      'xhs_like_note',
       'xhs_list_user_notes',
       'xhs_login_qr_create',
       'xhs_login_qr_poll',
       'xhs_login_status',
+      'xhs_my_notes',
+      'xhs_publish_note',
       'xhs_search_notes',
       'xhs_self_info',
+      'xhs_uncollect_note',
+      'xhs_unfollow_user',
+      'xhs_unlike_comment',
+      'xhs_unlike_note',
     ])
     for (const definition of h.tools.tools.values()) {
       expect(definition.group).toBe('xiaohongshu')
@@ -455,6 +480,243 @@ describe('read tools after login', () => {
   })
 })
 
+describe('write tools after login', () => {
+  const success = () => jsonResponse({ code: 0, success: true, data: {} })
+  const handler = (call: FetchCall): Response => {
+    if (call.path === '/api/sns/web/v1/comment/post') {
+      return jsonResponse({ code: 0, success: true, data: { comment_id: 'c-new' } })
+    }
+    if (call.path === '/api/galaxy/v2/creator/note/user/posted') {
+      return jsonResponse({
+        code: 0,
+        success: true,
+        data: {
+          notes: [{
+            note_id: 'my-note-1',
+            title: '我的笔记',
+            type: 'normal',
+            status: 0,
+            liked_count: '9',
+            comment_count: '2',
+            collected_count: '3',
+            view_count: '100',
+            image_list: [{ url_default: 'https://img/my.jpg' }],
+            xsec_token: 'my-tok',
+          }],
+          has_more: true,
+        },
+      })
+    }
+    if (call.path === '/api/galaxy/creator/note/delete') return success()
+    if (call.path === '/api/media/v1/upload/web/permit') {
+      return jsonResponse({
+        code: 0,
+        success: true,
+        data: { uploadTempPermits: [{ fileIds: ['f1', 'f2'], token: 'upload-token', uploadAddr: 'ros-upload.xiaohongshu.com' }] },
+      })
+    }
+    if (call.path === '/web_api/sns/v2/note') {
+      return jsonResponse({ code: 0, success: true, data: { id: 'new-note-1' } })
+    }
+    if (call.path === '/web_api/sns/v1/search/topic') {
+      return jsonResponse({ code: 0, success: true, data: { topic_info_dtos: [{ id: 'topic-1', name: '咖啡' }] } })
+    }
+    if (call.url.startsWith('https://ros-upload.xiaohongshu.com/')) return new Response('', { status: 200 })
+    return success()
+  }
+
+  it('posts note, comment, and user write actions with signed bodies and clear results', async () => {
+    const h = await boot({ session: SESSION, handler })
+    const cases: Array<[string, Record<string, unknown>, string, Record<string, unknown>, Record<string, unknown>]> = [
+      ['xhs_like_note', { note_id: 'note-1' }, '/api/sns/web/v1/note/like', { note_oid: 'note-1' }, { ok: true, action: 'like_note', noteId: 'note-1' }],
+      ['xhs_unlike_note', { note_id: 'note-1' }, '/api/sns/web/v1/note/dislike', { note_oid: 'note-1' }, { ok: true, action: 'unlike_note', noteId: 'note-1' }],
+      ['xhs_collect_note', { note_id: 'note-1' }, '/api/sns/web/v1/note/collect', { note_id: 'note-1' }, { ok: true, action: 'collect_note', noteId: 'note-1' }],
+      ['xhs_uncollect_note', { note_id: 'note-1' }, '/api/sns/web/v1/note/uncollect', { note_ids: 'note-1' }, { ok: true, action: 'uncollect_note', noteId: 'note-1' }],
+      ['xhs_like_comment', { note_id: 'note-1', comment_id: 'c1' }, '/api/sns/web/v1/comment/like', { note_id: 'note-1', comment_id: 'c1' }, { ok: true, action: 'like_comment', noteId: 'note-1', commentId: 'c1' }],
+      ['xhs_unlike_comment', { note_id: 'note-1', comment_id: 'c1' }, '/api/sns/web/v1/comment/dislike', { note_id: 'note-1', comment_id: 'c1' }, { ok: true, action: 'unlike_comment', noteId: 'note-1', commentId: 'c1' }],
+      ['xhs_delete_comment', { note_id: 'note-1', comment_id: 'c1' }, '/api/sns/web/v1/comment/delete', { note_id: 'note-1', comment_id: 'c1' }, { ok: true, action: 'delete_comment', noteId: 'note-1', commentId: 'c1' }],
+      ['xhs_follow_user', { user_id: 'u-1' }, '/api/sns/web/v1/user/follow', { target_user_id: 'u-1' }, { ok: true, action: 'follow_user', userId: 'u-1', following: true }],
+      ['xhs_unfollow_user', { user_id: 'u-1' }, '/api/sns/web/v1/user/unfollow', { target_user_id: 'u-1' }, { ok: true, action: 'unfollow_user', userId: 'u-1', following: false }],
+    ]
+    for (const [name, args, path, body, expected] of cases) {
+      const result = await h.tool(name).execute(args as never) as Record<string, unknown>
+      expect(result).toMatchObject(expected)
+      const matching = h.calls.filter(call => call.path === path && call.method === 'POST')
+      expect(matching.length).toBeGreaterThan(0)
+      const call = matching[matching.length - 1]!
+      expect(call.body).toEqual(body)
+      expect(call.headers['x-s']).toMatch(/^XYS_/)
+      expect(call.headers.cookie).toContain('web_session=web-session-seed')
+    }
+    const comment = await h.tool('xhs_comment_note').execute({ note_id: 'note-1', content: '好喝', target_comment_id: 'c1' } as never) as Record<string, unknown>
+    expect(comment).toMatchObject({ ok: true, action: 'comment_note', noteId: 'note-1', commentId: 'c-new', targetCommentId: 'c1' })
+    const commentCall = h.calls.find(call => call.path === '/api/sns/web/v1/comment/post')!
+    expect(commentCall.body).toEqual({ note_id: 'note-1', content: '好喝', at_users: [], target_comment_id: 'c1' })
+  })
+
+  it('lists own notes via the creator platform and deletes with the creator signature', async () => {
+    const h = await boot({ session: SESSION, handler })
+    const my = await h.tool('xhs_my_notes').execute({ page: 1 } as never) as Record<string, unknown>
+    expect(my).toMatchObject({ page: 1, source: 'creator', hasMore: true })
+    expect((my.notes as Array<Record<string, unknown>>)[0]).toMatchObject({
+      id: 'my-note-1',
+      title: '我的笔记',
+      type: 'normal',
+      status: '0',
+      likedCount: 9,
+      commentCount: 2,
+      collectedCount: 3,
+      viewCount: 100,
+      cover: 'https://img/my.jpg',
+      xsecToken: 'my-tok',
+    })
+    const listCall = h.calls.find(call => call.path === '/api/galaxy/v2/creator/note/user/posted')!
+    expect(listCall.method).toBe('GET')
+    expect(listCall.url).toContain('tab=0&page=1')
+    expect(listCall.headers['x-s']).toMatch(/^XYW_/)
+    expect(listCall.headers.origin).toBe('https://creator.xiaohongshu.com')
+    expect(listCall.headers.referer).toBe('https://creator.xiaohongshu.com/')
+
+    const deleted = await h.tool('xhs_delete_note').execute({ note_id: 'my-note-1' } as never) as Record<string, unknown>
+    expect(deleted).toMatchObject({ ok: true, action: 'delete_note', noteId: 'my-note-1', deleted: true })
+    const deleteCall = h.calls.find(call => call.path === '/api/galaxy/creator/note/delete')!
+    expect(deleteCall.method).toBe('POST')
+    expect(deleteCall.body).toEqual({ note_id: 'my-note-1' })
+    expect(deleteCall.headers['x-s']).toMatch(/^XYW_/)
+    expect(deleteCall.headers.origin).toBe('https://creator.xiaohongshu.com')
+  })
+
+  it('falls back to the web profile endpoint when the creator API rejects the session', async () => {
+    const h = await boot({
+      session: SESSION,
+      handler: (call) => {
+        if (call.path.startsWith('/api/galaxy/')) return jsonResponse({ code: -101, success: false, msg: '请先登录' }, 401)
+        if (call.path === '/api/sns/web/v2/user/me') {
+          return jsonResponse({ code: 0, success: true, data: { user_id: 'me-1', guest: false, nickname: '我', red_id: 'me-red' } })
+        }
+        if (call.path === '/api/sns/web/v1/user_posted') {
+          return jsonResponse({
+            code: 0,
+            success: true,
+            data: { notes: [{ note_id: 'web-1', display_title: '网页笔记', type: 'normal', liked_count: '5', xsec_token: 'web-tok' }], has_more: false },
+          })
+        }
+        return jsonResponse({ code: 0, success: true, data: {} })
+      },
+    })
+    const my = await h.tool('xhs_my_notes').execute({} as never) as Record<string, unknown>
+    expect(my).toMatchObject({ source: 'web', page: 0, hasMore: false })
+    expect((my.notes as Array<Record<string, unknown>>)[0]).toMatchObject({ id: 'web-1', title: '网页笔记', likedCount: 5, xsecToken: 'web-tok' })
+    expect(h.calls.some(call => call.path === '/api/galaxy/creator/note/user/posted')).toBe(false)
+    expect(h.calls.some(call => call.path === '/api/sns/web/v1/user_posted')).toBe(true)
+  })
+
+  it('publishes an image note through permit, COS upload, topic lookup, and note create', async () => {
+    const h = await boot({ session: SESSION, handler })
+    const jpg = join(h.dir, 'cover.jpg')
+    const png = join(h.dir, 'second.png')
+    const jpgBytes = Uint8Array.from([0xff, 0xd8, 0xff, 0x01])
+    const pngBytes = Uint8Array.from([0x89, 0x50, 0x4e, 0x47])
+    await writeFile(jpg, jpgBytes)
+    await writeFile(png, pngBytes)
+    const result = await h.tool('xhs_publish_note').execute({
+      title: '咖啡测评',
+      desc: '好喝',
+      image_paths: [jpg, png],
+      topics: ['#咖啡'],
+      private: true,
+    } as never) as Record<string, unknown>
+    expect(result).toMatchObject({
+      ok: true,
+      action: 'publish_note',
+      noteId: 'new-note-1',
+      noteUrl: 'https://www.xiaohongshu.com/explore/new-note-1',
+      title: '咖啡测评',
+      private: true,
+      imageCount: 2,
+      fileIds: ['f1', 'f2'],
+      topics: ['咖啡'],
+    })
+    const permitCall = h.calls.find(call => call.path === '/api/media/v1/upload/web/permit')!
+    expect(permitCall.method).toBe('GET')
+    expect(permitCall.url).toContain('biz_name=spectrum')
+    expect(permitCall.url).toContain('scene=image')
+    expect(permitCall.url).toContain('file_count=2')
+    expect(permitCall.url).toContain('version=1')
+    expect(permitCall.url).toContain('source=web')
+    expect(permitCall.headers['x-s']).toMatch(/^XYW_/)
+    const uploads = h.calls.filter(call => call.method === 'PUT')
+    expect(uploads.map(call => call.url)).toEqual(['https://ros-upload.xiaohongshu.com/f1', 'https://ros-upload.xiaohongshu.com/f2'])
+    expect(uploads[0]!.headers['x-cos-security-token']).toBe('upload-token')
+    expect(uploads[0]!.headers['content-type']).toBe('image/jpeg')
+    expect(Array.from(uploads[0]!.bodyBytes ?? [])).toEqual(Array.from(jpgBytes))
+    expect(uploads[1]!.headers['content-type']).toBe('image/png')
+    const topicCall = h.calls.find(call => call.path === '/web_api/sns/v1/search/topic')!
+    expect(topicCall.body).toMatchObject({ keyword: '咖啡' })
+    const createCall = h.calls.find(call => call.path === '/web_api/sns/v2/note')!
+    expect(createCall.method).toBe('POST')
+    expect(createCall.headers.origin).toBe('https://creator.xiaohongshu.com')
+    expect(createCall.headers.referer).toBe('https://creator.xiaohongshu.com/')
+    expect(createCall.headers['x-s']).toMatch(/^XYS_/)
+    const body = createCall.body as unknown as { common: Record<string, unknown>; image_info: { images: unknown[] } }
+    expect(body.common).toMatchObject({
+      type: 'normal',
+      title: '咖啡测评',
+      desc: '好喝',
+      note_id: '',
+      ats: [],
+      hash_tag: [{ id: 'topic-1', name: '咖啡', type: 'topic' }],
+      post_loc: {},
+      privacy_info: { op_type: 1, type: 1 },
+    })
+    expect(JSON.parse(String(body.common.business_binds))).toEqual({ version: 1, noteId: 0, noteOrderBind: {}, notePostTiming: { postTime: null }, noteCollectionBind: { id: '' } })
+    expect(body.image_info.images).toEqual([
+      { file_id: 'f1', metadata: { source: -1 }, stickers: { version: 2, floating: [] }, extra_info_json: '{"mimeType":"image/jpeg"}' },
+      { file_id: 'f2', metadata: { source: -1 }, stickers: { version: 2, floating: [] }, extra_info_json: '{"mimeType":"image/png"}' },
+    ])
+  })
+
+  it('validates write tool arguments before any API call or file read', async () => {
+    const h = await boot({ session: SESSION, handler })
+    await expect(h.tool('xhs_like_note').execute({ note_id: '  ' } as never)).rejects.toThrow('note_id')
+    await expect(h.tool('xhs_comment_note').execute({ note_id: 'note-1', content: '  ' } as never)).rejects.toThrow('content')
+    await expect(h.tool('xhs_delete_comment').execute({ note_id: 'note-1', comment_id: '' } as never)).rejects.toThrow('comment_id')
+    await expect(h.tool('xhs_follow_user').execute({ user_id: ' ' } as never)).rejects.toThrow('user_id')
+    await expect(h.tool('xhs_publish_note').execute({ title: '  ', image_paths: ['a.jpg'] } as never)).rejects.toThrow('title')
+    await expect(h.tool('xhs_publish_note').execute({ title: '标'.repeat(21), image_paths: ['a.jpg'] } as never)).rejects.toThrow('20')
+    await expect(h.tool('xhs_publish_note').execute({ title: '标题', image_paths: [] } as never)).rejects.toThrow('至少')
+    await expect(h.tool('xhs_publish_note').execute({ title: '标题', image_paths: ['no-such.bmp'] } as never)).rejects.toThrow('不支持的图片格式')
+    await expect(h.tool('xhs_publish_note').execute({ title: '标题', image_paths: ['no-such.jpg'] } as never)).rejects.toThrow('读取图片失败')
+    await expect(h.tool('xhs_my_notes').execute({ page: -1 } as never)).rejects.toThrow('page')
+    await expect(h.tool('xhs_delete_note').execute({ note_id: '' } as never)).rejects.toThrow('note_id')
+    expect(h.calls).toHaveLength(0)
+  })
+
+  it('stops write actions on a captcha response and surfaces verifytype/verifyuuid', async () => {
+    const h = await boot({
+      session: SESSION,
+      handler: () => jsonResponse({ code: 0, success: true, data: {} }, 461, { verifytype: 'rotate', verifyuuid: 'v-1' }),
+    })
+    const error = await h.tool('xhs_like_note').execute({ note_id: 'note-1' } as never).catch((caught: unknown) => caught)
+    expect(error).toBeInstanceOf(XhsVerifyError)
+    expect((error as XhsVerifyError).verifyType).toBe('rotate')
+    expect((error as XhsVerifyError).verifyUuid).toBe('v-1')
+    expect((error as Error).message).toContain('人机验证')
+    expect((error as Error).message).toContain('v-1')
+    expect(h.calls).toHaveLength(1)
+  })
+
+  it('does not claim deletion when the creator delete endpoint is unavailable', async () => {
+    const h = await boot({
+      session: SESSION,
+      handler: call => call.path === '/api/galaxy/creator/note/delete'
+        ? jsonResponse({ code: -1, success: false, msg: 'not found' }, 404)
+        : jsonResponse({ code: 0, success: true, data: {} }),
+    })
+    await expect(h.tool('xhs_delete_note').execute({ note_id: 'n-1' } as never)).rejects.toThrow('未被确认删除')
+  })
+})
+
 describe('disabled connector and session expiry', () => {
   it('refuses data tools and QR routes while disabled, while status stays readable', async () => {
     const h = await boot({ handler: () => { throw new Error('unexpected network call') } })
@@ -465,6 +727,7 @@ describe('disabled connector and session expiry', () => {
     expect(disabled.status).toBe(200)
     expect(disabled.json).toMatchObject({ enabled: false, loggedIn: false })
     await expect(h.tool('xhs_login_qr_create').execute({} as never)).rejects.toThrow('已停用')
+    await expect(h.tool('xhs_like_note').execute({ note_id: 'note-1' } as never)).rejects.toThrow('已停用')
     const blocked = await h.call('POST', '/api/xiaohongshu/login/qr', {})
     expect(blocked.status).toBe(400)
     expect(String(blocked.json.error)).toContain('已停用')
