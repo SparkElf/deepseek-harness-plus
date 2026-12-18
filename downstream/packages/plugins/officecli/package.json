@@ -59,7 +59,11 @@
     "skills/pptx/references/**/*",
     "skills/_shared/**/*",
     "lib/office-kit-bridge.js",
-    "plugins/officecli-pdf/**"
+    "plugins/officecli-pdf/**",
+    "skills/pptx/i18n/**",
+    "skills/data-dashboard/i18n/**",
+    "skills/excel/i18n/**",
+    "skills/word/i18n/**"
   ],
   "scripts": {
     "build": "rm -rf lib && tsc-compat -p tsconfig.build.json && tsdown && chmod -R a+rX lib",

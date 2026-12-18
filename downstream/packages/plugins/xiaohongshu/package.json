@@ -42,7 +42,8 @@
     "CHANGELOG.md",
     "LICENSE",
     "skills/xiaohongshu/SKILL.md",
-    "skills/xiaohongshu/references/**/*"
+    "skills/xiaohongshu/references/**/*",
+    "skills/xiaohongshu/i18n/**"
   ],
   "scripts": {
     "build": "rm -rf lib && tsdown",

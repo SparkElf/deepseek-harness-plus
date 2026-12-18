@@ -38,7 +38,8 @@
     "cordis.patch.yml",
     "README.md",
     "skills/ssh-manager/SKILL.md",
-    "skills/ssh-manager/references/**/*"
+    "skills/ssh-manager/references/**/*",
+    "skills/ssh-manager/i18n/**"
   ],
   "scripts": {
     "build": "tsdown",

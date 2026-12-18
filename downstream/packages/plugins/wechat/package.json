@@ -42,7 +42,8 @@
     "README.zh.md",
     "LICENSE",
     "skills/wechat/SKILL.md",
-    "skills/wechat/references/**/*"
+    "skills/wechat/references/**/*",
+    "skills/wechat/i18n/**"
   ],
   "scripts": {
     "build": "rm -rf lib && tsdown",

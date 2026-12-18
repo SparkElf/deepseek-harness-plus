@@ -38,7 +38,8 @@
     "skills/artifact-app-authoring/SKILL.md",
     "templates",
     "icon.svg",
-    "README.md"
+    "README.md",
+    "skills/artifact-app-authoring/i18n/**"
   ],
   "scripts": {
     "build": "tsdown",

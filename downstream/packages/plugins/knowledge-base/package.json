@@ -58,7 +58,8 @@
     "skills/**/icon.svg",
     "skills/**/i18n/*.json",
     "skills/**/references/**/*",
-    "references/**/*"
+    "references/**/*",
+    "skills/memory/i18n/**"
   ],
   "scripts": {
     "build": "rm -rf lib && tsc-compat -p tsconfig.build.json && tsdown",

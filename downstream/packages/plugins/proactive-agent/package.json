@@ -20,7 +20,8 @@
     "skills/proactive-agent/SKILL.md",
     "skills/proactive-agent/references/**/*.md",
     "icon.svg",
-    "README.md"
+    "README.md",
+    "skills/proactive-agent/i18n/**"
   ],
   "license": "MIT",
   "dsh": {
