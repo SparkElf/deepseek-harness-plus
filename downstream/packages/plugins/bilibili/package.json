@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-bilibili",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "icon": "./icon.svg",
   "description": "Bilibili (哔哩哔哩) connector: QR-code login with the Bilibili app, WBI-signed web API client, hidden model tools for searching videos, reading video details/comments/users/favorites, and user-authorized write actions (like, coin, favorite, follow, comment, delete comment, like comment). Unofficial web API; no browser required.",
   "type": "module",
