@@ -63,7 +63,7 @@
     "@sparkelf/dsh-web-runtime-compat": "workspace:*",
     "@sparkelf/dsh-workbench-vault": "workspace:*",
     "dsh-better-sidebar": "workspace:@sparkelf/dsh-better-sidebar@*",
-    "dsh-sql-workbench": "npm:@sparkelf/dsh-sql-workbench@0.6.1",
+    "dsh-sql-workbench": "npm:@sparkelf/dsh-sql-workbench@0.6.2",
     "dsh-video-preview": "0.1.4",
     "dshmarket": "1.85.1"
   },

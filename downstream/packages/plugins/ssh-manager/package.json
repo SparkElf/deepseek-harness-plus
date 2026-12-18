@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-ssh-manager",
-  "version": "0.7.7",
+  "version": "0.7.8",
   "description": "SSH host, cluster, terminal, transfer, and tunnel workbench for the official DSH right Sidebar.",
   "type": "module",
   "main": "./lib/index.js",

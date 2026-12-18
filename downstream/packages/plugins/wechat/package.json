@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-wechat",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "icon": "./icon.svg",
   "description": "WeChat connector: bridges a pinned WeChat PC client on Windows through WeChatFerry into whitelisted group chats; @ the bot in a group to talk to a DSH session. Requires a dedicated sacrificial account; automation violates WeChat terms and carries ban risk; upstream WeChatFerry is archived.",
   "type": "module",

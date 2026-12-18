@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-frontend-dev",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "icon": "./icon.svg",
   "description": "Frontend development skill pack for DeepSeek Harness: modern web guidance search/retrieve with 214 bundled offline guides, design-system extraction from source code or a live URL into DESIGN.md, the DESIGN.md format specification with its CLI workflow, and drawing/review guidance for official DeepSeek Harness plugin icons and feature previews.",
   "type": "module",

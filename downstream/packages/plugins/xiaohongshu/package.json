@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-xiaohongshu",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "icon": "./icon.svg",
   "description": "Xiaohongshu (小红书) connector: QR-code login with the Xiaohongshu app, then read and write model tools for note search/detail, comments, user profiles, like/collect/comment/follow actions, image-note publishing, and own-note management through the signed XHS web and creator API. Unofficial web API; no browser required.",
   "type": "module",
