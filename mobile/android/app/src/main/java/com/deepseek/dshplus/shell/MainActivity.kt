@@ -27,6 +27,11 @@ import org.mozilla.geckoview.GeckoView
  */
 class MainActivity : FragmentActivity() {
 
+    private companion object {
+        var sharedRuntime: GeckoRuntime? = null
+    }
+
+
     private lateinit var config: ShellConfig
     private lateinit var geckoView: GeckoView
     private lateinit var rootView: FrameLayout
@@ -90,7 +95,8 @@ class MainActivity : FragmentActivity() {
             insets
         }
 
-        val runtime = GeckoRuntime.create(this)
+        // GeckoRuntime is process-wide; re-creating it crashes with "Only one GeckoRuntime instance is allowed".
+        val runtime = sharedRuntime ?: GeckoRuntime.create(applicationContext).also { sharedRuntime = it }
         val registry = PortRegistry(
             appPort = DefaultAppPort(BuildConfig.VERSION_NAME, BuildConfig.EDITION, config.biometricIdleLockSeconds),
             pushProvider = FcmPushProvider(this),
