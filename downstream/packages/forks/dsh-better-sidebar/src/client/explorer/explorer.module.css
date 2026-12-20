@@ -113,6 +113,24 @@
   white-space: nowrap;
 }
 
+/* Compact last-modified label: right-aligned when nothing else owns the row's
+   spare width, and giving the auto margin up to the hover affordance instead
+   of pushing it inward. */
+.explorerTime {
+  flex: none;
+  margin-left: auto;
+  padding-left: 8px;
+  color: var(--dsw-alias-label-tertiary);
+  font: var(--dsw-font-xxxs-11);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.explorerRow:hover .explorerTime,
+.explorerRow:focus-within .explorerTime {
+  margin-left: 0;
+}
+
 /* ── Inline rename / new-folder editor ─────────────────────────────────── */
 
 .explorerRenaming {
