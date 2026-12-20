@@ -13,7 +13,7 @@ import java.net.URISyntaxException
 class ShellConfig private constructor(
     val relayBaseUrl: String,
     val directBaseUrl: String,
-    /** 后台返回超过该秒数即重新上锁；冷启动始终上锁（设计 §5.1）。 */
+    /** 生物锁空闲阈值（秒）：0 = 关闭（默认）；>0 时后台超过该秒数或冷启动上锁。 */
     val biometricIdleLockSeconds: Int,
 ) {
 

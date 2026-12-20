@@ -30,14 +30,15 @@ android {
         // 低于门槛的老机不装壳，走降级 bundle 浏览器路径（设计 §3.3）。
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.1.2"
+        versionCode = 4
+        versionName = "0.1.3"
         ndk { abiFilters += geckoAbi }
     buildConfigField("String", "RELAY_BASE_URL", "\"$relayUrl\"")
     buildConfigField("String", "DIRECT_BASE_URL", "\"$directUrl\"")
     buildConfigField("String", "EDITION", "\"$edition\"")
     // 生物锁后台空闲阈值（秒）：构建期 -Pdsh.biometricIdleLockSeconds，运行期 intent extra 覆盖。
-    val biometricIdleLockSeconds = (project.findProperty("dsh.biometricIdleLockSeconds") as String?) ?: "300"
+    // 默认 0 = 关闭（指纹锁为可选项，需要时用 -Pdsh.biometricIdleLockSeconds=300 构建或 intent extra 传入）。
+    val biometricIdleLockSeconds = (project.findProperty("dsh.biometricIdleLockSeconds") as String?) ?: "0"
     buildConfigField("int", "BIOMETRIC_IDLE_LOCK_SECONDS", biometricIdleLockSeconds)
     }
 

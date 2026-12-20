@@ -988,7 +988,8 @@ export const SHELL_GUARD_SOURCE = `/* DSH mobile bridge shell guard: biometric l
   var KIND_KEY = { 'approval-needed': 'approvalNeeded', 'turn-done': 'turnDone', 'turn-failed': 'turnFailed' }
   var LOCK_KEY = 'dshmb-unlocked-at'
   var ACTIVE_KEY = 'dshmb-last-active'
-  var idleSeconds = 300
+  // 生物锁默认关闭（0）；仅当壳上报 biometricIdleLockSeconds > 0 时才启用。
+  var idleSeconds = 0
   var locked = false
   var lockOverlay = null
 
@@ -1038,6 +1039,7 @@ export const SHELL_GUARD_SOURCE = `/* DSH mobile bridge shell guard: biometric l
   }
 
   function idleExceeded() {
+    if (!(idleSeconds > 0)) return false
     var lastActive = Number(localStorage.getItem(ACTIVE_KEY) || 0)
     return lastActive > 0 && Date.now() - lastActive > idleSeconds * 1000
   }
@@ -1135,9 +1137,11 @@ export const SHELL_GUARD_SOURCE = `/* DSH mobile bridge shell guard: biometric l
     })
     window.addEventListener('pagehide', function () { localStorage.setItem(ACTIVE_KEY, String(Date.now())) })
     return bridge.request('app.getInfo').then(function (info) {
-      if (typeof info.biometricIdleLockSeconds === 'number' && info.biometricIdleLockSeconds > 0) idleSeconds = info.biometricIdleLockSeconds
+      if (typeof info.biometricIdleLockSeconds === 'number' && info.biometricIdleLockSeconds >= 0) idleSeconds = info.biometricIdleLockSeconds
       return bridge.request('biometric.status')
     }).then(function (status) {
+      // 生物锁默认关闭（idleSeconds = 0）：只有显式开启（>0）且设备有已录入生物识别时才上锁。
+      if (!(idleSeconds > 0)) return
       // 无生物能力/未录入：公开版降级为无本地锁（现状）；警官设备口令路径在私有 overlay。
       if (!status.available || !status.enrolled) return
       if (coldStart || idleExceeded()) engageLock(bridge)
