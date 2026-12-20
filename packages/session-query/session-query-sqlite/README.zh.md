@@ -60,7 +60,7 @@ kind: "package-reference"
 
 `searchSessions` 搜索整个语料库，并按每个会话匹配最强的事件分组结果；`searchEvents` 搜索一个逻辑会话。调用方查询词会被去除首尾空白、规范化内部空白，并编译为 `AND` 连接的字面 FTS5 token，引号、`OR`、`NEAR` 和 `*` 等 syntax 仅作数据处理，绝不执行；CJK 连续文本按 unigram + bigram（以 `U+200B` 分隔）写入索引，使任意长度的中文/日文子串都能在长句中召回。元数据过滤器（会话 id、cwd、创建时间、父级、可用性、事件 seq/时间/类型/表层）在排序前缩小结果。默认搜索全部 `current`、`shadowed` 与 `log-only` 事件；传入表层过滤器可缩小范围。
 
-排序是确定性的：实际 FTS5 高亮匹配 span 更多的在前，随后按事件时间从新到旧（`time DESC`）、文档更短、会话 id 与 seq 打破平局。摘录在 SQLite 内围绕首次命中截窗（`instr`/`substr`）后再还原 CJK 文本，按 `snippetChars` 个 Unicode 码点界定纯文本结果。分页通过不透明 `SessionSearchCursor` 延续，游标绑定到规范化后的确切请求；相关语料库变化时游标变为陈旧（`SESSION_QUERY_STALE_CURSOR`），会话内游标可在不相关会话变化后延续，跨会话游标则不能。配置 `reconcileBudgetMs` 后，语料库 generation 已移动的游标改为按其 offset 在刚对账过的索引上续搜，使分页在持续写入下依然可用；请求指纹与引擎实例仍然绑定该游标。
+排序是确定性的：先按 FTS5 BM25 相关性（`bm25()`，分数越低越靠前），随后按事件时间从新到旧（`time DESC`）、文档更短、会话 id 与 seq 打破平局。文档长度归一化可能让短而单次命中的文档排在命中多次但被长文本稀释的文档之前。实时与持久化文档分属两张 FTS5 表，两侧的 `bm25()` 值分别使用各自表的统计信息。排序只读取 FTS 统计与元数据；`highlight()` 与摘录提取在分页窗口选定之后才执行，仅针对选中的分页行（含用于判断下一页的前瞻行）。摘录在 SQLite 内围绕首次命中截窗（`instr`/`substr`）后再还原 CJK 文本，按 `snippetChars` 个 Unicode 码点界定纯文本结果。分页通过不透明 `SessionSearchCursor` 延续，游标绑定到规范化后的确切请求；相关语料库变化时游标变为陈旧（`SESSION_QUERY_STALE_CURSOR`），会话内游标可在不相关会话变化后延续，跨会话游标则不能。配置 `reconcileBudgetMs` 后，语料库 generation 已移动的游标改为按其 offset 在刚对账过的索引上续搜，使分页在持续写入下依然可用；请求指纹与引擎实例仍然绑定该游标。
 
 对于非 CJK 字符，`unicode61` tokenizer 匹配整词与短语而非任意子字符串：`AI` 不匹配 token `BRAID`。需要对拉丁标识符执行字面、空白灵活的子串扫描时，使用带 `text` 子句的 `ctx.sessionQuery.filterEvents()`。
 

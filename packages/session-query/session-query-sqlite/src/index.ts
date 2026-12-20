@@ -102,11 +102,11 @@ export const SESSION_QUERY_SQLITE_MAX_INDEX_SESSION_BYTES = 0
 const MAX_RECONCILE_BUDGET_MS = 2_147_483_647
 
 /**
- * Projected search-row columns. The full `highlight()` document stays in SQLite;
- * only a bounded snippet window crosses into JavaScript, so a matched
- * multi-hundred-MB document never materializes on the heap.
+ * Projected ranking-row columns. Ranking reads only FTS statistics and metadata
+ * columns; `highlight()` and snippet extraction run after paging, for the
+ * selected page rows only.
  */
-const SEARCH_ROW_COLUMNS = 'session_id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, agent_id, live, persisted, seq, type, time, surface, snippet_text, match_count, document_length'
+const RANKED_ROW_COLUMNS = 'doc_rowid, session_id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, agent_id, live, persisted, seq, type, time, surface, document_length'
 
 // One transient source change gets a retry; repeated churn fails rather than monopolizing the queue.
 // A configured reconcile budget instead accepts the last observation after the retry (see Config.reconcileBudgetMs).
@@ -241,16 +241,20 @@ interface SessionHeaderRow {
   agent_id: string | null
 }
 
-interface SearchRow extends SessionHeaderRow {
+interface RankedSearchRow extends SessionHeaderRow {
+  doc_rowid: number
   live: number
   persisted: number
   seq: number
   type: string
   time: number
   surface: string
+  document_length: number
+}
+
+interface SearchRow extends RankedSearchRow {
   snippet_text: string
   match_count: number
-  document_length: number
 }
 
 interface CursorPayload {
@@ -910,36 +914,38 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
     offset: number,
     persistenceBinding: PersistenceBinding,
   ): SearchRow[] {
-    const selected = selectedDocumentsSql()
+    const candidates = candidateDocumentsSql()
+    const expression = buildFtsQuery(request.query)
     const sessionWhere = buildSessionWhere(request.sessionFilters)
     const eventWhere = buildEventWhere(request.eventFilters)
     assertFts5OuterPredicateCount(sessionWhere.predicateCount + eventWhere.predicateCount)
     const where = [sessionWhere.sql, eventWhere.sql].filter(Boolean).join(' AND ')
     const bindings = [
-      ...selectedDocumentsParams(request.query, persistenceBinding.service !== undefined, this.config.snippetChars),
+      ...candidateDocumentsParams(expression, persistenceBinding.service !== undefined),
       ...sessionWhere.params,
       ...eventWhere.params,
       request.limit + 1,
       offset,
     ]
     assertPortableBindingCount(bindings.length)
-    return this._requireDb().prepare(`
-      ${selected.sql},
+    const ranked = this._requireDb().prepare(`
+      ${candidates.sql},
       filtered AS (
-        SELECT * FROM matched ${where.length === 0 ? '' : `WHERE ${where}`}
+        SELECT * FROM candidates ${where.length === 0 ? '' : `WHERE ${where}`}
       ),
       ranked AS (
         SELECT *, ROW_NUMBER() OVER (
           PARTITION BY session_id
-          ORDER BY match_count DESC, time DESC, document_length ASC, seq DESC
+          ORDER BY rank_score ASC, time DESC, document_length ASC, seq DESC
         ) AS event_rank
         FROM filtered
       )
-      SELECT ${SEARCH_ROW_COLUMNS} FROM ranked
+      SELECT ${RANKED_ROW_COLUMNS} FROM ranked
       WHERE event_rank = 1
-      ORDER BY match_count DESC, time DESC, document_length ASC, session_id ASC, seq DESC
+      ORDER BY rank_score ASC, time DESC, document_length ASC, session_id ASC, seq DESC
       LIMIT ? OFFSET ?
-    `).all(...bindings) as unknown as SearchRow[]
+    `).all(...bindings) as unknown as RankedSearchRow[]
+    return this._highlightRankedRows(ranked, expression)
   }
 
   private _queryEvents(
@@ -947,25 +953,80 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
     offset: number,
     persistenceBinding: PersistenceBinding,
   ): SearchRow[] {
-    const selected = selectedDocumentsSql()
+    const candidates = candidateDocumentsSql()
+    const expression = buildFtsQuery(request.query)
     const eventWhere = buildEventWhere(request.filters)
     assertFts5OuterPredicateCount(1 + eventWhere.predicateCount)
     const where = ['session_id = ?', eventWhere.sql].filter(Boolean).join(' AND ')
     const bindings = [
-      ...selectedDocumentsParams(request.query, persistenceBinding.service !== undefined, this.config.snippetChars),
+      ...candidateDocumentsParams(expression, persistenceBinding.service !== undefined),
       request.sessionId,
       ...eventWhere.params,
       request.limit + 1,
       offset,
     ]
     assertPortableBindingCount(bindings.length)
-    return this._requireDb().prepare(`
-      ${selected.sql}
-      SELECT ${SEARCH_ROW_COLUMNS} FROM matched
+    const ranked = this._requireDb().prepare(`
+      ${candidates.sql}
+      SELECT ${RANKED_ROW_COLUMNS} FROM candidates
       WHERE ${where}
-      ORDER BY match_count DESC, time DESC, document_length ASC, seq DESC
+      ORDER BY rank_score ASC, time DESC, document_length ASC, seq DESC
       LIMIT ? OFFSET ?
-    `).all(...bindings) as unknown as SearchRow[]
+    `).all(...bindings) as unknown as RankedSearchRow[]
+    return this._highlightRankedRows(ranked, expression)
+  }
+
+  private _highlightRankedRows(
+    rows: readonly RankedSearchRow[],
+    expression: string,
+  ): SearchRow[] {
+    if (rows.length === 0) return []
+    const byteLength = Buffer.byteLength(FTS_HIGHLIGHT_START, 'utf8')
+    const snippetChars = this.config.snippetChars
+    const db = this._requireDb()
+    const marked = new Map<string, Pick<SearchRow, 'match_count' | 'snippet_text'>>()
+    for (const [table, live] of [['persisted_docs', 0], ['live_docs', 1]] as const) {
+      const rowids = rows.filter(row => row.live === live).map(row => row.doc_rowid)
+      if (rowids.length === 0) continue
+      const highlighted = db.prepare(`
+        WITH marked AS (
+          SELECT rowid AS doc_rowid, highlight(${table}, 0, ?, ?) AS marked_text
+          FROM ${table}
+          WHERE ${table} MATCH ? AND rowid IN (SELECT value FROM json_each(?))
+        )
+        SELECT doc_rowid,
+          (
+            length(CAST(marked_text AS BLOB))
+            - length(CAST(replace(marked_text, ?, '') AS BLOB))
+          ) / ? AS match_count,
+          substr(marked_text, max(1, instr(marked_text, ?) - ?), ?) AS snippet_text
+        FROM marked
+      `).all(
+        FTS_HIGHLIGHT_START,
+        FTS_HIGHLIGHT_END,
+        expression,
+        `[${rowids.join(',')}]`,
+        FTS_HIGHLIGHT_START,
+        byteLength,
+        FTS_HIGHLIGHT_START,
+        snippetChars,
+        snippetChars * 4,
+      ) as unknown as Array<Pick<RankedSearchRow, 'doc_rowid'> & Pick<SearchRow, 'match_count' | 'snippet_text'>>
+      for (const row of highlighted) {
+        marked.set(`${live}:${row.doc_rowid}`, row)
+      }
+    }
+    return rows.map((row) => {
+      const key = `${row.live}:${row.doc_rowid}`
+      const highlighted = marked.get(key)
+      if (highlighted === undefined) {
+        throw new SessionQueryError(
+          `highlight row ${key} missing from the selected page`,
+          'SESSION_QUERY_INDEX_FAILED',
+        )
+      }
+      return { ...row, snippet_text: highlighted.snippet_text, match_count: highlighted.match_count }
+    })
   }
 
   /**
@@ -1126,10 +1187,11 @@ function headerBindings(
   ]
 }
 
-function selectedDocumentsSql(): { sql: string } {
+function candidateDocumentsSql(): { sql: string } {
   return {
     sql: `WITH candidates AS (
       SELECT
+        pd.rowid AS doc_rowid,
         pd.session_id AS session_id,
         ps.version AS version,
         ps.created_at AS created_at,
@@ -1145,8 +1207,8 @@ function selectedDocumentsSql(): { sql: string } {
         pd.type AS type,
         CAST(pd.time AS INTEGER) AS time,
         pd.surface AS surface,
-        highlight(persisted_docs, 0, ?, ?) AS marked_text,
-        CAST(pd.codepoint_length AS INTEGER) AS document_length
+        CAST(pd.codepoint_length AS INTEGER) AS document_length,
+        bm25(persisted_docs) AS rank_score
       FROM persisted_docs AS pd
       JOIN persisted_sessions AS ps ON ps.id = pd.session_id
       WHERE persisted_docs MATCH ?
@@ -1154,6 +1216,7 @@ function selectedDocumentsSql(): { sql: string } {
         AND NOT EXISTS (SELECT 1 FROM temp.live_sessions AS ls WHERE ls.id = pd.session_id)
       UNION ALL
       SELECT
+        ld.rowid AS doc_rowid,
         ld.session_id AS session_id,
         ls.version AS version,
         ls.created_at AS created_at,
@@ -1169,44 +1232,25 @@ function selectedDocumentsSql(): { sql: string } {
         ld.type AS type,
         CAST(ld.time AS INTEGER) AS time,
         ld.surface AS surface,
-        highlight(live_docs, 0, ?, ?) AS marked_text,
-        CAST(ld.codepoint_length AS INTEGER) AS document_length
+        CAST(ld.codepoint_length AS INTEGER) AS document_length,
+        bm25(live_docs) AS rank_score
       FROM temp.live_docs AS ld
       JOIN temp.live_sessions AS ls ON ls.id = ld.session_id
       WHERE live_docs MATCH ?
-    ), matched AS (
-      SELECT *,
-        (
-          length(CAST(marked_text AS BLOB))
-          - length(CAST(replace(marked_text, ?, '') AS BLOB))
-        ) / ? AS match_count,
-        substr(marked_text, max(1, instr(marked_text, ?) - ?), ?) AS snippet_text
-      FROM candidates
     )`,
   }
 }
 
-function selectedDocumentsParams(
-  query: string,
+function candidateDocumentsParams(
+  expression: string,
   persistenceVisible: boolean,
-  snippetChars: number,
 ): Array<string | number> {
-  const expression = buildFtsQuery(query)
   const visible = persistenceVisible ? 1 : 0
   return [
-    FTS_HIGHLIGHT_START,
-    FTS_HIGHLIGHT_END,
     expression,
     visible,
     visible,
-    FTS_HIGHLIGHT_START,
-    FTS_HIGHLIGHT_END,
     expression,
-    FTS_HIGHLIGHT_START,
-    Buffer.byteLength(FTS_HIGHLIGHT_START, 'utf8'),
-    FTS_HIGHLIGHT_START,
-    snippetChars,
-    snippetChars * 4,
   ]
 }
 
