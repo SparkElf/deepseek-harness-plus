@@ -475,6 +475,19 @@ self.addEventListener('message', event => {
     if (cacheConfig.enabled) {
       event.waitUntil(sessionCache().catch(error => { console.error('[dsh-mobile-bridge] session cache rotation failed', error) }))
     }
+    scheduleHeartbeat()
+    return
+  }
+  if (event.data.type === 'pair-confirmed') {
+    // 登录 cookie 已建立：清掉未认证 WS 留下的 pairingRequired，重置 WS 状态后再预取与心跳。
+    if (wsValue) {
+      const previous = wsValue
+      wsValue = null
+      wsPromise = null
+      previous.close(1000, 'pair confirmed')
+    }
+    pairingRequired = false
+    if (event.ports[0]) event.ports[0].postMessage({ ready: true })
     // 配对成功后预取核心资产清单（HTML 壳与其声明的脚本/样式），冷启动/弱网秒开。
     event.waitUntil(precacheCoreAssets().catch(error => { console.error('[dsh-mobile-bridge] core asset precache failed', error) }))
     scheduleHeartbeat()
@@ -1315,6 +1328,17 @@ ${CRYPTO_JS}
       .then(function (registration) { return persistPair(registration, pair) })
       .then(waitForControl)
   }
+  function confirmPairSw() {
+    return navigator.serviceWorker.ready.then(function (registration) {
+      return new Promise(function (resolve, reject) {
+        var channel = new MessageChannel()
+        var timer = setTimeout(function () { reject(new Error('serviceWorkerTimeout')) }, 10000)
+        channel.port1.onmessage = function () { clearTimeout(timer); resolve() }
+        channel.port1.onmessageerror = function () { clearTimeout(timer); reject(new Error('serviceWorkerTimeout')) }
+        registration.active.postMessage({ type: 'pair-confirmed' }, [channel.port2])
+      })
+    })
+  }
   function navigateToHarness() {
     var navigate = function () {
       history.replaceState(null, '', '/')
@@ -1354,6 +1378,7 @@ ${CRYPTO_JS}
         return result
       })
       .then(registerPush)
+      .then(confirmPairSw)
       .then(navigateToHarness)
   }
 
@@ -1947,6 +1972,7 @@ ${CRYPTO_JS}
     $('x').textContent = tr('connecting')
     api('/api/me')
       .then(function () { return registerSw(JSON.parse(stored)) })
+      .then(confirmPairSw)
       .then(navigateToHarness)
       .catch(showError)
   }
@@ -1973,6 +1999,7 @@ ${CRYPTO_JS}
         return api('/api/login/email', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: $('e').value, code: $('c').value, bridge: pair.b }) })
       })
       .then(registerPush)
+      .then(confirmPairSw)
       .then(navigateToHarness)
       .catch(showError)
       .finally(function () { button.disabled = false; button.textContent = tr('connect') })
