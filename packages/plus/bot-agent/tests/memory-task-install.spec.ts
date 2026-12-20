@@ -1,10 +1,10 @@
 /**
- * Memory task market install, durable mirror, and model-tool disclosure:
- * installing a built-in market task creates one local copy, repeated installs
- * reuse it, copies do not inherit the installation source, the optional
- * memoryTasksDir mirror restores local tasks on a fresh domain, and every
- * memory-task tool carries the hidden `memory-task` group declaration that the
- * memory-task skill's sections reference unlocks.
+ * Memory task install, durable mirror, and model-tool disclosure: installing a
+ * built-in task creates one local copy, repeated installs reuse it, copies do
+ * not inherit the installation source, the optional memoryTasksDir mirror
+ * restores local tasks on a fresh domain, and every memory-task tool carries
+ * the hidden `memory-task` group declaration that the memory-task skill's
+ * sections reference unlocks.
  */
 import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -35,7 +35,7 @@ async function tempDir(): Promise<string> {
   return dir
 }
 
-describe('memory task market install', () => {
+describe('memory task install', () => {
   it('installs a built-in as one local copy and reuses it on repeated install', async () => {
     const first = await callRoute(routes, 'memory-task-install', { id: 'memory-guardian' })
     expect(first.status).toBe(200)

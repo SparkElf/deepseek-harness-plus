@@ -35,4 +35,4 @@
 
 ## 测试
 
-`packages/plus/bot-agent/tests/memory-tasks.spec.ts` 覆盖内置目录介绍、proactive 参考句子的提取、空白与长度校验以及旧记录默认空字符串。`memory-task-routes.spec.ts` 与 `memory-task-market.spec.ts` 覆盖新建/更新/复制/安装的往返、镜像持久化与恢复、模型工具对介绍的处理。`memory-tasks-panel.client.spec.tsx` 覆盖卡片介绍展示、提示词回落与摘要最后回落、编辑器预填/校验与搜索；`bot-detail.client.spec.tsx` 覆盖选择器摘要。
+`packages/plus/bot-agent/tests/memory-tasks.spec.ts` 覆盖内置目录介绍、proactive 参考句子的提取、空白与长度校验以及旧记录默认空字符串。`memory-task-routes.spec.ts` 与 `memory-task-install.spec.ts` 覆盖新建/更新/复制/安装的往返、镜像持久化与恢复、模型工具对介绍的处理。`memory-tasks-panel.client.spec.tsx` 覆盖卡片介绍展示、提示词回落与摘要最后回落、编辑器预填/校验与搜索；`bot-detail.client.spec.tsx` 覆盖选择器摘要。

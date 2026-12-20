@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-20-memory-task-two-tabs-robot-icon.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/simplification/2026-12-20-memory-task-two-tabs-robot-icon.md
+/agent-note-two-tab-memory-task-library-with-a-robot-icon:
+  en: c04a116290cbd42c
+  zh: 04ac3b66445be148
+/agent-note-two-tab-memory-task-library-with-a-robot-icon/problem:
+  en: 99d1a9f7ca61c42f
+  zh: 75e9530007f2f26d
+/agent-note-two-tab-memory-task-library-with-a-robot-icon/decision:
+  en: 031e20da4034e061
+  zh: 3e2d2485c3c239a2
+/agent-note-two-tab-memory-task-library-with-a-robot-icon/alternatives-considered:
+  en: 43bcc9610fb61ac8
+  zh: 3e3ca461e97d99d1
+/agent-note-two-tab-memory-task-library-with-a-robot-icon/consequences:
+  en: 4fcb29d207a527c7
+  zh: 1788cd6dc13539b1
+/agent-note-two-tab-memory-task-library-with-a-robot-icon/testing:
+  en: ef86d5e5830859e2
+  zh: 21fa503a3e3132c1

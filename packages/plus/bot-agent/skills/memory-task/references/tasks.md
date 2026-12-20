@@ -14,8 +14,8 @@
 | `types` | extract/organize 任务的记忆类型（`preference`、`lesson`、`fact`、`episodic`、`sop`）；perception 为空 |
 | `prompt` | 任务指令（非空）；作为绑定智能体的技能式提示词，由主动感知心跳调度执行 |
 | `enabled` | 任务级开关；停用后仍保留绑定，但该任务不执行 |
-| `builtin` | `true` 为包内置只读任务；`false` 为本地任务（自建或从市场安装） |
-| `installedFrom` | 本地任务的市场来源内置任务 id；自建或复制任务没有该字段 |
+| `builtin` | `true` 为包内置只读任务；`false` 为本地任务（自建或从内置任务安装） |
+| `installedFrom` | 本地任务的安装来源内置任务 id；自建或复制任务没有该字段 |
 
 记忆任务**没有 `trigger`（定时频率/触发方式）字段**；如果历史数据或旧调用携带 `trigger`，服务端会在读取/校验时忽略并剥离。
 
@@ -68,7 +68,7 @@
 
 ## `memory_task_copy`
 
-参数 `id`（必填，内置或本地均可）。复制为新的本地可编辑任务（新 id，`builtin: false`，复制名称、`description` 与提示词等字段，不继承绑定，不继承 `installedFrom`）。与市场安装的区别：复制用于改出一份新任务；安装用于把某个内置推荐任务登记为本地安装副本（同来源幂等）。
+参数 `id`（必填，内置或本地均可）。复制为新的本地可编辑任务（新 id，`builtin: false`，复制名称、`description` 与提示词等字段，不继承绑定，不继承 `installedFrom`）。与安装的区别：复制用于改出一份新任务；安装用于把某个内置推荐任务登记为本地安装副本（同来源幂等）。
 
 ## 与页面/接口的对应
 

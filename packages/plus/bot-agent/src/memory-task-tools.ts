@@ -25,7 +25,7 @@ export const MEMORY_TASK_TOOL_DISCLOSURE = Object.freeze({
 
 /** Dependencies the memory task tools need from the host plugin. */
 export interface MemoryTaskToolDeps {
-  /** Shared CRUD, copy, and market-install operations. */
+  /** Shared CRUD, copy, and install operations. */
   readonly service: MemoryTaskService
   /** Resolve one bot for the binding tool. */
   readonly getBot: (botId: string) => { readonly id: string; readonly memoryPolicy: { readonly proactive: boolean; readonly taskIds: readonly string[] } } | undefined
@@ -223,9 +223,9 @@ export function registerMemoryTaskTools(ctx: Context, deps: MemoryTaskToolDeps):
 
   const installTool = defineTool({
     name: 'memory_task_install',
-    description: '把一个内置推荐（记忆任务市场）任务安装到本地：创建一个可编辑、可绑定到智能体记忆策略的本地副本。已安装过同一市场任务时返回已有副本（created=false）。',
+    description: '把一个内置任务安装到本地：创建一个可编辑、可绑定到智能体记忆策略的本地副本。已安装过同一内置任务时返回已有副本（created=false）。',
     parameters: {
-      id: { type: 'string', required: true, description: '内置市场任务的 id（如 memory-guardian、proactive-heartbeat、proactive-14）。' },
+      id: { type: 'string', required: true, description: '内置任务的 id（如 memory-guardian、proactive-heartbeat、proactive-14）。' },
     },
     group,
     disclosure,

@@ -19,7 +19,7 @@ const PACKAGE_JSON = fileURLToPath(new URL('../package.json', import.meta.url))
 const SKILL_DIRS = Object.fromEntries(SKILL_NAMES.map(name => [name, fileURLToPath(new URL(`../skills/${name}/`, import.meta.url))])) as Record<typeof SKILL_NAMES[number], string>
 const EXPECTED_REFERENCES: Record<typeof SKILL_NAMES[number], string[]> = {
   'agent-authoring': ['create.md', 'fields.md', 'memory.md', 'tools.md'],
-  'memory-task': ['binding.md', 'market.md', 'tasks.md'],
+  'memory-task': ['binding.md', 'install.md', 'tasks.md'],
 }
 
 /** Read one simple frontmatter field from a SKILL.md source. */
@@ -55,7 +55,7 @@ describe('bundled skill carriers', () => {
       const memoryTask = await ctx.skills.get('memory-task', {})
       expect(memoryTask?.metadata?.sections).toEqual([
         { ref: 'references/tasks.md', tools: ['memory-task'] },
-        { ref: 'references/market.md', tools: ['memory-task'] },
+        { ref: 'references/install.md', tools: ['memory-task'] },
         { ref: 'references/binding.md', tools: ['memory-task'] },
       ])
       expect((await ctx.skills.get('agent-authoring', {}))?.metadata).toEqual({
@@ -103,7 +103,7 @@ describe('bundled skill carriers', () => {
     expect(candidate!.metadata).toEqual({
       sections: [
         { ref: 'references/tasks.md', tools: ['memory-task'] },
-        { ref: 'references/market.md', tools: ['memory-task'] },
+        { ref: 'references/install.md', tools: ['memory-task'] },
         { ref: 'references/binding.md', tools: ['memory-task'] },
       ],
     })
