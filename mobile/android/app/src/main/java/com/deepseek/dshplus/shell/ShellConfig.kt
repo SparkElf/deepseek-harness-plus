@@ -7,8 +7,8 @@ import java.net.URISyntaxException
 
 /**
  * URL 配置位：bridge 中继 URL（默认加载中继 /bridge/ 手机页）与直连 URL（开发/冒烟）。
- * 构建期 BuildConfig 默认值 + 运行期 intent extra 覆盖；壳不打包 UI、不参与降级资产根探测
- * （特性探测唯一 owner 是 bridge 手机页，M1 契约）。
+ * 中继优先级：运行期 intent extra relayUrl > 壳内设置保存的地址（SharedPreferences）> 构建期默认值；
+ * 壳不打包 UI、不参与降级资产根探测（特性探测唯一 owner 是 bridge 手机页，M1 契约）。
  */
 class ShellConfig private constructor(
     val relayBaseUrl: String,
@@ -33,15 +33,63 @@ class ShellConfig private constructor(
         const val EXTRA_RELAY_URL = "relayUrl"
         const val EXTRA_DIRECT_URL = "directUrl"
         const val EXTRA_BIOMETRIC_IDLE_LOCK_SECONDS = "biometricIdleLockSeconds"
+        const val PREFS_NAME = "dsh_shell"
+        const val PREF_RELAY_URL = "relay_base_url"
 
         fun from(intent: Intent?, context: Context): ShellConfig {
             val relay = intent?.getStringExtra(EXTRA_RELAY_URL)?.takeIf { it.isNotEmpty() }
+                ?: savedRelayUrl(context)
                 ?: BuildConfig.RELAY_BASE_URL
             val direct = intent?.getStringExtra(EXTRA_DIRECT_URL)?.takeIf { it.isNotEmpty() }
                 ?: BuildConfig.DIRECT_BASE_URL
             val idleLock = intent?.getIntExtra(EXTRA_BIOMETRIC_IDLE_LOCK_SECONDS, -1)?.takeIf { it > 0 }
                 ?: BuildConfig.BIOMETRIC_IDLE_LOCK_SECONDS
             return ShellConfig(relay, direct, idleLock)
+        }
+
+        /** 读取已保存的中继地址；缺失或损坏时返回 null（回落到构建期默认值）。 */
+        fun savedRelayUrl(context: Context): String? =
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getString(PREF_RELAY_URL, null)
+                ?.let { normalizeRelayUrl(it) }
+
+        /** 校验并保存中继地址；地址非法返回 false 且不落盘。 */
+        fun saveRelayUrl(context: Context, raw: String): Boolean {
+            val normalized = normalizeRelayUrl(raw) ?: return false
+            return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit().putString(PREF_RELAY_URL, normalized).commit()
+        }
+
+        /** 清除已保存的中继地址（恢复构建期默认值）。 */
+        fun clearSavedRelayUrl(context: Context) {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit().remove(PREF_RELAY_URL).commit()
+        }
+
+        /**
+         * 校验用户输入并规范化为 `<scheme>://<host>[:<port>]/bridge/`。
+         * 仅接受 http(s)；拒绝用户信息、查询串、片段与 /bridge 以外的路径；默认端口省略。
+         */
+        fun normalizeRelayUrl(raw: String): String? {
+            val value = raw.trim()
+            if (value.isEmpty()) return null
+            val uri = try {
+                URI(value)
+            } catch (_: URISyntaxException) {
+                return null
+            }
+            val scheme = uri.scheme?.lowercase() ?: return null
+            if (scheme != "http" && scheme != "https") return null
+            val host = uri.host?.lowercase()?.takeIf { it.isNotEmpty() } ?: return null
+            if (uri.rawUserInfo != null || uri.rawQuery != null || uri.rawFragment != null) return null
+            val trimmedPath = (uri.path ?: "").trimEnd('/')
+            if (trimmedPath.isNotEmpty() && trimmedPath != "/bridge") return null
+            val port = uri.port
+            if (port != -1 && (port < 1 || port > 65535)) return null
+            val defaultPort = if (scheme == "https") 443 else 80
+            val hostPart = if (host.contains(':') && !host.startsWith("[")) "[$host]" else host
+            val portPart = if (port != -1 && port != defaultPort) ":$port" else ""
+            return "$scheme://$hostPart$portPart/bridge/"
         }
 
         /**

@@ -27,7 +27,7 @@ focused 测试：`node --test mobile/android/apk-size-gate.test.mjs`（门值/�
 
 ## 配置位
 
-- 中继 URL：构建期 -Pdsh.relayUrl=<url>（默认 https://www.tokensfree.eu.cc/bridge/ ，与 mobile-bridge 插件默认一致）；运行期 intent extra relayUrl。
+- 中继 URL：优先级为运行期 intent extra relayUrl > App 内「桥接服务设置」保存的地址 > 构建期 -Pdsh.relayUrl=<url>（默认 https://www.tokensfree.eu.cc/bridge/ ，与 mobile-bridge 插件默认一致）。App 右上角的半透明齿轮按钮在页面加载失败时也能打开设置对话框：仅接受 http(s) 地址（建议 HTTPS），路径为空或 /bridge，保存时规范化为 `<scheme>://<host>[:<port>]/bridge/`；地址持久化在 SharedPreferences `dsh_shell` / `relay_base_url`，保存后重建 GeckoSession 并加载新地址；「恢复默认」清除该键并加载构建期默认地址。
 - 直连 URL：构建期 -Pdsh.directUrl=<url>（开发/冒烟直载 DSH web）；运行期 intent extra directUrl。
 - edition：-Pdsh.edition=public 或 police（警官 overlay 注入位）。
 - ABI：-Pdsh.abi=arm64-v8a（默认）或 x86_64（模拟器）等。

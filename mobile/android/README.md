@@ -27,7 +27,7 @@ Focused test: `node --test mobile/android/apk-size-gate.test.mjs` (gate value/bo
 
 ## Configuration slots
 
-- Relay URL: build-time -Pdsh.relayUrl=<url> (default https://www.tokensfree.eu.cc/bridge/ , matching the mobile-bridge plugin default); runtime intent extra relayUrl.
+- Relay URL: priority is runtime intent extra relayUrl > the address saved by the in-app “Bridge service settings” > build-time -Pdsh.relayUrl=<url> (default https://www.tokensfree.eu.cc/bridge/ , matching the mobile-bridge plugin default). The translucent gear button at the app's top-right opens the settings dialog even when the page fails to load: it accepts only http(s) addresses (HTTPS recommended) with an empty path or /bridge, normalizes to `<scheme>://<host>[:<port>]/bridge/` on save, persists in SharedPreferences `dsh_shell` / `relay_base_url`, and rebuilds the GeckoSession to load the new address; “Restore default” clears that key and loads the build-time default.
 - Direct URL: build-time -Pdsh.directUrl=<url> (dev/smoke loads DSH web directly); runtime intent extra directUrl.
 - edition: -Pdsh.edition=public or police (the police overlay injection slot).
 - ABI: -Pdsh.abi=arm64-v8a (default) or x86_64 (emulator), etc.

@@ -14,7 +14,7 @@ import java.util.concurrent.CopyOnWriteArrayList
  */
 class GeckoBridge(
     private val runtime: GeckoRuntime,
-    private val config: ShellConfig,
+    private val currentConfig: () -> ShellConfig,
     private val dispatcher: BridgeDispatcher,
     private val currentUrl: () -> String?,
     private val currentNetworkState: () -> String,
@@ -44,7 +44,7 @@ class GeckoBridge(
                     ports.add(port)
                     port.setDelegate(object : WebExtension.PortDelegate {
                         override fun onPortMessage(message: Any, port: WebExtension.Port) {
-                            if (!config.isAllowedOrigin(currentUrl())) {
+                            if (!currentConfig().isAllowedOrigin(currentUrl())) {
                                 Log.d(TAG, "bridge port disconnected: origin gate")
                                 port.disconnect()
                                 return
@@ -82,7 +82,7 @@ class GeckoBridge(
 
     /** 推送到达 → 向全部已连接页面发 push.event（payload 闭集 {kind}）。 */
     fun emitPushEvent(kind: String) {
-        if (!config.isAllowedOrigin(currentUrl())) return
+        if (!currentConfig().isAllowedOrigin(currentUrl())) return
         val message = dispatcher.pushEventMessage(kind) ?: return
         for (port in ports) port.postMessage(message)
     }
@@ -98,7 +98,7 @@ class GeckoBridge(
 
     /** 网络状态变化 → 向全部已连接页面发 network.state（payload 闭集 {type}）。 */
     fun emitNetworkState(type: String) {
-        if (!config.isAllowedOrigin(currentUrl())) return
+        if (!currentConfig().isAllowedOrigin(currentUrl())) return
         val message = networkStateMessage(type) ?: return
         for (port in ports) port.postMessage(message)
     }
