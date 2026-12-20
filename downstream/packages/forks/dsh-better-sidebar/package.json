@@ -1,6 +1,6 @@
 {
   "name": "@sparkelf/dsh-better-sidebar",
-  "version": "0.35.2-sparkelf.2",
+  "version": "0.35.2-sparkelf.3",
   "description": "A genuinely better sidebar & bottom workbench for DeepSeek Harness — an out-of-the-box dev workbench, deeply customizable in Settings → Side card with one-click fallback to official tabs.",
   "icon": "./icon.svg",
   "license": "MIT",

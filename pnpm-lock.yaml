@@ -5789,7 +5789,7 @@ importers:
         specifier: ^0.5.7
         version: link:../../../downstream/packages/plugins/api-client
       '@sparkelf/dsh-better-sidebar':
-        specifier: ^0.35.2-sparkelf.2
+        specifier: ^0.35.2-sparkelf.3
         version: link:../../../downstream/packages/forks/dsh-better-sidebar
       '@sparkelf/dsh-bilibili':
         specifier: ^0.1.1
