@@ -5,12 +5,14 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.graphics.Color
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.FragmentActivity
 import org.mozilla.geckoview.GeckoResult
@@ -27,6 +29,7 @@ class MainActivity : FragmentActivity() {
 
     private lateinit var config: ShellConfig
     private lateinit var geckoView: GeckoView
+    private lateinit var rootView: FrameLayout
     private lateinit var bridge: GeckoBridge
     private lateinit var networkMonitor: NetworkMonitor
     private var session: GeckoSession? = null
@@ -34,6 +37,14 @@ class MainActivity : FragmentActivity() {
     private var currentUrl: String? = null
     private var cameraCallback: GeckoSession.PermissionDelegate.Callback? = null
     private var pendingFile: PendingFile? = null
+
+    /** Paint the bars' backing area to match the page theme and flip the system icon color. */
+    private fun applySystemBarTheme(dark: Boolean) {
+        rootView.setBackgroundColor(if (dark) Color.parseColor("#151517") else Color.WHITE)
+        val controller = WindowCompat.getInsetsController(window, rootView)
+        controller.isAppearanceLightStatusBars = !dark
+        controller.isAppearanceLightNavigationBars = !dark
+    }
 
     private class PendingFile(
         val prompt: GeckoSession.PromptDelegate.FilePrompt,
@@ -68,10 +79,10 @@ class MainActivity : FragmentActivity() {
         geckoView = GeckoView(this)
         // targetSdk 35+ enforces edge-to-edge on Android 15+: keep the web content
         // clear of the status bar, cutout, navigation bar and the on-screen IME.
-        val root = FrameLayout(this)
-        root.addView(geckoView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        setContentView(root)
-        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+        rootView = FrameLayout(this)
+        rootView.addView(geckoView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        setContentView(rootView)
+        ViewCompat.setOnApplyWindowInsetsListener(rootView) { view, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime() or WindowInsetsCompat.Type.displayCutout(),
             )
@@ -86,7 +97,7 @@ class MainActivity : FragmentActivity() {
             biometricPort = BiometricPortImpl(this),
         )
         networkMonitor = NetworkMonitor(this) { type -> bridge.emitNetworkState(type) }
-        bridge = GeckoBridge(runtime, config, BridgeDispatcher(registry), { currentUrl }, { networkMonitor.current })
+        bridge = GeckoBridge(runtime, config, BridgeDispatcher(registry), { currentUrl }, { networkMonitor.current }) { dark -> applySystemBarTheme(dark) }
         bridge.install()
         networkMonitor.register()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

@@ -19,3 +19,23 @@
     browser.runtime.sendMessage({ __dshReq: true, message: data.message });
   });
 })();
+
+// 主题上报：DSH Web 用 body[data-ds-dark-theme] 标深色，手机登录页用 html[data-theme=dark]。
+// 壳据此给状态栏/导航栏区域上色与反色图标。
+(function () {
+  "use strict";
+  var last = null;
+  function report() {
+    var dark = (document.body && document.body.hasAttribute("data-ds-dark-theme")) === true
+      || (document.documentElement && document.documentElement.getAttribute("data-theme") === "dark");
+    if (dark === last) return;
+    last = dark;
+    try { browser.runtime.sendMessage({ __dshTheme: dark }); } catch (error) {}
+  }
+  report();
+  window.addEventListener("DOMContentLoaded", report);
+  window.addEventListener("load", report);
+  new MutationObserver(report).observe(document, {
+    childList: true, subtree: true, attributes: true, attributeFilter: ["data-ds-dark-theme", "data-theme"],
+  });
+})();
