@@ -1,7 +1,7 @@
 /**
  * Durable memory task operations shared by the HTTP routes and the model-facing
  * memory-task tools: listing, creating, updating, deleting, copying, and
- * installing one built-in market task into a local editable copy.
+ * installing one built-in task into a local editable copy.
  *
  * The `memory_tasks` storage domain is authoritative. When `memoryTasksDir` is
  * configured (the team profile points it at a directory on the persistent
@@ -70,7 +70,7 @@ export interface MemoryTaskService {
   remove(id: unknown): Promise<void>
   /** Copy one task into a new local editable task. */
   copy(id: unknown): Promise<MemoryTask>
-  /** Install one built-in market task as a local copy, idempotently. */
+  /** Install one built-in task as a local copy, idempotently. */
   install(id: unknown): Promise<{ readonly task: MemoryTask; readonly created: boolean }>
   /** Restore local tasks from the configured mirror directory when the domain lacks them. */
   hydrate(): Promise<void>
@@ -199,7 +199,7 @@ export function createMemoryTaskService(options: MemoryTaskServiceOptions): Memo
     const catalogSource = BUILTIN_MEMORY_TASKS.find(task => task.id === id)
     const source = storedSource ?? catalogSource
     if (source === undefined) throw new MemoryTaskError(404, 'unknown memory task')
-    if (!source.builtin) throw new MemoryTaskError(400, 'only built-in market tasks can be installed')
+    if (!source.builtin) throw new MemoryTaskError(400, 'only built-in tasks can be installed')
     const existing = [...table.entries()].map(([, task]) => task)
       .find(task => !task.builtin && task.installedFrom === source.id)
     if (existing !== undefined) return { task: existing, created: false }

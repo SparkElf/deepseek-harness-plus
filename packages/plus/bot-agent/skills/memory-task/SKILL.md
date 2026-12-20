@@ -1,11 +1,11 @@
 ---
 name: memory-task
 summary: 记忆任务的查看、新建、修改、复制、安装与智能体绑定
-description: "查看、新建、修改、删除、复制 DSH 记忆任务，把内置推荐任务安装到本地，或把记忆任务绑定到智能体记忆策略时使用。用户说「新建记忆任务」「看看有哪些记忆任务」「安装记忆守护/主动感知任务」「给这个智能体配记忆任务」「记忆任务市场」时先读本技能，再按任务读对应参考。English triggers: list, create, edit, delete, copy, install or bind DSH memory tasks, memory task market, per-agent memory policy. 不触发：配置智能体的其他字段（那是 agent-authoring）；写记忆本身（那是 memory）；编写 DSH 技能（那是 skill-authoring）。"
+description: "查看、新建、修改、删除、复制 DSH 记忆任务，把内置推荐任务安装到本地，或把记忆任务绑定到智能体记忆策略时使用。用户说「新建记忆任务」「看看有哪些记忆任务」「安装记忆守护/主动感知任务」「给这个智能体配记忆任务」时先读本技能，再按任务读对应参考。English triggers: list, create, edit, delete, copy, install or bind DSH memory tasks, per-agent memory policy. 不触发：配置智能体的其他字段（那是 agent-authoring）；写记忆本身（那是 memory）；编写 DSH 技能（那是 skill-authoring）。"
 sections:
   - ref: references/tasks.md
     tools: [memory-task]
-  - ref: references/market.md
+  - ref: references/install.md
     tools: [memory-task]
   - ref: references/binding.md
     tools: [memory-task]
@@ -21,7 +21,7 @@ sections:
 
 - 要看当前有哪些记忆任务、某个任务是什么类型/维度；
 - 要新建、修改、删除或复制本地记忆任务；
-- 要把内置推荐（记忆任务市场）任务安装到本地、查安装状态；
+- 要把内置推荐任务安装到本地、查安装状态；
 - 要给某个智能体绑定或解绑记忆任务。
 
 ## 按任务选参考
@@ -29,7 +29,7 @@ sections:
 | 你的任务 | 读哪份参考 | 会得到什么 |
 |---|---|---|
 | 列表、新建、修改、删除、复制记忆任务；字段校验与工具参数 | [references/tasks.md](references/tasks.md) | `memory_task_list/create/update/delete/copy` 的参数、输出与校验规则 |
-| 记忆任务市场与安装到本地：内置目录、`installedFrom`、持久卷目录 | [references/market.md](references/market.md) | 市场安装语义、`memory_task_install`、本地存储目录配置 |
+| 内置任务与安装到本地：内置目录、`installedFrom`、持久卷目录 | [references/install.md](references/install.md) | 安装语义、`memory_task_install`、本地存储目录配置 |
 | 绑定到智能体记忆策略：`memoryPolicy.taskIds`、执行归属与主动能力开关 | [references/binding.md](references/binding.md) | `memory_task_bind`、绑定规则、与主动感知调度的关系与界面入口 |
 
 加载参考用 `skill` 工具的 `ref` 参数，例如 `skill({ name: "memory-task", ref: "references/tasks.md" })`；运行环境里的 `skill` 工具没有 `ref` 参数时，直接读取对应文件。读到任意一份参考都会解锁 `memory-task` 工具组。

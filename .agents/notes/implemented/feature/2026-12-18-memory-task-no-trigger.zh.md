@@ -16,7 +16,7 @@
 
 **旧每任务自动化只暂停不删除。** 启动与策略同步会暂停绑定到该智能体的活跃 `记忆任务:<taskId> · <智能体名>` 自动化；删除记忆任务时删除对应旧自动化；删除智能体时暂停其旧自动化。标题以 `记忆守护会话` 开头的任务与 proactive-agent 的 `proactive:` 调度不受影响。
 
-**记忆任务卡片照技能中心样式。** 记忆任务库使用单列技能中心行：每类图标、标题、一行 `description` 一句话介绍（为空时回落提示词第一句；类型/维度留在卡片悬停提示）、启用开关与「…」菜单，市场安装按钮位于行尾。编辑器不含触发字段。
+**记忆任务卡片照技能中心样式。** 记忆任务库使用单列技能中心行：机器人图标、标题、一行 `description` 一句话介绍（为空时回落提示词第一句；类型/维度留在卡片悬停提示）、启用开关与「…」菜单。编辑器不含触发字段。
 
 本变更取代 [每智能体记忆任务与主动能力](2026-12-17-agent-memory-policy.zh.md) 中的触发模型和每任务自动化归属。
 
@@ -37,4 +37,4 @@
 
 ## 测试
 
-`packages/plus/bot-agent/tests/memory-tasks.spec.ts` 覆盖目录、校验、退役 `trigger` 剥离与旧自动化清理；`memory-task-routes.spec.ts` 覆盖 CRUD、复制、启动清理与不碰 proactive 调度；`memory-tasks-panel.client.spec.tsx` 覆盖技能中心式行、编辑器与市场安装；`downstream/packages/plugins/proactive-agent/tests/plugin.spec.ts` 覆盖挂载 `botAgent` 时的主动调度同步。
+`packages/plus/bot-agent/tests/memory-tasks.spec.ts` 覆盖目录、校验、退役 `trigger` 剥离与旧自动化清理；`memory-task-routes.spec.ts` 覆盖 CRUD、复制、启动清理与不碰 proactive 调度；`memory-tasks-panel.client.spec.tsx` 覆盖技能中心式行、编辑器与内置页签行菜单安装；`downstream/packages/plugins/proactive-agent/tests/plugin.spec.ts` 覆盖挂载 `botAgent` 时的主动调度同步。

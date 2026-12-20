@@ -1,9 +1,9 @@
 /**
- * Memory task library: browse built-in tasks, locally installed or user-created
- * tasks, and the built-in recommendation market; search and filter by kind;
- * install market tasks as local editable copies; toggle local tasks; create,
- * edit, copy, and delete tasks. Built-in tasks are read-only and are referenced
- * by agents only after installation creates a local copy.
+ * Memory task library: browse built-in tasks and locally installed or
+ * user-created tasks; search and filter by kind; install or copy built-in tasks
+ * as local editable copies; toggle local tasks; create, edit, copy, and delete
+ * tasks. Built-in tasks are read-only and are referenced by agents only after a
+ * local copy exists.
  *
  * @module @sparkelf/dsh-bot-agent/client/MemoryTasksPanel
  */
@@ -52,7 +52,7 @@ export interface MemoryTasksPanelProps {
   update: (id: string, draft: MemoryTaskDraftWire) => Promise<MemoryTaskWire>
   remove: (id: string) => Promise<void>
   copy: (id: string) => Promise<MemoryTaskWire>
-  /** Install one built-in market task into a local editable copy. */
+  /** Install one built-in task into a local editable copy. */
   install?: ((id: string) => Promise<MemoryTaskWire>) | undefined
 }
 
@@ -68,7 +68,7 @@ interface FormState {
 }
 
 /** Top-level sections of the memory task page. */
-type MemoryTaskTab = 'builtin' | 'personal' | 'market'
+type MemoryTaskTab = 'builtin' | 'personal'
 
 /** Kind filter value. */
 type KindFilter = 'all' | MemoryTaskKindWire
@@ -180,8 +180,7 @@ export function MemoryTasksPanel({
     return map
   }, [localTasks])
 
-  const marketTasks = builtinTasks
-  const tabTasks = tab === 'builtin' ? builtinTasks : tab === 'personal' ? localTasks : marketTasks
+  const tabTasks = tab === 'builtin' ? builtinTasks : localTasks
   const kindCounts = useMemo(() => {
     const counts = new Map<MemoryTaskKindWire, number>()
     for (const task of tabTasks) counts.set(task.kind, (counts.get(task.kind) ?? 0) + 1)
@@ -272,13 +271,10 @@ export function MemoryTasksPanel({
   const tabRows: readonly { value: MemoryTaskTab; label: string; count: number }[] = [
     { value: 'builtin', label: t('memoryTasksTabBuiltin'), count: builtinTasks.length },
     { value: 'personal', label: t('memoryTasksTabPersonal'), count: localTasks.length },
-    { value: 'market', label: t('memoryTasksTabMarket'), count: marketTasks.length },
   ]
   const hint = tab === 'builtin'
     ? t('memoryTaskBuiltinHint')
-    : tab === 'personal'
-      ? t('memoryTaskPersonalHint')
-      : t('memoryTaskMarketHint')
+    : t('memoryTaskPersonalHint')
 
   const editor = (
     <div className={css.form} data-memory-task-editor>
@@ -392,21 +388,6 @@ export function MemoryTasksPanel({
         tooltip={memoryTaskMetaText(task, t)}
         trailing={(
           <>
-            {source === 'market' && (installedCopy === undefined ? (
-              <Button
-                variant="primary"
-                size="sm"
-                disabled={busyId !== null || install === undefined}
-                icon={busyId === task.id ? undefined : <IconDownloadOutlineRegular size={14} />}
-                onClick={() => { installTask(task) }}
-              >
-                {busyId === task.id ? t('memoryTaskInstalling') : t('memoryTaskInstall')}
-              </Button>
-            ) : (
-              <span className={css.installedTag} data-market-installed>
-                {t('memoryTaskInstalled')}
-              </span>
-            ))}
             <button
               type="button"
               className={shownEnabled && toggleTarget !== undefined ? css.switch + ' ' + css.switchOn : css.switch}

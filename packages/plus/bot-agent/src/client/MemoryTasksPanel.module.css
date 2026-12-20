@@ -276,19 +276,6 @@
   transform: translateX(16px);
 }
 
-.installedTag {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: var(--dsw-alias-interactive-bg-hover);
-  color: var(--dsw-alias-state-success-primary);
-  font-size: 11px;
-  line-height: 16px;
-  white-space: nowrap;
-}
-
 .dialog {
   width: min(560px, 100%);
   color-scheme: light;

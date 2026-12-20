@@ -1,9 +1,9 @@
 /**
  * Searchable multi-select tag picker for the agent memory policy. Selected
  * tasks render as removable chips; typing filters the local candidate list
- * (installed copies and user-created tasks only, since built-in market tasks
- * must be installed locally before an agent can reference them); clicking an
- * option toggles it without closing the list.
+ * (installed copies and user-created tasks only, since built-in tasks must be
+ * installed locally before an agent can reference them); clicking an option
+ * toggles it without closing the list.
  *
  * @module @sparkelf/dsh-bot-agent/client/MemoryTaskPicker
  */

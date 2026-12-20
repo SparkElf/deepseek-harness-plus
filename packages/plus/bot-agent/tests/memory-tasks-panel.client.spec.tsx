@@ -39,7 +39,7 @@ function props(over: Partial<MemoryTasksPanelProps> = {}): MemoryTasksPanelProps
   }
 }
 
-function tab(value: 'builtin' | 'personal' | 'market'): HTMLElement {
+function tab(value: 'builtin' | 'personal'): HTMLElement {
   return document.querySelector(`[data-memory-task-tab-button="${value}"]`) as HTMLElement
 }
 
@@ -50,15 +50,25 @@ async function openMenu(id: string): Promise<void> {
 }
 
 describe('memory tasks panel', () => {
-  it('renders built-in, personal, and market tabs with a card grid', async () => {
+  it('renders built-in and personal tabs with a card grid', async () => {
     render(<MemoryTasksPanel {...props()} />)
     expect(await screen.findByText(BUILTIN.name)).toBeTruthy()
     expect(tab('builtin').textContent).toContain(zh.memoryTasksTabBuiltin)
     expect(tab('builtin').textContent).toContain('2')
     expect(tab('personal').textContent).toContain('1')
-    expect(tab('market').textContent).toContain('2')
+    expect(document.querySelector('[data-memory-task-tab-button="market"]')).toBeNull()
+    expect(document.querySelectorAll('[data-memory-task-tab-button]')).toHaveLength(2)
     expect(document.querySelector('[data-memory-task-tab="builtin"]')).toBeTruthy()
+    const icons = Array.from(document.querySelectorAll('[data-memory-task] svg[data-memory-task-icon]'))
+    expect(icons).toHaveLength(2)
+    for (const icon of icons) {
+      expect(icon.getAttribute('viewBox')).toBe('0 0 36 36')
+      expect(icon.getAttribute('aria-hidden')).toBe('true')
+      expect(icon.querySelector('linearGradient')).toBeTruthy()
+      expect(icon.querySelectorAll('circle')).toHaveLength(3)
+    }
     expect(document.querySelector('[data-memory-task-icon="perception"]')).toBeTruthy()
+    expect(document.querySelector('[data-memory-task-icon="organize"]')).toBeTruthy()
     const grid = document.querySelector('[data-memory-tasks] ul') as HTMLUListElement
     expect(grid).toBeTruthy()
     expect(Array.from(grid.children).every(child => child.tagName === 'LI')).toBe(true)
@@ -77,11 +87,6 @@ describe('memory tasks panel', () => {
     expect(userCard.textContent).not.toContain('记忆类型')
     expect(document.querySelector('[data-memory-task="proactive-14"]')).toBeNull()
 
-    fireEvent.click(tab('market'))
-    expect(await screen.findByText(BUILTIN.name)).toBeTruthy()
-    const card = document.querySelector('[data-memory-task="proactive-14"]') as HTMLElement
-    expect(card.querySelector('button')?.textContent).not.toBeUndefined()
-    expect(card.textContent).toContain(zh.memoryTaskInstall)
   })
 
   it('filters cards with search text and category pills', async () => {
@@ -179,7 +184,7 @@ describe('memory tasks panel', () => {
     await waitFor(() => { expect(remove).toHaveBeenCalledWith('task-1') })
   })
 
-  it('installs a market task into a local copy and shows it under Personal', async () => {
+  it('installs a built-in task from the row menu into a local copy and shows it under Personal', async () => {
     let tasks = [BUILTIN, GUARDIAN, USER_TASK]
     const install = vi.fn(async (id: string) => {
       const copy: MemoryTaskWire = { ...BUILTIN, id: 'task-installed', builtin: false, installedFrom: id }
@@ -188,15 +193,10 @@ describe('memory tasks panel', () => {
     })
     render(<MemoryTasksPanel {...props({ list: vi.fn(async () => tasks), install })} />)
     await screen.findByText(BUILTIN.name)
-    fireEvent.click(tab('market'))
-    await screen.findByText(BUILTIN.name)
-    const card = document.querySelector('[data-memory-task="proactive-14"]') as HTMLElement
-    fireEvent.click(Array.from(card.querySelectorAll('button')).find(button => button.textContent?.includes(zh.memoryTaskInstall))!)
+    await openMenu('proactive-14')
+    fireEvent.click(await screen.findByText(zh.memoryTaskInstall))
     await waitFor(() => { expect(install).toHaveBeenCalledWith('proactive-14') })
     await waitFor(() => { expect(screen.getByText(zh.memoryTaskInstalledNotice)).toBeTruthy() })
-    await waitFor(() => {
-      expect(document.querySelector('[data-market-installed]')).toBeTruthy()
-    })
     fireEvent.click(tab('personal'))
     await waitFor(() => {
       expect(document.querySelector('[data-memory-task="task-installed"]')).toBeTruthy()
