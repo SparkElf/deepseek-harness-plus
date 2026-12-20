@@ -18,6 +18,7 @@ class GeckoBridge(
     private val dispatcher: BridgeDispatcher,
     private val currentUrl: () -> String?,
     private val currentNetworkState: () -> String,
+    private val onTheme: (Boolean) -> Unit,
 ) {
     private val ports = CopyOnWriteArrayList<WebExtension.Port>()
     private var pendingPushKind: String? = null
@@ -51,6 +52,10 @@ class GeckoBridge(
                             val request = message as? JSONObject
                             if (request == null) {
                                 port.postMessage(BridgeDispatcher.malformed())
+                                return
+                            }
+                            if (request.has("__dshTheme")) {
+                                onTheme(request.optBoolean("__dshTheme", false))
                                 return
                             }
                             dispatcher.handle(request) { response -> port.postMessage(response) }

@@ -57,6 +57,10 @@ browser.runtime.onMessage.addListener(function (data, sender) {
     tabs.add(sender.tab.id);
     return;
   }
+  if (typeof data.__dshTheme === "boolean") {
+    if (port) port.postMessage({ __dshTheme: data.__dshTheme });
+    return;
+  }
   if (data.__dshReq === true && data.message) {
     if (typeof data.message.id === "number") owners.set(data.message.id, sender.tab.id);
     if (port) port.postMessage(data.message);
