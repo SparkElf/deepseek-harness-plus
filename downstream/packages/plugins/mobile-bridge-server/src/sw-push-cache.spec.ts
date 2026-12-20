@@ -62,6 +62,7 @@ function makeCaches() {
 interface SwHarness {
   caches: ReturnType<typeof makeCaches>
   clientMessages: Array<Record<string, unknown>>
+  clientNavigations: string[]
   sockets: StubWebSocket[]
   waitUntil: Promise<unknown>[]
   failConnect?: boolean
@@ -112,11 +113,13 @@ class StubWebSocket {
 function bootSw(): SwHarness {
   const caches = makeCaches()
   const clientMessages: Array<Record<string, unknown>> = []
+  const clientNavigations: string[] = []
   const listeners = new Map<string, Array<(event: unknown) => void>>()
   const waitUntil: Promise<unknown>[] = []
   const harness: SwHarness & { failConnect?: boolean } = {
     caches,
     clientMessages,
+    clientNavigations,
     sockets: [],
     waitUntil,
     dispatchMessage: (data, ports = []) => {
@@ -148,7 +151,11 @@ function bootSw(): SwHarness {
     skipWaiting: () => {},
     clients: {
       claim: async () => {},
-      matchAll: async () => [{ postMessage: (message: Record<string, unknown>) => clientMessages.push(message) }],
+      matchAll: async () => [{
+        url: 'http://localhost/',
+        postMessage: (message: Record<string, unknown>) => clientMessages.push(message),
+        navigate: async (url: string) => { clientNavigations.push(url); return null },
+      }],
     },
     location: { origin: 'http://localhost' },
     registration: {},
@@ -410,6 +417,19 @@ describe('pair-confirmed handshake', () => {
     harness.dispatchMessage({ type: 'pair-confirmed' }, [{ postMessage: () => {} }])
     await new Promise(resolve => setTimeout(resolve, 20))
     expect(harness.sockets.length).toBeGreaterThan(0)
+    harness.closeSocket(1000)
+  })
+})
+
+describe('tunnel reconnect', () => {
+  it('reloads window clients after the tunnel comes back', async () => {
+    const harness = bootSw()
+    await pairSw(harness)
+    expect(harness.clientNavigations).toEqual([])
+    harness.closeSocket(1006)
+    harness.dispatchMessage({ type: 'page-visible' })
+    await new Promise(resolve => setTimeout(resolve, 40))
+    expect(harness.clientNavigations).toEqual(['http://localhost/'])
     harness.closeSocket(1000)
   })
 })
