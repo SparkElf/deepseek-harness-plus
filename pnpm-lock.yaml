@@ -5825,7 +5825,7 @@ importers:
         specifier: ^0.1.5
         version: link:../../../downstream/packages/plugins/mineru
       '@sparkelf/dsh-mobile-bridge':
-        specifier: ^0.2.26
+        specifier: ^0.2.27
         version: link:../../../downstream/packages/plugins/mobile-bridge
       '@sparkelf/dsh-office-viewer-fonts':
         specifier: ^0.1.10
