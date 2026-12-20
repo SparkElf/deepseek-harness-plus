@@ -527,8 +527,24 @@ self.addEventListener('message', event => {
 
 let wsPromise = null
 let wsValue = null
+let tunnelEverOpened = false
 let counter = 0
 const pending = new Map()
+
+// 隧道断线重连后，页面里的应用 WebSocket 随旧隧道一并被 reject，客户端自己不会重建：
+// 重新加载窗口，让页面在新隧道上重新订阅。
+function reloadWindowsAfterReconnect() {
+  void self.clients.matchAll({ type: 'window' }).then(clients => {
+    for (const client of clients) {
+      if (typeof client.navigate !== 'function') continue
+      try {
+        void Promise.resolve(client.navigate(client.url)).catch(error => { console.error('[dsh-mobile-bridge] reconnect reload failed', error) })
+      } catch (error) {
+        console.error('[dsh-mobile-bridge] reconnect reload failed', error)
+      }
+    }
+  }).catch(error => { console.error('[dsh-mobile-bridge] reconnect reload lookup failed', error) })
+}
 
 function wsReady() {
   if (wsPromise) return wsPromise
@@ -536,10 +552,13 @@ function wsReady() {
     const ws = new WebSocket(location.origin.replace(/^http/, 'ws') + '/ws/client')
     wsValue = ws
     ws.onopen = () => {
+      const reconnected = tunnelEverOpened
+      tunnelEverOpened = true
       lastAckAt = Date.now()
       setOffline(false)
       scheduleHeartbeat()
       resolve(ws)
+      if (reconnected) reloadWindowsAfterReconnect()
     }
     ws.onerror = () => {
       const error = new Error('bridge socket failed')
@@ -592,63 +611,67 @@ function wsReady() {
       settlePending()
       scheduleHeartbeat()
     }
+    // 帧必须按到达顺序解密/投递：解密是异步的，逐帧并发会让大帧（快照）被后面的小帧插队。
+    let inbound = Promise.resolve()
     ws.onmessage = event => {
-      const frame = JSON.parse(event.data)
-      if (frame.heartbeat === true) { lastAckAt = Date.now(); return }
-      const entry = pending.get(frame.id)
-      if (!entry) { void consumeNotify(frame); return }
-      if (entry.websocketPort) {
-        void decryptJSON(entry.key, frame.blob).then(payload => {
-          if (payload.kind === 'websocket-open' && entry.openTimer != null) { clearTimeout(entry.openTimer); entry.openTimer = null }
-          entry.websocketPort.postMessage(payload)
-          if (payload.kind === 'websocket-close') { entry.websocketPort.close(); pending.delete(frame.id) }
-        }).catch(error => {
-          console.error('[dsh-mobile-bridge] application websocket response failed', error)
-          entry.websocketPort.postMessage({ kind: 'websocket-error', message: error.message })
-          pending.delete(frame.id)
-        })
-        return
-      }
-      if (frame.end) { entry.controller.close(); pending.delete(frame.id); return }
-      void (async () => {
-        if (frame.stream) { const head = await decryptJSON(entry.key, frame.blob); entry.status = head.status; entry.headers = head.headers; entry.resolve(); return }
-        if (frame.chunk !== undefined) { const payload = await decryptJSON(entry.key, frame.chunk); const bytes = base64ToBytes(payload.d); entry.controller.enqueue(bytes); return }
-        const full = await decryptJSON(entry.key, frame.blob)
-        let body = base64ToBytes(full.body ?? '')
-        if (full.compression === 'gzip') {
-          const decompressed = new Blob([body]).stream().pipeThrough(new DecompressionStream('gzip'))
-          body = new Uint8Array(await new Response(decompressed).arrayBuffer())
-        }
-        setOffline(false)
-        if (entry.sessionRead && full.status === 304) {
-          let replayed = null
-          try {
-            replayed = await serveCachedSession(entry.sessionRead)
-          } catch (error) {
-            console.error('[dsh-mobile-bridge] session cache revalidation replay failed', error)
-          }
-          if (replayed) {
-            pending.delete(frame.id)
-            entry.resolve(replayed)
+      inbound = inbound.then(async () => {
+        const frame = JSON.parse(event.data)
+        if (frame.heartbeat === true) { lastAckAt = Date.now(); return }
+        const entry = pending.get(frame.id)
+        if (!entry) { await consumeNotify(frame); return }
+        try {
+          if (entry.websocketPort) {
+            const payload = await decryptJSON(entry.key, frame.blob)
+            if (payload.kind === 'websocket-open' && entry.openTimer != null) { clearTimeout(entry.openTimer); entry.openTimer = null }
+            entry.websocketPort.postMessage(payload)
+            if (payload.kind === 'websocket-close') { entry.websocketPort.close(); pending.delete(frame.id) }
             return
           }
+          if (frame.end) { entry.controller.close(); pending.delete(frame.id); return }
+          if (frame.stream) { const head = await decryptJSON(entry.key, frame.blob); entry.status = head.status; entry.headers = head.headers; entry.resolve(); return }
+          if (frame.chunk !== undefined) { const payload = await decryptJSON(entry.key, frame.chunk); const bytes = base64ToBytes(payload.d); entry.controller.enqueue(bytes); return }
+          const full = await decryptJSON(entry.key, frame.blob)
+          let body = base64ToBytes(full.body ?? '')
+          if (full.compression === 'gzip') {
+            const decompressed = new Blob([body]).stream().pipeThrough(new DecompressionStream('gzip'))
+            body = new Uint8Array(await new Response(decompressed).arrayBuffer())
+          }
+          setOffline(false)
+          if (entry.sessionRead && full.status === 304) {
+            let replayed = null
+            try {
+              replayed = await serveCachedSession(entry.sessionRead)
+            } catch (error) {
+              console.error('[dsh-mobile-bridge] session cache revalidation replay failed', error)
+            }
+            if (replayed) {
+              pending.delete(frame.id)
+              entry.resolve(replayed)
+              return
+            }
+          }
+          if (entry.sessionRead && full.status === 200) {
+            void snapshotSessionResponse(entry.sessionRead, full.status, full.headers, body).catch(error => { console.error('[dsh-mobile-bridge] session cache snapshot failed', error) })
+          }
+          if ((full.headers?.['content-type'] ?? '').includes('text/html')) {
+            let html = new TextDecoder().decode(body)
+            if (!html.includes('/bridge/socket-client.js')) html = html.replace('</head>', '${PWA_HEAD}' + '<script src="/bridge/socket-client.js"></script><script src="/bridge/shell-guard.js"></script></head>')
+            else if (!html.includes('/bridge/manifest.webmanifest')) html = html.replace('</head>', '${PWA_HEAD}' + '</head>')
+            body = new TextEncoder().encode(html)
+          }
+          pending.delete(frame.id)
+          const response = new Response(body, { status: full.status, headers: full.headers })
+          if (entry.cache && entry.cacheKey && full.status === 200) {
+            void entry.cache.put(entry.cacheKey, response.clone()).catch(error => { console.error('[dsh-mobile-bridge] asset cache put failed', error) })
+          }
+          entry.resolve(response)
+        } catch (error) {
+          console.error('[dsh-mobile-bridge] response decrypt failed', error)
+          if (entry.websocketPort) { entry.websocketPort.postMessage({ kind: 'websocket-error', message: error.message }); pending.delete(frame.id) }
+          else if (entry.controller) entry.controller.error(error)
+          else entry.reject(error)
         }
-        if (entry.sessionRead && full.status === 200) {
-          void snapshotSessionResponse(entry.sessionRead, full.status, full.headers, body).catch(error => { console.error('[dsh-mobile-bridge] session cache snapshot failed', error) })
-        }
-        if ((full.headers?.['content-type'] ?? '').includes('text/html')) {
-          let html = new TextDecoder().decode(body)
-          if (!html.includes('/bridge/socket-client.js')) html = html.replace('</head>', '${PWA_HEAD}' + '<script src="/bridge/socket-client.js"></script><script src="/bridge/shell-guard.js"></script></head>')
-          else if (!html.includes('/bridge/manifest.webmanifest')) html = html.replace('</head>', '${PWA_HEAD}' + '</head>')
-          body = new TextEncoder().encode(html)
-        }
-        pending.delete(frame.id)
-        const response = new Response(body, { status: full.status, headers: full.headers })
-        if (entry.cache && entry.cacheKey && full.status === 200) {
-          void entry.cache.put(entry.cacheKey, response.clone()).catch(error => { console.error('[dsh-mobile-bridge] asset cache put failed', error) })
-        }
-        entry.resolve(response)
-      })().catch(error => { console.error('[dsh-mobile-bridge] response decrypt failed', error); if (entry.controller) entry.controller.error(error); else entry.reject(error); pending.delete(frame.id) })
+      }).catch(error => { console.error('[dsh-mobile-bridge] relay frame handling failed', error) })
     }
   })
   return wsPromise
@@ -684,14 +707,15 @@ async function openApplicationSocket(command, port) {
     port.close()
   }
   entry.openTimer = setTimeout(() => failOpen('stream open timed out'), resolveStreamOpenTimeout(command, pair))
+  let outbound = Promise.resolve()
   port.onmessage = event => {
-    void (async () => {
+    outbound = outbound.then(async () => {
       const message = event.data
       const blob = await encryptJSON(key, message.kind === 'websocket-message'
         ? { kind: 'websocket-message', data: message.data, binary: message.binary }
         : { kind: 'websocket-close', code: message.code, reason: message.reason })
       ws.send(JSON.stringify({ id, blob }))
-    })().catch(error => {
+    }).catch(error => {
       console.error('[dsh-mobile-bridge] application websocket request failed', error)
       port.postMessage({ kind: 'websocket-error', message: error.message })
     })

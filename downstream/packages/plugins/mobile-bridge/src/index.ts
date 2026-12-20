@@ -782,21 +782,18 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
     }
   }
 
-  const sendSocketEvent = async (desktop: WebSocket, key: CryptoKey, id: string, payload: Record<string, unknown>): Promise<void> => {
-    desktop.send(JSON.stringify({ id, blob: await encryptJSON(key, payload) }))
-  }
-
   // 应用 WebSocket 与 HTTP 共用同一 E2EE 桌面连接，外层 id 只承担设备路由。
-  const relayApplicationSocket = (request: RelaySocketOpenRequest | RelaySocketMessageRequest | RelaySocketCloseRequest, id: string, localPort: number, desktop: WebSocket, key: CryptoKey, extraHeaders: Record<string, string> = {}): void => {
+  const relayApplicationSocket = (request: RelaySocketOpenRequest | RelaySocketMessageRequest | RelaySocketCloseRequest, id: string, localPort: number, desktop: WebSocket, key: CryptoKey, extraHeaders: Record<string, string>, queueFrame: (build: () => Promise<string>) => void): void => {
+    const sendSocketEvent = (payload: Record<string, unknown>): void => {
+      queueFrame(async () => JSON.stringify({ id, blob: await encryptJSON(key, payload) }))
+    }
     if (request.kind === 'websocket-open') {
       if (!request.path.startsWith('/') || localSockets.has(id)) throw new Error('application websocket open frame is invalid')
       const local = new WebSocket('ws://127.0.0.1:' + localPort + request.path, request.protocols, { headers: extraHeaders })
       localSockets.set(id, local)
       local.on('open', () => {
         console.info('[dsh-mobile-bridge] application websocket opened', { id, path: request.path })
-        void sendSocketEvent(desktop, key, id, { kind: 'websocket-open', protocol: local.protocol }).catch(error => {
-          console.error('[dsh-mobile-bridge] application websocket open response failed', error)
-        })
+        sendSocketEvent({ kind: 'websocket-open', protocol: local.protocol })
       })
       local.on('message', (data, isBinary) => {
         const bytes = Array.isArray(data)
@@ -805,17 +802,13 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
         const payload = isBinary
           ? { kind: 'websocket-message', data: bytes.toString('base64'), binary: true }
           : { kind: 'websocket-message', data: bytes.toString('utf8'), binary: false }
-        void sendSocketEvent(desktop, key, id, payload).catch(error => {
-          console.error('[dsh-mobile-bridge] application websocket message response failed', error)
-        })
+        sendSocketEvent(payload)
       })
       local.on('close', (code, reason) => {
         console.info('[dsh-mobile-bridge] application websocket closed', { id, path: request.path, code, reason: reason.toString('utf8') })
         localSockets.delete(id)
         if (desktop.readyState !== WebSocket.OPEN) return
-        void sendSocketEvent(desktop, key, id, { kind: 'websocket-close', code, reason: reason.toString('utf8') }).catch(error => {
-          console.error('[dsh-mobile-bridge] application websocket close response failed', error)
-        })
+        sendSocketEvent({ kind: 'websocket-close', code, reason: reason.toString('utf8') })
       })
       local.on('error', error => {
         console.error('[dsh-mobile-bridge] local application websocket failed', error)
@@ -863,6 +856,14 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
       state.key = key
       const wsUrl = live.serverUrl.replace(/^http/u, 'ws') + '/ws/bridge?bridgeId=' + encodeURIComponent(live.bridgeId)
       const socket = new WebSocket(wsUrl, { headers: { authorization: 'Bearer ' + started.refreshToken } })
+      // 帧顺序必须与来源事件顺序一致：加密/解密都是异步的，逐帧并发会让大帧（快照/长片段）被后面的小帧插队。
+      let receiveQueue: Promise<void> = Promise.resolve()
+      let sendQueue: Promise<void> = Promise.resolve()
+      const queueFrame = (build: () => Promise<string>): void => {
+        sendQueue = sendQueue.then(build).then((text) => {
+          if (socket.readyState === WebSocket.OPEN) socket.send(text)
+        }).catch(error => { console.error('[dsh-mobile-bridge] relay frame failed', error) })
+      }
       let heartbeat: ReturnType<typeof setTimeout> | undefined
       let lastPongAt = Date.now()
       socket.on('pong', () => { lastPongAt = Date.now() })
@@ -894,7 +895,7 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
         void loadDevices().catch(error => { console.error('[dsh-mobile-bridge] device list refresh failed', error) })
       })
       socket.on('message', raw => {
-        void (async () => {
+        receiveQueue = receiveQueue.then(async () => {
           const wire = JSON.parse(String(raw)) as { id?: unknown; blob?: unknown; control?: unknown; devices?: unknown }
           if (wire.control === 'paired' || wire.control === 'devices') {
             if (!Array.isArray(wire.devices)) throw new Error('device control frame is missing devices')
@@ -912,7 +913,7 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
           if (typeof wire.id !== 'string' || typeof wire.blob !== 'string') throw new Error('relay request frame is invalid')
           const request = await decryptJSON<IncomingRelayRequest>(key, wire.blob)
           if (request.kind === 'websocket-open' || request.kind === 'websocket-message' || request.kind === 'websocket-close') {
-            relayApplicationSocket(request, wire.id, live.localPort, socket, key, { [RELAY_AUTH_HEADER]: tunnelMarker })
+            relayApplicationSocket(request, wire.id, live.localPort, socket, key, { [RELAY_AUTH_HEADER]: tunnelMarker }, queueFrame)
             return
           }
           const separator = wire.id.indexOf(':')
@@ -922,15 +923,15 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
             diagnosticsHeaders[DOM_DIAGNOSTICS_MARKER_HEADER] = tunnelMarker
             diagnosticsHeaders[DOM_DIAGNOSTICS_DEVICE_HEADER] = deviceId
           }
-          await relayToLocalWeb({ ...request, id: wire.id }, live.localPort, frame => {
-            void (async () => {
-              if (frame.end) { socket.send(JSON.stringify({ id: frame.id, end: true })); return }
-              if (frame.stream) { socket.send(JSON.stringify({ id: frame.id, stream: true, blob: await encryptJSON(key, { stream: true, status: frame.status, headers: frame.headers }) })); return }
-              if (frame.chunk !== undefined) { socket.send(JSON.stringify({ id: frame.id, chunk: await encryptJSON(key, { d: frame.chunk }) })); return }
-              socket.send(JSON.stringify({ id: frame.id, blob: await encryptJSON(key, { status: frame.status, headers: frame.headers, body: frame.body, bodyEncoding: 'base64', compression: frame.compression }) }))
-            })().catch(error => { console.error('[dsh-mobile-bridge] relay frame failed', error) })
-          }, fetch, { ...diagnosticsHeaders, [RELAY_AUTH_HEADER]: tunnelMarker })
-        })().catch(error => { console.error('[dsh-mobile-bridge] relay request failed', error) })
+          void relayToLocalWeb({ ...request, id: wire.id }, live.localPort, frame => {
+            queueFrame(async () => {
+              if (frame.end) return JSON.stringify({ id: frame.id, end: true })
+              if (frame.stream) return JSON.stringify({ id: frame.id, stream: true, blob: await encryptJSON(key, { stream: true, status: frame.status, headers: frame.headers }) })
+              if (frame.chunk !== undefined) return JSON.stringify({ id: frame.id, chunk: await encryptJSON(key, { d: frame.chunk }) })
+              return JSON.stringify({ id: frame.id, blob: await encryptJSON(key, { status: frame.status, headers: frame.headers, body: frame.body, bodyEncoding: 'base64', compression: frame.compression }) })
+            })
+          }, fetch, { ...diagnosticsHeaders, [RELAY_AUTH_HEADER]: tunnelMarker }).catch(error => { console.error('[dsh-mobile-bridge] relay request failed', error) })
+        }).catch(error => { console.error('[dsh-mobile-bridge] relay request failed', error) })
       })
       socket.on('close', (code, reason) => {
         if (heartbeat !== undefined) clearTimeout(heartbeat)
