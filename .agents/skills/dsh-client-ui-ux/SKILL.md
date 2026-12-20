@@ -26,6 +26,7 @@ These checks apply even to small changes; optional documentation does not make i
 - **Layout, spacing, typography or sizing:** inspect a constrained container and long or wrapping content; check both sides of a changed breakpoint, alignment, clipping and access to actions.
 - **Interaction:** exercise the changed path and affected focus, disabled, loading, error, expanded and overlapping states. Check only states the change can affect, not every possible combination.
 - **Shared components or global styles:** trace affected consumers and inspect distinct assembled layouts and states; one isolated example cannot establish coverage.
+- **Component and page reuse (required in every UI task):** before writing new UI, search `packages/client/ui-primitives` and the same module for a same-type component or reference page (for example the skill cards, terminology or metric pages); reuse it when it fits, and state the reason whenever it does not. After the change, capture the rendered result through verify-kit and compare it against the reference page; the comparison screenshot is required evidence for a UI task to be done, not an optional note.
 
 If a required scene is unavailable, state what was not checked, why and how it can be verified; a labeled production-component fixture can provide partial evidence, not an actual-page pass. Do not claim verification complete while required checks remain missing. Run the original applicable tests; source inspection and passing tests alone do not establish the rendered result.
 
@@ -60,7 +61,7 @@ For layout changes, read the alignment and spacing references. Read the icon ref
 
 ## Reuse before adding
 
-Extend existing components, containers and interactions when the capability fits. Register right-sidebar content through a slot in the existing sidebar; do not create a separate sidebar. Follow [icon reuse](references/icons.md#reuse-existing-icons-first). Before restructuring, read [client instructions](../../../packages/client/AGENTS.md) and [client defensive patterns](../../../docs/defensive-patterns/client-components.md) for component/state ownership and layering.
+Reuse is a completion gate, not a preference: every UI task starts from an inventory of the existing primitives and same-type pages in the module, and ends with a verify-kit screenshot compared against the chosen reference. Extend existing components, containers and interactions when the capability fits. Register right-sidebar content through a slot in the existing sidebar; do not create a separate sidebar. Follow [icon reuse](references/icons.md#reuse-existing-icons-first). Before restructuring, read [client instructions](../../../packages/client/AGENTS.md) and [client defensive patterns](../../../docs/defensive-patterns/client-components.md) for component/state ownership and layering.
 
 ## Visual foundation
 
