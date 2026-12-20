@@ -11,9 +11,14 @@ import org.json.JSONObject
  * status 同步查询硬件/录入状态；unlock 经 BiometricPrompt 异步完成，
  * 用户取消/拒绝以 [BiometricDeniedException] 收敛为契约 denied，其余失败为 internal。
  */
-class BiometricPortImpl(private val activity: FragmentActivity) : BiometricPort {
+class BiometricPortImpl(
+    private val activity: FragmentActivity,
+    /** false when the shell's biometric lock is disabled (default); the page then never engages the lock. */
+    private val enabled: Boolean = true,
+) : BiometricPort {
 
     override fun status(): JSONObject {
+        if (!enabled) return JSONObject().put("available", false).put("enrolled", false)
         val can = BiometricManager.from(activity).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)
         val available = can != BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE &&
             can != BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE &&
@@ -24,6 +29,7 @@ class BiometricPortImpl(private val activity: FragmentActivity) : BiometricPort 
     }
 
     override fun unlock(reason: String, onResult: (Result<JSONObject>) -> Unit) {
+        if (!enabled) { onResult(Result.success(JSONObject().put("unlocked", true))); return }
         val prompt = BiometricPrompt(activity, ContextCompat.getMainExecutor(activity), object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                 onResult(Result.success(JSONObject().put("unlocked", true)))
