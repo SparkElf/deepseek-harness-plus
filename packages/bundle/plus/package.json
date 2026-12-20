@@ -3024,7 +3024,7 @@
             ]
           },
           "file": "./patches/session-query-sqlite-cjk-async-title.patch",
-          "retireWhen": "官方原生提供 CJK 分词召回、异步观察/批量索引、折叠标题索引与加性 schema 迁移（migrateDerivedSchema）后退役"
+          "retireWhen": "官方原生提供 CJK 分词召回、异步观察/批量索引、折叠标题索引、加性 schema 迁移（migrateDerivedSchema）与分页后 BM25 排序/延迟 highlight 后退役"
         },
         {
           "id": "residual-packages-api-session-controller",

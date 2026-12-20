@@ -4,7 +4,7 @@ import type { ContextFormed } from '@deepseek-ai/dsh-llm'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context, type Fiber } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import { DatabaseSync } from 'node:sqlite'
+import { DatabaseSync, StatementSync } from 'node:sqlite'
 import { chmod, mkdtemp, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -662,6 +662,68 @@ describe('SQLite session search', () => {
       brandString<SessionId>('old-many'),
       brandString<SessionId>('new-few'),
     ])
+  })
+
+  it('ranks by FTS5 BM25 relevance, preferring short documents over diluted occurrences', async () => {
+    const ctx = await liveContext()
+    const fillers = Array.from({ length: 200 }, (_, index) => `word${index}`).join(' ')
+    await createLiveSession(ctx, { id: brandString<SessionId>('long-two'), seed: messageEvents(`needle needle ${fillers}`), meta: { createdAt: 1 } })
+    await createLiveSession(ctx, { id: brandString<SessionId>('short-one'), seed: messageEvents('needle'), meta: { createdAt: 1 } })
+    await createLiveSession(ctx, { id: brandString<SessionId>('medium-two'), seed: messageEvents('needle needle fill0 fill1 fill2 fill3 fill4'), meta: { createdAt: 1 } })
+    await createLiveSession(ctx, { id: brandString<SessionId>('short-two'), seed: messageEvents('needle needle'), meta: { createdAt: 1 } })
+    const result = await ctx.sessionQuery.searchSessions({ query: 'needle' })
+    expect(result.items.map(item => item.header.id)).toEqual([
+      brandString<SessionId>('short-two'),
+      brandString<SessionId>('medium-two'),
+      brandString<SessionId>('short-one'),
+      brandString<SessionId>('long-two'),
+    ])
+  })
+
+  it('computes highlight and snippets only for the selected page rows', async () => {
+    const ctx = await liveContext({ path: ':memory:', defaultLimit: 2, maxLimit: 2 })
+    for (let index = 0; index < 6; index++) {
+      await createLiveSession(ctx, {
+        id: brandString<SessionId>(`page-${index}`),
+        seed: messageEvents(`needle page-${index}`),
+        meta: { createdAt: index + 1 },
+      })
+    }
+    await ctx.sessionQuery.searchSessions({ query: 'needle', limit: 2 })
+    const sqlByStatement = new WeakMap<object, string>()
+    const calls: Array<{ sql: string; args: unknown[] }> = []
+    const prepare = DatabaseSync.prototype.prepare
+    const all = StatementSync.prototype.all
+    const prepareSpy = vi.spyOn(DatabaseSync.prototype, 'prepare').mockImplementation(function (this: DatabaseSync, sql: string) {
+      const statement = prepare.call(this, sql)
+      sqlByStatement.set(statement, sql)
+      return statement
+    })
+    const originalAll = all as unknown as (this: StatementSync, ...args: unknown[]) => unknown
+    const allSpy = vi.spyOn(StatementSync.prototype, 'all').mockImplementation((function (this: StatementSync, ...args: unknown[]) {
+      calls.push({ sql: sqlByStatement.get(this) ?? '', args })
+      return originalAll.apply(this, args)
+    }) as never)
+    let page: Awaited<ReturnType<typeof ctx.sessionQuery.searchSessions>>
+    try {
+      page = await ctx.sessionQuery.searchSessions({ query: 'needle', limit: 2 })
+    } finally {
+      allSpy.mockRestore()
+      prepareSpy.mockRestore()
+    }
+    expect(page.items).toHaveLength(2)
+    expect(page.nextCursor).toEqual(expect.any(String))
+    const highlightCalls = calls.filter(call => call.sql.includes('highlight('))
+    expect(highlightCalls).toHaveLength(1)
+    expect(highlightCalls[0]?.sql).toContain('json_each')
+    const rowidsArg = highlightCalls[0]?.args.find((arg): arg is string => typeof arg === 'string' && arg.startsWith('['))
+    expect(rowidsArg).toBeDefined()
+    // The page requests limit + 1 rows for the lookahead; the other three
+    // matching sessions never reach highlight().
+    expect(JSON.parse(rowidsArg ?? '[]') as number[]).toHaveLength(3)
+    const rankingCalls = calls.filter(call => call.sql.includes('bm25('))
+    expect(rankingCalls.length).toBeGreaterThan(0)
+    expect(rankingCalls.every(call => !call.sql.includes('highlight('))).toBe(true)
   })
 
   it('keeps the event loop responsive while observing a large live session', async () => {

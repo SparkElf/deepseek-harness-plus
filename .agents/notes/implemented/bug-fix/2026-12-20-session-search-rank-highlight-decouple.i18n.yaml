@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for 2026-12-20-session-search-rank-highlight-decouple.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-12-20-session-search-rank-highlight-decouple.md
+/agent-note-rank-session-search-before-highlighting-only-the-selected-page:
+  en: 117d9f99ba9762e6
+  zh: 991d230de4b4437d
+/agent-note-rank-session-search-before-highlighting-only-the-selected-page/problem:
+  en: 06acd7379d8c5002
+  zh: e2ef4c7590d683fd
+/agent-note-rank-session-search-before-highlighting-only-the-selected-page/decision:
+  en: 5512f6f9caed14ab
+  zh: 9f1bdfb138c0db2d
+/agent-note-rank-session-search-before-highlighting-only-the-selected-page/alternatives-considered:
+  en: 4b9f8b1c42e20cf8
+  zh: c6a6d982dd693d2e
+/agent-note-rank-session-search-before-highlighting-only-the-selected-page/consequences:
+  en: 7aaafed260fe0fd7
+  zh: 5d92e785a3fbdf49
+/agent-note-rank-session-search-before-highlighting-only-the-selected-page/testing:
+  en: 921b6481c67585b6
+  zh: 72adbb45fdd5e4a0

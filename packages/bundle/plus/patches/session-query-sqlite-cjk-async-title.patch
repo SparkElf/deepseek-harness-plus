@@ -1,5 +1,5 @@
 diff --git a/packages/session-query/session-query-sqlite/README.i18n.yaml b/packages/session-query/session-query-sqlite/README.i18n.yaml
-index 653817639e..6627d719d4 100644
+index 653817639e..8454bd1645 100644
 --- a/packages/session-query/session-query-sqlite/README.i18n.yaml
 +++ b/packages/session-query/session-query-sqlite/README.i18n.yaml
 @@ -21,23 +21,23 @@
@@ -13,8 +13,8 @@ index 653817639e..6627d719d4 100644
  /deepseek-ai-dsh-session-query-sqlite/use-this-package/search-behavior:
 -  en: 746bd842a7b9c157
 -  zh: 2515443f5d3f6656
-+  en: 82fafead32eee5d8
-+  zh: 425c975f12b00f2e
++  en: 0493130749b45632
++  zh: aca2f28687407596
  /deepseek-ai-dsh-session-query-sqlite/use-this-package/when-to-defer-or-disable-search:
 -  en: 8df2c14374a1f3a6
 -  zh: e1dd3ff73de187c4
@@ -48,7 +48,7 @@ index 653817639e..6627d719d4 100644
    en: b563921a29050088
    zh: 9a0b3d365b38bbb8
 diff --git a/packages/session-query/session-query-sqlite/README.md b/packages/session-query/session-query-sqlite/README.md
-index 54642b0da4..7b09581ed2 100644
+index 54642b0da4..49f5ad6998 100644
 --- a/packages/session-query/session-query-sqlite/README.md
 +++ b/packages/session-query/session-query-sqlite/README.md
 @@ -51,24 +51,28 @@ Choose it when you want full-text recall over prior sessions with ranking and pa
@@ -66,7 +66,7 @@ index 54642b0da4..7b09581ed2 100644
 +`searchSessions` searches the whole corpus and groups results by each session's strongest matching event; `searchEvents` searches one logical session. Caller terms are trimmed, whitespace-normalized, and compiled into ANDed literal FTS5 tokens so query syntax such as quotes, `OR`, `NEAR`, and `*` never executes; CJK runs are indexed as unigram + bigram tokens (`U+200B`-separated) so Chinese and Japanese substrings of any length recall matches inside longer runs. Metadata filters (session id, cwd, created-at, parent, availability, event seq/time/type/surface) narrow results before ranking. All `current`, `shadowed`, and `log-only` events are searchable by default; pass a surface filter to narrow.
  
 -Ranking is deterministic: more actual FTS5 highlighted-match spans first, then shorter documents, with event time, session id, and seq breaking ties. Results carry plain-text snippets bounded by `snippetChars` Unicode code points, with no provider-specific numeric score. Pages continue through an opaque `SessionSearchCursor` bound to the exact normalized request; a cursor becomes stale when its relevant corpus changes (`SESSION_QUERY_STALE_CURSOR`), and a within-session cursor survives changes to unrelated sessions while a cross-session cursor does not.
-+Ranking is deterministic: more actual FTS5 highlighted-match spans first, then newer event time (`time DESC`), then shorter document length, with session id and seq breaking ties. Snippets are bounded directly inside SQLite around the first match (`instr`/`substr`) before decoding CJK runs back cleanly within `snippetChars` Unicode code points. Pages continue through an opaque `SessionSearchCursor` bound to the exact normalized request; a cursor becomes stale when its relevant corpus changes (`SESSION_QUERY_STALE_CURSOR`), and a within-session cursor survives changes to unrelated sessions while a cross-session cursor does not. Under a configured `reconcileBudgetMs`, a cursor whose corpus generation moved is instead served from its offset against the freshly reconciled index, so paging survives continuous writes; the request fingerprint and engine instance still bind it.
++Ranking is deterministic: FTS5 BM25 relevance (`bm25()`, lower scores first), then newer event time (`time DESC`), then shorter document length, with session id and seq breaking ties. Document length normalization can rank a short single-occurrence document above a longer document whose several occurrences are diluted. Live and persisted documents are separate FTS5 tables, so each side's `bm25()` value uses its own table statistics. Ranking reads only FTS statistics and metadata; `highlight()` and snippet extraction run after the page window is chosen, for the selected page rows (including the lookahead row) only. Snippets are bounded directly inside SQLite around the first match (`instr`/`substr`) before decoding CJK runs back cleanly within `snippetChars` Unicode code points. Pages continue through an opaque `SessionSearchCursor` bound to the exact normalized request; a cursor becomes stale when its relevant corpus changes (`SESSION_QUERY_STALE_CURSOR`), and a within-session cursor survives changes to unrelated sessions while a cross-session cursor does not. Under a configured `reconcileBudgetMs`, a cursor whose corpus generation moved is instead served from its offset against the freshly reconciled index, so paging survives continuous writes; the request fingerprint and engine instance still bind it.
  
 -The `unicode61` tokenizer matches tokens and phrases, not arbitrary substrings: `AI` does not match the token `BRAID`. Use `ctx.sessionQuery.filterEvents()` with a `text` clause when a literal whitespace-flexible substring scan is required.
 +The `unicode61` tokenizer (without CJK expansion) matches whole non-CJK words and phrases rather than arbitrary substrings inside Latin identifiers: `AI` does not match the token `BRAID`. Use `ctx.sessionQuery.filterEvents()` with a `text` clause when an arbitrary Latin substring scan is required.
@@ -107,7 +107,7 @@ index 54642b0da4..7b09581ed2 100644
  </details>
  
 diff --git a/packages/session-query/session-query-sqlite/README.zh.md b/packages/session-query/session-query-sqlite/README.zh.md
-index 36d0a1f906..2383d42561 100644
+index 36d0a1f906..bd335debbc 100644
 --- a/packages/session-query/session-query-sqlite/README.zh.md
 +++ b/packages/session-query/session-query-sqlite/README.zh.md
 @@ -51,24 +51,28 @@ kind: "package-reference"
@@ -125,7 +125,7 @@ index 36d0a1f906..2383d42561 100644
 +`searchSessions` 搜索整个语料库，并按每个会话匹配最强的事件分组结果；`searchEvents` 搜索一个逻辑会话。调用方查询词会被去除首尾空白、规范化内部空白，并编译为 `AND` 连接的字面 FTS5 token，引号、`OR`、`NEAR` 和 `*` 等 syntax 仅作数据处理，绝不执行；CJK 连续文本按 unigram + bigram（以 `U+200B` 分隔）写入索引，使任意长度的中文/日文子串都能在长句中召回。元数据过滤器（会话 id、cwd、创建时间、父级、可用性、事件 seq/时间/类型/表层）在排序前缩小结果。默认搜索全部 `current`、`shadowed` 与 `log-only` 事件；传入表层过滤器可缩小范围。
  
 -排序是确定性的：实际 FTS5 高亮匹配 span 更多的在前，然后文档更短的在前，事件时间、会话 id 与 seq 打破平局。结果携带按 `snippetChars` 个 Unicode 码点截断的纯文本摘录，没有提供方专用数值分数。分页通过不透明 `SessionSearchCursor` 延续，游标绑定到规范化后的确切请求；相关语料库变化时游标变为陈旧（`SESSION_QUERY_STALE_CURSOR`），会话内游标可在不相关会话变化后延续，跨会话游标则不能。
-+排序是确定性的：实际 FTS5 高亮匹配 span 更多的在前，随后按事件时间从新到旧（`time DESC`）、文档更短、会话 id 与 seq 打破平局。摘录在 SQLite 内围绕首次命中截窗（`instr`/`substr`）后再还原 CJK 文本，按 `snippetChars` 个 Unicode 码点界定纯文本结果。分页通过不透明 `SessionSearchCursor` 延续，游标绑定到规范化后的确切请求；相关语料库变化时游标变为陈旧（`SESSION_QUERY_STALE_CURSOR`），会话内游标可在不相关会话变化后延续，跨会话游标则不能。配置 `reconcileBudgetMs` 后，语料库 generation 已移动的游标改为按其 offset 在刚对账过的索引上续搜，使分页在持续写入下依然可用；请求指纹与引擎实例仍然绑定该游标。
++排序是确定性的：先按 FTS5 BM25 相关性（`bm25()`，分数越低越靠前），随后按事件时间从新到旧（`time DESC`）、文档更短、会话 id 与 seq 打破平局。文档长度归一化可能让短而单次命中的文档排在命中多次但被长文本稀释的文档之前。实时与持久化文档分属两张 FTS5 表，两侧的 `bm25()` 值分别使用各自表的统计信息。排序只读取 FTS 统计与元数据；`highlight()` 与摘录提取在分页窗口选定之后才执行，仅针对选中的分页行（含用于判断下一页的前瞻行）。摘录在 SQLite 内围绕首次命中截窗（`instr`/`substr`）后再还原 CJK 文本，按 `snippetChars` 个 Unicode 码点界定纯文本结果。分页通过不透明 `SessionSearchCursor` 延续，游标绑定到规范化后的确切请求；相关语料库变化时游标变为陈旧（`SESSION_QUERY_STALE_CURSOR`），会话内游标可在不相关会话变化后延续，跨会话游标则不能。配置 `reconcileBudgetMs` 后，语料库 generation 已移动的游标改为按其 offset 在刚对账过的索引上续搜，使分页在持续写入下依然可用；请求指纹与引擎实例仍然绑定该游标。
  
 -`unicode61` tokenizer 匹配 token 与短语，而非任意子字符串：`AI` 不匹配 token `BRAID`。需要执行字面、空白灵活的字符串子串扫描时，使用带 `text` 子句的 `ctx.sessionQuery.filterEvents()`。
 +对于非 CJK 字符，`unicode61` tokenizer 匹配整词与短语而非任意子字符串：`AI` 不匹配 token `BRAID`。需要对拉丁标识符执行字面、空白灵活的子串扫描时，使用带 `text` 子句的 `ctx.sessionQuery.filterEvents()`。
@@ -166,6 +166,7 @@ index 36d0a1f906..2383d42561 100644
  </details>
  
 diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages/session-query/session-query-sqlite/src/index.ts
+index 7b22a21b36..5aa4433d2d 100644
 --- a/packages/session-query/session-query-sqlite/src/index.ts
 +++ b/packages/session-query/session-query-sqlite/src/index.ts
 @@ -10,7 +10,7 @@ import type { DatabaseSync } from 'node:sqlite'
@@ -234,11 +235,11 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
 +const MAX_RECONCILE_BUDGET_MS = 2_147_483_647
 +
 +/**
-+ * Projected search-row columns. The full `highlight()` document stays in SQLite;
-+ * only a bounded snippet window crosses into JavaScript, so a matched
-+ * multi-hundred-MB document never materializes on the heap.
++ * Projected ranking-row columns. Ranking reads only FTS statistics and metadata
++ * columns; `highlight()` and snippet extraction run after paging, for the
++ * selected page rows only.
 + */
-+const SEARCH_ROW_COLUMNS = 'session_id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, agent_id, live, persisted, seq, type, time, surface, snippet_text, match_count, document_length'
++const RANKED_ROW_COLUMNS = 'doc_rowid, session_id, version, created_at, cwd, parent_session, seed_length, delegation_depth, agent_preset, agent_id, live, persisted, seq, type, time, surface, document_length'
 +
  // One transient source change gets a retry; repeated churn fails rather than monopolizing the queue.
 +// A configured reconcile budget instead accepts the last observation after the retry (see Config.reconcileBudgetMs).
@@ -315,24 +316,36 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
  }
  
  interface IndexedPersistedRow {
-@@ -176,6 +238,7 @@ interface SessionHeaderRow {
+@@ -176,20 +238,25 @@ interface SessionHeaderRow {
    seed_length: number | null
    delegation_depth: number | null
    agent_preset: string | null
 +  agent_id: string | null
  }
  
- interface SearchRow extends SessionHeaderRow {
-@@ -185,7 +248,7 @@ interface SearchRow extends SessionHeaderRow {
+-interface SearchRow extends SessionHeaderRow {
++interface RankedSearchRow extends SessionHeaderRow {
++  doc_rowid: number
+   live: number
+   persisted: number
+   seq: number
    type: string
    time: number
    surface: string
 -  marked_text: string
-+  snippet_text: string
-   match_count: number
+-  match_count: number
    document_length: number
  }
-@@ -221,6 +284,12 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+ 
++interface SearchRow extends RankedSearchRow {
++  snippet_text: string
++  match_count: number
++}
++
+ interface CursorPayload {
+   version: 1
+   instance: string
+@@ -221,6 +288,12 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
        .min(1)
        .max(Number.MAX_SAFE_INTEGER)
        .default(SESSION_QUERY_DEFAULT_PREPARED_SESSION_CACHE_SIZE),
@@ -345,7 +358,7 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
    })
  
    /** Validated and defaulted backend configuration. */
-@@ -275,15 +344,15 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -275,15 +348,15 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
      const signal = exec?.signal
      return this._serialized(signal, async () => {
        await this._ensureReady(signal)
@@ -364,7 +377,7 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
          version: 1,
          instance: this._instance,
          scope: 'sessions',
-@@ -291,6 +360,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -291,6 +364,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
          generation,
          offset: cursorOffset,
        }), offset)
@@ -372,7 +385,7 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
      })
    }
  
-@@ -303,15 +373,15 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -303,15 +377,15 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
      const signal = exec?.signal
      return this._serialized(signal, async () => {
        await this._ensureReady(signal)
@@ -391,7 +404,7 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
          session: target.header,
          ...page(rows, normalized.limit, row => this._eventHit(row), cursorOffset => encodeCursor({
            version: 1,
-@@ -322,9 +392,52 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -322,9 +396,52 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
            offset: cursorOffset,
          }), offset),
        }
@@ -444,7 +457,7 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
    /** Close the database after every accepted operation reaches quiescence. */
    close(): Promise<void> {
      this._closePromise ??= this._close()
-@@ -406,6 +519,13 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -406,6 +523,13 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
    }
  
    private async _reconcile(signal: AbortSignal | undefined): Promise<PersistenceBinding> {
@@ -458,7 +471,7 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
      assertNotAborted(signal)
      const db = this._requireDb()
      const persistedRows = db.prepare(
-@@ -416,11 +536,9 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -416,11 +540,9 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
      ).all() as unknown as IndexedLiveRow[]
      const persistedById = new Map(persistedRows.map(row => [row.id as SessionId, row]))
      const liveById = new Map(liveRows.map(row => [row.id as SessionId, row]))
@@ -472,7 +485,7 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
      const persistentDeletes = observation.persistenceBinding.service === undefined
        ? []
        : persistedRows.filter(row => !observation.persisted.has(row.id as SessionId))
-@@ -432,14 +550,13 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -432,14 +554,13 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
      const liveDeletes = liveRows.filter(row => !observation.live.has(row.id as SessionId))
      const pointerChanged = this._lastPersistenceIdentity !== undefined
        && this._lastPersistenceIdentity !== observation.persistenceBinding.identity
@@ -489,7 +502,7 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
      const liveReplacements = liveChanges.map((entry) => {
        nextLocalGeneration = Math.max(nextLocalGeneration, nextMainGeneration) + 1
        return {
-@@ -455,12 +572,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -455,12 +576,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
          db.exec('BEGIN IMMEDIATE')
          began = true
          for (const row of persistentDeletes) this._deleteSession('persisted', row.id as SessionId)
@@ -503,7 +516,7 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
            db.prepare('UPDATE search_state SET global_generation = ? WHERE singleton = 1').run(nextMainGeneration)
          }
          for (const row of liveDeletes) this._deleteSession('live', row.id as SessionId)
-@@ -486,23 +598,38 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -486,23 +602,38 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
        }
      }
  
@@ -544,7 +557,7 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
        if (persistence !== undefined) {
          try {
            const canReuseIndexed = this._lastPersistenceIdentity === undefined
-@@ -519,25 +646,81 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -519,25 +650,81 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
              // the live-membership retry below makes the returned observation
              // live-preferred.
              if (initiallyLive.has(entry.header.id) || this.ctx.sessions.get(entry.header.id) !== undefined) continue
@@ -634,7 +647,7 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
            if (error instanceof SessionQueryError) throw error
            throw new SessionQueryError(
              `session-search persistence observation failed: ${errorMessage(error)}`,
-@@ -548,13 +731,32 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -548,13 +735,32 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
        }
        const live = new Map<SessionId, ObservedSession>()
        for (const session of this.ctx.sessions.list()) {
@@ -670,7 +683,7 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
      }
      throw new SessionQueryError(
        'session-search persistence observation did not stabilize after one retry',
-@@ -562,6 +764,78 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -562,6 +768,78 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
      )
    }
  
@@ -749,7 +762,7 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
    private _mainGeneration(): number {
      const row = this._requireDb().prepare(
        'SELECT global_generation FROM search_state WHERE singleton = 1',
-@@ -569,6 +843,35 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -569,6 +847,35 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
      return row.global_generation
    }
  
@@ -785,7 +798,7 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
    private _deleteSession(source: 'persisted' | 'live', id: SessionId): void {
      const db = this._requireDb()
      if (source === 'persisted') {
-@@ -580,49 +883,15 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -580,49 +887,15 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
      }
    }
  
@@ -838,7 +851,7 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
        entry.fingerprint,
        persisted ? 1 : 0,
        generation,
-@@ -632,16 +901,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -632,16 +905,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
        VALUES (?, ?, ?, ?, ?, ?, ?)
      `)
      for (const document of entry.documents) {
@@ -856,54 +869,141 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
      }
    }
  
-@@ -656,7 +916,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -650,36 +914,38 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+     offset: number,
+     persistenceBinding: PersistenceBinding,
+   ): SearchRow[] {
+-    const selected = selectedDocumentsSql()
++    const candidates = candidateDocumentsSql()
++    const expression = buildFtsQuery(request.query)
+     const sessionWhere = buildSessionWhere(request.sessionFilters)
+     const eventWhere = buildEventWhere(request.eventFilters)
      assertFts5OuterPredicateCount(sessionWhere.predicateCount + eventWhere.predicateCount)
      const where = [sessionWhere.sql, eventWhere.sql].filter(Boolean).join(' AND ')
      const bindings = [
 -      ...selectedDocumentsParams(request.query, persistenceBinding.service !== undefined),
-+      ...selectedDocumentsParams(request.query, persistenceBinding.service !== undefined, this.config.snippetChars),
++      ...candidateDocumentsParams(expression, persistenceBinding.service !== undefined),
        ...sessionWhere.params,
        ...eventWhere.params,
        request.limit + 1,
-@@ -671,13 +931,13 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+       offset,
+     ]
+     assertPortableBindingCount(bindings.length)
+-    return this._requireDb().prepare(`
+-      ${selected.sql},
++    const ranked = this._requireDb().prepare(`
++      ${candidates.sql},
+       filtered AS (
+-        SELECT * FROM matched ${where.length === 0 ? '' : `WHERE ${where}`}
++        SELECT * FROM candidates ${where.length === 0 ? '' : `WHERE ${where}`}
+       ),
        ranked AS (
          SELECT *, ROW_NUMBER() OVER (
            PARTITION BY session_id
 -          ORDER BY match_count DESC, document_length ASC, time DESC, seq DESC
-+          ORDER BY match_count DESC, time DESC, document_length ASC, seq DESC
++          ORDER BY rank_score ASC, time DESC, document_length ASC, seq DESC
          ) AS event_rank
          FROM filtered
        )
 -      SELECT * FROM ranked
-+      SELECT ${SEARCH_ROW_COLUMNS} FROM ranked
++      SELECT ${RANKED_ROW_COLUMNS} FROM ranked
        WHERE event_rank = 1
 -      ORDER BY match_count DESC, document_length ASC, time DESC, session_id ASC, seq DESC
-+      ORDER BY match_count DESC, time DESC, document_length ASC, session_id ASC, seq DESC
++      ORDER BY rank_score ASC, time DESC, document_length ASC, session_id ASC, seq DESC
        LIMIT ? OFFSET ?
-     `).all(...bindings) as unknown as SearchRow[]
+-    `).all(...bindings) as unknown as SearchRow[]
++    `).all(...bindings) as unknown as RankedSearchRow[]
++    return this._highlightRankedRows(ranked, expression)
    }
-@@ -692,7 +952,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+ 
+   private _queryEvents(
+@@ -687,25 +953,132 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+     offset: number,
+     persistenceBinding: PersistenceBinding,
+   ): SearchRow[] {
+-    const selected = selectedDocumentsSql()
++    const candidates = candidateDocumentsSql()
++    const expression = buildFtsQuery(request.query)
+     const eventWhere = buildEventWhere(request.filters)
      assertFts5OuterPredicateCount(1 + eventWhere.predicateCount)
      const where = ['session_id = ?', eventWhere.sql].filter(Boolean).join(' AND ')
      const bindings = [
 -      ...selectedDocumentsParams(request.query, persistenceBinding.service !== undefined),
-+      ...selectedDocumentsParams(request.query, persistenceBinding.service !== undefined, this.config.snippetChars),
++      ...candidateDocumentsParams(expression, persistenceBinding.service !== undefined),
        request.sessionId,
        ...eventWhere.params,
        request.limit + 1,
-@@ -701,13 +961,65 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+       offset,
+     ]
      assertPortableBindingCount(bindings.length)
-     return this._requireDb().prepare(`
-       ${selected.sql}
+-    return this._requireDb().prepare(`
+-      ${selected.sql}
 -      SELECT * FROM matched
-+      SELECT ${SEARCH_ROW_COLUMNS} FROM matched
++    const ranked = this._requireDb().prepare(`
++      ${candidates.sql}
++      SELECT ${RANKED_ROW_COLUMNS} FROM candidates
        WHERE ${where}
 -      ORDER BY match_count DESC, document_length ASC, time DESC, seq DESC
-+      ORDER BY match_count DESC, time DESC, document_length ASC, seq DESC
++      ORDER BY rank_score ASC, time DESC, document_length ASC, seq DESC
        LIMIT ? OFFSET ?
-     `).all(...bindings) as unknown as SearchRow[]
-   }
- 
+-    `).all(...bindings) as unknown as SearchRow[]
++    `).all(...bindings) as unknown as RankedSearchRow[]
++    return this._highlightRankedRows(ranked, expression)
++  }
++
++  private _highlightRankedRows(
++    rows: readonly RankedSearchRow[],
++    expression: string,
++  ): SearchRow[] {
++    if (rows.length === 0) return []
++    const byteLength = Buffer.byteLength(FTS_HIGHLIGHT_START, 'utf8')
++    const snippetChars = this.config.snippetChars
++    const db = this._requireDb()
++    const marked = new Map<string, Pick<SearchRow, 'match_count' | 'snippet_text'>>()
++    for (const [table, live] of [['persisted_docs', 0], ['live_docs', 1]] as const) {
++      const rowids = rows.filter(row => row.live === live).map(row => row.doc_rowid)
++      if (rowids.length === 0) continue
++      const highlighted = db.prepare(`
++        WITH marked AS (
++          SELECT rowid AS doc_rowid, highlight(${table}, 0, ?, ?) AS marked_text
++          FROM ${table}
++          WHERE ${table} MATCH ? AND rowid IN (SELECT value FROM json_each(?))
++        )
++        SELECT doc_rowid,
++          (
++            length(CAST(marked_text AS BLOB))
++            - length(CAST(replace(marked_text, ?, '') AS BLOB))
++          ) / ? AS match_count,
++          substr(marked_text, max(1, instr(marked_text, ?) - ?), ?) AS snippet_text
++        FROM marked
++      `).all(
++        FTS_HIGHLIGHT_START,
++        FTS_HIGHLIGHT_END,
++        expression,
++        `[${rowids.join(',')}]`,
++        FTS_HIGHLIGHT_START,
++        byteLength,
++        FTS_HIGHLIGHT_START,
++        snippetChars,
++        snippetChars * 4,
++      ) as unknown as Array<Pick<RankedSearchRow, 'doc_rowid'> & Pick<SearchRow, 'match_count' | 'snippet_text'>>
++      for (const row of highlighted) {
++        marked.set(`${live}:${row.doc_rowid}`, row)
++      }
++    }
++    return rows.map((row) => {
++      const key = `${row.live}:${row.doc_rowid}`
++      const highlighted = marked.get(key)
++      if (highlighted === undefined) {
++        throw new SessionQueryError(
++          `highlight row ${key} missing from the selected page`,
++          'SESSION_QUERY_INDEX_FAILED',
++        )
++      }
++      return { ...row, snippet_text: highlighted.snippet_text, match_count: highlighted.match_count }
++    })
++  }
++
 +  /**
 +   * Serve titles from the indexed session rows (folded at observation time) instead of
 +   * cold-reading each session, so a search's title step does not re-decode large logs.
@@ -954,12 +1054,10 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
 +      }
 +      return result
 +    })
-+  }
-+
+   }
+ 
    private _targetObservation(
-     sessionId: SessionId,
-     persistenceBinding: PersistenceBinding,
-@@ -715,7 +1027,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -715,7 +1088,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
      const db = this._requireDb()
      const live = db.prepare(
        `SELECT
@@ -968,7 +1066,7 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
        FROM temp.live_sessions
        WHERE id = ?`,
      ).get(sessionId) as (SessionHeaderRow & { generation: number }) | undefined
-@@ -725,7 +1037,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -725,7 +1098,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
      if (persistenceBinding.service !== undefined) {
        const persisted = db.prepare(
          `SELECT
@@ -977,7 +1075,7 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
          FROM persisted_sessions
          WHERE id = ?`,
        ).get(sessionId) as (SessionHeaderRow & { generation: number }) | undefined
-@@ -758,7 +1070,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -758,7 +1131,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
        type: row.type as SessionEventSearchHit['type'],
        time: row.time,
        surface: row.surface as SessionEventSearchHit['surface'],
@@ -986,7 +1084,7 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
      }
    }
  
-@@ -779,9 +1091,26 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
+@@ -779,9 +1152,26 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
   * @param header - the session header being written.
   * @returns one bound value per header column.
   */
@@ -1013,7 +1111,7 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
  ): (string | number | null)[] {
    return [
      header.id,
-@@ -792,6 +1121,8 @@ function headerBindings(
+@@ -792,13 +1182,16 @@ function headerBindings(
      header.isSeeded ? inheritedEventCount : null,
      header.delegationDepth ?? null,
      header.agentPreset ?? null,
@@ -1022,7 +1120,16 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
    ]
  }
  
-@@ -807,6 +1138,7 @@ function selectedDocumentsSql(): { sql: string } {
+-function selectedDocumentsSql(): { sql: string } {
++function candidateDocumentsSql(): { sql: string } {
+   return {
+     sql: `WITH candidates AS (
+       SELECT
++        pd.rowid AS doc_rowid,
+         pd.session_id AS session_id,
+         ps.version AS version,
+         ps.created_at AS created_at,
+@@ -807,14 +1200,15 @@ function selectedDocumentsSql(): { sql: string } {
          ps.seed_length AS seed_length,
          ps.delegation_depth AS delegation_depth,
          ps.agent_preset AS agent_preset,
@@ -1030,7 +1137,25 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
          0 AS live,
          1 AS persisted,
          CAST(pd.seq AS INTEGER) AS seq,
-@@ -830,6 +1162,7 @@ function selectedDocumentsSql(): { sql: string } {
+         pd.type AS type,
+         CAST(pd.time AS INTEGER) AS time,
+         pd.surface AS surface,
+-        highlight(persisted_docs, 0, ?, ?) AS marked_text,
+-        CAST(pd.codepoint_length AS INTEGER) AS document_length
++        CAST(pd.codepoint_length AS INTEGER) AS document_length,
++        bm25(persisted_docs) AS rank_score
+       FROM persisted_docs AS pd
+       JOIN persisted_sessions AS ps ON ps.id = pd.session_id
+       WHERE persisted_docs MATCH ?
+@@ -822,6 +1216,7 @@ function selectedDocumentsSql(): { sql: string } {
+         AND NOT EXISTS (SELECT 1 FROM temp.live_sessions AS ls WHERE ls.id = pd.session_id)
+       UNION ALL
+       SELECT
++        ld.rowid AS doc_rowid,
+         ld.session_id AS session_id,
+         ls.version AS version,
+         ls.created_at AS created_at,
+@@ -830,64 +1225,62 @@ function selectedDocumentsSql(): { sql: string } {
          ls.seed_length AS seed_length,
          ls.delegation_depth AS delegation_depth,
          ls.agent_preset AS agent_preset,
@@ -1038,36 +1163,45 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
          1 AS live,
          CASE WHEN ? = 1 THEN ls.persisted ELSE 0 END AS persisted,
          CAST(ld.seq AS INTEGER) AS seq,
-@@ -846,14 +1179,19 @@ function selectedDocumentsSql(): { sql: string } {
-         (
-           length(CAST(marked_text AS BLOB))
-           - length(CAST(replace(marked_text, ?, '') AS BLOB))
+         ld.type AS type,
+         CAST(ld.time AS INTEGER) AS time,
+         ld.surface AS surface,
+-        highlight(live_docs, 0, ?, ?) AS marked_text,
+-        CAST(ld.codepoint_length AS INTEGER) AS document_length
++        CAST(ld.codepoint_length AS INTEGER) AS document_length,
++        bm25(live_docs) AS rank_score
+       FROM temp.live_docs AS ld
+       JOIN temp.live_sessions AS ls ON ls.id = ld.session_id
+       WHERE live_docs MATCH ?
+-    ), matched AS (
+-      SELECT *,
+-        (
+-          length(CAST(marked_text AS BLOB))
+-          - length(CAST(replace(marked_text, ?, '') AS BLOB))
 -        ) / ? AS match_count
-+        ) / ? AS match_count,
-+        substr(marked_text, max(1, instr(marked_text, ?) - ?), ?) AS snippet_text
-       FROM candidates
+-      FROM candidates
      )`,
    }
  }
  
 -function selectedDocumentsParams(query: string, persistenceVisible: boolean): Array<string | number> {
 -  const expression = quoteFtsData(query)
-+function selectedDocumentsParams(
-+  query: string,
++function candidateDocumentsParams(
++  expression: string,
 +  persistenceVisible: boolean,
-+  snippetChars: number,
 +): Array<string | number> {
-+  const expression = buildFtsQuery(query)
    const visible = persistenceVisible ? 1 : 0
    return [
-     FTS_HIGHLIGHT_START,
-@@ -866,28 +1204,39 @@ function selectedDocumentsParams(query: string, persistenceVisible: boolean): Ar
+-    FTS_HIGHLIGHT_START,
+-    FTS_HIGHLIGHT_END,
      expression,
-     FTS_HIGHLIGHT_START,
-     Buffer.byteLength(FTS_HIGHLIGHT_START, 'utf8'),
-+    FTS_HIGHLIGHT_START,
-+    snippetChars,
-+    snippetChars * 4,
+     visible,
+     visible,
+-    FTS_HIGHLIGHT_START,
+-    FTS_HIGHLIGHT_END,
+     expression,
+-    FTS_HIGHLIGHT_START,
+-    Buffer.byteLength(FTS_HIGHLIGHT_START, 'utf8'),
    ]
  }
  
@@ -1118,7 +1252,7 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
    }
  }
  
-@@ -904,7 +1253,7 @@ function materializePersistenceSnapshots(
+@@ -904,7 +1297,7 @@ function materializePersistenceSnapshots(
      if (result.has(header.id)) {
        throw new Error(`persistence listed duplicate session "${header.id}"`)
      }
@@ -1127,7 +1261,7 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
    }
    return result
  }
-@@ -912,9 +1261,17 @@ function materializePersistenceSnapshots(
+@@ -912,9 +1305,17 @@ function materializePersistenceSnapshots(
  function samePersistenceSnapshots(
    before: ReadonlyMap<SessionId, ObservedPersistedSession>,
    after: ReadonlyMap<SessionId, ObservedPersistedSession>,
@@ -1146,7 +1280,7 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
      const second = after.get(id)
      if (
        second === undefined
-@@ -944,6 +1301,7 @@ function sameHeader(a: SessionHeader, b: SessionHeader): boolean {
+@@ -944,6 +1345,7 @@ function sameHeader(a: SessionHeader, b: SessionHeader): boolean {
      && a.isSeeded === b.isSeeded
      && (a.delegationDepth ?? 0) === (b.delegationDepth ?? 0)
      && a.agentPreset === b.agentPreset
@@ -1154,7 +1288,7 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
  }
  
  function rowHeader(row: SessionHeaderRow): SessionHeader {
-@@ -956,6 +1314,7 @@ function rowHeader(row: SessionHeaderRow): SessionHeader {
+@@ -956,6 +1358,7 @@ function rowHeader(row: SessionHeaderRow): SessionHeader {
      isSeeded: row.seed_length !== null,
      ...row.delegation_depth === null ? {} : { delegationDepth: row.delegation_depth },
      ...row.agent_preset === null ? {} : { agentPreset: row.agent_preset },
@@ -1162,7 +1296,7 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
    }
  }
  
-@@ -983,7 +1342,8 @@ function decodeCursor(
+@@ -983,7 +1386,8 @@ function decodeCursor(
    scope: CursorPayload['scope'],
    fingerprint: string,
    generation: string,
@@ -1172,7 +1306,7 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
    let decoded: Partial<CursorPayload>
    try {
      decoded = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as Partial<CursorPayload>
-@@ -1001,13 +1361,14 @@ function decodeCursor(
+@@ -1001,13 +1405,14 @@ function decodeCursor(
    ) {
      throw invalidCursor(new Error('cursor does not belong to this normalized request'))
    }
@@ -1189,7 +1323,7 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
  }
  
  function invalidCursor(cause: unknown): SessionQueryError {
-@@ -1031,6 +1392,9 @@ function resolveConfig(config: Config): ResolvedConfig {
+@@ -1031,6 +1436,9 @@ function resolveConfig(config: Config): ResolvedConfig {
        ?? SESSION_QUERY_DEFAULT_PERSISTED_INSPECT_CONCURRENCY,
      preparedSessionCacheSize: config.preparedSessionCacheSize
        ?? SESSION_QUERY_DEFAULT_PREPARED_SESSION_CACHE_SIZE,
@@ -1199,7 +1333,7 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
    }
    if (typeof resolved.path !== 'string' || resolved.path.trim().length === 0) {
      throw invalidConfig('path must not be blank')
-@@ -1055,6 +1419,22 @@ function resolveConfig(config: Config): ResolvedConfig {
+@@ -1055,6 +1463,22 @@ function resolveConfig(config: Config): ResolvedConfig {
    ) {
      throw invalidConfig('preparedSessionCacheSize must be a positive safe integer')
    }
@@ -1222,7 +1356,7 @@ diff --git a/packages/session-query/session-query-sqlite/src/index.ts b/packages
    if (resolved.defaultLimit > resolved.maxLimit) {
      throw invalidConfig('defaultLimit must be less than or equal to maxLimit')
    }
-@@ -1129,4 +1509,15 @@ function isRuntimeArray(value: unknown): boolean {
+@@ -1129,4 +1553,15 @@ function isRuntimeArray(value: unknown): boolean {
    return Array.isArray(value)
  }
  
@@ -1612,6 +1746,7 @@ index 5a67653911..7a09128713 100644
  
  function normalizeQuery(value: string): string {
 diff --git a/packages/session-query/session-query-sqlite/src/schema.ts b/packages/session-query/session-query-sqlite/src/schema.ts
+index 6ad031f77f..bdfdd5a822 100644
 --- a/packages/session-query/session-query-sqlite/src/schema.ts
 +++ b/packages/session-query/session-query-sqlite/src/schema.ts
 @@ -5,7 +5,7 @@ import { mkdir, open } from 'node:fs/promises'
@@ -1791,9 +1926,18 @@ index f6e0fbc15f..8635053ea7 100644
  
    it('canonicalizes request and filter ordering in both scopes', () => {
 diff --git a/packages/session-query/session-query-sqlite/tests/sqlite.spec.ts b/packages/session-query/session-query-sqlite/tests/sqlite.spec.ts
-index 7dfcf53abd..1198691cf8 100644
+index 7dfcf53abd..405138b012 100644
 --- a/packages/session-query/session-query-sqlite/tests/sqlite.spec.ts
 +++ b/packages/session-query/session-query-sqlite/tests/sqlite.spec.ts
+@@ -4,7 +4,7 @@ import type { ContextFormed } from '@deepseek-ai/dsh-llm'
+ import { afterEach, describe, expect, it, vi } from 'vitest'
+ import { Context, type Fiber } from '@deepseek-ai/cordis'
+ import { brandString } from '@deepseek-ai/dsh-brand'
+-import { DatabaseSync } from 'node:sqlite'
++import { DatabaseSync, StatementSync } from 'node:sqlite'
+ import { chmod, mkdtemp, rm, stat, writeFile } from 'node:fs/promises'
+ import { tmpdir } from 'node:os'
+ import { dirname, join } from 'node:path'
 @@ -102,6 +102,8 @@ class TestHandle implements SessionHandle {
      TestPersistence.reads.set(this.id, (TestPersistence.reads.get(this.id) ?? 0) + 1)
      TestPersistence.readSignals.push(options?.signal)
@@ -1895,7 +2039,7 @@ index 7dfcf53abd..1198691cf8 100644
    it('ranks live and persisted matches on one source-comparable contract', async () => {
      const persisted = header('z-persisted')
      TestPersistence.reset([
-@@ -611,6 +651,80 @@ describe('SQLite session search', () => {
+@@ -611,6 +651,142 @@ describe('SQLite session search', () => {
      await persistence.dispose()
    })
  
@@ -1910,6 +2054,68 @@ index 7dfcf53abd..1198691cf8 100644
 +      brandString<SessionId>('old-many'),
 +      brandString<SessionId>('new-few'),
 +    ])
++  })
++
++  it('ranks by FTS5 BM25 relevance, preferring short documents over diluted occurrences', async () => {
++    const ctx = await liveContext()
++    const fillers = Array.from({ length: 200 }, (_, index) => `word${index}`).join(' ')
++    await createLiveSession(ctx, { id: brandString<SessionId>('long-two'), seed: messageEvents(`needle needle ${fillers}`), meta: { createdAt: 1 } })
++    await createLiveSession(ctx, { id: brandString<SessionId>('short-one'), seed: messageEvents('needle'), meta: { createdAt: 1 } })
++    await createLiveSession(ctx, { id: brandString<SessionId>('medium-two'), seed: messageEvents('needle needle fill0 fill1 fill2 fill3 fill4'), meta: { createdAt: 1 } })
++    await createLiveSession(ctx, { id: brandString<SessionId>('short-two'), seed: messageEvents('needle needle'), meta: { createdAt: 1 } })
++    const result = await ctx.sessionQuery.searchSessions({ query: 'needle' })
++    expect(result.items.map(item => item.header.id)).toEqual([
++      brandString<SessionId>('short-two'),
++      brandString<SessionId>('medium-two'),
++      brandString<SessionId>('short-one'),
++      brandString<SessionId>('long-two'),
++    ])
++  })
++
++  it('computes highlight and snippets only for the selected page rows', async () => {
++    const ctx = await liveContext({ path: ':memory:', defaultLimit: 2, maxLimit: 2 })
++    for (let index = 0; index < 6; index++) {
++      await createLiveSession(ctx, {
++        id: brandString<SessionId>(`page-${index}`),
++        seed: messageEvents(`needle page-${index}`),
++        meta: { createdAt: index + 1 },
++      })
++    }
++    await ctx.sessionQuery.searchSessions({ query: 'needle', limit: 2 })
++    const sqlByStatement = new WeakMap<object, string>()
++    const calls: Array<{ sql: string; args: unknown[] }> = []
++    const prepare = DatabaseSync.prototype.prepare
++    const all = StatementSync.prototype.all
++    const prepareSpy = vi.spyOn(DatabaseSync.prototype, 'prepare').mockImplementation(function (this: DatabaseSync, sql: string) {
++      const statement = prepare.call(this, sql)
++      sqlByStatement.set(statement, sql)
++      return statement
++    })
++    const originalAll = all as unknown as (this: StatementSync, ...args: unknown[]) => unknown
++    const allSpy = vi.spyOn(StatementSync.prototype, 'all').mockImplementation((function (this: StatementSync, ...args: unknown[]) {
++      calls.push({ sql: sqlByStatement.get(this) ?? '', args })
++      return originalAll.apply(this, args)
++    }) as never)
++    let page: Awaited<ReturnType<typeof ctx.sessionQuery.searchSessions>>
++    try {
++      page = await ctx.sessionQuery.searchSessions({ query: 'needle', limit: 2 })
++    } finally {
++      allSpy.mockRestore()
++      prepareSpy.mockRestore()
++    }
++    expect(page.items).toHaveLength(2)
++    expect(page.nextCursor).toEqual(expect.any(String))
++    const highlightCalls = calls.filter(call => call.sql.includes('highlight('))
++    expect(highlightCalls).toHaveLength(1)
++    expect(highlightCalls[0]?.sql).toContain('json_each')
++    const rowidsArg = highlightCalls[0]?.args.find((arg): arg is string => typeof arg === 'string' && arg.startsWith('['))
++    expect(rowidsArg).toBeDefined()
++    // The page requests limit + 1 rows for the lookahead; the other three
++    // matching sessions never reach highlight().
++    expect(JSON.parse(rowidsArg ?? '[]') as number[]).toHaveLength(3)
++    const rankingCalls = calls.filter(call => call.sql.includes('bm25('))
++    expect(rankingCalls.length).toBeGreaterThan(0)
++    expect(rankingCalls.every(call => !call.sql.includes('highlight('))).toBe(true)
 +  })
 +
 +  it('keeps the event loop responsive while observing a large live session', async () => {
@@ -1976,7 +2182,7 @@ index 7dfcf53abd..1198691cf8 100644
    it('positions snippets from FTS5 matches across diacritics and punctuation', async () => {
      const ctx = await liveContext({ path: ':memory:', snippetChars: 14 })
      const session = await createLiveSession(ctx, {
-@@ -1133,7 +1247,8 @@ describe('SQLite reconciliation and source lifecycle', () => {
+@@ -1133,7 +1309,8 @@ describe('SQLite reconciliation and source lifecycle', () => {
  
      const page = await ctx.sessionQuery.searchSessions({ query: 'needle' })
      expect(page.items.map(item => item.header.id).sort()).toEqual([added.id, first.id].sort())
@@ -1986,7 +2192,7 @@ index 7dfcf53abd..1198691cf8 100644
      expect(TestPersistence.reads.get(added.id)).toBe(1)
    })
  
-@@ -1153,6 +1268,553 @@ describe('SQLite reconciliation and source lifecycle', () => {
+@@ -1153,6 +1330,553 @@ describe('SQLite reconciliation and source lifecycle', () => {
      expect(lists).toBe(4)
    })
  
@@ -2540,7 +2746,7 @@ index 7dfcf53abd..1198691cf8 100644
    it('retries if the persistence binding changes while live sessions are observed', async () => {
      const durable = header('live-boundary-retry')
      TestPersistence.reset([{ meta: durable, events: messageEvents('durable needle') }])
-@@ -1176,7 +1838,8 @@ describe('SQLite reconciliation and source lifecycle', () => {
+@@ -1176,7 +1900,8 @@ describe('SQLite reconciliation and source lifecycle', () => {
  
      await expect(ctx.sessionQuery.searchSessions({ query: 'needle' }))
        .resolves.toMatchObject({ items: [{ header: durable }] })
@@ -2550,7 +2756,7 @@ index 7dfcf53abd..1198691cf8 100644
      list.mockRestore()
    })
  
-@@ -1424,21 +2087,67 @@ describe('SQLite schema, cancellation, and real persistence integration', () =>
+@@ -1424,21 +2149,67 @@ describe('SQLite schema, cancellation, and real persistence integration', () =>
      expect(ctx.sessionQuery).toBeUndefined()
    })
  

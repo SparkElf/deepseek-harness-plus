@@ -23,8 +23,8 @@ Status: implemented
 - **逐会话提交。** 每个已更改持久会话在观察后立即在自己的 `BEGIN IMMEDIATE` 事务中写入，然后释放其日志。已提交会话在被中断或失败的观察后保留，并在下一次尝试中被修订检查跳过；观察峰值内存保持为单个日志。内存游标世代在观察后单调同步到持久世代，保持世代绑定游标契约。
 - **跳过不可读日志并告警。** 名为 `SessionFormatUnsupportedError` 或 `SessionPersistenceCorruptionError` 的冷读失败跳过该会话，并用 `ctx.logger.warn` 点名它；其余会话照常索引和搜索。中止、绑定变化与系统性失败保持原有传播。
 - **实时感知的稳定性闸门。** `samePersistenceSnapshots` 在比较时忽略实时会话拥有的条目；非实时变化（新增、删除、脱离后更改的日志）仍按原样重试。
-- **有界摘录。** 查询 SQL 在 SQLite 内按完整 `highlight()` 输出计算 `match_count`，再围绕首个匹配对标记文本开窗（`instr`/`substr`，尺寸由 `snippetChars` 推导）后投影行。完整标记文档绝不进入 JavaScript；排序键与摘录边界不变。插入时的码点计数不再分配逐字符数组。
-- **相关度优先、时间次之排序。** 会话与事件结果先按高亮匹配数倒序，再按匹配事件时间倒序，再文档长度、会话 id 与 seq。相关度领先使最强匹配先 surfaced；时间打破相关度平局，使同等相关的近期会话先于更旧会话。（纯最近优先排序曾尝试，按用户偏好回退。）
+- **有界摘录。** 查询 SQL 在 SQLite 内从 `highlight()` 输出计算 `match_count`，再围绕首个匹配对标记文本开窗（`instr`/`substr`，尺寸由 `snippetChars` 推导）后投影行。自[排序/高亮解耦](2026-12-20-session-search-rank-highlight-decouple.zh.md)起，排序先使用 FTS5 BM25 统计，`highlight()` 与摘录提取只对选中的分页行执行；完整标记文档绝不进入 JavaScript。插入时的码点计数不再分配逐字符数组。
+- **相关度优先、时间次之排序。** 会话与事件结果先按 FTS5 BM25 相关性（`bm25()`，分数越低越靠前），再按匹配事件时间倒序，再文档长度、会话 id 与 seq。相关度领先使最强匹配先 surfaced；时间打破相关度平局，使同等相关的近期会话先于更旧会话。（在[排序/高亮解耦](2026-12-20-session-search-rank-highlight-decouple.zh.md)之前，主排序键是原始高亮 span 数；纯最近优先排序曾尝试，按用户偏好回退。）
 - **中文一元+二元召回。** 索引时 `tokenizeSearchText` 把每段 CJK 存为「一元 token + 二元 token」，用零宽分隔符 `U+200B` 让 `unicode61` 切分；非 CJK 文本原样通过。查询时 `buildFtsQuery` 把每段 CJK 展开为匹配的二元（单字保留一元），各词以引号字面量 AND 连接，MATCH 语法保持惰性数据。`decodeMarkedText` 从一元前缀还原完整运行、窗口片段以首个标记锚定，摘录保持可读。派生 schema 8→9 一次性原地重置。此方案沿用[上游讨论 #1859](https://github.com/deepseek-ai/deepseek-harness/discussions/1859) 报告的做法；社区实测否定 trigram（更慢、更大、且丢双字词）。
 - **分块让出索引。** 文档提取（`buildSessionEventSearchDocumentsAsync`，每 512 事件）与 FTS 写入（每 256 文档）分批运行，批间 `setImmediate`。逐会话事务跨批保持打开、末尾原子提交；中止则整个会话回滚。因此数百 MB 会话索引时不阻塞宿主线程，且保持可搜——索引构建期间 GUI 持续响应请求。
 - **大小护栏，默认禁用。** `maxIndexSessionBytes`（默认 `0`）是可选的运维上限，超过阈值的持久日志跳过并告警。默认禁用，因为分块让出已能让超大会话可搜且不冻结；跳过是可选取舍，不是默认。

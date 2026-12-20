@@ -103,6 +103,18 @@ const inventory: readonly InventoryItem[] = [
     patchId: 'session-query-sqlite-cjk-async-title',
   },
   {
+    name: 'BM25-based ranking before highlight',
+    marker: 'bm25(persisted_docs)',
+    source: 'packages/session-query/session-query-sqlite/src/index.ts',
+    patchId: 'session-query-sqlite-cjk-async-title',
+  },
+  {
+    name: 'page-only highlight and snippet pass',
+    marker: '_highlightRankedRows',
+    source: 'packages/session-query/session-query-sqlite/src/index.ts',
+    patchId: 'session-query-sqlite-cjk-async-title',
+  },
+  {
     name: 'unreadable log skip-and-warn classification',
     marker: 'isUnreadableSessionLog',
     source: 'packages/session-query/session-query-sqlite/src/index.ts',
