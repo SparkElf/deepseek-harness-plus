@@ -202,6 +202,10 @@ async function pairSw(harness: SwHarness, pair: Record<string, unknown> = PAIR):
   }, 5)
   harness.dispatchMessage({ type: 'pair', pair }, [{ postMessage: () => {} }])
   await Promise.all(harness.waitUntil.splice(0))
+  // The page confirms after its login request stored the session cookie; only
+  // then does the SW precache (and open) the tunnel.
+  harness.dispatchMessage({ type: 'pair-confirmed' }, [{ postMessage: () => {} }])
+  await Promise.all(harness.waitUntil.splice(0))
   await new Promise(resolve => setTimeout(resolve, 30))
   clearInterval(responder)
 }
@@ -393,5 +397,19 @@ describe('notify frames and adaptive heartbeat', () => {
     socket.sent.length = 0
     await new Promise(resolve => setTimeout(resolve, 90))
     expect(socket.sent.filter(raw => (JSON.parse(raw) as { heartbeat?: boolean }).heartbeat === true)).toEqual([])
+  })
+})
+
+describe('pair-confirmed handshake', () => {
+  it('waits for login confirmation before opening the tunnel', async () => {
+    const harness = bootSw()
+    harness.dispatchMessage({ type: 'pair', pair: CALM_PAIR }, [{ postMessage: () => {} }])
+    await Promise.all(harness.waitUntil.splice(0))
+    await new Promise(resolve => setTimeout(resolve, 20))
+    expect(harness.sockets).toHaveLength(0)
+    harness.dispatchMessage({ type: 'pair-confirmed' }, [{ postMessage: () => {} }])
+    await new Promise(resolve => setTimeout(resolve, 20))
+    expect(harness.sockets.length).toBeGreaterThan(0)
+    harness.closeSocket(1000)
   })
 })
