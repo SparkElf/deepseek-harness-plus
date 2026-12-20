@@ -1,13 +1,22 @@
 package com.deepseek.dshplus.shell
 
 import android.Manifest
+import android.app.AlertDialog
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.graphics.Color
+import android.text.InputType
+import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.EditText
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -33,6 +42,7 @@ class MainActivity : FragmentActivity() {
 
 
     private lateinit var config: ShellConfig
+    private lateinit var runtime: GeckoRuntime
     private lateinit var geckoView: GeckoView
     private lateinit var rootView: FrameLayout
     private lateinit var bridge: GeckoBridge
@@ -94,22 +104,41 @@ class MainActivity : FragmentActivity() {
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
         }
+        installSettingsButton()
 
         // GeckoRuntime is process-wide; re-creating it crashes with "Only one GeckoRuntime instance is allowed".
-        val runtime = sharedRuntime ?: GeckoRuntime.create(applicationContext).also { sharedRuntime = it }
+        runtime = sharedRuntime ?: GeckoRuntime.create(applicationContext).also { sharedRuntime = it }
         val registry = PortRegistry(
             appPort = DefaultAppPort(BuildConfig.VERSION_NAME, BuildConfig.EDITION, config.biometricIdleLockSeconds),
             pushProvider = FcmPushProvider(this),
             biometricPort = BiometricPortImpl(this, config.biometricIdleLockSeconds > 0),
         )
         networkMonitor = NetworkMonitor(this) { type -> bridge.emitNetworkState(type) }
-        bridge = GeckoBridge(runtime, config, BridgeDispatcher(registry), { currentUrl }, { networkMonitor.current }) { dark -> applySystemBarTheme(dark) }
+        bridge = GeckoBridge(runtime, { config }, BridgeDispatcher(registry), { currentUrl }, { networkMonitor.current }) { dark -> applySystemBarTheme(dark) }
         bridge.install()
         networkMonitor.register()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         intent?.getStringExtra(DshFirebaseMessagingService.EXTRA_PUSH_KIND)?.let { bridge.queuePushEvent(it) }
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (canGoBack) session?.goBack() else finish()
+            }
+        })
+        openSession(resolveLoadUrl(intent))
+    }
+
+    /** 新建并挂载 GeckoSession（设置保存后重建会话会再次调用）。 */
+    private fun openSession(url: String) {
+        val previous = session
+        if (previous != null) {
+            geckoView.releaseSession()
+            if (previous.isOpen) previous.close()
+        }
+        canGoBack = false
+        currentUrl = null
 
         val geckoSession = GeckoSession()
         geckoSession.open(runtime)
@@ -184,13 +213,7 @@ class MainActivity : FragmentActivity() {
         }
         session = geckoSession
         geckoView.setSession(geckoSession)
-
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                if (canGoBack) geckoSession.goBack() else finish()
-            }
-        })
-        loadStartOrDeepLink(intent)
+        geckoSession.loadUri(url)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -208,8 +231,12 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun loadStartOrDeepLink(intent: Intent?) {
+        session?.loadUri(resolveLoadUrl(intent))
+    }
+
+    private fun resolveLoadUrl(intent: Intent?): String {
         val data = intent?.data
-        val url = if (data != null && data.scheme == "dshplus" && data.host == "pair") {
+        return if (data != null && data.scheme == "dshplus" && data.host == "pair") {
             val ticket = data.getQueryParameter("ticket")
             if (ticket.isNullOrEmpty()) {
                 config.startUrl
@@ -221,7 +248,98 @@ class MainActivity : FragmentActivity() {
         } else {
             config.startUrl
         }
-        session?.loadUri(url)
+    }
+
+    /** 右上角半透明齿轮：页面加载失败时也能进入原生中继地址设置。 */
+    private fun installSettingsButton() {
+        val density = resources.displayMetrics.density
+        val size = (44 * density).toInt()
+        val margin = (8 * density).toInt()
+        val padding = (10 * density).toInt()
+        val button = ImageView(this).apply {
+            setImageResource(R.drawable.ic_settings)
+            scaleType = ImageView.ScaleType.CENTER
+            setPadding(padding, padding, padding, padding)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.parseColor("#A6000000"))
+            }
+            alpha = 0.55f
+            contentDescription = "桥接服务设置"
+            setOnClickListener { showRelaySettingsDialog() }
+        }
+        val params = FrameLayout.LayoutParams(size, size, Gravity.TOP or Gravity.END).apply {
+            setMargins(margin, margin, margin, margin)
+        }
+        rootView.addView(button, params)
+    }
+
+    private fun showRelaySettingsDialog() {
+        val density = resources.displayMetrics.density
+        val input = EditText(this).apply {
+            setText(config.relayBaseUrl)
+            hint = "https://relay.example.com/bridge/"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            isSingleLine = true
+            selectAll()
+        }
+        val guidance = TextView(this).apply {
+            text = "填写中继（桥接）服务地址，例如 https://relay.example.com/bridge/ 。" +
+                "生产环境请使用 HTTPS（需 TLS）；未写路径会自动补全 /bridge/。\n" +
+                "内置默认：${BuildConfig.RELAY_BASE_URL}"
+            textSize = 12f
+            setTextColor(Color.parseColor("#666666"))
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((20 * density).toInt(), (8 * density).toInt(), (20 * density).toInt(), 0)
+            addView(input, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(guidance, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = (10 * density).toInt()
+            })
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("桥接服务设置")
+            .setView(content)
+            .setPositiveButton("保存", null)
+            .setNeutralButton("恢复默认", null)
+            .setNegativeButton("取消", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val normalized = ShellConfig.normalizeRelayUrl(input.text.toString())
+                if (normalized == null) {
+                    input.error = "请输入合法的 http(s) 地址，例如 https://relay.example.com/bridge/"
+                    Toast.makeText(this, "地址无效：请输入合法的 http(s) 地址，例如 https://relay.example.com/bridge/", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                dialog.dismiss()
+                saveRelayUrlAndReload(normalized)
+            }
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                dialog.dismiss()
+                restoreDefaultRelayAndReload()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun saveRelayUrlAndReload(normalizedUrl: String) {
+        if (!ShellConfig.saveRelayUrl(this, normalizedUrl)) {
+            Toast.makeText(this, "保存桥接服务地址失败", Toast.LENGTH_SHORT).show()
+            return
+        }
+        // 用户在设置页显式保存后，旧启动 intent 的中继覆盖不再优先。
+        intent?.removeExtra(ShellConfig.EXTRA_RELAY_URL)
+        config = ShellConfig.from(intent, this)
+        openSession(config.relayBaseUrl)
+    }
+
+    private fun restoreDefaultRelayAndReload() {
+        ShellConfig.clearSavedRelayUrl(this)
+        intent?.removeExtra(ShellConfig.EXTRA_RELAY_URL)
+        config = ShellConfig.from(intent, this)
+        openSession(config.relayBaseUrl)
     }
 
     private fun collectUris(data: Intent?): List<Uri> {
