@@ -94,7 +94,7 @@ class MainActivity : FragmentActivity() {
         val registry = PortRegistry(
             appPort = DefaultAppPort(BuildConfig.VERSION_NAME, BuildConfig.EDITION, config.biometricIdleLockSeconds),
             pushProvider = FcmPushProvider(this),
-            biometricPort = BiometricPortImpl(this),
+            biometricPort = BiometricPortImpl(this, config.biometricIdleLockSeconds > 0),
         )
         networkMonitor = NetworkMonitor(this) { type -> bridge.emitNetworkState(type) }
         bridge = GeckoBridge(runtime, config, BridgeDispatcher(registry), { currentUrl }, { networkMonitor.current }) { dark -> applySystemBarTheme(dark) }
