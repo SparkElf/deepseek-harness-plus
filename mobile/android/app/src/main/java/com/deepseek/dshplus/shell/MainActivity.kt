@@ -122,6 +122,9 @@ class MainActivity : FragmentActivity() {
         rootView = FrameLayout(this)
         rootView.addView(geckoView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         setContentView(rootView)
+        // Start in the dark palette before the page reports its theme: an initial light
+        // root background flashes a white status-bar strip while GeckoView loads.
+        applySystemBarTheme(true)
         ViewCompat.setOnApplyWindowInsetsListener(rootView) { view, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime() or WindowInsetsCompat.Type.displayCutout(),
