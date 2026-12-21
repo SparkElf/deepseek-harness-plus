@@ -425,14 +425,15 @@ describe('pair-confirmed handshake', () => {
 })
 
 describe('tunnel reconnect', () => {
-  it('reloads window clients after the tunnel comes back', async () => {
+  it('reopens the tunnel after a drop without navigating window clients', async () => {
     const harness = bootSw()
-    await pairSw(harness)
+    await pairSw(harness, CALM_PAIR)
     expect(harness.clientNavigations).toEqual([])
     harness.closeSocket(1006)
     harness.dispatchMessage({ type: 'page-visible' })
     await new Promise(resolve => setTimeout(resolve, 40))
-    expect(harness.clientNavigations).toEqual(['http://localhost/'])
+    expect(harness.sockets.length).toBeGreaterThan(1)
+    expect(harness.clientNavigations).toEqual([])
     harness.closeSocket(1000)
   })
 })
@@ -490,18 +491,19 @@ describe('service worker keepalive and evaluation evidence', () => {
     harness.closeSocket(1000)
   })
 
-  it('ships page-side keepalive, ack timeout, reload guard, and restart detection', () => {
+  it('ships page-side keepalive soft recovery without reloading the page', () => {
     expect(SOCKET_CLIENT_SOURCE).toContain("type: 'dshmb-keepalive'")
     expect(SOCKET_CLIENT_SOURCE).toContain('PING_INTERVAL_MS = 20000')
     expect(SOCKET_CLIENT_SOURCE).toContain('ACK_TIMEOUT_MS = 6000')
-    expect(SOCKET_CLIENT_SOURCE).toContain('RELOAD_GUARD_MS = 60000')
-    expect(SOCKET_CLIENT_SOURCE).toContain("RELOAD_KEY = 'dshmb-sw-reload-at'")
-    expect(SOCKET_CLIENT_SOURCE).toContain('location.reload()')
+    expect(SOCKET_CLIENT_SOURCE).toContain('bridgeSockets')
     expect(SOCKET_CLIENT_SOURCE).toContain('worker-restarted')
     expect(SOCKET_CLIENT_SOURCE).toContain('no-controller')
     expect(SOCKET_CLIENT_SOURCE).toContain('ack-timeout')
+    expect(SOCKET_CLIENT_SOURCE).not.toContain('location.reload()')
+    expect(SOCKET_CLIENT_SOURCE).not.toContain('RELOAD_KEY')
     expect(() => new Script(SOCKET_CLIENT_SOURCE)).not.toThrow()
-    // Reconnect reload path in the worker remains in place.
-    expect(SW_SOURCE).toContain('reloadWindowsAfterReconnect')
+    // Tunnel reconnect hands recovery to the page instead of navigating windows.
+    expect(SW_SOURCE).not.toContain('reloadWindowsAfterReconnect')
+    expect(SW_SOURCE).not.toContain('client.navigate')
   })
 })

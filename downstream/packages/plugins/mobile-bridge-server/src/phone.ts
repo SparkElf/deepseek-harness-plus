@@ -50,7 +50,7 @@ async function openPairingSecret(code, blob) {
  * changes so paired phones pick up the new script; the SW static-script cache
  * key is the full request URL including this query.
  */
-export const BRIDGE_SCRIPT_VERSION = '2'
+export const BRIDGE_SCRIPT_VERSION = '3'
 
 /** PWA head fragments injected into every relayed HTML document. */
 export const PWA_HEAD = `<link rel="manifest" href="/bridge/manifest.webmanifest"><meta name="theme-color" content="#0d1015"><link rel="icon" type="image/svg+xml" href="/bridge/wanxiang-logo.svg"><link rel="apple-touch-icon" href="/bridge/apple-touch-icon.png"><script src="/bridge/pwa-install.js?v=${BRIDGE_SCRIPT_VERSION}"></script>`
@@ -556,24 +556,8 @@ self.addEventListener('message', event => {
 
 let wsPromise = null
 let wsValue = null
-let tunnelEverOpened = false
 let counter = 0
 const pending = new Map()
-
-// 隧道断线重连后，页面里的应用 WebSocket 随旧隧道一并被 reject，客户端自己不会重建：
-// 重新加载窗口，让页面在新隧道上重新订阅。
-function reloadWindowsAfterReconnect() {
-  void self.clients.matchAll({ type: 'window' }).then(clients => {
-    for (const client of clients) {
-      if (typeof client.navigate !== 'function') continue
-      try {
-        void Promise.resolve(client.navigate(client.url)).catch(error => { console.error('[dsh-mobile-bridge] reconnect reload failed', error) })
-      } catch (error) {
-        console.error('[dsh-mobile-bridge] reconnect reload failed', error)
-      }
-    }
-  }).catch(error => { console.error('[dsh-mobile-bridge] reconnect reload lookup failed', error) })
-}
 
 function wsReady() {
   if (wsPromise) return wsPromise
@@ -581,13 +565,10 @@ function wsReady() {
     const ws = new WebSocket(location.origin.replace(/^http/, 'ws') + '/ws/client')
     wsValue = ws
     ws.onopen = () => {
-      const reconnected = tunnelEverOpened
-      tunnelEverOpened = true
       lastAckAt = Date.now()
       setOffline(false)
       scheduleHeartbeat()
       resolve(ws)
-      if (reconnected) reloadWindowsAfterReconnect()
     }
     ws.onerror = () => {
       const error = new Error('bridge socket failed')
@@ -905,6 +886,9 @@ export const SOCKET_CLIENT_SOURCE = `/* E2EE WebSocket facade for the relayed Ha
 (function () {
   function bytesToBase64(bytes) { var out = ''; for (var value of bytes) out += String.fromCharCode(value); return btoa(out) }
   function base64ToBytes(value) { var raw = atob(value); var out = new Uint8Array(raw.length); for (var i = 0; i < raw.length; i += 1) out[i] = raw.charCodeAt(i); return out }
+  // Facades backed by the current service worker instance. Keepalive recovery
+  // fails these sockets so the Harness ConnectionController reconnects in place.
+  var bridgeSockets = new Set()
   class BridgeWebSocket extends EventTarget {
     static CONNECTING = 0
     static OPEN = 1
@@ -944,6 +928,7 @@ export const SOCKET_CLIENT_SOURCE = `/* E2EE WebSocket facade for the relayed Ha
         }
         if (message.kind === 'websocket-close') {
           this.readyState = BridgeWebSocket.CLOSED
+          bridgeSockets.delete(this)
           this._emit(new CloseEvent('close', { code: message.code, reason: message.reason, wasClean: true }))
           this._port.port1.close()
           return
@@ -958,6 +943,7 @@ export const SOCKET_CLIENT_SOURCE = `/* E2EE WebSocket facade for the relayed Ha
         if (rawTimeout !== null) { var parsedTimeout = parseInt(rawTimeout, 10); if (isFinite(parsedTimeout) && parsedTimeout > 0) streamOpenTimeoutMs = parsedTimeout }
       } catch (err) {}
       navigator.serviceWorker.controller.postMessage({ type: 'application-websocket', path: target.pathname + target.search, protocols: protocolList, streamOpenTimeoutMs: streamOpenTimeoutMs }, [this._port.port2])
+      bridgeSockets.add(this)
     }
     _emit(event) {
       this.dispatchEvent(event)
@@ -965,6 +951,8 @@ export const SOCKET_CLIENT_SOURCE = `/* E2EE WebSocket facade for the relayed Ha
       if (typeof handler === 'function') handler.call(this, event)
     }
     _fail(error) {
+      if (this.readyState === BridgeWebSocket.CLOSED) return
+      bridgeSockets.delete(this)
       console.error('[dsh-mobile-bridge] application websocket facade failed', error)
       this.readyState = BridgeWebSocket.CLOSED
       this._emit(new ErrorEvent('error', { error: error, message: error.message }))
@@ -998,52 +986,51 @@ export const SOCKET_CLIENT_SOURCE = `/* E2EE WebSocket facade for the relayed Ha
   BridgeWebSocket.prototype.CLOSED = BridgeWebSocket.CLOSED
   globalThis.WebSocket = BridgeWebSocket
 
-  // Keep the service worker alive and recover from its death. Gecko terminates
-  // idle workers (timers and sockets inside the worker do not count as page
-  // activity), which closes the tunnel and leaves this facade stuck OPEN on a
-  // dead MessageChannel port. Ping the controller and expect an ack; a missing
-  // ack, missing controller, or changed worker instance reloads the page once
-  // (guarded to at most once per 60s) so subscriptions rebuild cleanly.
+  // Keep the service worker alive and recover from its death without replacing
+  // the page. Gecko terminates idle workers (timers and sockets inside the
+  // worker do not count as page activity), which closes the tunnel and leaves
+  // this facade stuck OPEN on a dead MessageChannel port. Ping the controller
+  // and expect an ack; a missing ack, missing controller, or changed worker
+  // instance fails the affected facades so the Harness client's
+  // ConnectionController reconnects them through the live worker in place.
   ;(function () {
     if (!navigator.serviceWorker) return
     var PING_INTERVAL_MS = 20000
     var ACK_TIMEOUT_MS = 6000
-    var RELOAD_GUARD_MS = 60000
-    var RELOAD_KEY = 'dshmb-sw-reload-at'
-    var pending = false
-    var pendingTimer = null
+    var pendingPing = null
     var workerInstance = null
 
-    function reloadGuarded() {
-      var now = Date.now()
-      var last = 0
-      try { last = Number(sessionStorage.getItem(RELOAD_KEY) || 0) || 0 } catch (err) {}
-      if (now - last < RELOAD_GUARD_MS) return false
-      try { sessionStorage.setItem(RELOAD_KEY, String(now)) } catch (err) {}
-      location.reload()
-      return true
-    }
-    function fail(reason) {
+    function failSockets(reason) {
       console.warn('[dsh-mobile-bridge] service worker keepalive failed: ' + reason)
-      reloadGuarded()
+      var error = new Error('service worker connection lost (' + reason + ')')
+      for (var socket of Array.from(bridgeSockets)) {
+        try { socket._fail(error) } catch (err) {}
+      }
     }
     function ping() {
-      if (pending) return
+      if (pendingPing !== null) return
       var controller = navigator.serviceWorker.controller
-      if (!controller) { fail('no-controller'); return }
-      pending = true
+      if (!controller) {
+        workerInstance = null
+        failSockets('no-controller')
+        return
+      }
       var channel = new MessageChannel()
-      var settled = false
+      var attempt = { channel: channel, timer: null, settled: false }
+      pendingPing = attempt
       function finish(ok, reply) {
-        if (settled) return
-        settled = true
-        if (pendingTimer !== null) { clearTimeout(pendingTimer); pendingTimer = null }
-        pending = false
+        if (attempt.settled) return
+        attempt.settled = true
+        if (attempt.timer !== null) { clearTimeout(attempt.timer); attempt.timer = null }
+        if (pendingPing === attempt) pendingPing = null
         try { channel.port1.close() } catch (err) {}
-        if (!ok) { fail('ack-timeout'); return }
+        if (!ok) { failSockets('ack-timeout'); return }
         if (reply && typeof reply.instanceId === 'string') {
           if (workerInstance === null) workerInstance = reply.instanceId
-          else if (workerInstance !== reply.instanceId) fail('worker-restarted')
+          else if (workerInstance !== reply.instanceId) {
+            workerInstance = reply.instanceId
+            failSockets('worker-restarted')
+          }
         }
       }
       channel.port1.onmessage = function (event) {
@@ -1051,18 +1038,36 @@ export const SOCKET_CLIENT_SOURCE = `/* E2EE WebSocket facade for the relayed Ha
         if (reply && reply.ok === true) finish(true, reply)
         else finish(false, reply)
       }
-      pendingTimer = setTimeout(function () { finish(false, null) }, ACK_TIMEOUT_MS)
+      attempt.timer = setTimeout(function () { finish(false, null) }, ACK_TIMEOUT_MS)
       try {
         controller.postMessage({ type: 'dshmb-keepalive' }, [channel.port2])
       } catch (err) {
         finish(false, null)
       }
     }
+    function cancelPendingPing() {
+      if (pendingPing === null) return
+      var attempt = pendingPing
+      pendingPing = null
+      attempt.settled = true
+      if (attempt.timer !== null) { clearTimeout(attempt.timer); attempt.timer = null }
+      try { attempt.channel.port1.close() } catch (err) {}
+    }
     setInterval(ping, PING_INTERVAL_MS)
     setTimeout(ping, 0)
+    if (typeof navigator.serviceWorker.addEventListener === 'function') {
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        cancelPendingPing()
+        ping()
+      })
+    }
     if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
       document.addEventListener('visibilitychange', function () {
-        if (document.visibilityState === 'visible') ping()
+        if (document.visibilityState !== 'visible') return
+        // A ping started before background suspension targets the old worker
+        // and will never be answered; replace it with a fresh ping on the live controller.
+        cancelPendingPing()
+        ping()
       })
     }
   })()
