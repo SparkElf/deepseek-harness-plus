@@ -11,6 +11,15 @@ describe('conversation header geometry', () => {
     expect(narrow).toContain('padding-left: 0')
   })
 
+  it('folds the header utilities, action chips, and corner toggle into More on narrow viewports', () => {
+    const narrow = /@media \(max-width: 767px\) \{([\s\S]*?)\n\}/.exec(css)?.[1]
+    expect(narrow).toMatch(/\.headerActions\s*\{\s*display: none;/u)
+    expect(narrow).toMatch(/\.headerUtilities \[data-slot-item\] > \*\s*\{\s*display: none;/u)
+    expect(narrow).toMatch(/\.headerCorner\s*\{\s*display: none;/u)
+    // The More trigger is the contextMenu.button factory (not a slot item), so it stays painted.
+    expect(narrow).not.toContain('[data-slot-factory]')
+  })
+
   it('keeps the single-line header at the shared 76px height', () => {
     expect(css.match(/\.header\s*\{([^}]*)\}/)?.[1]).toContain('min-height: 76px')
     expect(css.match(/\.viewTabs\s*\{([^}]*)\}/)?.[1]).toContain('min-height: 25px')

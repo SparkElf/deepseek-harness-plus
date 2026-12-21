@@ -14,15 +14,17 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import liveshareSharesRemote from '@deepseek-ai/dsh-experimental-liveshare/remote'
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
+import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
+import { IconLinkOutlineRegular, isNarrowViewport } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { LIVESHARE_VIEWER_GLOBAL } from '../viewer-channel.ts'
 import { LiveshareShareAction } from './ShareAction.tsx'
 import type { OwnerShares } from './owner-shares.ts'
 import { forgetOwnerDisplay, rememberOwnerIdentity } from './owner-display.ts'
-import { setManagedShareOpener } from './share-navigation.ts'
+import { requestShareDialog, setManagedShareOpener } from './share-navigation.ts'
 import { de, en, es, fr, ja, NS, pt, ru, zh, type LiveshareKey } from './locales.ts'
 import { SharedSessionOrigin, shareViewerAuthor } from './user-origin.tsx'
 import * as viewerBrand from './viewer-brand.tsx'
@@ -106,6 +108,22 @@ export async function apply(ctx: ClientContext): Promise<() => Promise<void>> {
           inject: () => ({ shares }),
         }, LiveshareShareAction),
       )
+      // The narrow header hides the inline Share button, so its More menu
+      // offers the same dialog while the viewport matches the mobile layout.
+      scope.inject(['contextMenus'], (menuCtx) => {
+        const t = menuCtx.locale.bind(NS)
+        menuCtx.slots.inject('contextMenu.icon', () => menuCtx.slots.register({
+          name: 'contextMenu.icon', key: 'liveshare.share',
+        }, IconLinkOutlineRegular))
+        menuCtx.effect(() => menuCtx.contextMenus.register({
+          id: 'liveshare.share.header', target: 'sessionHeader', order: 10,
+          observe: () => [menuCtx.locale],
+          resolve: ({ sessionId }) => isNarrowViewport() ? [{
+            id: 'share', label: t('header.action'), icon: { key: 'liveshare.share' },
+            run: () => { requestShareDialog(sessionId) },
+          }] : [],
+        }), 'liveshare: header overflow share menu')
+      })
     })
   })
   await transport
