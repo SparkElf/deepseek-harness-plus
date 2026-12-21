@@ -1,6 +1,6 @@
 {
   "manifest_version": 2,
-  "name": "DSH Plus Native Bridge",
+  "name": "万相 Native Bridge",
   "version": "1.0",
   "applications": {
     "gecko": {
