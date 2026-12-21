@@ -34,6 +34,7 @@ import java.io.File
 import java.util.Locale
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
+import org.mozilla.geckoview.GeckoRuntimeSettings
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoView
 
@@ -46,6 +47,7 @@ class MainActivity : FragmentActivity() {
 
     private companion object {
         var sharedRuntime: GeckoRuntime? = null
+        private val relayHosts = LinkedHashSet<String>()
         const val STATE_SESSION = "dsh.sessionState"
         const val STATE_URL = "dsh.currentUrl"
     }
@@ -134,8 +136,14 @@ class MainActivity : FragmentActivity() {
         }
         installSettingsButton()
 
+        registerRelayHosts(config.relayBaseUrl, config.directBaseUrl)
         // GeckoRuntime is process-wide; re-creating it crashes with "Only one GeckoRuntime instance is allowed".
-        runtime = sharedRuntime ?: GeckoRuntime.create(applicationContext).also { sharedRuntime = it }
+        runtime = sharedRuntime ?: GeckoRuntime.create(
+            applicationContext,
+            GeckoRuntimeSettings.Builder()
+                .configFilePath(HttpRelaySupport.writeRuntimeConfig(this, relayHosts))
+                .build(),
+        ).also { sharedRuntime = it }
         val registry = PortRegistry(
             appPort = DefaultAppPort(BuildConfig.VERSION_NAME, BuildConfig.EDITION, config.biometricIdleLockSeconds),
             pushProvider = FcmPushProvider(this),
@@ -315,6 +323,17 @@ class MainActivity : FragmentActivity() {
 
     private fun resolveLoadUrl(intent: Intent?): String = deepLinkUrl(intent) ?: config.startUrl
 
+    /**
+     * 记录见过的中继/直连主机：启动配置写入 Gecko prefs，运行期经 GeckoPreferenceController 更新允许列表。
+     * 纯 HTTP 地址需要 dom.securecontext.allowlist 才具备安全上下文（crypto.subtle / Service Worker / CacheStorage）。
+     */
+    private fun registerRelayHosts(vararg urls: String?) {
+        val added = urls.mapNotNull { url -> url?.let { HttpRelaySupport.hostOf(it) } }.filter { relayHosts.add(it) }
+        if (sharedRuntime != null && added.isNotEmpty()) {
+            HttpRelaySupport.updateSecureContextAllowlist(relayHosts)
+        }
+    }
+
     private fun deepLinkUrl(intent: Intent?): String? {
         val data = intent?.data ?: return null
         if (data.scheme != "dshplus" || data.host != "pair") return null
@@ -353,14 +372,14 @@ class MainActivity : FragmentActivity() {
         val density = resources.displayMetrics.density
         val input = EditText(this).apply {
             setText(config.relayBaseUrl)
-            hint = "https://relay.example.com/bridge/"
+            hint = "https://relay.example.com/bridge/ 或 http://20.x.x.x/YJZS_TEST/bridge/"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
             isSingleLine = true
             selectAll()
         }
         val guidance = TextView(this).apply {
             text = "填写中继（桥接）服务地址，例如 https://relay.example.com/bridge/ 。" +
-                "生产环境请使用 HTTPS（需 TLS）；未写路径会自动补全 /bridge/。\n" +
+                "支持带路径前缀的地址（如 http://20.x.x.x/YJZS_TEST/bridge/）；未写 /bridge/ 会自动补全。\n" +
                 "内置默认：${BuildConfig.RELAY_BASE_URL}"
             textSize = 12f
             setTextColor(Color.parseColor("#666666"))
@@ -390,7 +409,7 @@ class MainActivity : FragmentActivity() {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val normalized = ShellConfig.normalizeRelayUrl(input.text.toString())
                 if (normalized == null) {
-                    input.error = "请输入合法的 http(s) 地址，例如 https://relay.example.com/bridge/"
+                    input.error = "请输入合法的 http(s) 地址，例如 https://relay.example.com/bridge/ 或 http://20.x.x.x/YJZS_TEST/bridge/"
                     Toast.makeText(this, "地址无效：请输入合法的 http(s) 地址，例如 https://relay.example.com/bridge/", Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
@@ -417,6 +436,7 @@ class MainActivity : FragmentActivity() {
         // 用户在设置页显式保存后，旧启动 intent 的中继覆盖不再优先。
         intent?.removeExtra(ShellConfig.EXTRA_RELAY_URL)
         config = ShellConfig.from(intent, this)
+        registerRelayHosts(config.relayBaseUrl, config.directBaseUrl)
         openSession(config.relayBaseUrl)
     }
 
@@ -424,6 +444,7 @@ class MainActivity : FragmentActivity() {
         ShellConfig.clearSavedRelayUrl(this)
         intent?.removeExtra(ShellConfig.EXTRA_RELAY_URL)
         config = ShellConfig.from(intent, this)
+        registerRelayHosts(config.relayBaseUrl, config.directBaseUrl)
         openSession(config.relayBaseUrl)
     }
 

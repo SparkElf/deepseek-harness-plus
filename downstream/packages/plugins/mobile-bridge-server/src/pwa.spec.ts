@@ -5,9 +5,9 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
-import { createBridgeServer, type BridgeServerRuntimeOptions } from './server.ts'
+import { createBridgeServer, normalizeBasePath, type BridgeServerRuntimeOptions } from './server.ts'
 import { UserStore } from './store.ts'
-import { BRIDGE_SCRIPT_VERSION, CLIENT_SOURCE, PWA_HEAD, PWA_INSTALL_SOURCE, SHELL_GUARD_SOURCE, SOCKET_CLIENT_SOURCE, SW_SOURCE } from './phone.ts'
+import { BRIDGE_SCRIPT_VERSION, CLIENT_SOURCE, PWA_HEAD, PWA_INSTALL_SOURCE, PWA_MANIFEST, SHELL_GUARD_SOURCE, SOCKET_CLIENT_SOURCE, SW_SOURCE, clientSource, pwaHead, pwaManifest, shellGuardSource, swSource } from './phone.ts'
 import { Script, createContext } from 'node:vm'
 
 const open: Array<{ close: () => void }> = []
@@ -179,6 +179,142 @@ describe('phone PWA install surface', () => {
     expect(svg).toContain('#3B82F6')
     expect(svg).toContain('fill="#FFFFFF"')
     expect((await fetch(base + '/bridge/deepseek-logo.svg')).status).toBe(404)
+  })
+})
+
+describe('relay base path prefix', () => {
+  it('normalizes the configured prefix and rejects malformed values', () => {
+    expect(normalizeBasePath(undefined)).toBe('')
+    expect(normalizeBasePath('')).toBe('')
+    expect(normalizeBasePath(' / ')).toBe('')
+    expect(normalizeBasePath('YJZS_TEST')).toBe('/YJZS_TEST')
+    expect(normalizeBasePath('/YJZS_TEST/')).toBe('/YJZS_TEST')
+    expect(normalizeBasePath('/a/b')).toBe('/a/b')
+    expect(() => normalizeBasePath('/a//b')).toThrow()
+    expect(() => normalizeBasePath('/a/../b')).toThrow()
+    expect(() => normalizeBasePath('/a?x=1')).toThrow()
+    expect(() => normalizeBasePath('http://host/x')).toThrow()
+  })
+
+  it('builds base-aware phone sources while the default export stays at root', () => {
+    expect(pwaHead()).toBe(PWA_HEAD)
+    expect(pwaManifest()).toBe(PWA_MANIFEST)
+    expect(swSource()).toBe(SW_SOURCE)
+    expect(clientSource()).toBe(CLIENT_SOURCE)
+    expect(shellGuardSource()).toBe(SHELL_GUARD_SOURCE)
+
+    const head = pwaHead('/YJZS_TEST')
+    expect(head).toContain('rel="manifest" href="/YJZS_TEST/bridge/manifest.webmanifest"')
+    expect(head).toContain('href="/YJZS_TEST/bridge/wanxiang-logo.svg"')
+    expect(head).toContain('href="/YJZS_TEST/bridge/apple-touch-icon.png"')
+    expect(head).toContain('/YJZS_TEST/bridge/pwa-install.js?v=' + BRIDGE_SCRIPT_VERSION)
+    const manifest = JSON.parse(pwaManifest('/YJZS_TEST')) as Record<string, unknown>
+    expect(manifest.start_url).toBe('/YJZS_TEST/bridge/')
+    expect(manifest.scope).toBe('/YJZS_TEST/bridge/')
+    expect((manifest.icons as Array<{ src: string }>).map(icon => icon.src)).toEqual([
+      '/YJZS_TEST/bridge/icon-192.png',
+      '/YJZS_TEST/bridge/icon-512.png',
+      '/YJZS_TEST/bridge/icon-maskable-512.png',
+    ])
+
+    const sw = swSource('/YJZS_TEST')
+    expect(sw).toContain("const BRIDGE_BASE = '/YJZS_TEST'")
+    expect(sw).toContain("new WebSocket(location.origin.replace(/^http/, 'ws') + '/YJZS_TEST/ws/client')")
+    expect(sw).toContain('href="/YJZS_TEST/bridge/manifest.webmanifest"')
+    expect(sw).toContain('/YJZS_TEST/bridge/socket-client.js?v=' + BRIDGE_SCRIPT_VERSION)
+    expect(sw).toContain('/YJZS_TEST/bridge/shell-guard.js?v=' + BRIDGE_SCRIPT_VERSION)
+    expect(sw).toContain("const BRIDGE_STATIC_PREFIX = '/YJZS_TEST/bridge/'")
+    expect(sw).toContain("url.pathname.startsWith('/YJZS_TEST/bridge') || url.pathname === '/YJZS_TEST/sw.js' || url.pathname.startsWith('/YJZS_TEST/ws')")
+    expect(sw).toContain('src="/YJZS_TEST/bridge/wanxiang-logo.svg"')
+    expect(sw).toContain('href="/YJZS_TEST/bridge/?revoked=1"')
+    expect(sw).not.toMatch(/\bPWA_HEAD\b/)
+    expect(() => new Script(sw)).not.toThrow()
+
+    const client = clientSource('/YJZS_TEST')
+    expect(client).toContain("register('/YJZS_TEST/sw.js', { scope: '/'")
+    expect(client).toContain("location.assign('/YJZS_TEST/')")
+    expect(client).toContain("fetch('/YJZS_TEST/bridge' + path")
+    expect(client).toContain("target.pathname !== '/YJZS_TEST/bridge/'")
+    expect(client).toContain("loadScannerScript('/YJZS_TEST/bridge/qr-scanner.js', 'QrScanner')")
+    expect(client).toContain("loadScannerScript('/YJZS_TEST/bridge/zxing-reader.js', 'ZXingWASM')")
+    expect(client).toContain("return '/YJZS_TEST/bridge/zxing-reader.wasm'")
+    expect(client).toContain("location.origin.replace(/^http/, 'ws') + '/YJZS_TEST/ws/scanner'")
+    expect(client).toContain("history.replaceState(null, '', '/YJZS_TEST/bridge/')")
+    expect(() => new Script(client)).not.toThrow()
+
+    const guard = shellGuardSource('/YJZS_TEST')
+    expect(guard).toContain("fetch('/YJZS_TEST/bridge/api/push/register'")
+    expect(guard).toContain("location.assign('/YJZS_TEST/')")
+    expect(guard).toContain("location.pathname === '/YJZS_TEST/bridge/' || location.pathname === '/YJZS_TEST/bridge'")
+    expect(() => new Script(guard)).not.toThrow()
+  })
+
+  it('serves every relay route under the configured prefix and rejects root paths', async () => {
+    const base = await startServer({ basePath: '/YJZS_TEST' })
+    const landing = await fetch(base + '/YJZS_TEST/bridge/')
+    expect(landing.status).toBe(200)
+    const html = await landing.text()
+    expect(html).toContain('/YJZS_TEST/bridge/shell-guard.js?v=' + BRIDGE_SCRIPT_VERSION)
+    expect(html).toContain('/YJZS_TEST/bridge/client.js?v=' + BRIDGE_SCRIPT_VERSION)
+    expect(html).not.toContain('src="/bridge/')
+
+    for (const path of ['/bridge/', '/sw.js', '/bridge/api/me', '/bridge/manifest.webmanifest']) {
+      expect((await fetch(base + path)).status, path).toBe(404)
+    }
+
+    const client = await fetch(base + '/YJZS_TEST/bridge/client.js')
+    expect(client.status).toBe(200)
+    const clientBody = await client.text()
+    expect(clientBody).toContain("register('/YJZS_TEST/sw.js', { scope: '/', updateViaCache: 'none' })")
+    expect(clientBody).toContain("fetch('/YJZS_TEST/bridge' + path")
+    expect(clientBody).toContain("location.assign('/YJZS_TEST/')")
+
+    const guard = await fetch(base + '/YJZS_TEST/bridge/shell-guard.js')
+    expect(guard.status).toBe(200)
+    expect(await guard.text()).toContain("fetch('/YJZS_TEST/bridge/api/push/register'")
+
+    const sw = await fetch(base + '/YJZS_TEST/sw.js')
+    expect(sw.status).toBe(200)
+    expect(sw.headers.get('service-worker-allowed')).toBe('/')
+    const swBody = await sw.text()
+    expect(swBody).toContain("const BRIDGE_BASE = '/YJZS_TEST'")
+    expect(swBody).toContain('/YJZS_TEST/bridge/socket-client.js?v=' + BRIDGE_SCRIPT_VERSION)
+    expect(() => new Script(swBody)).not.toThrow()
+
+    const legacySw = await fetch(base + '/YJZS_TEST/bridge/sw.js')
+    expect(legacySw.status).toBe(200)
+    expect(legacySw.headers.get('service-worker-allowed')).toBe('/YJZS_TEST/bridge/')
+
+    const manifest = await fetch(base + '/YJZS_TEST/bridge/manifest.webmanifest')
+    expect(manifest.status).toBe(200)
+    const manifestJson = JSON.parse(await manifest.text()) as Record<string, unknown>
+    expect(manifestJson.start_url).toBe('/YJZS_TEST/bridge/')
+    expect(manifestJson.scope).toBe('/YJZS_TEST/bridge/')
+
+    const api = await fetch(base + '/YJZS_TEST/bridge/api/me')
+    expect(api.status).toBe(401)
+    expect(await api.json()).toEqual({ error: 'unknown token' })
+
+    const scanner = await fetch(base + '/YJZS_TEST/bridge/qr-scanner.js')
+    expect(scanner.status).toBe(200)
+    expect(scanner.headers.get('content-type')).toContain('text/javascript')
+    const icons = await fetch(base + '/YJZS_TEST/bridge/icon-192.png')
+    expect(icons.status).toBe(200)
+    expect(icons.headers.get('content-type')).toBe('image/png')
+  })
+
+  it('serves the update feed under the configured prefix', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'bridge-prefixed-app-'))
+    const appDir = join(dir, 'app')
+    mkdirSync(appDir, { recursive: true })
+    const manifest = { versionCode: 11, versionName: '0.2.1', apk: 'app.apk', size: 3, sha256: '0'.repeat(64) }
+    writeFileSync(join(appDir, 'latest.json'), JSON.stringify(manifest))
+    const base = await startServer({ basePath: '/YJZS_TEST', appDir })
+    open.push({ close: () => rmSync(dir, { recursive: true, force: true }) })
+    const res = await fetch(base + '/YJZS_TEST/bridge/app/latest.json')
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual(manifest)
+    expect((await fetch(base + '/bridge/app/latest.json')).status).toBe(404)
   })
 })
 
@@ -588,7 +724,7 @@ const textFrame = (text: string, type = 'text/javascript') => ({ status: 200, he
 type SwSocket = { url: string; sent: string[]; onopen: (() => void) | null; onerror: (() => void) | null; onclose: ((event: { code: number }) => void) | null; onmessage: ((event: { data: string }) => void) | null; send(data: string): void; close(code?: number, reason?: string): void }
 type SwEnv = ReturnType<typeof makeSwEnv>
 
-function makeSwEnv() {
+function makeSwEnv(base = '') {
   const stores = new Map<string, Map<string, Response>>()
   const cacheLog = { put: [] as Array<{ name: string; key: string }>, deleted: [] as string[], opened: [] as string[] }
   const caches = {
@@ -650,7 +786,7 @@ function makeSwEnv() {
     console: { error: (...a: unknown[]) => errors.push(a.map(String).join(' ')), info: () => {}, log: () => {}, warn: () => {} },
   }
   createContext(sandbox)
-  new Script(SW_SOURCE).runInContext(sandbox)
+  new Script(swSource(base)).runInContext(sandbox)
   env.sandbox = sandbox
   return env
 }
@@ -876,6 +1012,66 @@ describe('SW decrypted-asset CacheStorage (vm)', () => {
     expect(await next.response.text()).toContain('socket-v4')
     expect(env.cacheLog.put).toContainEqual({ name: bucket, key: bumped })
     expect(env.stores.get(bucket)!.has(url)).toBe(true)
+  })
+})
+
+describe('SW prefixed relay base path (vm)', () => {
+  it('strips the base prefix from relayed HTTP paths and keeps root-absolute paths intact', async () => {
+    const env = makeSwEnv('/YJZS_TEST')
+    await swPair(env, env.pair)
+
+    const prefixedAsset = await swFetch(env, swRequest('https://relay.example/YJZS_TEST/assets/app.js'), () => textFrame('asset-base'))
+    expect(env.sockets.at(-1)?.url).toBe('wss://relay.example/YJZS_TEST/ws/client')
+    expect(prefixedAsset.req.path).toBe('/assets/app.js')
+    expect(await prefixedAsset.response.text()).toContain('asset-base')
+    expect(env.cacheLog.put).toContainEqual({ name: await bucketName(env.pair), key: 'https://relay.example/assets/app.js' })
+
+    const prefixedApi = await swFetch(env, swRequest('https://relay.example/YJZS_TEST/api/me', { accept: 'application/json' }), () => textFrame('{"ok":true}', 'application/json'))
+    expect(prefixedApi.req.path).toBe('/api/me')
+
+    const rootApi = await swFetch(env, swRequest('https://relay.example/api/me', { accept: 'application/json' }), () => textFrame('{"ok":true}', 'application/json'))
+    expect(rootApi.req.path).toBe('/api/me')
+
+    const shell = await swFetch(env, swRequest('https://relay.example/YJZS_TEST/index.html', { mode: 'navigate', accept: 'text/html' }), () => textFrame('<html><head></head><body>base-shell</body></html>', 'text/html; charset=utf-8'))
+    expect(shell.req.path).toBe('/index.html')
+    expect(await shell.response.text()).toContain('/YJZS_TEST/bridge/socket-client.js?v=' + BRIDGE_SCRIPT_VERSION)
+
+    const cached = await swFetch(env, swRequest('https://relay.example/YJZS_TEST/assets/app.js'), () => { throw new Error('cache hit must not reach the relay') })
+    expect(await cached.response.text()).toContain('asset-base')
+    expect(cached.req).toBeNull()
+  })
+
+  it('caches base-prefixed bridge static scripts network-first', async () => {
+    const env = makeSwEnv('/YJZS_TEST')
+    await swPair(env, env.pair)
+    const url = 'https://relay.example/YJZS_TEST/bridge/socket-client.js?v=' + BRIDGE_SCRIPT_VERSION
+    env.setFetch(async () => new Response('socket-base', { status: 200, headers: { 'content-type': 'text/javascript' } }))
+    const first = await swFetch(env, swRequest(url), () => { throw new Error('bridge scripts must not relay') })
+    expect(await first.response.text()).toContain('socket-base')
+    expect(env.fetchCalls.at(-1)).toEqual({ url, cache: 'no-store' })
+    expect(env.cacheLog.put).toContainEqual({ name: await bucketName(env.pair), key: url })
+  })
+
+  it('leaves base-prefixed bridge pages, sw.js and ws on the network', () => {
+    const env = makeSwEnv('/YJZS_TEST')
+    let called = 0
+    for (const path of ['/YJZS_TEST/bridge/', '/YJZS_TEST/bridge/api/me', '/YJZS_TEST/sw.js', '/YJZS_TEST/ws/client']) {
+      env.fire('fetch', { request: swRequest('https://relay.example' + path), respondWith: () => { called += 1 }, waitUntil: () => {} })
+    }
+    expect(called).toBe(0)
+  })
+
+  it('strips the base prefix from application websocket paths', async () => {
+    const env = makeSwEnv('/YJZS_TEST')
+    await swPair(env, env.pair)
+    const port = swPort()
+    const { frame, req, key } = await swOpenFrame(env, { path: '/YJZS_TEST/api/stream?x=1', protocols: [] }, port)
+    expect(req.kind).toBe('websocket-open')
+    expect(req.path).toBe('/api/stream?x=1')
+    const blob = await peerEncrypt(key, { kind: 'websocket-open', protocol: '' })
+    env.lastSocket().onmessage?.({ data: JSON.stringify({ id: frame.id, blob }) })
+    await tick(); await tick()
+    env.fire('message', { data: { type: 'network-state', state: 'offline' } })
   })
 })
 

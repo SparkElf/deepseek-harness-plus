@@ -27,7 +27,7 @@ focused 测试：`node --test mobile/android/apk-size-gate.test.mjs`（门值/�
 
 ## 配置位
 
-- 中继 URL：优先级为运行期 intent extra relayUrl > App 内「桥接服务设置」保存的地址 > 构建期 -Pdsh.relayUrl=<url>（默认 https://www.tokensfree.eu.cc/bridge/ ，与 mobile-bridge 插件默认一致）。App 右上角的半透明齿轮按钮在页面加载失败时也能打开设置对话框：仅接受 http(s) 地址（建议 HTTPS），路径为空或 /bridge，保存时规范化为 `<scheme>://<host>[:<port>]/bridge/`；地址持久化在 SharedPreferences `dsh_shell` / `relay_base_url`，保存后重建 GeckoSession 并加载新地址；「恢复默认」清除该键并加载构建期默认地址。
+- 中继 URL：优先级为运行期 intent extra relayUrl > App 内「桥接服务设置」保存的地址 > 构建期 -Pdsh.relayUrl=<url>（默认 https://www.tokensfree.eu.cc/bridge/ ，与 mobile-bridge 插件默认一致）。App 右上角的半透明齿轮按钮在页面加载失败时也能打开设置对话框：仅接受 http(s) 地址，路径为空、/bridge 或安全路径前缀（如 http://20.x.x.x/YJZS_TEST/bridge/，未写 /bridge/ 自动补齐），保存时规范化为 `<scheme>://<host>[:<port>][/<prefix>]/bridge/`；地址持久化在 SharedPreferences `dsh_shell` / `relay_base_url`，保存后重建 GeckoSession 并加载新地址；「恢复默认」清除该键并加载构建期默认地址。纯 HTTP 中继（如内网移动警务网 http://20.x.x.x/<prefix>）由壳写入 Gecko 首选项 `dom.securecontext.allowlist`（当前中继主机视为安全上下文，crypto.subtle / Service Worker / CacheStorage 可用）与 `dom.serviceWorkers.testing.enabled=true` 兜底。
 - 直连 URL：构建期 -Pdsh.directUrl=<url>（开发/冒烟直载 DSH web）；运行期 intent extra directUrl。
 - edition：-Pdsh.edition=public 或 police（警官 overlay 注入位）。
 - ABI：-Pdsh.abi=arm64-v8a（默认）或 x86_64（模拟器）等。
@@ -36,7 +36,7 @@ focused 测试：`node --test mobile/android/apk-size-gate.test.mjs`（门值/�
 
 ## 自动升级
 
-壳内原生检查更新（不依赖页内 JS）：版本源恒为当前生效中继的 origin，即 `<origin>/bridge/app/latest.json`，APK 位于 `<origin>/bridge/app/<file>.apk`。中继只从更新目录静态提供文件（`MOBILE_BRIDGE_APP_DIR`，默认 bundled bridge-server.mjs 同级的 `./app`）：`latest.json` 为 `application/json` 且 `Cache-Control: no-store`，APK 为 `application/vnd.android.package-archive`；目录或文件缺失返回 JSON 404，仅接受 GET/HEAD，拒绝路径穿越及 `latest.json` / `*.apk` 以外的文件名。
+壳内原生检查更新（不依赖页内 JS）：版本源恒为当前生效中继的基址（含路径前缀），即 `<base>/bridge/app/latest.json`，APK 位于 `<base>/bridge/app/<file>.apk`。中继只从更新目录静态提供文件（`MOBILE_BRIDGE_APP_DIR`，默认 bundled bridge-server.mjs 同级的 `./app`）：`latest.json` 为 `application/json` 且 `Cache-Control: no-store`，APK 为 `application/vnd.android.package-archive`；目录或文件缺失返回 JSON 404，仅接受 GET/HEAD，拒绝路径穿越及 `latest.json` / `*.apk` 以外的文件名。
 
 `latest.json` 字段：`versionCode`（整数）、`versionName`、`apk`（`/bridge/app/` 下的相对文件名或绝对 http(s) URL）、`size`（字节）、`sha256`（64 位十六进制），可选 `minVersionCode`、`notes`、`publishedAt`。
 

@@ -39,14 +39,14 @@ const post = (url: string, body: unknown) => fetch(url, {
 
 interface StatusView { connected: boolean; pairingCode: string; qrUrl: string }
 
-async function bootBridge(config: Record<string, unknown> = {}) {
+async function bootBridge(config: Record<string, unknown> = {}, relayBasePath = '') {
   const dir = mkdtempSync(join(tmpdir(), 'bridge-pair-code-chain-'))
   const previousHome = process.env.DSH_HOME
   process.env.DSH_HOME = dir
   const store = new UserStore(join(dir, 'relay-users.json'), 'test-secret-at-least-16-chars')
-  const server = createBridgeServer(store)
+  const server = createBridgeServer(store, relayBasePath === '' ? {} : { basePath: relayBasePath })
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
-  const base = 'http://127.0.0.1:' + String((server.address() as AddressInfo).port)
+  const base = 'http://127.0.0.1:' + String((server.address() as AddressInfo).port) + relayBasePath
   const ctx = new Context()
   await ctx.plugin(WebServerStub)
   const web = ctx.get('webServer') as WebServerStub
@@ -87,6 +87,20 @@ describe('sealed pairing secret crypto', () => {
 })
 
 describe('pair-code chain', () => {
+  it('keeps a configured path prefix on API calls and pairing URLs', async () => {
+    const { base, statusOf, waitFor } = await bootBridge({}, '/YJZS_TEST')
+    const status = statusOf()
+    expect(status.connected).toBe(true)
+    expect(status.qrUrl.startsWith(base + '/bridge/#')).toBe(true)
+    const qrPair = JSON.parse(decodeURIComponent(status.qrUrl.slice(status.qrUrl.indexOf('#') + 1))) as { u: string; c: string }
+    expect(qrPair.u).toBe(base)
+    const fetched = await post(base + '/bridge/api/pair/code', { code: qrPair.c })
+    expect(fetched.status).toBe(200)
+    const login = await post(base + '/bridge/api/login/bridge', { code: qrPair.c })
+    expect(login.status).toBe(200)
+    await waitFor(() => statusOf().pairingCode !== '' && statusOf().pairingCode !== qrPair.c)
+  }, 15_000)
+
   it('publishes a sealed secret for each rotated code that decrypts to the same E2EE secret', async () => {
     const { base, statusOf, waitFor } = await bootBridge()
     const first = statusOf()

@@ -8,7 +8,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { webcrypto } from 'node:crypto'
 import { Script, createContext } from 'node:vm'
-import { SOCKET_CLIENT_SOURCE, SW_SOURCE } from './phone.ts'
+import { SOCKET_CLIENT_SOURCE, SW_SOURCE, swSource } from './phone.ts'
 
 const PAIR = { u: 'http://localhost', c: 'code', s: 'pair-secret', k: '', b: 'code', oc: true, ocn: 5, ocm: 50, oct: 7, hw: 60, hc: 120, hj: 10 }
 
@@ -111,7 +111,7 @@ class StubWebSocket {
 }
 
 /** Boot SW_SOURCE in a vm with the browser surface it consumes. */
-function bootSw(): SwHarness {
+function bootSw(base = ''): SwHarness {
   const caches = makeCaches()
   const clientMessages: Array<Record<string, unknown>> = []
   const clientNavigations: string[] = []
@@ -184,7 +184,7 @@ function bootSw(): SwHarness {
     btoa: (value: string) => Buffer.from(value, 'binary').toString('base64'),
     atob: (value: string) => Buffer.from(value, 'base64').toString('binary'),
   })
-  new Script(SW_SOURCE).runInContext(context)
+  new Script(swSource(base)).runInContext(context)
   return harness
 }
 
@@ -518,5 +518,64 @@ describe('service worker keepalive and evaluation evidence', () => {
     // Tunnel reconnect hands recovery to the page instead of navigating windows.
     expect(SW_SOURCE).not.toContain('reloadWindowsAfterReconnect')
     expect(SW_SOURCE).not.toContain('client.navigate')
+  })
+})
+
+describe('prefixed relay base path (vm)', () => {
+  it('strips the base prefix from relayed HTTP and websocket paths while leaving root paths intact', async () => {
+    const harness = bootSw('/YJZS_TEST')
+    await pairSw(harness, CALM_PAIR)
+    const key = await tunnelKey(PAIR)
+    const socket = harness.sockets.at(-1)!
+    expect(socket.url).toBe('ws://localhost/YJZS_TEST/ws/client')
+
+    const relayed = async (path: string) => {
+      socket.sent.length = 0
+      const request = new Request('http://localhost' + path, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ type: 'client-request', rpcId: 'rpc-base', method: 'me', payload: {} }),
+      })
+      const responsePromise = harness.dispatchFetch(request)
+      let frame: { id: string; blob: string } | null = null
+      for (let attempt = 0; attempt < 200 && frame === null; attempt += 1) {
+        await new Promise(resolve => setTimeout(resolve, 5))
+        const raw = socket.sent[0]
+        if (raw !== undefined) frame = JSON.parse(raw) as { id: string; blob: string }
+      }
+      if (frame === null) throw new Error('prefixed request did not reach the relay')
+      const decoded = await decryptJSON(key, frame.blob) as { path: string }
+      socket.onmessage?.({ data: JSON.stringify({ id: frame.id, blob: await encryptJSON(key, { status: 200, headers: { 'content-type': 'application/json' }, body: Buffer.from(JSON.stringify({ type: 'server-response', rpcId: 'rpc-base', result: { ok: true, value: {} } })).toString('base64') }) }) })
+      return { decoded, response: await responsePromise }
+    }
+
+    const prefixed = await relayed('/YJZS_TEST/api/me')
+    expect(prefixed.decoded.path).toBe('/api/me')
+    expect(prefixed.response.status).toBe(200)
+    expect((await relayed('/api/me')).decoded.path).toBe('/api/me')
+    expect((await relayed('/YJZS_TESTX/api/me')).decoded.path).toBe('/YJZS_TESTX/api/me')
+
+    socket.sent.length = 0
+    const port = {
+      received: [] as unknown[],
+      onmessage: null as ((event: { data: unknown }) => void) | null,
+      start() {},
+      postMessage(message: unknown) { this.received.push(message) },
+      close() {},
+    }
+    harness.dispatchMessage({ type: 'application-websocket', path: '/YJZS_TEST/api/stream?x=1', protocols: [] }, [port])
+    let openFrame: { id: string; blob: string } | null = null
+    for (let attempt = 0; attempt < 200 && openFrame === null; attempt += 1) {
+      await new Promise(resolve => setTimeout(resolve, 5))
+      for (const raw of socket.sent) {
+        const parsed = JSON.parse(raw) as { id?: string; blob?: string }
+        if (parsed.id?.startsWith('w') === true && typeof parsed.blob === 'string') openFrame = { id: parsed.id, blob: parsed.blob }
+      }
+    }
+    if (openFrame === null) throw new Error('application websocket open frame was not sent')
+    const opened = await decryptJSON(key, openFrame.blob) as { kind: string; path: string; protocols: unknown }
+    expect(opened).toEqual({ kind: 'websocket-open', path: '/api/stream?x=1', protocols: [] })
+    socket.onmessage?.({ data: JSON.stringify({ id: openFrame.id, blob: await encryptJSON(key, { kind: 'websocket-open', protocol: '' }) }) })
+    harness.closeSocket(1000)
   })
 })

@@ -25,7 +25,7 @@ class UpdateInfo(
 class UpdateException(message: String) : IOException(message)
 
 /**
- * 原生更新器：版本源恒为当前生效的中继 origin（`<origin>/bridge/app/latest.json`），
+ * 原生更新器：版本源恒为当前生效的中继基址（`<base>/bridge/app/latest.json`，base 含路径前缀），
  * 不依赖页内 JS。自动检查每 24 小时最多一次，手动检查不受限；下载后校验 size 与 sha256。
  */
 object UpdateChecker {
@@ -38,32 +38,35 @@ object UpdateChecker {
     private const val MAX_REDIRECTS = 5
     private const val MANIFEST_LIMIT_BYTES = 1024 * 1024
 
-    /** 由中继地址推导清单 URL：`<scheme>://<authority>/bridge/app/latest.json`。 */
+    /** 由中继地址推导清单 URL：`<scheme>://<authority>[<prefix>]/bridge/app/latest.json`。 */
     fun manifestUrl(relayBaseUrl: String): String? {
-        val origin = relayOrigin(relayBaseUrl) ?: return null
-        return "$origin/bridge/app/latest.json"
+        val base = relayBase(relayBaseUrl) ?: return null
+        return "$base/bridge/app/latest.json"
     }
 
     /**
-     * 解析 APK 地址：绝对 http(s) 地址原样使用；其余按中继 origin 解析为
-     * `<origin>/bridge/app/<apk>`（也接受以 bridge/ 开头的站内相对路径）。
+     * 解析 APK 地址：绝对 http(s) 地址原样使用；其余按中继基址解析为
+     * `<base>/bridge/app/<apk>`（也接受以 bridge/ 开头的站内相对路径）。
      */
     fun resolveApkUrl(relayBaseUrl: String, apk: String): String? {
         val value = apk.trim()
         if (value.isEmpty()) return null
         if (value.startsWith("https://") || value.startsWith("http://")) return value
-        val origin = relayOrigin(relayBaseUrl) ?: return null
+        val base = relayBase(relayBaseUrl) ?: return null
         val relative = value.trimStart('/')
-        return if (relative.startsWith("bridge/")) "$origin/$relative" else "$origin/bridge/app/$relative"
+        return if (relative.startsWith("bridge/")) "$base/$relative" else "$base/bridge/app/$relative"
     }
 
-    private fun relayOrigin(relayBaseUrl: String): String? {
+    /** 中继站点基址：scheme://authority 加 `/bridge` 之前的路径前缀（无前缀时为 origin）。 */
+    private fun relayBase(relayBaseUrl: String): String? {
         return try {
             val uri = URI(relayBaseUrl)
             val scheme = uri.scheme?.lowercase()
             if (scheme != "http" && scheme != "https") return null
             val authority = uri.rawAuthority?.takeIf { it.isNotEmpty() } ?: return null
-            "$scheme://$authority"
+            var path = (uri.rawPath ?: "").trimEnd('/')
+            if (path.endsWith("/bridge")) path = path.removeSuffix("/bridge")
+            "$scheme://$authority$path"
         } catch (_: Exception) {
             null
         }
