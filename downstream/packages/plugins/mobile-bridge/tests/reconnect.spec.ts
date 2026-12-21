@@ -11,16 +11,18 @@
  *    existing autoReconnect path re-registers after its 5s delay.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { AddressInfo, Socket } from 'node:net'
+import WebSocket, { WebSocketServer } from 'ws'
 import { Context, Service } from '@deepseek-ai/cordis'
 import { createBridgeServer } from '../../mobile-bridge-server/src/server.ts'
 import { UserStore } from '../../mobile-bridge-server/src/store.ts'
 import * as MobileBridge from '../src/index.ts'
+import { deriveKey, encryptJSON } from '../src/crypto.ts'
 
 /** WebServer stub: captures the plugin's route registration; the relay is real. */
 class WebServerStub extends Service {
@@ -236,4 +238,82 @@ describe('heartbeat pong deadline', () => {
     expect(second.openedAt - first.closedAt!).toBeGreaterThanOrEqual(4800)
     await waitFor('the status to report connected again', () => statusOf().connected, 2000)
   }, 30_000)
+})
+
+describe('local application sockets on bridge close', () => {
+  it('closes a paired phone application websocket with 1012 when the desktop relay socket is replaced', async () => {
+    const dir = harnessHome()
+    const appSockets = new WebSocketServer({ host: '127.0.0.1', port: 0 })
+    await new Promise<void>(resolve => appSockets.once('listening', resolve))
+    const appPort = (appSockets.address() as AddressInfo).port
+    const localConnections: Array<{ open: boolean; code?: number; reason?: string }> = []
+    appSockets.on('connection', socket => {
+      const record: { open: boolean; code?: number; reason?: string } = { open: true }
+      localConnections.push(record)
+      socket.on('close', (code, reason) => {
+        record.open = false
+        record.code = code
+        record.reason = String(reason)
+      })
+    })
+    cleanup.push(async () => { await new Promise<void>(resolve => appSockets.close(() => resolve())) })
+
+    const store = new UserStore(join(dir, 'relay-users.json'), 'test-secret-at-least-16-chars')
+    const server = createBridgeServer(store)
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+    const base = 'http://127.0.0.1:' + String((server.address() as AddressInfo).port)
+    const ctx = new Context()
+    await ctx.plugin(WebServerStub)
+    const web = ctx.get('webServer') as WebServerStub
+    await ctx.plugin(MobileBridge, { serverUrl: base, autoConnect: true, autoReconnect: false, localPort: appPort })
+    cleanup.push(async () => {
+      await ctx.fiber.dispose()
+      await new Promise<void>(resolve => { server.close(() => resolve()); server.closeAllConnections() })
+    })
+    const statusOf = statusReader(web)
+    await waitFor('the tunnel to connect', () => statusOf().connected && statusOf().qrUrl !== '', 5000)
+
+    const status = statusOf()
+    const qr = JSON.parse(decodeURIComponent(status.qrUrl.slice(status.qrUrl.indexOf('#') + 1))) as { c: string; s: string; k?: string }
+    const login = await fetch(base + '/bridge/api/login/bridge', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ code: qr.c }),
+    })
+    expect(login.status).toBe(200)
+    const { token } = await login.json() as { token: string }
+    const key = await deriveKey(qr.k ?? '', qr.s)
+
+    const phone = new WebSocket(base.replace(/^http/u, 'ws') + '/ws/client?token=' + token)
+    cleanup.push(() => phone.close())
+    await new Promise<void>((resolve, reject) => { phone.once('open', resolve); phone.once('error', reject) })
+    const opened = new Promise<void>(resolve => {
+      phone.on('message', raw => {
+        const frame = JSON.parse(String(raw)) as { id?: string }
+        if (frame.id === 'w1') resolve()
+      })
+    })
+    phone.send(JSON.stringify({ id: 'w1', blob: await encryptJSON(key, { kind: 'websocket-open', path: '/ws/app', protocols: [] }) }))
+    await waitFor('the local application websocket to open', () => localConnections.length === 1 && localConnections[0]!.open, 5000)
+    await opened
+
+    // A second desktop socket with the persisted identity replaces the first;
+    // the plugin's bridge socket close must also close local application sockets.
+    const identity = JSON.parse(readFileSync(join(dir, 'mobile-bridge-identity.json'), 'utf8')) as { bridgeId: string; bridgeToken: string }
+    const started = await fetch(base + '/bridge/api/bridge/start', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ bridgeId: identity.bridgeId, bridgeToken: identity.bridgeToken }),
+    })
+    const ticket = await started.json() as { refreshToken: string }
+    const replacement = new WebSocket(base.replace(/^http/u, 'ws') + '/ws/bridge?bridgeId=' + identity.bridgeId, {
+      headers: { authorization: 'Bearer ' + ticket.refreshToken },
+    })
+    cleanup.push(() => replacement.close())
+    await new Promise<void>((resolve, reject) => { replacement.once('open', resolve); replacement.once('error', reject) })
+
+    await waitFor('the local application websocket to close', () => localConnections[0]?.open === false, 5000)
+    expect(localConnections[0]?.code).toBe(1012)
+    expect(localConnections[0]?.reason).toBe('bridge offline')
+  }, 20_000)
 })

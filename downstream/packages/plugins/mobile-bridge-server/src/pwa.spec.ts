@@ -967,6 +967,106 @@ describe('SW application-WS open timeout (vm)', () => {
   })
 })
 
+describe('SW relay request timeout (vm)', () => {
+  function fireFetch(env: SwEnv, request: ReturnType<typeof swRequest>) {
+    let response: Promise<Response> | undefined
+    env.fire('fetch', {
+      request,
+      respondWith: (p: Promise<Response>) => { response = p },
+      waitUntil: () => {},
+    })
+    if (!response) throw new Error('respondWith was not called')
+    return response
+  }
+
+  async function nextRequestFrame(env: SwEnv, before: number) {
+    for (let i = 0; i < 200 && env.frames.length === before; i += 1) await tick()
+    if (env.frames.length === before) throw new Error('relay request was never sent')
+    return JSON.parse(env.frames[env.frames.length - 1]!.data) as { id: string; blob: string }
+  }
+
+  it('fails an unanswered HTTP request after 30s with the offline fallback and drops the pending entry', async () => {
+    const env = makeSwEnv()
+    await swPair(env, env.pair)
+    // Park the heartbeat so the only timer under test is the request deadline.
+    env.fire('message', { data: { type: 'network-state', state: 'offline' } })
+    expect(env.timers.size).toBe(0)
+
+    const before = env.frames.length
+    const response = fireFetch(env, swRequest('https://relay.example/api/session/prompt', { method: 'POST', accept: 'application/json' }))
+    await nextRequestFrame(env, before)
+    const timer = [...env.timers.values()].find(candidate => candidate.ms === 30000)
+    expect(timer).toBeDefined()
+    timer!.fn()
+    const resolved = await response
+    expect(resolved.status).toBe(503)
+    expect((await resolved.json() as { error: string }).error).toContain('离线')
+    expect(env.timers.size).toBe(0)
+
+    // The expired entry is gone: a fresh request on the same socket still round-trips.
+    const followBefore = env.frames.length
+    const followUp = fireFetch(env, swRequest('https://relay.example/api/me', { accept: 'application/json' }))
+    const followFrame = await nextRequestFrame(env, followBefore)
+    const key = await peerKey(env.pair)
+    const body = textFrame(JSON.stringify({ ok: true }), 'application/json')
+    env.lastSocket().onmessage?.({ data: JSON.stringify({ id: followFrame.id, blob: await peerEncrypt(key, body) }) })
+    expect((await followUp).status).toBe(200)
+    expect(env.errors.filter(line => !line.includes('relay request timed out'))).toEqual([])
+  })
+
+  it('fails an unanswered SSE stream open after 30s instead of hanging the fetch', async () => {
+    const env = makeSwEnv()
+    await swPair(env, env.pair)
+    env.fire('message', { data: { type: 'network-state', state: 'offline' } })
+    const before = env.frames.length
+    const response = fireFetch(env, swRequest('https://relay.example/api/session/events', { method: 'POST', accept: 'text/event-stream' }))
+    await nextRequestFrame(env, before)
+    const timer = [...env.timers.values()].find(candidate => candidate.ms === 30000)
+    expect(timer).toBeDefined()
+    timer!.fn()
+    const resolved = await response
+    expect(resolved.status).toBe(503)
+    expect((await resolved.json() as { error: string }).error).toContain('离线')
+    expect(env.timers.size).toBe(0)
+  })
+
+  it('settles an in-flight HTTP request immediately when the relay closes the phone socket with 1012', async () => {
+    const env = makeSwEnv()
+    await swPair(env, env.pair)
+    env.fire('message', { data: { type: 'network-state', state: 'offline' } })
+    const before = env.frames.length
+    const response = fireFetch(env, swRequest('https://relay.example/api/session/prompt', { method: 'POST', accept: 'application/json' }))
+    await nextRequestFrame(env, before)
+    expect(env.timers.size).toBe(1)
+    env.lastSocket().onclose?.({ code: 1012 })
+    const resolved = await response
+    expect(resolved.status).toBe(503)
+    expect((await resolved.json() as { error: string }).error).toContain('离线')
+    expect(env.timers.size).toBe(0)
+  })
+
+  it('clears the request timer once the SSE stream head arrives so an idle stream survives', async () => {
+    const env = makeSwEnv()
+    await swPair(env, env.pair)
+    env.fire('message', { data: { type: 'network-state', state: 'offline' } })
+    const before = env.frames.length
+    const response = fireFetch(env, swRequest('https://relay.example/api/session/events', { method: 'POST', accept: 'text/event-stream' }))
+    const frame = await nextRequestFrame(env, before)
+    const key = await peerKey(env.pair)
+    const head = await peerEncrypt(key, { status: 200, headers: { 'content-type': 'text/event-stream' } })
+    env.lastSocket().onmessage?.({ data: JSON.stringify({ id: frame.id, stream: true, blob: head }) })
+    await tick(); await tick()
+    expect(env.timers.size).toBe(0)
+    const resolved = await response
+    expect(resolved.status).toBe(200)
+    expect(resolved.headers.get('content-type')).toBe('text/event-stream')
+    env.lastSocket().onmessage?.({ data: JSON.stringify({ id: frame.id, end: true }) })
+    await tick()
+    expect(await resolved.text()).toBe('')
+    expect(env.errors.filter(line => !line.includes('session cache request parse failed'))).toEqual([])
+  })
+})
+
 describe('socket-client facade and SW keepalive (vm)', () => {
   function runFacade(storage: Record<string, string>) {
     const posted: any[] = []
