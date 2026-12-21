@@ -34,6 +34,28 @@ Focused test: `node --test mobile/android/apk-size-gate.test.mjs` (gate value/bo
 
 Degraded bundle asset-root selection is not in the shell: the sole owner of feature detection is the bridge phone page (M1 contract selectAssetRoot); the shell only loads /bridge/ and passes no extra parameters.
 
+## Auto-update
+
+The shell checks for updates natively (no in-page JS): the version source is always the current effective relay's origin, `<origin>/bridge/app/latest.json`, with each APK under `<origin>/bridge/app/<file>.apk`. The relay serves only static files from its update directory (`MOBILE_BRIDGE_APP_DIR`, default `./app` next to the bundled bridge-server.mjs): `latest.json` is `application/json` with `Cache-Control: no-store`, APKs are `application/vnd.android.package-archive`; a missing directory or file returns a JSON 404, only GET/HEAD are accepted, and traversal attempts or names other than `latest.json` / `*.apk` are rejected.
+
+`latest.json` fields: `versionCode` (integer), `versionName`, `apk` (relative file name under `/bridge/app/` or an absolute http(s) URL), `size` (bytes), `sha256` (64 hex characters), optional `minVersionCode`, `notes`, `publishedAt`.
+
+Flow:
+
+- On cold start, about 2 s after launch, the shell performs at most one automatic check per 24 hours (SharedPreferences timestamp; network or parse failures are silent). The gear settings dialog also contains a 「检查更新」 button for an on-demand check with explicit feedback.
+- When `versionCode` is greater than `BuildConfig.VERSION_CODE`, a dialog shows the version name, size in MB and `notes`, with 「立即更新」 / 「稍后」 buttons. Choosing 「稍后」 remembers that version for 24 hours so the automatic check does not prompt for it again. If the installed `versionCode` is below the manifest's `minVersionCode`, the update is forced: only 「立即更新」 is offered and back / outside touch cannot dismiss the dialog.
+- 「立即更新」 downloads to `filesDir/update/<versionCode>.apk` behind a progress dialog, then verifies the byte size and SHA-256; a mismatch deletes the file and shows an error dialog with retry.
+- Installation goes through `FileProvider` (`com.deepseek.dshplus.shell.fileprovider`, exposing only `filesDir/update/`) and `ACTION_VIEW` with `application/vnd.android.package-archive`. If `canRequestPackageInstalls()` is false, the shell opens `Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES` for its package and continues after return (`onResume` + ActivityResult). On vivo devices the system additionally shows its 「超级守护」 authorization screen; the user taps 「继续安装 / 授权」 — that is an OS flow, not part of the shell.
+
+## Publishing an APK feed
+
+Each relay hosts its own app directory (the intranet relay and the external relay are independent; the app always queries its configured relay's origin, so each relay's `app/` directory is uploaded separately).
+
+1. Bump `versionCode` / `versionName` in `mobile/android/app/build.gradle.kts` and build the signed APK: `./gradlew :app:assembleDebug` (arm64-v8a; when the fixed signing keystore `/root/.dsh/keys/dshplus-release.jks` or `DSHPLUS_KEYSTORE` exists it is used automatically, otherwise the default Android debug key is used; keystore passwords can be passed through `DSHPLUS_KEYSTORE_PASSWORD` / `DSHPLUS_KEY_PASSWORD`, defaulting to the Android debug key password).
+2. Verify the signature with `apksigner verify --print-certs` (the certificate SHA-256 must stay `3681dd38…f1dc48` so installed versions upgrade in place).
+3. Run `node scripts/release/mobile-apk-manifest.mjs --apk <apk> --out <app-dir> --apk-name <file.apk> --version-code <n> --version-name <x.y.z> [--min-version-code <n>] [--notes <text>] [--published-at <iso>]`: it copies the APK, computes size and SHA-256, and writes `latest.json`.
+4. Upload the directory contents to the relay: for a relay deployed at `/opt/dsh-mobile-bridge/`, run `scp <app-dir>/* tokensfree:/opt/dsh-mobile-bridge/app/` (the default app directory sits next to `bridge-server.mjs`), then check `curl https://<relay>/bridge/app/latest.json`.
+
 ## Bridge
 
 GeckoView's official WebExtension mode: the built-in extension in assets/bridge-ext/, joined by setMessageDelegate(delegate, "dsh_native") and browser.runtime.connectNative("dsh_native") (the native application name must match ^\w+(\.\w+)*$; hyphens are illegal — corrected by the first smoke round). The adapter is a three-stage chain: background.js (the extension background page, holding the connectNative port — Gecko measurements show nativeMessaging is allowed only in privileged extension contexts; a content script connecting directly reports Native messaging not allowed) ↔ content.js (isolated world, relaying runtime.sendMessage/tabs.sendMessage) ↔ page.js (world:"MAIN", defining window.dshNative, relaying window.postMessage; isolated-world window properties are invisible to the page). Pre-install handshake app.getInfo(id=0): the native side validates top-level + configured origin, the page validates bridgeProtocolVersion===1, and a mismatch installs nothing.
@@ -59,4 +81,4 @@ smoke/ is the local smoke fixture (not in the APK): node smoke/serve.mjs starts 
 
 ## Not included (later modules)
 
-Updater/self-hosted feed (design §7.1, after M2), FCM provider (M6), police cert implementation (private repo P1), biometric lock (P1).
+FCM provider (M6), police cert implementation (private repo P1), biometric lock (P1).

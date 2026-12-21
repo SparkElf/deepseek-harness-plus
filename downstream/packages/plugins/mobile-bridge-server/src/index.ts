@@ -7,11 +7,15 @@
  * Native push needs MOBILE_BRIDGE_FCM_SERVICE_ACCOUNT, MOBILE_BRIDGE_APNS_P8
  * (+KEY_ID/TEAM_ID/TOPIC, optional SANDBOX=1), or MOBILE_BRIDGE_PUSHKIT_AGC;
  * MOBILE_BRIDGE_IDLE_TIMEOUT_MS overrides the relay idle deadline.
+ * MOBILE_BRIDGE_APP_DIR is the update feed directory served under
+ * /bridge/app/ (latest.json + versioned APKs); it defaults to ./app next to
+ * this bundled module.
  * @module @sparkelf/dsh-mobile-bridge-server
  */
 
 import { mkdirSync } from 'node:fs'
-import { dirname } from 'node:path'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import nodemailer from 'nodemailer'
 import { pushProvidersFromEnv } from './push.ts'
 import { createBridgeServer } from './server.ts'
@@ -61,6 +65,7 @@ if (idleTimeoutMs !== undefined && (!Number.isInteger(idleTimeoutMs) || idleTime
 }
 
 const server = createBridgeServer(new UserStore(data, secret), {
+  appDir: resolve(process.env.MOBILE_BRIDGE_APP_DIR ?? resolve(dirname(fileURLToPath(import.meta.url)), 'app')),
   pushProviders: pushProvidersFromEnv(),
   ...idleTimeoutMs === undefined ? {} : { idleTimeoutMs },
   ...mailer === undefined ? {} : { mailer },
