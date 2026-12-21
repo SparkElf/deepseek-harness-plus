@@ -30,6 +30,8 @@ The Apply Wanxiang branding setting defaults on and persists in the local browse
 
 The workspace name follows `platform/workspace_brand_name` and the logo follows `platform/brand_logo`; the portal's own `platform/brand_name` only names portal pages and never renames the workspace. The Host reads them through `/integrations/dataops/branding` with a short cache. The workspace reads them on startup and refreshes periodically and when it becomes visible again, so a portal save lands without a page refresh. An unset workspace name, or a failed read, falls back to the built-in 万相AI中台 default rather than the portal name; a custom image logo replaces the inline mark, while the default keeps the theme-aware inline mark.
 
+In the portal-hosted workspace, clicking the expanded sidebar brand asks the DataOps portal shell to return to its home page on desktop. Mobile clients (narrow viewport, mobile browser, or native shell) keep the workspace shell's own brand action.
+
 ### Model Experience
 
 The package adds namespaced DataOps MCP tool schemas but never places the JWT in the system prompt, tool arguments, results, or Session log. Authentication adds no model tokens and does not affect the KV cache.

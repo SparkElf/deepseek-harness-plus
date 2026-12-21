@@ -30,6 +30,8 @@ DataOps设置中的“应用万相品牌”默认开启，并在本机浏览器�
 
 工作区名称跟随`platform/workspace_brand_name`，Logo跟随`platform/brand_logo`；门户自己的`platform/brand_name`只用于门户页面，不决定工作区名称。Host通过`/integrations/dataops/branding`读取并做短缓存；工作区启动时读取，之后定时与重新可见时刷新，门户保存新品牌后无需刷新页面。工作区名缺失或读取失败时回退内置默认「万相AI中台」，不回退门户名；自定义Logo为图片时替代内联魔方，否则继续使用跟随主题的内联魔方。
 
+在门户托管的工作区中，桌面端点击展开侧栏的品牌会请求 DataOps 门户壳返回门户首页。移动端（窄视口、移动浏览器或原生壳）保留工作区壳自己的品牌动作。
+
 ### 模型体验
 
 本包增加命名空间化DataOps MCP tool schema，但不把JWT写入system prompt、tool参数、结果或session log。认证本身不增加token或改变KV cache。
