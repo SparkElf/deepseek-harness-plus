@@ -8,7 +8,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { webcrypto } from 'node:crypto'
 import { Script, createContext } from 'node:vm'
-import { SW_SOURCE } from './phone.ts'
+import { SOCKET_CLIENT_SOURCE, SW_SOURCE } from './phone.ts'
 
 const PAIR = { u: 'http://localhost', c: 'code', s: 'pair-secret', k: '', b: 'code', oc: true, ocn: 5, ocm: 50, oct: 7, hw: 60, hc: 120, hj: 10 }
 
@@ -65,8 +65,9 @@ interface SwHarness {
   clientNavigations: string[]
   sockets: StubWebSocket[]
   waitUntil: Promise<unknown>[]
+  warnings: string[]
   failConnect?: boolean
-  dispatchMessage: (data: unknown, ports?: unknown[]) => void
+  dispatchMessage: (data: unknown, ports?: unknown[], source?: unknown) => void
   dispatchFetch: (request: Request) => Promise<Response>
   sendFrame: (frame: unknown) => void
   closeSocket: (code: number) => void
@@ -116,14 +117,16 @@ function bootSw(): SwHarness {
   const clientNavigations: string[] = []
   const listeners = new Map<string, Array<(event: unknown) => void>>()
   const waitUntil: Promise<unknown>[] = []
+  const warnings: string[] = []
   const harness: SwHarness & { failConnect?: boolean } = {
     caches,
     clientMessages,
     clientNavigations,
     sockets: [],
     waitUntil,
-    dispatchMessage: (data, ports = []) => {
-      for (const listener of listeners.get('message') ?? []) listener({ data, ports, waitUntil: (p: Promise<unknown>) => waitUntil.push(p) })
+    warnings,
+    dispatchMessage: (data, ports = [], source) => {
+      for (const listener of listeners.get('message') ?? []) listener({ data, ports, source, waitUntil: (p: Promise<unknown>) => waitUntil.push(p) })
     },
     dispatchFetch: (request) => {
       let respondWith: Promise<Response> | undefined
@@ -173,7 +176,7 @@ function bootSw(): SwHarness {
     TextEncoder,
     TextDecoder,
     DecompressionStream,
-    console,
+    console: { error: console.error, info: console.info, log: console.log, warn: (...args: unknown[]) => { warnings.push(args.map(String).join(' ')) } },
     setTimeout,
     clearTimeout,
     setInterval,
@@ -431,5 +434,74 @@ describe('tunnel reconnect', () => {
     await new Promise(resolve => setTimeout(resolve, 40))
     expect(harness.clientNavigations).toEqual(['http://localhost/'])
     harness.closeSocket(1000)
+  })
+})
+
+describe('service worker keepalive and evaluation evidence', () => {
+  function makePort() {
+    const messages: unknown[] = []
+    return { messages, postMessage(message: unknown) { messages.push(message) } }
+  }
+
+  it('logs sw-eval once at worker evaluation with a fresh instance id per start', () => {
+    const first = bootSw()
+    const evals = first.warnings.filter(line => line.startsWith('[dsh-mobile-bridge] sw-eval '))
+    expect(evals).toHaveLength(1)
+    expect(evals[0]).toMatch(/^\[dsh-mobile-bridge\] sw-eval \d+$/)
+
+    const portA = makePort()
+    first.dispatchMessage({ type: 'dshmb-keepalive' }, [portA])
+    const idA = (portA.messages[0] as { instanceId: string }).instanceId
+    expect(typeof idA).toBe('string')
+
+    const second = bootSw()
+    const portB = makePort()
+    second.dispatchMessage({ type: 'dshmb-keepalive' }, [portB])
+    const idB = (portB.messages[0] as { instanceId: string }).instanceId
+    expect(idB).not.toBe(idA)
+    expect(second.warnings.filter(line => line.startsWith('[dsh-mobile-bridge] sw-eval '))).toHaveLength(1)
+  })
+
+  it('answers keepalive pings on the transferred port with a stable instance id', () => {
+    const harness = bootSw()
+    const port = makePort()
+    harness.dispatchMessage({ type: 'dshmb-keepalive' }, [port])
+    harness.dispatchMessage({ type: 'dshmb-keepalive' }, [port])
+    expect(port.messages).toHaveLength(2)
+    expect(port.messages[0]).toMatchObject({ type: 'dshmb-keepalive-ack', ok: true })
+    expect(port.messages[1]).toMatchObject({ type: 'dshmb-keepalive-ack', ok: true })
+    expect((port.messages[1] as { instanceId: string }).instanceId).toBe((port.messages[0] as { instanceId: string }).instanceId)
+  })
+
+  it('handles keepalive without a usable port by falling back to event.source without throwing', async () => {
+    const harness = bootSw()
+    const sourceMessages: unknown[] = []
+    const source = { postMessage: (message: unknown) => { sourceMessages.push(message) } }
+    expect(() => harness.dispatchMessage({ type: 'dshmb-keepalive' }, [])).not.toThrow()
+    expect(() => harness.dispatchMessage({ type: 'dshmb-keepalive' }, [{}], source)).not.toThrow()
+    expect(sourceMessages).toHaveLength(1)
+    expect(sourceMessages[0]).toMatchObject({ type: 'dshmb-keepalive-ack', ok: true })
+
+    // Existing message types keep working after uncovered keepalive pings.
+    const ready: unknown[] = []
+    harness.dispatchMessage({ type: 'pair', pair: CALM_PAIR }, [{ postMessage: (m: unknown) => ready.push(m) }])
+    await Promise.all(harness.waitUntil.splice(0))
+    expect(ready).toContainEqual({ ready: true })
+    harness.closeSocket(1000)
+  })
+
+  it('ships page-side keepalive, ack timeout, reload guard, and restart detection', () => {
+    expect(SOCKET_CLIENT_SOURCE).toContain("type: 'dshmb-keepalive'")
+    expect(SOCKET_CLIENT_SOURCE).toContain('PING_INTERVAL_MS = 20000')
+    expect(SOCKET_CLIENT_SOURCE).toContain('ACK_TIMEOUT_MS = 6000')
+    expect(SOCKET_CLIENT_SOURCE).toContain('RELOAD_GUARD_MS = 60000')
+    expect(SOCKET_CLIENT_SOURCE).toContain("RELOAD_KEY = 'dshmb-sw-reload-at'")
+    expect(SOCKET_CLIENT_SOURCE).toContain('location.reload()')
+    expect(SOCKET_CLIENT_SOURCE).toContain('worker-restarted')
+    expect(SOCKET_CLIENT_SOURCE).toContain('no-controller')
+    expect(SOCKET_CLIENT_SOURCE).toContain('ack-timeout')
+    expect(() => new Script(SOCKET_CLIENT_SOURCE)).not.toThrow()
+    // Reconnect reload path in the worker remains in place.
+    expect(SW_SOURCE).toContain('reloadWindowsAfterReconnect')
   })
 })

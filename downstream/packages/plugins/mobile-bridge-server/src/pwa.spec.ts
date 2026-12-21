@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
 import { createBridgeServer } from './server.ts'
 import { UserStore } from './store.ts'
-import { CLIENT_SOURCE, PWA_HEAD, PWA_INSTALL_SOURCE, SOCKET_CLIENT_SOURCE, SW_SOURCE } from './phone.ts'
+import { BRIDGE_SCRIPT_VERSION, CLIENT_SOURCE, PWA_HEAD, PWA_INSTALL_SOURCE, SOCKET_CLIENT_SOURCE, SW_SOURCE } from './phone.ts'
 import { Script, createContext } from 'node:vm'
 
 const open: Array<{ close: () => void }> = []
@@ -59,7 +59,7 @@ describe('phone PWA install surface', () => {
   it('injects manifest/theme/apple-touch/install-guide into relayed HTML heads', () => {
     expect(PWA_HEAD).toContain('rel="manifest" href="/bridge/manifest.webmanifest"')
     expect(PWA_HEAD).toContain('rel="apple-touch-icon"')
-    expect(PWA_HEAD).toContain('/bridge/pwa-install.js')
+    expect(PWA_HEAD).toContain('/bridge/pwa-install.js?v=' + BRIDGE_SCRIPT_VERSION)
     expect(CLIENT_SOURCE).toContain("register('/sw.js', { scope: '/'")
     // SW scope '/' is an ancestor of the manifest start_url '/bridge/', so install
     // criteria hold while '/' navigations stay relay-forwarded (not Sub2API).
@@ -71,7 +71,18 @@ describe('phone PWA install surface', () => {
     // ReferenceError at SW runtime that kills every relayed HTML navigation.
     expect(SW_SOURCE).not.toMatch(/\bPWA_HEAD\b/)
     expect(SW_SOURCE).toContain('rel="manifest" href="/bridge/manifest.webmanifest"')
+    expect(SW_SOURCE).toContain('/bridge/socket-client.js?v=' + BRIDGE_SCRIPT_VERSION)
+    expect(SW_SOURCE).toContain('/bridge/shell-guard.js?v=' + BRIDGE_SCRIPT_VERSION)
     expect(() => new Script(SW_SOURCE)).not.toThrow()
+  })
+
+  it('serves the landing page with versioned bridge scripts', async () => {
+    const base = await startServer()
+    const res = await fetch(base + '/bridge/')
+    expect(res.status).toBe(200)
+    const html = await res.text()
+    expect(html).toContain('/bridge/shell-guard.js?v=' + BRIDGE_SCRIPT_VERSION)
+    expect(html).toContain('/bridge/client.js?v=' + BRIDGE_SCRIPT_VERSION)
   })
 })
 
@@ -407,16 +418,19 @@ function makeSwEnv() {
   const sockets: SwSocket[] = []
   const frames: Array<{ socket: SwSocket; data: string }> = []
   const errors: string[] = []
+  const fetchCalls: Array<{ url: string; cache?: string }> = []
+  let fetchImpl: (input: any, init?: any) => Promise<Response> = async () => { throw new Error('unexpected network fetch') }
   const timers = new Map<number, { fn: () => void; ms: number }>()
   let timerSeq = 0
   const fakeSetTimeout = (fn: () => void, ms: number) => { const id = ++timerSeq; timers.set(id, { fn, ms }); return id }
   const fakeClearTimeout = (id: number) => { timers.delete(id) }
   const env = {
-    stores, cacheLog, sockets, frames, errors, handlers, timers,
+    stores, cacheLog, sockets, frames, errors, fetchCalls, handlers, timers,
     pair: { k: 'passphrase', s: 'pair-secret-A' } as { k?: string; s: string; streamOpenTimeoutMs?: number },
     sentCount: () => frames.length,
     lastSocket: () => sockets[sockets.length - 1],
     fire: (name: string, event: any) => { for (const fn of handlers[name] ?? []) fn(event) },
+    setFetch: (impl: (input: any, init?: any) => Promise<Response>) => { fetchImpl = impl },
     sandbox: null as any,
   }
   class FakeWebSocket implements SwSocket {
@@ -439,6 +453,10 @@ function makeSwEnv() {
     URL, Headers, Response, Request, TextEncoder, TextDecoder, Blob, Uint8Array, ArrayBuffer, ReadableStream, DecompressionStream,
     crypto: webcrypto, btoa, atob, setTimeout: fakeSetTimeout, clearTimeout: fakeClearTimeout, queueMicrotask,
     WebSocket: FakeWebSocket, caches, self: selfStub, location: { origin: 'https://relay.example' },
+    fetch: (input: any, init?: any) => {
+      fetchCalls.push({ url: typeof input === 'string' ? input : input.url, cache: init && init.cache })
+      return fetchImpl(input, init)
+    },
     console: { error: (...a: unknown[]) => errors.push(a.map(String).join(' ')), info: () => {}, log: () => {}, warn: () => {} },
   }
   createContext(sandbox)
@@ -639,6 +657,36 @@ describe('SW decrypted-asset CacheStorage (vm)', () => {
     }
     expect(called).toBe(0)
   })
+
+  it('revalidates bridge static scripts network-first and falls back to the cached copy offline', async () => {
+    const env = makeSwEnv()
+    await swPair(env, env.pair)
+    const url = 'http://localhost/bridge/socket-client.js?v=2'
+    const script = (text: string) => new Response(text, { status: 200, headers: { 'content-type': 'text/javascript' } })
+    env.setFetch(async () => script('socket-v2'))
+    const first = await swFetch(env, swRequest(url), () => { throw new Error('bridge scripts must not relay') })
+    expect(await first.response.text()).toContain('socket-v2')
+    expect(env.fetchCalls.at(-1)).toEqual({ url, cache: 'no-store' })
+    const bucket = await bucketName(env.pair)
+    expect(env.cacheLog.put).toContainEqual({ name: bucket, key: url })
+
+    // A deployed update reaches the next load on the same versioned URL.
+    env.setFetch(async () => script('socket-v3'))
+    const second = await swFetch(env, swRequest(url), () => { throw new Error('bridge scripts must not relay') })
+    expect(await second.response.text()).toContain('socket-v3')
+    // Offline: the network fetch rejects and the cached copy serves the page.
+    env.setFetch(async () => { throw new Error('offline') })
+    const offline = await swFetch(env, swRequest(url), () => { throw new Error('bridge scripts must not relay') })
+    expect(await offline.response.text()).toContain('socket-v3')
+
+    // The cache key includes the query, so a bumped version is a distinct entry.
+    const bumped = 'http://localhost/bridge/socket-client.js?v=3'
+    env.setFetch(async () => script('socket-v4'))
+    const next = await swFetch(env, swRequest(bumped), () => { throw new Error('bridge scripts must not relay') })
+    expect(await next.response.text()).toContain('socket-v4')
+    expect(env.cacheLog.put).toContainEqual({ name: bucket, key: bumped })
+    expect(env.stores.get(bucket)!.has(url)).toBe(true)
+  })
 })
 
 // ---------------------------------------------------------------------------
@@ -729,23 +777,66 @@ describe('SW application-WS open timeout (vm)', () => {
   })
 })
 
-describe('socket-client facade open-timeout config (vm)', () => {
+describe('socket-client facade and SW keepalive (vm)', () => {
   function runFacade(storage: Record<string, string>) {
     const posted: any[] = []
+    const transfers: any[][] = []
     const map = new Map(Object.entries(storage))
-    class FakeChannel { port1 = { onmessage: null as any, start() {}, postMessage() {}, close() {} }; port2 = {} }
+    const session = new Map<string, string>()
+    const timers = new Map<number, { fn: () => void; ms: number; interval: boolean }>()
+    const warnings: string[] = []
+    const state = { reloads: 0 }
+    let timerSeq = 0
+    class FakeChannel {
+      port1: any
+      port2: any
+      constructor() {
+        const port2: any = {}
+        const port1: any = { onmessage: null as any, start() {}, postMessage() {}, close() {}, peer: port2 }
+        port2.peer = port1
+        this.port1 = port1
+        this.port2 = port2
+      }
+    }
+    const controller = { postMessage: (message: any, transfer?: any[]) => { posted.push(message); transfers.push(transfer ?? []) } }
     const sandbox: any = {
       URL, EventTarget, DOMException, Blob, ArrayBuffer, Uint8Array, btoa, atob,
       MessageChannel: FakeChannel,
       Event: class {}, MessageEvent: class {}, CloseEvent: class {}, ErrorEvent: class {},
-      location: { href: 'https://relay.example/', protocol: 'https:', host: 'relay.example', origin: 'https://relay.example' },
-      navigator: { serviceWorker: { controller: { postMessage: (message: any) => posted.push(message) } } },
+      setTimeout: (fn: () => void, ms: number) => { const id = ++timerSeq; timers.set(id, { fn, ms, interval: false }); return id },
+      clearTimeout: (id: number) => { timers.delete(id) },
+      setInterval: (fn: () => void, ms: number) => { const id = ++timerSeq; timers.set(id, { fn, ms, interval: true }); return id },
+      clearInterval: (id: number) => { timers.delete(id) },
+      location: { href: 'https://relay.example/', protocol: 'https:', host: 'relay.example', origin: 'https://relay.example', reload: () => { state.reloads += 1 } },
+      navigator: { serviceWorker: { controller } },
       localStorage: { getItem: (key: string) => map.get(key) ?? null, setItem: (key: string, value: string) => map.set(key, value) },
-      console: { info: () => {}, error: () => {} },
+      sessionStorage: { getItem: (key: string) => session.get(key) ?? null, setItem: (key: string, value: string) => session.set(key, value) },
+      document: { visibilityState: 'visible', listener: null as any, addEventListener(event: string, fn: () => void) { if (event === 'visibilitychange') this.listener = fn } },
+      console: { info: () => {}, error: () => {}, warn: (message: unknown) => { warnings.push(String(message)) } },
     }
     createContext(sandbox)
     new Script(SOCKET_CLIENT_SOURCE).runInContext(sandbox)
-    return { sandbox, posted }
+    const runTimers = (ms: number) => {
+      for (const [id, timer] of [...timers.entries()]) {
+        if (timer.ms !== ms) continue
+        if (!timer.interval) timers.delete(id)
+        timer.fn()
+      }
+    }
+    const latestPingPort = () => {
+      for (let index = posted.length - 1; index >= 0; index -= 1) {
+        if (posted[index].type !== 'dshmb-keepalive') continue
+        const port1 = transfers[index]?.[0]?.peer
+        if (port1) return port1 as { onmessage: (event: { data: Record<string, unknown> }) => void }
+      }
+      return null
+    }
+    const replyPing = (instanceId: string) => {
+      const port = latestPingPort()
+      if (!port) throw new Error('no keepalive ping in flight')
+      port.onmessage({ data: { type: 'dshmb-keepalive-ack', ok: true, instanceId } })
+    }
+    return { sandbox, posted, transfers, session, timers, warnings, state, runTimers, replyPing }
   }
 
   it('passes a localStorage open-timeout override to the SW', () => {
@@ -759,5 +850,61 @@ describe('socket-client facade open-timeout config (vm)', () => {
     const { sandbox, posted } = runFacade({ 'dshmb-stream-open-timeout-ms': 'not-a-number' })
     new sandbox.WebSocket('wss://relay.example/ws/session')
     expect(posted[0].streamOpenTimeoutMs).toBeUndefined()
+  })
+
+  it('pings the controller immediately and every 20s, staying quiet when the worker acks', () => {
+    const env = runFacade({})
+    expect([...env.timers.values()].some(timer => timer.interval && timer.ms === 20000)).toBe(true)
+    env.runTimers(0)
+    expect(env.posted.map(message => message.type)).toEqual(['dshmb-keepalive'])
+    env.replyPing('sw-a')
+    expect([...env.timers.values()].some(timer => timer.ms === 6000)).toBe(false)
+    env.runTimers(20000)
+    env.replyPing('sw-a')
+    expect(env.posted.filter(message => message.type === 'dshmb-keepalive')).toHaveLength(2)
+    expect(env.state.reloads).toBe(0)
+  })
+
+  it('reloads once when the ack times out and rate-limits repeated reloads', () => {
+    const env = runFacade({})
+    env.runTimers(0)
+    env.runTimers(6000)
+    expect(env.state.reloads).toBe(1)
+    expect(env.session.get('dshmb-sw-reload-at')).toBeDefined()
+    expect(env.warnings.some(line => line.includes('ack-timeout'))).toBe(true)
+    // Second failed ping inside the 60s guard does not reload again.
+    env.runTimers(20000)
+    env.runTimers(6000)
+    expect(env.state.reloads).toBe(1)
+    // Once the guard is clear a later failure reloads again.
+    env.session.set('dshmb-sw-reload-at', '0')
+    env.runTimers(20000)
+    env.runTimers(6000)
+    expect(env.state.reloads).toBe(2)
+  })
+
+  it('reloads when a restarted worker answers with a new instance id', () => {
+    const env = runFacade({})
+    env.runTimers(0)
+    env.replyPing('sw-a')
+    env.runTimers(20000)
+    env.replyPing('sw-b')
+    expect(env.state.reloads).toBe(1)
+    expect(env.warnings.some(line => line.includes('worker-restarted'))).toBe(true)
+  })
+
+  it('reloads when there is no service worker controller', () => {
+    const env = runFacade({})
+    env.sandbox.navigator.serviceWorker.controller = null
+    env.runTimers(0)
+    expect(env.state.reloads).toBe(1)
+    expect(env.warnings.some(line => line.includes('no-controller'))).toBe(true)
+  })
+
+  it('pings immediately when the page returns to the foreground', () => {
+    const env = runFacade({})
+    env.sandbox.document.visibilityState = 'visible'
+    env.sandbox.document.listener()
+    expect(env.posted.filter(message => message.type === 'dshmb-keepalive')).toHaveLength(1)
   })
 })
