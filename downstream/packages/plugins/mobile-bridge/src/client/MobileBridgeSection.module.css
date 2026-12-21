@@ -4,6 +4,7 @@
   flex-direction: column;
   gap: 16px;
   box-sizing: border-box;
+  container-type: inline-size;
   padding: 16px;
   border: 0.5px solid var(--dsw-alias-settings-card-stroke);
   border-radius: var(--dsw-radius-xl);
@@ -126,7 +127,7 @@
 .pairingDisplay {
   display: grid;
   width: min(720px, 100%);
-  grid-template-columns: 240px minmax(280px, 1fr);
+  grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
   align-items: stretch;
   gap: 32px;
 }
@@ -196,6 +197,7 @@
 .pairingCode > span {
   box-sizing: border-box;
   display: grid;
+  min-width: 0;
   height: 52px;
   place-items: center;
   border: 1px solid var(--dsw-alias-border-l2);
@@ -313,6 +315,32 @@
 
 .error {
   color: var(--dsw-alias-state-error-primary);
+}
+
+/*
+ * The settings modal's content column is narrower than the viewport, so a viewport media
+ * query cannot tell when both columns stop fitting. Stack the QR above the code once the
+ * section itself is too narrow to keep six readable boxes beside the 240px QR column.
+ */
+@container (max-width: 520px) {
+  .pairingDisplay {
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .pairingQrBlock {
+    width: min(260px, 100%);
+    margin: 0 auto;
+  }
+
+  .pairingCodeBlock {
+    width: 100%;
+    gap: 10px;
+    padding: 16px 0 0;
+    border-top: 1px solid var(--dsw-alias-border-l2);
+    border-left: 0;
+  }
 }
 
 @media (max-width: 640px) {
