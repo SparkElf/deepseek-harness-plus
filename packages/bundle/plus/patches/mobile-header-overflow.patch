@@ -242,28 +242,59 @@ index 64cce3ce73..f6df744460 100644
      name: 'conversation.chat.aside',
      locale: NS,
 diff --git a/packages/client/ui-sidebar-right/src/client/index.ts b/packages/client/ui-sidebar-right/src/client/index.ts
-index 6e7014f28c..4953c639ab 100644
+index 9410b7ce09..4953c639ab 100644
 --- a/packages/client/ui-sidebar-right/src/client/index.ts
 +++ b/packages/client/ui-sidebar-right/src/client/index.ts
-@@ -1,4 +1,6 @@
+@@ -1,5 +1,6 @@
 -import { IconCloseOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+-import type { ShortcutCommandId } from '@deepseek-ai/dsh-client-shortcuts/client'
 +import {
 +  IconCloseOutlineRegular, IconPanelLeftOutlineRegular, isNarrowViewport,
 +} from '@deepseek-ai/dsh-client-ui-primitives/client'
  import { TabMenuContent } from './shell/TabMenuContent.tsx'
  import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
  /**
-@@ -140,6 +142,9 @@ export function apply(ctx: ClientContext): void {
+@@ -141,24 +142,9 @@ export function apply(ctx: ClientContext): void {
    ctx.effect(() => ctx.slots.inject('contextMenu.icon', () => ctx.slots.register({
      name: 'contextMenu.icon', key: 'sidebar.close',
    }, IconCloseOutlineRegular)), 'sidebar: menu icon')
+-  ctx.effect(() => ctx.contextMenus.register({
+-    id: 'sidebar.close', target: 'tab', order: 100,
+-    resolve: ({ sessionId, paneId, tab }) => {
+-      const tabId = tab.id
+-      const tabs = controller.menuTabs(sessionId, paneId, tabId)
+-      if (!tabs.close && tabs.all.length === 0) return []
+-      const closeMany = (ids: readonly TabId[]) => {
+-        for (const id of ids) {
+-          if (controller.menuTabs(sessionId, paneId, tabId).all.includes(id)) controller.closeIn(sessionId, id)
+-        }
+-      }
+-      return [
+-        { id: 'close', commandId: 'page.close' as ShortcutCommandId, icon: { key: 'sidebar.close' }, label: t('menu.close'), disabled: !tabs.close, run: () => { if (controller.menuTabs(sessionId, paneId, tabId).close) controller.closeIn(sessionId, tabId) } },
+-        { id: 'others', label: t('menu.closeOthers'), disabled: tabs.all.length === 0, run: () => { closeMany(tabs.all) } },
+-        ...tabs.right.length === 0 ? [] : [{ id: 'right', label: t('menu.closeRight'), run: () => { closeMany(tabs.right) } }],
+-      ]
+-    },
+-  }), 'sidebar: menu actions')
 +  ctx.effect(() => ctx.slots.inject('contextMenu.icon', () => ctx.slots.register({
 +    name: 'contextMenu.icon', key: 'sidebar.expand',
 +  }, IconPanelLeftOutlineRegular)), 'sidebar: expand menu icon')
    ctx.effect(() => ctx.slots.inject('contextMenu.content', () => ctx.slots.register({
      name: 'contextMenu.content', key: 'tab',
      children: { 'sidebar.right.tab.menu.item': { kind: 'list', scope: 'session' } },
-@@ -259,6 +264,16 @@ export function apply(ctx: ClientContext): void {
+@@ -171,7 +157,10 @@ export function apply(ctx: ClientContext): void {
+   ctx.effect(() => {
+     const sync = (): void => {
+       const selected = views.source.getSnapshot().find(view => view.selected)
+-      show(layout.panelInfo.getSnapshot().activePanelId === null ? selected?.sessionId : undefined)
++      // The right column stays addressable from a global main panel; the layout
++      // still decides the track's width, so a session tab is named whenever a
++      // Session is selected rather than only while the Conversation is focused.
++      show(selected?.sessionId)
+     }
+     const unsubscribeViews = views.source.subscribe(sync)
+     const unsubscribePanel = layout.panelInfo.subscribe(sync)
+@@ -275,6 +264,16 @@ export function apply(ctx: ClientContext): void {
        store,
        inject: () => ({ hooks: { shortcuts: ctx.shortcuts.catalog } }),
      }, ExpandButton))
@@ -280,7 +311,7 @@ index 6e7014f28c..4953c639ab 100644
      // Stage two for the guide: it declares the chain child it hosts and reads
      // the registry's entry boxes, which an ordinary type has no reason to do.
      const guidePins = createGuidePins()
-@@ -296,6 +311,7 @@ export function apply(ctx: ClientContext): void {
+@@ -312,6 +311,7 @@ export function apply(ctx: ClientContext): void {
      return () => {
        disposeGuideTitle()
        disposeGuide()
