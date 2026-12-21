@@ -34,13 +34,13 @@ android {
     buildToolsVersion = "37.0.0"
 
     defaultConfig {
-        applicationId = "com.deepseek.dshplus.shell"
+        applicationId = "com.wanxiang.dshplus"
         // GeckoView 162 manifest 合并器实测 minSdk=26（Android 8.0，设计风险 7 的 P0 实测答案）；
         // 低于门槛的老机不装壳，走降级 bundle 浏览器路径（设计 §3.3）。
         minSdk = 26
         targetSdk = 36
-        versionCode = 12
-        versionName = "0.1.11"
+        versionCode = 13
+        versionName = "0.2.0"
         ndk { abiFilters += geckoAbi }
     buildConfigField("String", "RELAY_BASE_URL", "\"$relayUrl\"")
     buildConfigField("String", "DIRECT_BASE_URL", "\"$directUrl\"")
