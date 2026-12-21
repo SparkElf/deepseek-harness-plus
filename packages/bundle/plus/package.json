@@ -1,7 +1,7 @@
 {
   "name": "@sparkelf/dsh-plus",
   "description": "DeepSeek Harness Plus official-base Web distribution profile and ranged compatibility patchset",
-  "version": "0.2.9-alpha.308",
+  "version": "0.2.9-alpha.309",
   "publishConfig": {
     "access": "public"
   },
@@ -372,21 +372,6 @@
           },
           "file": "./patches/session-format-legacy-restart.patch",
           "retireWhen": "官方 session-format 默认接受已发布的 interrupted-turn restart 模式后退役"
-        },
-        {
-          "id": "sidebar-right-tab-menu",
-          "dsh": ">=0.3.0-rc.2",
-          "target": {
-            "kind": "dsh-source",
-            "packages": [
-              "@deepseek-ai/dsh-client-ui-sidebar-right"
-            ],
-            "paths": [
-              "packages/client/ui-sidebar-right/"
-            ]
-          },
-          "file": "./patches/sidebar-right-tab-menu.patch",
-          "retireWhen": "官方 dsh-client-ui-sidebar-right 去掉 tab 右键菜单里的关闭/关闭其他/关闭右侧三项后退役"
         },
         {
           "id": "state-dot-brand-blue",
@@ -3435,7 +3420,7 @@
     "@sparkelf/dsh-genui": "^0.18.2-sparkelf.3",
     "@sparkelf/dsh-knowledge-base": "^0.6.84",
     "@sparkelf/dsh-mineru": "^0.1.5",
-    "@sparkelf/dsh-mobile-bridge": "^0.2.27",
+    "@sparkelf/dsh-mobile-bridge": "^0.2.28",
     "@sparkelf/dsh-office-viewer-fonts": "^0.1.10",
     "@sparkelf/dsh-officecli": "^0.3.7",
     "@sparkelf/dsh-plugin-backup": "workspace:>=0.2.9-alpha.286",
