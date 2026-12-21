@@ -20,7 +20,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { WebSocket, WebSocketServer, type RawData } from 'ws'
 import { PUSH_REGISTER_PATH, omitPushHint, parsePushRegistration, readPushHint } from '@sparkelf/dsh-mobile-shell-contract'
 import type { PushDeliveryProvider, PushEventKind, PushPlatform } from '@sparkelf/dsh-mobile-shell-contract'
-import { SW_SOURCE, CLIENT_SOURCE, SOCKET_CLIENT_SOURCE, SHELL_GUARD_SOURCE, PWA_MANIFEST, PWA_INSTALL_SOURCE, BRIDGE_SCRIPT_VERSION } from './phone.ts'
+import { swSource, clientSource, SOCKET_CLIENT_SOURCE, shellGuardSource, pwaManifest, PWA_INSTALL_SOURCE, BRIDGE_SCRIPT_VERSION } from './phone.ts'
 import { UserStore, type DeviceRecord } from './store.ts'
 import type { WechatConfig } from './wechat.ts'
 import { generateScheme } from './wechat-scheme.ts'
@@ -30,6 +30,24 @@ export type ExternalAuthVerifier = (payload: Record<string, unknown>) => Promise
 
 /** Sends one verification code email; injected so tests never touch SMTP. */
 export type CodeMailer = (email: string, code: string) => Promise<void>
+
+/**
+ * Normalize the relay path prefix from `MOBILE_BRIDGE_BASE_PATH`.
+ * Empty or '/' means the relay stays at the origin root; a prefix such as
+ * 'YJZS_TEST' or '/YJZS_TEST/' becomes '/YJZS_TEST' (leading slash, no trailing slash).
+ * @param raw - Configured prefix value, or undefined.
+ * @returns The normalized base path, or '' for the root deployment.
+ */
+export function normalizeBasePath(raw: string | undefined): string {
+  const trimmed = (raw ?? '').trim()
+  if (trimmed === '' || trimmed === '/') return ''
+  const path = (trimmed.startsWith('/') ? trimmed : '/' + trimmed).replace(/\/+$/u, '')
+  if (path === '') return ''
+  if (!/^(?:\/[A-Za-z0-9._~-]+)+$/u.test(path) || path.split('/').some(segment => segment === '.' || segment === '..')) {
+    throw new Error('MOBILE_BRIDGE_BASE_PATH must be a plain path prefix such as /YJZS_TEST')
+  }
+  return path
+}
 
 /** Options for the bridge server. */
 export interface BridgeServerOptions {
@@ -43,6 +61,8 @@ export interface BridgeServerOptions {
   pushProviders?: Partial<Record<PushPlatform, PushDeliveryProvider>>
   /** Directory holding latest.json and versioned APK files served under /bridge/app/; absent routes 404. */
   appDir?: string
+  /** URL path prefix under which every relay route is served (e.g. '/YJZS_TEST'); empty means the origin root. */
+  basePath?: string
 }
 
 const COOKIE = 'mbs'
@@ -55,7 +75,13 @@ const ZXING_READER_WASM = readFileSync(require.resolve('zxing-wasm/reader/zxing_
 const WANXIANG_LOGO = readFileSync(new URL('./wanxiang-logo.svg', import.meta.url), 'utf8')
 const WANXIANG_LOGO_DATA_URL = 'data:image/svg+xml;base64,' + Buffer.from(WANXIANG_LOGO).toString('base64')
 
-const LANDING = `<!doctype html>
+/**
+ * Build the phone landing page for one relay base path prefix.
+ * @param base - Normalized relay base path prefix ('' for root).
+ * @returns The landing page HTML.
+ */
+function landingHtml(base: string): string {
+  return `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark light"><title>万相 Harness Mobile</title><link rel="icon" type="image/svg+xml" href="${WANXIANG_LOGO_DATA_URL}">
 <style>
 :root{color-scheme:dark;--page:#090d13;--field:#151b25;--field-focus:#1b2330;--label:#f4f7fb;--muted:#aeb8c8;--placeholder:#768296;--primary:#4d6bfe;--primary-hover:#5a76ff;--secondary:#222a37;--secondary-hover:#2a3443;--danger:#ff7b84;--grid:rgb(105 132 255/.12)}
@@ -119,7 +145,8 @@ select{width:100%;min-width:0;height:46px;border:0;border-radius:8px;font:inheri
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 </style></head><body>
 <main aria-labelledby="title"><header class="brand"><img src="${WANXIANG_LOGO_DATA_URL}" alt="万相"><span class="brandName">万相</span><span class="product">Harness Mobile</span></header><nav class="preferences" aria-label="显示偏好"><div class="segmented"><button id="langZh" type="button" aria-pressed="true">中文</button><button id="langEn" type="button" aria-pressed="false">EN</button></div><div class="segmented"><button id="themeLight" type="button" aria-pressed="false" data-i18n="light">浅色</button><button id="themeDark" type="button" aria-pressed="true" data-i18n="dark">深色</button></div></nav><div class="intro"><h1 id="title" data-i18n="title">移动连接</h1></div><section class="service" id="serviceSection" aria-labelledby="serviceLabel"><label id="serviceLabel" for="serviceSelect" data-i18n="service">桥接服务</label><select id="serviceSelect" autocomplete="off"><option value="default" data-i18n="serviceDefault">tokensfree（https://www.tokensfree.eu.cc）</option><option value="custom" data-i18n="serviceCustom">自定义服务…</option></select><p class="serviceHint" id="serviceHint"></p><div class="serviceCustom" id="customService" hidden><input id="serviceUrl" type="url" inputmode="url" autocomplete="url" placeholder="https://example.com" data-i18n-placeholder="serviceUrlPlaceholder"><button id="serviceSwitch" class="ghost" type="button" data-i18n="serviceSwitch">使用此服务</button></div><p class="err" id="serviceError" role="alert"></p></section><section class="pairOptions" id="pairOptions" aria-labelledby="pairOptionsTitle"><section class="scanFirst" id="scanFirst"><p data-i18n="scanFirst">请扫描桌面端二维码</p><button id="openScanner" class="scanButton" type="button" data-i18n="openScanner">打开相机扫码</button></section><div class="pairDivider" data-i18n="orPairCode">或输入配对码</div><div class="pairCodeRow"><div class="field"><label for="pc" data-i18n="pairingCode">配对码</label><input id="pc" autocomplete="off" autocapitalize="characters" maxlength="6" placeholder="6 位配对码" data-i18n-placeholder="pairingCodePlaceholder"></div><button id="pairConnect" type="button" data-i18n="pairConnect">用配对码连接</button></div><p class="hint" data-i18n="pairCodeHint">输入桌面端显示的 6 位配对码即可配对，无需扫码。</p></section><section id="loginForm" hidden><div class="field"><label for="e" data-i18n="email">邮箱</label><input id="e" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com" data-i18n-placeholder="emailPlaceholder"></div><div class="codeRow"><div class="field"><label for="c" data-i18n="code">验证码</label><input id="c" inputmode="numeric" autocomplete="one-time-code" placeholder="6 位验证码" data-i18n-placeholder="codePlaceholder"></div><button id="s" class="ghost" type="button" data-i18n="send">发送</button></div><div class="field"><label for="b" data-i18n="pairingCode">配对码</label><input id="b" autocomplete="off" placeholder="6 位字符" data-i18n-placeholder="pairingPlaceholder"></div><button id="l" type="button" data-i18n="connect">登录并连接</button></section><p class="err" id="x" role="alert"></p></main><section id="scanner" class="scanner" role="dialog" aria-modal="true" aria-labelledby="scannerTitle" hidden><header class="scannerHeader"><h2 id="scannerTitle" data-i18n="scannerTitle">扫描配对二维码</h2><button id="closeScanner" class="scannerClose" type="button" aria-label="关闭相机" data-i18n-aria-label="closeScanner">×</button></header><div class="scannerStage"><video id="scannerVideo" autoplay muted playsinline></video><div id="scannerFrame" class="scannerFrame" aria-hidden="true"><svg id="wasmOutline" class="wasmOutline" aria-hidden="true"><polygon id="wasmOutlinePolygon"></polygon></svg></div></div><p id="scannerStatus" class="scannerStatus" role="status" data-i18n="cameraStarting">正在打开相机</p></section>
-<script src="/bridge/shell-guard.js?v=${BRIDGE_SCRIPT_VERSION}"></script><script src="/bridge/client.js?v=${BRIDGE_SCRIPT_VERSION}"></script></body></html>`
+<script src="${base}/bridge/shell-guard.js?v=${BRIDGE_SCRIPT_VERSION}"></script><script src="${base}/bridge/client.js?v=${BRIDGE_SCRIPT_VERSION}"></script></body></html>`
+}
 
 function json(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { 'content-type': 'application/json' })
@@ -389,6 +416,18 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
   const ticketTtlMs = options.ticketTtlMs ?? 5 * 60_000
   const pushProviders = options.pushProviders ?? {}
   const idleTimeoutMs = options.idleTimeoutMs ?? DEFAULT_IDLE_TIMEOUT_MS
+  const base = normalizeBasePath(options.basePath)
+  const stripBase = (pathname: string): string | null => {
+    if (base === '') return pathname
+    if (pathname === base) return '/'
+    if (pathname.startsWith(base + '/')) return pathname.slice(base.length)
+    return null
+  }
+  const landing = landingHtml(base)
+  const manifest = pwaManifest(base)
+  const sw = swSource(base)
+  const client = clientSource(base)
+  const shellGuard = shellGuardSource(base)
   const bridges = new Map<string, WebSocket>()
   const tickets = new Map<string, PairingTicketRecord>()
   const bridgeTickets = new Map<string, string>()
@@ -517,82 +556,87 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
   const http = createServer((req, res) => {
     void (async () => {
       const url = new URL(req.url ?? '/', 'http://localhost')
-      if (url.pathname === '/bridge' || url.pathname === '/bridge/') {
-        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
-        res.end(LANDING)
+      const pathname = stripBase(url.pathname)
+      if (pathname === null) {
+        json(res, 404, { error: 'not found' })
         return
       }
-      if (url.pathname === '/bridge/wanxiang-logo.svg') {
+      if (pathname === '/bridge' || pathname === '/bridge/') {
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+        res.end(landing)
+        return
+      }
+      if (pathname === '/bridge/wanxiang-logo.svg') {
         res.writeHead(200, { 'content-type': 'image/svg+xml; charset=utf-8', 'cache-control': 'public, max-age=86400' })
         res.end(WANXIANG_LOGO)
         return
       }
-      if (url.pathname === '/bridge/qr-scanner.js') {
+      if (pathname === '/bridge/qr-scanner.js') {
         res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' })
         res.end(QR_SCANNER_SOURCE)
         return
       }
-      if (url.pathname === '/bridge/qr-scanner-worker.min.js') {
+      if (pathname === '/bridge/qr-scanner-worker.min.js') {
         res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' })
         res.end(QR_SCANNER_WORKER_SOURCE)
         return
       }
-      if (url.pathname === '/bridge/zxing-reader.js') {
+      if (pathname === '/bridge/zxing-reader.js') {
         res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' })
         res.end(ZXING_READER_SOURCE)
         return
       }
-      if (url.pathname === '/bridge/zxing-reader.wasm') {
+      if (pathname === '/bridge/zxing-reader.wasm') {
         res.writeHead(200, { 'content-type': 'application/wasm', 'cache-control': 'no-store' })
         res.end(ZXING_READER_WASM)
         return
       }
-      if (url.pathname === '/bridge/client.js') {
+      if (pathname === '/bridge/client.js') {
         res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' })
-        res.end(CLIENT_SOURCE)
+        res.end(client)
         return
       }
-      if (url.pathname === '/bridge/socket-client.js') {
+      if (pathname === '/bridge/socket-client.js') {
         res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' })
         res.end(SOCKET_CLIENT_SOURCE)
         return
       }
-      if (url.pathname === '/bridge/shell-guard.js') {
+      if (pathname === '/bridge/shell-guard.js') {
         res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' })
-        res.end(SHELL_GUARD_SOURCE)
+        res.end(shellGuard)
         return
       }
-      if (url.pathname === '/sw.js') {
+      if (pathname === '/sw.js') {
         res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store', 'service-worker-allowed': '/' })
-        res.end(SW_SOURCE)
+        res.end(sw)
         return
       }
-      if (url.pathname === '/bridge/sw.js') {
-        res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store', 'service-worker-allowed': '/bridge/' })
-        res.end(SW_SOURCE)
+      if (pathname === '/bridge/sw.js') {
+        res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store', 'service-worker-allowed': base + '/bridge/' })
+        res.end(sw)
         return
       }
-      if (url.pathname === '/bridge/manifest.webmanifest') {
+      if (pathname === '/bridge/manifest.webmanifest') {
         res.writeHead(200, { 'content-type': 'application/manifest+json; charset=utf-8', 'cache-control': 'no-store' })
-        res.end(PWA_MANIFEST)
+        res.end(manifest)
         return
       }
-      if (url.pathname === '/bridge/pwa-install.js') {
+      if (pathname === '/bridge/pwa-install.js') {
         res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' })
         res.end(PWA_INSTALL_SOURCE)
         return
       }
-      if (url.pathname === '/bridge/icon-192.png' || url.pathname === '/bridge/icon-512.png' || url.pathname === '/bridge/icon-maskable-512.png' || url.pathname === '/bridge/apple-touch-icon.png') {
-        const file = url.pathname.slice('/bridge/'.length)
+      if (pathname === '/bridge/icon-192.png' || pathname === '/bridge/icon-512.png' || pathname === '/bridge/icon-maskable-512.png' || pathname === '/bridge/apple-touch-icon.png') {
+        const file = pathname.slice('/bridge/'.length)
         res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' })
         res.end(readFileSync(new URL('./assets/' + file, import.meta.url)))
         return
       }
-      if (url.pathname === '/bridge/app/latest.json' || url.pathname.startsWith('/bridge/app/')) {
-        await serveAppFile(req, res, url.pathname, options.appDir)
+      if (pathname === '/bridge/app/latest.json' || pathname.startsWith('/bridge/app/')) {
+        await serveAppFile(req, res, pathname, options.appDir)
         return
       }
-      if (req.method === 'POST' && url.pathname === '/bridge/api/email/code') {
+      if (req.method === 'POST' && pathname === '/bridge/api/email/code') {
         if (mailer === undefined) { json(res, 503, { error: 'email login not configured' }); return }
         try {
           const { email } = JSON.parse(await readBody(req)) as { email: string }
@@ -602,7 +646,7 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
         } catch (error) { fail(res, 400, 'email code request failed', error) }
         return
       }
-      if (req.method === 'POST' && url.pathname === '/bridge/api/login/email') {
+      if (req.method === 'POST' && pathname === '/bridge/api/login/email') {
         try {
           const { email, code, bridge } = JSON.parse(await readBody(req)) as { email: string; code: string; bridge?: string }
           let days = DEFAULT_SESSION_DAYS
@@ -625,7 +669,7 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
         } catch (error) { fail(res, 401, 'email login failed', error) }
         return
       }
-      if (req.method === 'POST' && url.pathname === '/bridge/api/login/external') {
+      if (req.method === 'POST' && pathname === '/bridge/api/login/external') {
         try {
           const { provider, payload } = JSON.parse(await readBody(req)) as { provider: string; payload: Record<string, unknown> }
           const verify = externalAuth[provider]
@@ -635,7 +679,7 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
         } catch (error) { fail(res, 401, 'external login failed', error) }
         return
       }
-      if (req.method === 'POST' && url.pathname === '/bridge/api/login/bridge') {
+      if (req.method === 'POST' && pathname === '/bridge/api/login/bridge') {
         try {
           const { code } = JSON.parse(await readBody(req)) as { code: string }
           const ticket = liveTicket(code)
@@ -650,7 +694,7 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
         } catch (error) { fail(res, 401, 'pairing login failed', error) }
         return
       }
-      if (req.method === 'POST' && url.pathname === '/bridge/api/login/bridge/verify') {
+      if (req.method === 'POST' && pathname === '/bridge/api/login/bridge/verify') {
         try {
           const { code, emailCode } = JSON.parse(await readBody(req)) as { code: string; emailCode: string }
           const ticket = liveTicket(code)
@@ -661,7 +705,7 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
         } catch (error) { fail(res, 401, 'pairing verification failed', error) }
         return
       }
-      if (req.method === 'POST' && url.pathname === '/bridge/api/pair/code') {
+      if (req.method === 'POST' && pathname === '/bridge/api/pair/code') {
         try {
           const { code } = JSON.parse(await readBody(req)) as { code: string }
           const ticket = liveTicket(code)
@@ -671,7 +715,7 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
         return
       }
       const token = cookieToken(req) || bearerToken(req)
-      if (req.method === 'POST' && url.pathname === PUSH_REGISTER_PATH) {
+      if (req.method === 'POST' && pathname === PUSH_REGISTER_PATH) {
         try {
           const device = store.deviceFor(token)
           if (device === undefined) { json(res, 401, { error: 'pairing required' }); return }
@@ -681,13 +725,13 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
         } catch (error) { fail(res, 400, 'push registration failed', error) }
         return
       }
-      if (req.method === 'GET' && url.pathname === '/bridge/api/me') {
+      if (req.method === 'GET' && pathname === '/bridge/api/me') {
         const name = store.userFor(token)
         if (name === undefined) { json(res, 401, { error: 'unknown token' }); return }
         json(res, 200, { name, bridge: store.bridgeFor(token), device: store.deviceFor(token) })
         return
       }
-      if (req.method === 'GET' && url.pathname === '/bridge/api/bridge/devices') {
+      if (req.method === 'GET' && pathname === '/bridge/api/bridge/devices') {
         try {
           const bridgeId = url.searchParams.get('bridgeId') ?? ''
           store.verifyBridge(bridgeId, bearerToken(req))
@@ -695,10 +739,10 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
         } catch (error) { fail(res, 401, 'device list failed', error) }
         return
       }
-      if (req.method === 'DELETE' && url.pathname.startsWith('/bridge/api/bridge/devices/')) {
+      if (req.method === 'DELETE' && pathname.startsWith('/bridge/api/bridge/devices/')) {
         try {
           const bridgeId = url.searchParams.get('bridgeId') ?? ''
-          const deviceId = decodeURIComponent(url.pathname.slice('/bridge/api/bridge/devices/'.length))
+          const deviceId = decodeURIComponent(pathname.slice('/bridge/api/bridge/devices/'.length))
           store.verifyBridge(bridgeId, bearerToken(req))
           const sockets = clientsByDevice.get(deviceId)
           if (sockets !== undefined) for (const socket of sockets) socket.close(4003, 'device revoked')
@@ -709,7 +753,7 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
         } catch (error) { fail(res, 400, 'device revoke failed', error) }
         return
       }
-      if (req.method === 'GET' && url.pathname === '/bridge/wxauth') {
+      if (req.method === 'GET' && pathname === '/bridge/wxauth') {
         const code = url.searchParams.get('code') ?? ''
         const pair = url.searchParams.get('pair') ?? ''
         const verify = externalAuth.wechat
@@ -729,13 +773,13 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
           }
           res.writeHead(302, {
             'set-cookie': [sessionCookie(req, token, days)],
-            location: '/',
+            location: base + '/',
           })
           res.end()
         } catch (error) { fail(res, 401, 'wechat login failed', error) }
         return
       }
-      if (req.method === 'POST' && url.pathname === '/bridge/api/scheme') {
+      if (req.method === 'POST' && pathname === '/bridge/api/scheme') {
         if (options.wechatScheme === undefined) { json(res, 503, { error: 'wechat not configured' }); return }
         try {
           const { query } = JSON.parse(await readBody(req)) as { query: string }
@@ -744,7 +788,7 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
         } catch (error) { fail(res, 502, 'wechat scheme failed', error) }
         return
       }
-      if (req.method === 'POST' && url.pathname === '/bridge/api/bridge/secret') {
+      if (req.method === 'POST' && pathname === '/bridge/api/bridge/secret') {
         try {
           const { bridgeId, bridgeToken, code, sealedSecret } = JSON.parse(await readBody(req)) as { bridgeId: string; bridgeToken: string; code: string; sealedSecret: string }
           if (!/^[a-f0-9]{32}$/u.test(bridgeId) || typeof bridgeToken !== 'string') throw new Error('invalid bridge credentials')
@@ -760,7 +804,7 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
         } catch (error) { fail(res, 401, 'pairing secret upload failed', error) }
         return
       }
-      if (req.method === 'POST' && url.pathname === '/bridge/api/bridge/start') {
+      if (req.method === 'POST' && pathname === '/bridge/api/bridge/start') {
         try {
           const { bridgeId, bridgeToken, email2fa, sessionDays: requestedDays } = JSON.parse(await readBody(req)) as { bridgeId: string; bridgeToken: string; email2fa?: string; sessionDays?: number }
           if (!/^[a-f0-9]{32}$/u.test(bridgeId) || !/^[a-f0-9]{64}$/u.test(bridgeToken)) throw new Error('invalid bridge credentials')
@@ -771,7 +815,7 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
         } catch (error) { fail(res, 401, 'bridge start failed', error) }
         return
       }
-      if (req.method === 'POST' && url.pathname === '/bridge/api/bridge/rotate') {
+      if (req.method === 'POST' && pathname === '/bridge/api/bridge/rotate') {
         try {
           const { bridgeId, code, refreshToken } = JSON.parse(await readBody(req)) as { bridgeId: string; code: string; refreshToken: string }
           const ticket = tickets.get(code)
@@ -789,7 +833,12 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
   const wss = new WebSocketServer({ noServer: true })
   http.on('upgrade', (req, socket, head) => {
     const url = new URL(req.url ?? '/', 'http://localhost')
-    if (url.pathname === '/ws/scanner') {
+    const pathname = stripBase(url.pathname)
+    if (pathname === null) {
+      socket.destroy()
+      return
+    }
+    if (pathname === '/ws/scanner') {
       const origin = req.headers.origin
       const host = req.headers.host ?? ''
       if (typeof origin !== 'string' || (origin !== 'https://' + host && origin !== 'http://' + host)) { socket.destroy(); return }
@@ -817,7 +866,7 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
       })
       return
     }
-    if (url.pathname === '/ws/bridge') {
+    if (pathname === '/ws/bridge') {
       const bridgeId = url.searchParams.get('bridgeId') ?? ''
       const code = bridgeTickets.get(bridgeId)
       const ticket = code === undefined ? undefined : tickets.get(code)
@@ -877,7 +926,7 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
       })
       return
     }
-    if (url.pathname === '/ws/client') {
+    if (pathname === '/ws/client') {
       const token = url.searchParams.get('token') ?? cookieToken(req)
       const device = store.deviceFor(token)
       const bridgeId = device?.bridgeId

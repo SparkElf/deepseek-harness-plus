@@ -50,26 +50,44 @@ async function openPairingSecret(code, blob) {
  * changes so paired phones pick up the new script; the SW static-script cache
  * key is the full request URL including this query.
  */
-export const BRIDGE_SCRIPT_VERSION = '3'
+export const BRIDGE_SCRIPT_VERSION = '4'
 
-/** PWA head fragments injected into every relayed HTML document. */
-export const PWA_HEAD = `<link rel="manifest" href="/bridge/manifest.webmanifest"><meta name="theme-color" content="#0d1015"><link rel="icon" type="image/svg+xml" href="/bridge/wanxiang-logo.svg"><link rel="apple-touch-icon" href="/bridge/apple-touch-icon.png"><script src="/bridge/pwa-install.js?v=${BRIDGE_SCRIPT_VERSION}"></script>`
+/**
+ * PWA head fragments injected into every relayed HTML document.
+ * @param base - Normalized relay base path prefix ('' for root).
+ * @returns The head fragment with base-aware asset URLs.
+ */
+export function pwaHead(base = ''): string {
+  return `<link rel="manifest" href="${base}/bridge/manifest.webmanifest"><meta name="theme-color" content="#0d1015"><link rel="icon" type="image/svg+xml" href="${base}/bridge/wanxiang-logo.svg"><link rel="apple-touch-icon" href="${base}/bridge/apple-touch-icon.png"><script src="${base}/bridge/pwa-install.js?v=${BRIDGE_SCRIPT_VERSION}"></script>`
+}
 
-/** Web app manifest for the phone companion; scope stays under /bridge/. */
-export const PWA_MANIFEST = JSON.stringify({
-  name: '万相 Harness Mobile',
-  short_name: '万相',
-  start_url: '/bridge/',
-  scope: '/bridge/',
-  display: 'standalone',
-  background_color: '#0d1015',
-  theme_color: '#0d1015',
-  icons: [
-    { src: '/bridge/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-    { src: '/bridge/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-    { src: '/bridge/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-  ],
-})
+/** Default root-deployment PWA head fragments. */
+export const PWA_HEAD = pwaHead('')
+
+/**
+ * Build the web app manifest for the phone companion.
+ * @param base - Normalized relay base path prefix ('' for root).
+ * @returns The serialized manifest JSON whose scope stays under `<base>/bridge/`.
+ */
+export function pwaManifest(base = ''): string {
+  return JSON.stringify({
+    name: '万相 Harness Mobile',
+    short_name: '万相',
+    start_url: `${base}/bridge/`,
+    scope: `${base}/bridge/`,
+    display: 'standalone',
+    background_color: '#0d1015',
+    theme_color: '#0d1015',
+    icons: [
+      { src: `${base}/bridge/icon-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: `${base}/bridge/icon-512.png`, sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: `${base}/bridge/icon-maskable-512.png`, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    ],
+  })
+}
+
+/** Default root-deployment web app manifest. */
+export const PWA_MANIFEST = pwaManifest('')
 
 /**
  * Always-visible install entry for the paired phone view: the floating button
@@ -182,8 +200,38 @@ export const PWA_INSTALL_SOURCE = `/* DSH mobile bridge PWA install guide. */
 })()
 `
 
-export const SW_SOURCE = `/* DSH mobile bridge service worker: blind-server E2EE client. */
+/**
+ * Build the phone service worker source for one relay base path prefix.
+ * @param base - Normalized relay base path prefix ('' for root).
+ * @returns The service worker JavaScript source.
+ */
+export function swSource(base = ''): string {
+  const head = pwaHead(base)
+  return `/* DSH mobile bridge service worker: blind-server E2EE client. */
 ${CRYPTO_JS}
+const BRIDGE_BASE = '${base}'
+// Prefixed deployments serve the relay under BRIDGE_BASE while the desktop
+// Harness stays at root; strip the prefix from relayed request paths.
+function stripBridgeBase(pathname) {
+  if (!BRIDGE_BASE) return pathname
+  if (pathname === BRIDGE_BASE) return '/'
+  if (pathname.startsWith(BRIDGE_BASE + '/')) return pathname.slice(BRIDGE_BASE.length)
+  return pathname
+}
+function relayUrlFor(url) {
+  if (!BRIDGE_BASE) return url
+  const pathname = stripBridgeBase(url.pathname)
+  if (pathname === url.pathname) return url
+  const next = new URL(url.href)
+  next.pathname = pathname
+  return next
+}
+function relaySocketPath(path) {
+  if (!BRIDGE_BASE) return path
+  const parsed = new URL(path, location.origin)
+  const pathname = stripBridgeBase(parsed.pathname)
+  return pathname === parsed.pathname ? path : pathname + parsed.search
+}
 // Per-evaluation id: a restarted worker gets a new id, so a page that pings it
 // can tell termination/restart apart from a live worker. The sw-eval warning is
 // the device-log evidence that the worker global was re-created.
@@ -194,7 +242,7 @@ let pairWaiters = []
 let keyPromise = null
 let revoked = false
 const PAIR_CACHE = 'dsh-mobile-bridge-pair-v1'
-const PAIR_CACHE_KEY = '/bridge/.pair-state'
+const PAIR_CACHE_KEY = '${base}/bridge/.pair-state'
 // Decrypted static assets live in a per-pair CacheStorage bucket. The bucket
 // name carries a short digest of the pair key material (never the raw secret),
 // so a key rotation renames the bucket and the old decrypted bytes are pruned.
@@ -331,26 +379,28 @@ async function precacheCoreAssets() {
   const pair = pairValue
   if (!pair || revoked) return
   const cache = await assetCache()
-  const shellUrl = new URL('/', location.origin)
+  const shellUrl = new URL('${base}/', location.origin)
+  const shellRelayUrl = relayUrlFor(shellUrl)
   // Request 构造器禁止 navigate mode；accept: text/html 让资产缓存计划按 HTML 壳处理。
   const shellRequest = new Request(shellUrl.href, { headers: { accept: 'text/html' } })
-  const plan = assetCachePlan(shellRequest, shellUrl)
-  const response = await relayFetch(shellRequest, shellUrl, pair, plan, cache)
+  const plan = assetCachePlan(shellRequest, shellRelayUrl)
+  const response = await relayFetch(shellRequest, shellRelayUrl, pair, plan, cache)
   if (!response.ok) return
   const html = await response.text()
   const refs = [...html.matchAll(/<(?:script[^>]+src|link[^>]+href)="([^"]+)"/gu)].map(match => match[1])
   for (const ref of refs) {
     const url = new URL(ref, shellUrl)
     if (url.origin !== location.origin) continue
+    const relayUrl = relayUrlFor(url)
     // Bridge scripts/icons are served by the bridge server itself, not the
     // desktop relay; the static-script fetch handler caches them on page load.
-    if (url.pathname.startsWith('/bridge/')) continue
+    if (relayUrl.pathname.startsWith('/bridge/')) continue
     const request = new Request(url.href)
-    const assetPlan = assetCachePlan(request, url)
+    const assetPlan = assetCachePlan(request, relayUrl)
     if (!assetPlan) continue
     const hit = await cache.match(assetPlan.key)
     if (hit) continue
-    await relayFetch(request, url, pair, assetPlan, cache).catch(error => { console.error('[dsh-mobile-bridge] core asset precache failed', error) })
+    await relayFetch(request, relayUrl, pair, assetPlan, cache).catch(error => { console.error('[dsh-mobile-bridge] core asset precache failed', error) })
   }
 }
 async function snapshotSessionResponse(read, status, headers, bodyBytes) {
@@ -590,7 +640,7 @@ function armRequestTimeout(id, entry) {
 function wsReady() {
   if (wsPromise) return wsPromise
   wsPromise = new Promise((resolve, reject) => {
-    const ws = new WebSocket(location.origin.replace(/^http/, 'ws') + '/ws/client')
+    const ws = new WebSocket(location.origin.replace(/^http/, 'ws') + '${base}/ws/client')
     wsValue = ws
     ws.onopen = () => {
       lastAckAt = Date.now()
@@ -693,8 +743,8 @@ function wsReady() {
           }
           if ((full.headers?.['content-type'] ?? '').includes('text/html')) {
             let html = new TextDecoder().decode(body)
-            if (!html.includes('/bridge/socket-client.js')) html = html.replace('</head>', '${PWA_HEAD}' + '<script src="/bridge/socket-client.js?v=${BRIDGE_SCRIPT_VERSION}"></script><script src="/bridge/shell-guard.js?v=${BRIDGE_SCRIPT_VERSION}"></script></head>')
-            else if (!html.includes('/bridge/manifest.webmanifest')) html = html.replace('</head>', '${PWA_HEAD}' + '</head>')
+            if (!html.includes('${base}/bridge/socket-client.js')) html = html.replace('</head>', '${head}' + '<script src="${base}/bridge/socket-client.js?v=${BRIDGE_SCRIPT_VERSION}"></script><script src="${base}/bridge/shell-guard.js?v=${BRIDGE_SCRIPT_VERSION}"></script></head>')
+            else if (!html.includes('${base}/bridge/manifest.webmanifest')) html = html.replace('</head>', '${head}' + '</head>')
             body = new TextEncoder().encode(html)
           }
           completePending(frame.id, entry)
@@ -756,7 +806,7 @@ async function openApplicationSocket(command, port) {
   port.start()
   try {
     ws = await wsReady()
-    const blob = await encryptJSON(key, { kind: 'websocket-open', path: command.path, protocols: command.protocols })
+    const blob = await encryptJSON(key, { kind: 'websocket-open', path: relaySocketPath(command.path), protocols: command.protocols })
     ws.send(JSON.stringify({ id, blob }))
   } catch (error) {
     failOpen(error.message || 'stream open failed')
@@ -765,7 +815,7 @@ async function openApplicationSocket(command, port) {
 }
 
 function revokedResponse() {
-  const html = '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>设备已下线</title><style>*{box-sizing:border-box}body{margin:0;padding:32px 20px;background:#0d1015;color:#f4f7fb;font:14px/1.5 system-ui,sans-serif}main{max-width:390px;margin:10vh auto;padding:8px}img{display:block;width:56px;height:56px;border-radius:14px}h1{margin:24px 0 8px;font-size:20px}p{margin:0;color:#aeb8c8}a{display:grid;height:44px;margin-top:24px;place-items:center;border-radius:8px;background:#405de6;color:white;font-weight:650;text-decoration:none}</style></head><body><main><img src="/bridge/wanxiang-logo.svg" alt="万相"><h1>此设备已下线</h1><p>请在桌面端重新扫码后连接。</p><a href="/bridge/?revoked=1">返回配对</a></main></body></html>'
+  const html = '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>设备已下线</title><style>*{box-sizing:border-box}body{margin:0;padding:32px 20px;background:#0d1015;color:#f4f7fb;font:14px/1.5 system-ui,sans-serif}main{max-width:390px;margin:10vh auto;padding:8px}img{display:block;width:56px;height:56px;border-radius:14px}h1{margin:24px 0 8px;font-size:20px}p{margin:0;color:#aeb8c8}a{display:grid;height:44px;margin-top:24px;place-items:center;border-radius:8px;background:#405de6;color:white;font-weight:650;text-decoration:none}</style></head><body><main><img src="${base}/bridge/wanxiang-logo.svg" alt="万相"><h1>此设备已下线</h1><p>请在桌面端重新扫码后连接。</p><a href="${base}/bridge/?revoked=1">返回配对</a></main></body></html>'
   return new Response(html, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } })
 }
 
@@ -851,10 +901,11 @@ async function relayFetch(request, url, pair, plan, cache) {
 // socket-client owns the application-WS facade. Fetch network-first with a
 // per-pair cache fallback so deployed page-script fixes reach already-paired
 // phones on their next load; the cache key is the full URL, including the ?v= query.
-const BRIDGE_STATIC_SCRIPT = /^\\/bridge\\/(socket-client|shell-guard|pwa-install|client)\\.js$/
+const BRIDGE_STATIC_PREFIX = '${base}/bridge/'
+const BRIDGE_STATIC_SCRIPTS = new Set(['socket-client.js', 'shell-guard.js', 'pwa-install.js', 'client.js'])
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url)
-  if (event.request.method === 'GET' && BRIDGE_STATIC_SCRIPT.test(url.pathname)) {
+  if (event.request.method === 'GET' && url.pathname.startsWith(BRIDGE_STATIC_PREFIX) && BRIDGE_STATIC_SCRIPTS.has(url.pathname.slice(BRIDGE_STATIC_PREFIX.length))) {
     event.respondWith((async () => {
       const pair = await waitForPair()
       if (!pair || revoked) return fetch(event.request, { cache: 'no-store' })
@@ -877,7 +928,8 @@ self.addEventListener('fetch', event => {
     })())
     return
   }
-  if (url.pathname.startsWith('/bridge') || url.pathname === '/sw.js' || url.pathname.startsWith('/ws')) return
+  if (url.pathname.startsWith('${base}/bridge') || url.pathname === '${base}/sw.js' || url.pathname.startsWith('${base}/ws')) return
+  const relayUrl = relayUrlFor(url)
   event.respondWith((async () => {
     let pair
     try {
@@ -891,7 +943,7 @@ self.addEventListener('fetch', event => {
       return new Promise(() => {})
     }
     const request = event.request
-    const plan = assetCachePlan(request, url)
+    const plan = assetCachePlan(request, relayUrl)
     let cache = null
     if (plan) {
       try {
@@ -900,7 +952,7 @@ self.addEventListener('fetch', event => {
         if (hit) {
           // Un-versioned shell: render the cached bytes now, refresh in background.
           if (plan.mode === 'swr') {
-            event.waitUntil(relayFetch(request, url, pair, plan, cache).catch(error => { console.error('[dsh-mobile-bridge] asset revalidation failed', error) }))
+            event.waitUntil(relayFetch(request, relayUrl, pair, plan, cache).catch(error => { console.error('[dsh-mobile-bridge] asset revalidation failed', error) }))
           }
           return hit
         }
@@ -909,10 +961,14 @@ self.addEventListener('fetch', event => {
         cache = null
       }
     }
-    return relayFetch(request, url, pair, plan, cache)
+    return relayFetch(request, relayUrl, pair, plan, cache)
   })())
 })
 `
+}
+
+/** Default root-deployment service worker source. */
+export const SW_SOURCE = swSource('')
 
 export const SOCKET_CLIENT_SOURCE = `/* E2EE WebSocket facade for the relayed Harness application. */
 (function () {
@@ -1113,7 +1169,13 @@ export const SOCKET_CLIENT_SOURCE = `/* E2EE WebSocket facade for the relayed Ha
  * the SW. Without window.dshNative (plain browser) every native surface
  * degrades to the current behavior: no lock, no native push, WS notify only.
  */
-export const SHELL_GUARD_SOURCE = `/* DSH mobile bridge shell guard: biometric lock, push registration, banners, network forwarding. */
+/**
+ * Build the shell guard script for one relay base path prefix.
+ * @param base - Normalized relay base path prefix ('' for root).
+ * @returns The shell guard JavaScript source.
+ */
+export function shellGuardSource(base = ''): string {
+  return `/* DSH mobile bridge shell guard: biometric lock, push registration, banners, network forwarding. */
 (function () {
   var COPY = {
     zh: {
@@ -1170,7 +1232,7 @@ export const SHELL_GUARD_SOURCE = `/* DSH mobile bridge shell guard: biometric l
     var action = document.createElement('button')
     action.textContent = tr('open')
     action.style.cssText = 'min-height:44px;padding:0 18px;border:0;border-radius:8px;background:#405de6;color:#fff;font:600 14px system-ui,sans-serif;cursor:pointer'
-    action.onclick = function () { location.assign('/') }
+    action.onclick = function () { location.assign('${base}/') }
     bar.appendChild(text)
     bar.appendChild(action)
     setTimeout(function () { if (bar.parentNode) bar.remove() }, 8000)
@@ -1244,9 +1306,9 @@ export const SHELL_GUARD_SOURCE = `/* DSH mobile bridge shell guard: biometric l
 
   function registerPush(bridge) {
     // landing 的注册由登录链负责；这里只覆盖已配对的中继页面（token 刷新）。
-    if (location.pathname === '/bridge/' || location.pathname === '/bridge') return
+    if (location.pathname === '${base}/bridge/' || location.pathname === '${base}/bridge') return
     bridge.request('push.register').then(function (registration) {
-      return fetch('/bridge/api/push/register', {
+      return fetch('${base}/bridge/api/push/register', {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'content-type': 'application/json' },
@@ -1299,8 +1361,18 @@ export const SHELL_GUARD_SOURCE = `/* DSH mobile bridge shell guard: biometric l
   })
 })()
 `
+}
 
-export const CLIENT_SOURCE = `/* DSH mobile bridge client bootstrap: login, pairing, preferences, and SW registration. */
+/** Default root-deployment shell guard source. */
+export const SHELL_GUARD_SOURCE = shellGuardSource('')
+
+/**
+ * Build the landing-page client bootstrap script for one relay base path prefix.
+ * @param base - Normalized relay base path prefix ('' for root).
+ * @returns The client bootstrap JavaScript source.
+ */
+export function clientSource(base = ''): string {
+  return `/* DSH mobile bridge client bootstrap: login, pairing, preferences, and SW registration. */
 (function () {
 ${CRYPTO_JS}
   var $ = function (id) { return document.getElementById(id) }
@@ -1358,7 +1430,8 @@ ${CRYPTO_JS}
   $('themeDark').onclick = function () { theme = 'dark'; localStorage.setItem('dshmb-theme', theme); applyTheme() }
 
   var DEFAULT_BRIDGE_URL = 'https://www.tokensfree.eu.cc'
-  // 外部输入只接受 http(s) 的 origin（可带 /bridge 后缀），拒绝凭据、查询串和其他路径。
+  // 外部输入只接受 http(s) 地址（可带配置的路径前缀与可选的 /bridge 后缀），拒绝凭据、查询串和其他路径。
+  var BRIDGE_BASE = '${base}'
   function bridgeOriginOf(raw) {
     var value = String(raw || '').trim()
     if (!value) return ''
@@ -1369,10 +1442,11 @@ ${CRYPTO_JS}
     var path = parsed.pathname
     while (path.length > 1 && path.charAt(path.length - 1) === '/') path = path.slice(0, -1)
     if (path === '/') path = ''
-    if (path !== '' && path !== '/bridge') return ''
-    return parsed.origin
+    if (path.slice(-7) === '/bridge') path = path.slice(0, -7)
+    if (path !== '' && path !== BRIDGE_BASE) return ''
+    return parsed.origin + path
   }
-  var currentBridgeOrigin = bridgeOriginOf(location.origin) || location.origin
+  var currentBridgeOrigin = bridgeOriginOf(location.href) || (location.origin + BRIDGE_BASE)
   var storedBridgeUrl = ''
   try { storedBridgeUrl = bridgeOriginOf(localStorage.getItem('dshmb-bridge-url')) } catch (error) {}
   function renderServiceHint() {
@@ -1422,10 +1496,10 @@ ${CRYPTO_JS}
 
   if (new URLSearchParams(location.search).has('revoked')) {
     localStorage.removeItem('dshmb-pair')
-    history.replaceState(null, '', '/bridge/')
+    history.replaceState(null, '', '${base}/bridge/')
   }
   function api(path, options) {
-    return fetch('/bridge' + path, Object.assign({ credentials: 'same-origin' }, options)).then(function (response) {
+    return fetch('${base}/bridge' + path, Object.assign({ credentials: 'same-origin' }, options)).then(function (response) {
       return response.json().then(function (body) { if (!response.ok) throw new Error(body.error || response.status); return body })
     })
   }
@@ -1498,7 +1572,7 @@ ${CRYPTO_JS}
 
   function registerSw(pair) {
     if (!('serviceWorker' in navigator)) return Promise.reject(new Error('serviceWorkerUnsupported'))
-    return navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' })
+    return navigator.serviceWorker.register('${base}/sw.js', { scope: '/', updateViaCache: 'none' })
       .then(activateLatestWorker)
       .then(function () { return navigator.serviceWorker.ready })
       .then(function (registration) { return persistPair(registration, pair) })
@@ -1517,8 +1591,8 @@ ${CRYPTO_JS}
   }
   function navigateToHarness() {
     var navigate = function () {
-      history.replaceState(null, '', '/')
-      location.assign('/')
+      history.replaceState(null, '', '${base}/')
+      location.assign('${base}/')
     }
     if (document.readyState === 'loading') {
       // 先提交 landing 的 DOM 生命周期，再在下一帧切换 Harness，避免两次顶层 navigation 相互取消。
@@ -1568,7 +1642,7 @@ ${CRYPTO_JS}
   var scannerLastDecodeAt = 0
   var scannerDecodeCanvas = document.createElement('canvas')
   var scannerScriptPromises = {}
-  var scannerWasmOverrides = { locateFile: function () { return '/bridge/zxing-reader.wasm' } }
+  var scannerWasmOverrides = { locateFile: function () { return '${base}/bridge/zxing-reader.wasm' } }
   var scannerResultTimer = 0
   var scannerDiagnosticSocket = null
   var scannerDiagnosticTimer = 0
@@ -1619,7 +1693,7 @@ ${CRYPTO_JS}
     scannerAttempts = 0
     scannerLastError = ''
     scannerOpenedAt = Date.now()
-    scannerDiagnosticSocket = new WebSocket(location.origin.replace(/^http/, 'ws') + '/ws/scanner')
+    scannerDiagnosticSocket = new WebSocket(location.origin.replace(/^http/, 'ws') + '${base}/ws/scanner')
     scannerDiagnosticSocket.onopen = function () {
       reportScanner('open', { state: 'capability-pending' })
     }
@@ -1848,7 +1922,7 @@ ${CRYPTO_JS}
   function parseScannedPair(value) {
     var target = new URL(value)
     var sameRelay = target.protocol === location.protocol && target.port === location.port && relayHostname(target.hostname) === relayHostname(location.hostname)
-    if (!sameRelay || target.pathname !== '/bridge/' || !target.hash) throw new Error('invalidPairQr')
+    if (!sameRelay || target.pathname !== '${base}/bridge/' || !target.hash) throw new Error('invalidPairQr')
     return target
   }
 
@@ -2045,11 +2119,11 @@ ${CRYPTO_JS}
       if (session !== scannerSession) return
       if (nativeDetector) {
         reportScanner('library', { state: 'loading', name: 'qr-scanner' })
-        return loadScannerScript('/bridge/qr-scanner.js', 'QrScanner')
+        return loadScannerScript('${base}/bridge/qr-scanner.js', 'QrScanner')
           .then(function (QrScanner) { return startNativeScanner(session, QrScanner) })
       }
       reportScanner('library', { state: 'loading', name: 'zxing-wasm' })
-      return loadScannerScript('/bridge/zxing-reader.js', 'ZXingWASM')
+      return loadScannerScript('${base}/bridge/zxing-reader.js', 'ZXingWASM')
         .then(function (ZXingWASM) {
           if (session !== scannerSession) return
           return ZXingWASM.prepareZXingModule({
@@ -2083,7 +2157,7 @@ ${CRYPTO_JS}
       var pair = JSON.parse(decodeURIComponent(fragment))
       var proceed = function () {
         $('b').value = pair.b || pair.c
-        completePairLogin(pair).catch(function (error) { history.replaceState(null, '', '/bridge/'); showError(error) })
+        completePairLogin(pair).catch(function (error) { history.replaceState(null, '', '${base}/bridge/'); showError(error) })
       }
       if (pair.k === undefined) {
         var passphrase = prompt(tr('passphrase'))
@@ -2114,7 +2188,7 @@ ${CRYPTO_JS}
       .then(function (payload) {
         if (!payload || typeof payload.s !== 'string' || payload.s === '') throw new Error('sealedInvalid')
         if (typeof payload.exp === 'number' && payload.exp <= Date.now()) throw new Error('expiredPair')
-        var next = { u: typeof payload.u === 'string' && payload.u ? payload.u : location.origin, c: code, b: code, s: payload.s }
+        var next = { u: typeof payload.u === 'string' && payload.u ? payload.u : location.origin + BRIDGE_BASE, c: code, b: code, s: payload.s }
         if (payload.k !== undefined) next.k = String(payload.k)
         ;['oc', 'ocn', 'ocm', 'oct', 'hw', 'hc', 'hj'].forEach(function (key) { if (payload[key] !== undefined) next[key] = payload[key] })
         return next
@@ -2182,3 +2256,7 @@ ${CRYPTO_JS}
   }
 })()
 `
+}
+
+/** Default root-deployment client bootstrap source. */
+export const CLIENT_SOURCE = clientSource('')

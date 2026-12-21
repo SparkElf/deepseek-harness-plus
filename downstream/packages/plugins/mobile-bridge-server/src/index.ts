@@ -10,6 +10,8 @@
  * MOBILE_BRIDGE_APP_DIR is the update feed directory served under
  * /bridge/app/ (latest.json + versioned APKs); it defaults to ./app next to
  * this bundled module.
+ * MOBILE_BRIDGE_BASE_PATH optionally prefixes every relay route (for example
+ * /YJZS_TEST for http://20.x.x.x/YJZS_TEST/bridge/); unset keeps root routing.
  * @module @sparkelf/dsh-mobile-bridge-server
  */
 
@@ -18,7 +20,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import nodemailer from 'nodemailer'
 import { pushProvidersFromEnv } from './push.ts'
-import { createBridgeServer } from './server.ts'
+import { createBridgeServer, normalizeBasePath } from './server.ts'
 import { UserStore } from './store.ts'
 import { wechatConfigFromEnv, wechatMiniprogramVerifier, wechatVerifier } from './wechat.ts'
 
@@ -64,9 +66,18 @@ if (idleTimeoutMs !== undefined && (!Number.isInteger(idleTimeoutMs) || idleTime
   process.exit(1)
 }
 
+let basePath = ''
+try {
+  basePath = normalizeBasePath(process.env.MOBILE_BRIDGE_BASE_PATH)
+} catch (error) {
+  console.error(error instanceof Error ? error.message : String(error))
+  process.exit(1)
+}
+
 const server = createBridgeServer(new UserStore(data, secret), {
   appDir: resolve(process.env.MOBILE_BRIDGE_APP_DIR ?? resolve(dirname(fileURLToPath(import.meta.url)), 'app')),
   pushProviders: pushProvidersFromEnv(),
+  basePath,
   ...idleTimeoutMs === undefined ? {} : { idleTimeoutMs },
   ...mailer === undefined ? {} : { mailer },
   ...wechat === undefined ? {} : {
