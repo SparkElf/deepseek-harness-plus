@@ -48,7 +48,7 @@ describe('fused resource set completeness', () => {
   it('ships 11 host-contract cockpit examples plus offline-only preview pages', async () => {
     const examplesDir = join(SKILL_DIR, 'examples')
     const all = (await readdir(examplesDir)).filter(f => f.endsWith('.html')).sort()
-    const previews = ['agent_city_charcoal.html', 'component_preview.html', 'map_preview.html', 'sentinel_globe_dark.html', 'tile_map_preview.html']
+    const previews = ['agent_city_charcoal.html', 'component_preview.html', 'map_preview.html', 'nanning_default_map_preview.html', 'sentinel_globe_dark.html', 'tile_map_preview.html']
     expect(all).toEqual([...all.filter(f => !previews.includes(f)).sort(), ...previews].sort())
     const files = all.filter(f => !previews.includes(f)).sort()
     expect(files).toHaveLength(11)

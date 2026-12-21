@@ -35,7 +35,7 @@ Decision record (lead-approved, conservative; user may veto): D1 two editions pe
 - **This skill's vendor** (`skills/cockpit-generator/vendor/`, committed pinned bytes + manifest sha256, fetched from npmmirror by `scripts/provision-vendor.mjs`): three@0.128.0 UMD (`three.min.js`), echarts@5.5.0, echarts-gl@2.0.9, chart.js@4.4.1 (`chart.umd.js`), deck.gl@8.9.36 (`dist.min.js`), lucide@0.460.0 (`umd/lucide.min.js`). D3 keeps three r128 UMD for visual fidelity; migration to host pin 0.165.0 ESM is a separate follow-up task.
 - **Per-library disposition**: three r128 UMD inline (fidelity); echarts aligned to host 5.5.0; echarts 4.9.0 `china.js` map replaced by `registerMap` from bundled `100000_china_full.geojson` (personal/external only); echarts-gl/chart.js/deck.gl/lucide original-version inline (D7; host precedent `nanning-geo3d` inlines echarts-gl). Tailwind Play CDN removed — examples with no utility just drop it; celadon's real utilities are precompiled to static CSS via tailwind CLI 3.4.17. Google Fonts removed → system font stack (host THEME_RESETS uses Inter/PingFang SC/Microsoft YaHei/system-ui).
 - **GeoJSON**: bundled `assets/geojson/` inline (zero-latency fallback). Online DataV/geojson.cn/github/jsdelivr-gh upgrade paths disabled in fusion; the inline fallback is authoritative.
-- **Tiles**: P4 satellite HUD uses procedural offline textures (no external tile URL). Intranet WMTS/WMS tile server: no host fact — deferred (D8); default offline procedural.
+- **Tiles**: P4 satellite HUD uses procedural offline textures (no external tile URL). The 南宁市局 vector tile service is the default cockpit basemap (`components/map-nanning.js`: `http://71.30.82.91:8095/server/apim/getTile/arcgis/nnvector/tile/{z}/{y}/{x}`, EPSG:4490, token from `/getToken/apidemo/71.30.82.91?type=1&days=15`); it is a 公安网-internal endpoint and was not live-tested from the build host. Other intranet WMTS/WMS/XYZ tile servers override `baseUrl`/`tileUrl`; default offline procedural when no service is reachable.
 - **Vendor-internal strings**: pinned library bytes contain immutable license/decoder/default URLs (deck.gl h3-js script string, echarts-gl carto urlTemplate, draco/loaders.gl defaults). These are never triggered by the examples. The h3-js `<script src>` documentation string is neutralized to an inert same-origin path so it cannot trip the host contract regex. The audit's example-code quality plane strips vendor blocks; the runtime resource-timing check is the authority for actual external requests.
 
 ## 4. Cockpit SDK & coding standards fusion (`SDK 与代码规范融合`)
@@ -56,6 +56,6 @@ Decision record (lead-approved, conservative; user may veto): D1 two editions pe
 
 - Authoritative coordinate system (WGS84 / GCJ-02 / CGCS2000) for business overlays.
 - GB28181 / WebRTC video and 110 dispatch drill-down jump protocol.
-- Intranet WMTS/WMS/XYZ tile server endpoint (P4 currently offline procedural).
+- Other intranet WMTS/WMS/XYZ tile server endpoints besides the 南宁市局 service (P4 currently offline procedural).
 - china/world GeoJSON 审图号 compliance review before team-default inclusion.
 - three r128 → host pin 0.165.0 ESM migration (separate follow-up task, visual re-tuning isolated).

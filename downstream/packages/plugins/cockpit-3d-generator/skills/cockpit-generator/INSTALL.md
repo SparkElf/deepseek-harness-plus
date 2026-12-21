@@ -6,7 +6,7 @@
 如果用户仅在**外网环境**下生成独立单文件 HTML 原型或演示大屏：
 1. 将本压缩包完整解压至 Agent 技能目录（保留 `SKILL.md`、`references/`、`assets/`、`examples/`、`scripts/`、`components/`、`vendor/`、`icon.svg`）。
 2. 直接按 `SKILL.md` 的 Step 1–4 流程执行即可，内置离线 `assets/geojson/` 与 `vendor/`（Three.js/Leaflet/MapLibre/esri-leaflet/proj4）可直接运行。
-3. 通用驾驶舱 UI 组件位于 `components/`：四引擎地图门面（`map.md`，MapLibre/Leaflet/esri-leaflet/@arcgis/core）、2D/3D 行政区地图（`maps.md`）、纯 Leaflet ArcGIS 瓦片底图（`tile-map.md`）、粒子待机屏（`references/particle-standby.md`）。自包含预览：`examples/map_preview.html`、`examples/component_preview.html`、`examples/tile_map_preview.html`。
+3. 通用驾驶舱 UI 组件位于 `components/`：默认底图（`map-nanning.md`，南宁市局矢量瓦片服务，`CockpitUI.nanningMap`）、四引擎地图门面（`map.md`，MapLibre/Leaflet/esri-leaflet/@arcgis/core）、2D/3D 行政区地图（`maps.md`）、纯 Leaflet ArcGIS 瓦片底图（`tile-map.md`）、粒子待机屏（`references/particle-standby.md`）。自包含预览：`examples/nanning_default_map_preview.html`、`examples/map_preview.html`、`examples/component_preview.html`、`examples/tile_map_preview.html`。
 4. **@arcgis/core 托管档**：完整 SDK（~154MB）不随 npm 包分发；用 `scripts/provision-arcgis.mjs --out <托管目录>` 下载摆放到内网静态服务器，地图组件经 `arcgisBase` 托管地址 http 加载。MapLibre/Leaflet/esri 三档内联离线，无需托管。
 
 ## 场景二：内网离线部署 / 接入真实业务系统（必须先融合，禁止原样展开）
