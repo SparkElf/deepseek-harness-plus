@@ -10,7 +10,7 @@
     "dsh-mobile-bridge-server": "lib/index.js"
   },
   "files": [
-    "src/deepseek-logo.svg",
+    "src/wanxiang-logo.svg",
     "src/index.ts",
     "src/phone.ts",
     "src/push.ts",
@@ -26,6 +26,7 @@
     "src/assets/icon-192.png",
     "src/assets/icon-512.png",
     "src/assets/icon-maskable-512.png",
+    "src/assets/apple-touch-icon.png",
     "src/pwa.spec.ts",
     "src/push.spec.ts",
     "src/sw-push-cache.spec.ts",

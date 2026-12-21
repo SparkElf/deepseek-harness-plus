@@ -53,12 +53,12 @@ async function openPairingSecret(code, blob) {
 export const BRIDGE_SCRIPT_VERSION = '2'
 
 /** PWA head fragments injected into every relayed HTML document. */
-export const PWA_HEAD = `<link rel="manifest" href="/bridge/manifest.webmanifest"><meta name="theme-color" content="#0d1015"><link rel="apple-touch-icon" href="/bridge/icon-192.png"><script src="/bridge/pwa-install.js?v=${BRIDGE_SCRIPT_VERSION}"></script>`
+export const PWA_HEAD = `<link rel="manifest" href="/bridge/manifest.webmanifest"><meta name="theme-color" content="#0d1015"><link rel="icon" type="image/svg+xml" href="/bridge/wanxiang-logo.svg"><link rel="apple-touch-icon" href="/bridge/apple-touch-icon.png"><script src="/bridge/pwa-install.js?v=${BRIDGE_SCRIPT_VERSION}"></script>`
 
 /** Web app manifest for the phone companion; scope stays under /bridge/. */
 export const PWA_MANIFEST = JSON.stringify({
-  name: 'DeepSeek Harness',
-  short_name: 'DSH',
+  name: '万相 Harness Mobile',
+  short_name: '万相',
   start_url: '/bridge/',
   scope: '/bridge/',
   display: 'standalone',
@@ -761,7 +761,7 @@ async function openApplicationSocket(command, port) {
 }
 
 function revokedResponse() {
-  const html = '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>设备已下线</title><style>*{box-sizing:border-box}body{margin:0;padding:32px 20px;background:#0d1015;color:#f4f7fb;font:14px/1.5 system-ui,sans-serif}main{max-width:390px;margin:10vh auto;padding:8px}img{width:148px;height:auto}h1{margin:24px 0 8px;font-size:20px}p{margin:0;color:#aeb8c8}a{display:grid;height:44px;margin-top:24px;place-items:center;border-radius:8px;background:#405de6;color:white;font-weight:650;text-decoration:none}</style></head><body><main><img src="/bridge/deepseek-logo.svg" alt="DeepSeek"><h1>此设备已下线</h1><p>请在桌面端重新扫码后连接。</p><a href="/bridge/?revoked=1">返回配对</a></main></body></html>'
+  const html = '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>设备已下线</title><style>*{box-sizing:border-box}body{margin:0;padding:32px 20px;background:#0d1015;color:#f4f7fb;font:14px/1.5 system-ui,sans-serif}main{max-width:390px;margin:10vh auto;padding:8px}img{display:block;width:56px;height:56px;border-radius:14px}h1{margin:24px 0 8px;font-size:20px}p{margin:0;color:#aeb8c8}a{display:grid;height:44px;margin-top:24px;place-items:center;border-radius:8px;background:#405de6;color:white;font-weight:650;text-decoration:none}</style></head><body><main><img src="/bridge/wanxiang-logo.svg" alt="万相"><h1>此设备已下线</h1><p>请在桌面端重新扫码后连接。</p><a href="/bridge/?revoked=1">返回配对</a></main></body></html>'
   return new Response(html, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } })
 }
 
@@ -1082,13 +1082,13 @@ export const SHELL_GUARD_SOURCE = `/* DSH mobile bridge shell guard: biometric l
     zh: {
       approvalNeeded: '需要你的审批', turnDone: '任务完成', turnFailed: '任务失败', open: '查看',
       offline: '离线模式：只读缓存，写操作暂不可用',
-      locked: '已锁定', unlock: '生物识别解锁', unlockReason: '解锁 DeepSeek Harness',
+      locked: '已锁定', unlock: '生物识别解锁', unlockReason: '解锁万相',
       denied: '识别被拒绝，请重试', unlockFailed: '解锁失败，请重试'
     },
     en: {
       approvalNeeded: 'Approval needed', turnDone: 'Task completed', turnFailed: 'Task failed', open: 'Open',
       offline: 'Offline: read-only cache, writes unavailable',
-      locked: 'Locked', unlock: 'Unlock with biometrics', unlockReason: 'Unlock DeepSeek Harness',
+      locked: 'Locked', unlock: 'Unlock with biometrics', unlockReason: 'Unlock Wanxiang',
       denied: 'Denied. Try again.', unlockFailed: 'Unlock failed. Try again.'
     }
   }
