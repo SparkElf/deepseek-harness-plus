@@ -39,8 +39,8 @@ android {
         // 低于门槛的老机不装壳，走降级 bundle 浏览器路径（设计 §3.3）。
         minSdk = 26
         targetSdk = 36
-        versionCode = 13
-        versionName = "0.2.0"
+        versionCode = 14
+        versionName = "0.2.1"
         ndk { abiFilters += geckoAbi }
     buildConfigField("String", "RELAY_BASE_URL", "\"$relayUrl\"")
     buildConfigField("String", "DIRECT_BASE_URL", "\"$directUrl\"")
