@@ -3605,10 +3605,14 @@ svg.leaflet-image-layer.leaflet-interactive path {
 <script data-component="map-nanning">
 /* 万相驾驶舱默认底图组件：南宁市局矢量瓦片地图（EPSG:4490 / CGCS2000 经纬度）。
    依赖 Leaflet（window.L）+ components/tile-map.js（CockpitUI.tileMap）。
-   注册 CockpitUI.nanningMap(container, options)：默认即接南宁市局地图服务，自动获取 / 缓存 /
-   过期前续期令牌；南宁底图不可用（令牌拉不到 / 瓦片连续失败 / 内网不可达）时才降级到默认瓦片
-   图层（fallbackTileUrl / fallbackUrl，留空用内置离线网格瓦片）。POI 图层与搜索由 tile-map 独立
-   维护，降级前后都保留且可点。所有地址与参数可用 options 覆盖；显式 token 跳过自动获取。
+   注册 CockpitUI.nanningMap(container, options)：默认自动在内置候选基址间选择——「内网直连」
+   http://71.30.82.91:8095 与「边界代理」页面同源 /maps（边界 nginx: location /maps/ →
+   proxy_pass http://71.30.82.91:8095/），按环境判定（Android 万相 App 的 dshNative 桥或窄视口
+   先试边界代理，否则 PC 公安网先试内网直连）→ 会话记忆 → 约 1.5 秒可达性探测（取令牌 + 瓦片
+   <img> 探测）→ 首选失败自动换另一个；选中结果记到 sessionStorage。自动获取 / 缓存 / 过期前
+   续期令牌；两个候选都不可达（或令牌拉不到 / 瓦片连续失败）时才降级到默认瓦片图层
+   （fallbackTileUrl / fallbackUrl，留空用内置离线网格瓦片）。POI 图层与搜索由 tile-map 独立
+   维护，降级前后都保留且可点。显式 baseUrl/baseUrls 覆盖自动选择；显式 token 跳过自动获取。
    可选预览见 examples/nanning_default_map_preview.html。 */
 ;(function (UI) {
   'use strict';
@@ -3623,9 +3627,76 @@ svg.leaflet-image-layer.leaflet-interactive path {
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
 
-  // 南宁市局地图服务默认值（内网 71.30.82.91:8095）。拷贝一份供外部只读查看。
+  // ---- 候选基址表（只改这一处）----
+  // intranet：公安网内网直连；boundary：页面同源 /maps，由边界 nginx 反代到地图服务：
+  //   location /maps/ { proxy_pass http://71.30.82.91:8095/; }
+  // （proxy_pass 末尾带斜杠，去掉 /maps/ 前缀后再转发 /getToken/... 与 /server/...；手机页面与中继同域，同源访问）
+  const BASE_CANDIDATES = {
+    intranet: { label: '内网直连', baseUrl: 'http://71.30.82.91:8095' },
+    boundary: { label: '边界代理', baseUrl: () => { const origin = pageOrigin(); return origin ? origin + '/maps' : '' } }
+  };
+  const BASE_STORAGE_KEY = 'dshmb-nanning-map-base';
+
+  function pageOrigin() {
+    try {
+      const loc = window.location;
+      if (!loc) return '';
+      if (loc.origin && loc.origin !== 'null') return loc.origin;
+      if (loc.protocol && loc.host) return loc.protocol + '//' + loc.host;
+    } catch (_) { /* 无 location 的宿主按无同源基址处理 */ }
+    return '';
+  }
+  // 环境判定：Android 万相 App 的 GeckoView 桥（window.dshNative !== undefined）或窄视口（≤767px）先试边界代理。
+  function isMobileEnv() {
+    try {
+      if (window.dshNative !== undefined) return true;
+    } catch (_) { /* 读取失败按非移动环境处理 */ }
+    try {
+      if (typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 767px)').matches) return true;
+    } catch (_) { /* matchMedia 不可用时退回 innerWidth */ }
+    const width = Number(window.innerWidth);
+    return Number.isFinite(width) && width > 0 && width <= 767;
+  }
+  function builtinCandidate(key) {
+    const def = BASE_CANDIDATES[key];
+    if (!def) return null;
+    const raw = typeof def.baseUrl === 'function' ? def.baseUrl() : def.baseUrl;
+    const url = String(raw || '').replace(/\/+$/, '');
+    return url ? { key, label: def.label, baseUrl: url } : null;
+  }
+  function autoCandidates() {
+    const intranet = builtinCandidate('intranet');
+    const boundary = builtinCandidate('boundary');
+    const list = isMobileEnv() ? [boundary, intranet] : [intranet, boundary];
+    return list.filter(Boolean);
+  }
+  function labelForBase(url) {
+    const text = String(url || '').replace(/\/+$/, '');
+    for (const key of Object.keys(BASE_CANDIDATES)) {
+      const cand = builtinCandidate(key);
+      if (cand && cand.baseUrl === text) return { key, label: cand.label };
+    }
+    return { key: 'custom', label: '自定义' };
+  }
+  function readRememberedBase() {
+    try {
+      const value = window.sessionStorage && window.sessionStorage.getItem(BASE_STORAGE_KEY);
+      return value ? String(value) : '';
+    } catch (_) { return ''; } // 无 sessionStorage（不透明源 iframe 等）时忽略会话记忆
+  }
+  function rememberBase(key) {
+    try { if (window.sessionStorage) window.sessionStorage.setItem(BASE_STORAGE_KEY, String(key || '')); } catch (_) { /* 无存储权限时忽略 */ }
+  }
+  function forgetBase() {
+    try { if (window.sessionStorage) window.sessionStorage.removeItem(BASE_STORAGE_KEY); } catch (_) { /* 无存储权限时忽略 */ }
+  }
+
+  // 南宁市局地图服务默认值。拷贝一份供外部只读查看。
   const DEFAULTS = {
-    baseUrl: 'http://71.30.82.91:8095',
+    baseUrl: '',             // 显式固定基址（覆盖自动选择）；留空自动在候选间探测
+    baseUrls: [],            // 显式候选基址列表（按顺序探测）；优先级低于 baseUrl
+    probeTimeout: 1500,      // 单个候选可达性探测超时（毫秒）
+    modeBadge: true,         // 左下角当前底图模式角标（内网直连 / 边界代理）；false 关闭
     tokenPath: '/getToken/apidemo/71.30.82.91?type=1&days=15',
     tilePath: '/server/apim/getTile/arcgis/nnvector/tile/{z}/{y}/{x}',
     tokenUrl: '',            // 可选：完整令牌地址，覆盖 baseUrl + tokenPath
@@ -3782,13 +3853,23 @@ svg.leaflet-image-layer.leaflet-interactive path {
     if (!UI.tileMap) throw Error('请先内联 components/tile-map.js（CockpitUI.tileMap）');
 
     const opts = Object.assign({}, DEFAULTS, options || {});
-    const baseUrl = String(opts.baseUrl || '').replace(/\/+$/, '');
-    const tokenUrl = opts.tokenUrl ? String(opts.tokenUrl) : joinPath(baseUrl, opts.tokenPath);
-    const tileTemplate = opts.tileUrl ? String(opts.tileUrl) : joinPath(baseUrl, opts.tilePath);
+    const explicitBase = typeof opts.baseUrl === 'string' ? opts.baseUrl.trim() : '';
+    const explicitBaseUrls = (Array.isArray(opts.baseUrls) ? opts.baseUrls : [])
+      .map(item => {
+        if (item && typeof item === 'object') return { key: 'custom', label: String(item.label || ''), baseUrl: String(item.baseUrl || '').trim() };
+        return { key: 'custom', label: '', baseUrl: String(item || '').trim() };
+      })
+      .filter(c => c.baseUrl)
+      .map(c => {
+        const info = labelForBase(c.baseUrl);
+        return { key: info.key, label: c.label || info.label, baseUrl: c.baseUrl.replace(/\/+$/, '') };
+      });
+    const inlineUrls = !!(opts.tokenUrl && opts.tileUrl); // 令牌与瓦片完整地址都显式给出时基址不参与拼接
     const explicitToken = typeof opts.token === 'string' ? opts.token.trim() : '';
     const autoToken = !explicitToken;
     const skewMs = Math.max(0, Number(opts.refreshSkewMs) || 0);
     const cooldownMs = Math.max(1000, Number(opts.refreshCooldownMs) || 30000);
+    const probeTimeout = Math.max(300, Number(opts.probeTimeout) || 1500);
     const center = Array.isArray(opts.center) && opts.center.length >= 2 ? [Number(opts.center[0]), Number(opts.center[1])] : null;
     const zoom = opts.zoom != null ? Number(opts.zoom) : null;
     const minZoom = opts.minZoom != null ? Number(opts.minZoom) : null;
@@ -3803,12 +3884,28 @@ svg.leaflet-image-layer.leaflet-interactive path {
     container.style.position = container.style.position || 'relative';
     let inner = null, token = explicitToken, expiresAt = 0;
     let destroyed = false, refreshTimer = null, refreshPromise = null, lastAttemptAt = 0;
-    let tileErrWindow = 0, tileErrReset = null, bootStatus = null, fallbackBadge = null;
+    let tileErrWindow = 0, tileErrReset = null, bootStatus = null, fallbackBadge = null, modeBadge = null;
     let mode = 'nanning', fallbackReason = '';
+    let baseUrl = '', baseKey = '', baseLabel = '';
+    let tokenUrl = '', tileTemplate = '';
+    let baseMode = 'auto'; // 'auto' | 'explicit' | 'list' | 'inline'
     let pendingOps = [];
     let resolveReady;
     const ready = new Promise(resolve => { resolveReady = resolve; });
 
+    function resolveTokenUrl(base) {
+      return opts.tokenUrl ? String(opts.tokenUrl) : joinPath(base, opts.tokenPath);
+    }
+    function resolveTileTemplate(base) {
+      return opts.tileUrl ? String(opts.tileUrl) : joinPath(base, opts.tilePath);
+    }
+    function applyBase(candidate) {
+      baseUrl = String((candidate && candidate.baseUrl) || '').replace(/\/+$/, '');
+      baseKey = (candidate && candidate.key) || 'custom';
+      baseLabel = (candidate && candidate.label) || labelForBase(baseUrl).label;
+      tokenUrl = resolveTokenUrl(baseUrl);
+      tileTemplate = resolveTileTemplate(baseUrl);
+    }
     function clearRefreshTimer() {
       if (refreshTimer) { clearTimeout(refreshTimer); refreshTimer = null; }
     }
@@ -3830,9 +3927,32 @@ svg.leaflet-image-layer.leaflet-interactive path {
     function removeFallbackBadge() {
       if (fallbackBadge) { fallbackBadge.remove(); fallbackBadge = null; }
     }
+    function showModeBadge() {
+      if (!opts.modeBadge || destroyed || mode !== 'nanning') return;
+      const text = '底图：' + (baseLabel || '南宁市局');
+      if (modeBadge) { modeBadge.textContent = text; return; }
+      modeBadge = document.createElement('div');
+      modeBadge.style.cssText = 'position:absolute;left:12px;bottom:12px;z-index:1000;padding:3px 9px;border-radius:8px;font:11px/1.5 system-ui,"Microsoft YaHei",sans-serif;color:#bcd6ff;background:rgba(8,16,32,.78);border:1px solid rgba(120,170,255,.28);pointer-events:none';
+      modeBadge.textContent = text;
+      container.appendChild(modeBadge);
+    }
+    function removeModeBadge() {
+      if (modeBadge) { modeBadge.remove(); modeBadge = null; }
+    }
+    function showBootStatus(text) {
+      if (!bootStatus) {
+        bootStatus = document.createElement('div');
+        bootStatus.style.cssText = 'position:absolute;left:12px;bottom:12px;z-index:1000;padding:6px 12px;border-radius:8px;font:12px/1.5 system-ui,"Microsoft YaHei",sans-serif;color:#cfe3ff;background:rgba(8,16,32,.82);border:1px solid rgba(120,170,255,.3);pointer-events:none';
+        container.appendChild(bootStatus);
+      }
+      bootStatus.textContent = text;
+    }
+    function removeBootStatus() {
+      if (bootStatus) { bootStatus.remove(); bootStatus = null; }
+    }
     function notifyFallback() {
       if (typeof opts.onFallback !== 'function') return;
-      try { opts.onFallback({ reason: fallbackReason, mode, tileUrl: fallbackTemplate, token }); }
+      try { opts.onFallback({ reason: fallbackReason, mode, tileUrl: fallbackTemplate, token, baseUrl, baseKey, baseLabel }); }
       catch (_) { /* 宿主回调异常不影响底图展示 */ }
     }
     function applyNanningUrl() {
@@ -3850,10 +3970,12 @@ svg.leaflet-image-layer.leaflet-interactive path {
       if (destroyed || mode === 'fallback') return;
       mode = 'fallback';
       fallbackReason = String(reason || '');
+      if (baseMode === 'auto') forgetBase();
       clearRefreshTimer();
       tileErrWindow = 0;
       if (tileErrReset) { clearTimeout(tileErrReset); tileErrReset = null; }
       applyFallbackUrl();
+      removeModeBadge();
       showFallbackBadge();
       notifyFallback();
     }
@@ -3863,6 +3985,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       fallbackReason = '';
       removeFallbackBadge();
       applyNanningUrl();
+      showModeBadge();
       if (inner && typeof inner.setStatus === 'function') inner.setStatus('', false);
       if (autoToken) scheduleRefresh();
     }
@@ -3936,9 +4059,6 @@ svg.leaflet-image-layer.leaflet-interactive path {
       if (!destroyed) pendingOps.push(fn);
       return undefined;
     }
-    function removeBootStatus() {
-      if (bootStatus) { bootStatus.remove(); bootStatus = null; }
-    }
     function build() {
       if (destroyed || inner) return;
       const degraded = mode === 'fallback';
@@ -3963,56 +4083,247 @@ svg.leaflet-image-layer.leaflet-interactive path {
       for (const fn of ops) { try { fn(inner); } catch (_) { /* 队列中的陈旧调用不拖垮建图 */ } }
       resolveReady(inner);
     }
-
-    if (explicitToken) {
+    function fallbackBuild(reason) {
+      removeBootStatus();
+      mode = 'fallback';
+      fallbackReason = String(reason || '');
+      if (baseMode === 'auto') forgetBase();
+      clearRefreshTimer();
+      removeModeBadge();
       build();
-    } else {
+      showFallbackBadge();
+      notifyFallback();
+    }
+
+    // 探测用瓦片地址：按当前中心/级别换算经纬度瓦片行列号（与 Leaflet EPSG:4326 的 y 向上→南一致）。
+    function probeTileUrl(base, tokenValue) {
+      const template = opts.tileUrl ? String(opts.tileUrl) : joinPath(base, opts.tilePath);
+      const rawZoom = Number.isFinite(zoom) ? zoom : 10;
+      const lo = Number.isFinite(minZoom) ? minZoom : 0;
+      const hi = Number.isFinite(maxZoom) ? maxZoom : 18;
+      const z = Math.max(0, Math.floor(Math.min(hi, Math.max(lo, rawZoom))));
+      const lon = center ? center[0] : 108.3664;
+      const lat = center ? center[1] : 22.8177;
+      const n = Math.pow(2, z);
+      const clampIdx = v => Math.max(0, Math.min(n - 1, v));
+      const x = clampIdx(Math.floor((lon + 180) / 360 * n));
+      const y = clampIdx(Math.floor((90 - lat) / 180 * n));
+      const filled = template.replace(/\{z\}/g, String(z)).replace(/\{y\}/g, String(y)).replace(/\{x\}/g, String(x));
+      return withToken(filled, tokenValue);
+    }
+    // 瓦片用 <img> 加载不受 CORS 限制，作为可达性探测；onload 即认为该基址可用。
+    function probeTileImage(url, timeoutMs) {
+      const Img = (typeof window !== 'undefined' && window.Image) || (typeof Image !== 'undefined' ? Image : null);
+      if (!Img) return Promise.resolve(false);
+      return new Promise(resolve => {
+        let settled = false;
+        const img = new Img();
+        let timer = setTimeout(() => finish(false), timeoutMs);
+        function finish(ok) {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          img.onload = null;
+          img.onerror = null;
+          resolve(ok);
+        }
+        img.onload = () => finish(true);
+        img.onerror = () => finish(false);
+        img.src = url;
+      });
+    }
+    // 单个候选探测：先用令牌接口拿令牌（或显式/缓存令牌），再用 <img> 探测一张瓦片；两步都成功才算可用。
+    function probeCandidate(candidate) {
+      if (destroyed || !candidate || !candidate.baseUrl) return Promise.resolve(null);
+      const candidateTokenUrl = resolveTokenUrl(candidate.baseUrl);
+      const probeWith = (value, exp) => probeTileImage(probeTileUrl(candidate.baseUrl, value), probeTimeout).then(ok => {
+        if (destroyed) return null;
+        return ok ? { ok: true, token: value, expiresAt: exp || 0 } : { ok: false, reason: '瓦片探测失败' };
+      });
+      if (explicitToken) return probeWith(explicitToken, 0);
+      return requestToken(candidateTokenUrl, probeTimeout, false, skewMs).then(
+        entry => (destroyed ? null : probeWith(entry.token, entry.expiresAt || 0)),
+        err => ({ ok: false, reason: '令牌获取失败：' + errorMessage(err) })
+      );
+    }
+    function selectCandidate(list, remember) {
+      const failures = [];
+      const step = idx => {
+        if (destroyed) return Promise.resolve(null);
+        if (idx >= list.length) return Promise.resolve({ failed: true, reason: failures.join('；') || '没有可用的候选基址' });
+        const candidate = list[idx];
+        return probeCandidate(candidate).then(result => {
+          if (!result) return null;
+          if (result.ok) {
+            if (remember) rememberBase(candidate.key);
+            return { candidate, token: result.token, expiresAt: result.expiresAt };
+          }
+          failures.push(candidate.label + ' ' + result.reason);
+          return step(idx + 1);
+        });
+      };
+      return step(0);
+    }
+    function buildFromSelection(selection) {
+      applyBase(selection.candidate);
+      token = selection.token;
+      expiresAt = selection.expiresAt || 0;
+      lastAttemptAt = 0;
+      build();
+      showModeBadge();
+      scheduleRefresh();
+    }
+    // 固定基址 / 会话记忆 / 完整地址：走既有令牌流程（同步建图条件保持：显式 token 或命中新鲜缓存）。
+    function beginWithBase(candidate, otherCandidates) {
+      applyBase(candidate);
+      if (explicitToken) {
+        token = explicitToken;
+        expiresAt = 0;
+        build();
+        showModeBadge();
+        return;
+      }
       const cached = tokenCache.get(tokenUrl);
       if (isFresh(cached, skewMs)) {
         token = cached.token;
         expiresAt = cached.expiresAt || 0;
         lastAttemptAt = 0;
         build();
+        showModeBadge();
         scheduleRefresh();
-      } else {
-        // 首次建图先取令牌（带超时）；界面给出临时提示，失败也照常建图（降级默认瓦片），不整组件抛错
-        bootStatus = document.createElement('div');
-        bootStatus.style.cssText = 'position:absolute;left:12px;bottom:12px;z-index:1000;padding:6px 12px;border-radius:8px;font:12px/1.5 system-ui,"Microsoft YaHei",sans-serif;color:#cfe3ff;background:rgba(8,16,32,.82);border:1px solid rgba(120,170,255,.3);pointer-events:none';
-        bootStatus.textContent = '正在获取南宁市局地图令牌…';
-        container.appendChild(bootStatus);
-        requestToken(tokenUrl, opts.tokenTimeout, false, skewMs).then(entry => {
-          if (destroyed) return;
-          removeBootStatus();
-          token = entry.token;
-          expiresAt = entry.expiresAt || 0;
+        return;
+      }
+      showBootStatus('正在获取南宁市局地图令牌…');
+      requestToken(tokenUrl, opts.tokenTimeout, false, skewMs).then(entry => {
+        if (destroyed) return;
+        removeBootStatus();
+        token = entry.token;
+        expiresAt = entry.expiresAt || 0;
+        lastAttemptAt = 0;
+        build();
+        showModeBadge();
+        scheduleRefresh();
+      }).catch(err => {
+        if (destroyed) return;
+        removeBootStatus();
+        const stale = tokenCache.get(tokenUrl);
+        if (stale && stale.token) {
+          // 有旧令牌：仍先按南宁底图建图，瓦片失败再降级
+          token = stale.token;
+          expiresAt = stale.expiresAt || 0;
           lastAttemptAt = 0;
           build();
+          showModeBadge();
+          if (inner && typeof inner.setStatus === 'function') {
+            inner.setStatus('地图令牌获取失败（' + errorMessage(err) + '），暂用缓存令牌', true);
+          }
           scheduleRefresh();
-        }).catch(err => {
+          return;
+        }
+        if (otherCandidates && otherCandidates.length) {
+          // 记忆/默认候选拿不到令牌：再探测其它候选，全部失败才降级
+          showBootStatus('正在探测南宁市局地图服务…');
+          selectCandidate(otherCandidates, baseMode === 'auto').then(result => {
+            if (destroyed) return;
+            removeBootStatus();
+            if (!result) return;
+            if (result.failed) {
+              fallbackBuild('地图服务不可达：' + candidate.label + ' 令牌获取失败：' + errorMessage(err) + '；' + result.reason);
+              return;
+            }
+            buildFromSelection(result);
+          });
+          return;
+        }
+        token = '';
+        expiresAt = 0;
+        lastAttemptAt = 0;
+        fallbackBuild('令牌获取失败：' + errorMessage(err));
+      });
+    }
+    // 降级后重新探测候选并切回南宁底图（忽略会话记忆，成功才恢复并更新记忆）。
+    function retryNanning() {
+      if (destroyed) return Promise.resolve(false);
+      if (mode === 'nanning') return refreshToken('manual');
+      if (baseMode === 'explicit' || baseMode === 'inline') return refreshToken('manual');
+      if (refreshPromise) return refreshPromise;
+      const list = baseMode === 'list' ? explicitBaseUrls : autoCandidates();
+      if (!list.length) return Promise.resolve(false);
+      showBootStatus('正在探测南宁市局地图服务…');
+      const pending = selectCandidate(list, baseMode === 'auto').then(result => {
+        if (destroyed) return false;
+        removeBootStatus();
+        if (!result) return false;
+        if (result.failed) {
+          fallbackReason = '地图服务不可达：' + result.reason;
+          if (fallbackBadge) fallbackBadge.textContent = fallbackMessage();
+          return false;
+        }
+        applyBase(result.candidate);
+        token = result.token;
+        expiresAt = result.expiresAt || 0;
+        lastAttemptAt = 0;
+        restoreNanning();
+        scheduleRefresh();
+        return true;
+      }).catch(err => {
+        if (destroyed) return false;
+        removeBootStatus();
+        if (inner && typeof inner.setStatus === 'function') inner.setStatus('探测地图服务失败（' + errorMessage(err) + '），稍后重试', true);
+        return false;
+      }).finally(() => { refreshPromise = null; });
+      refreshPromise = pending;
+      return pending;
+    }
+
+    if (explicitBase) {
+      baseMode = 'explicit';
+      const info = labelForBase(explicitBase);
+      beginWithBase({ key: info.key, label: info.label, baseUrl: explicitBase.replace(/\/+$/, '') }, null);
+    } else if (explicitBaseUrls.length) {
+      baseMode = 'list';
+      if (inlineUrls) {
+        beginWithBase(explicitBaseUrls[0], null);
+      } else {
+        showBootStatus('正在探测南宁市局地图服务…');
+        selectCandidate(explicitBaseUrls, false).then(result => {
           if (destroyed) return;
           removeBootStatus();
-          const stale = tokenCache.get(tokenUrl);
-          const fallbackToken = stale && stale.token ? stale.token : '';
-          if (fallbackToken) {
-            // 有旧令牌：仍先按南宁底图建图，瓦片失败再降级
-            token = fallbackToken;
-            expiresAt = stale.expiresAt || 0;
-            lastAttemptAt = 0;
-            build();
-            if (inner && typeof inner.setStatus === 'function') {
-              inner.setStatus('地图令牌获取失败（' + errorMessage(err) + '），暂用缓存令牌', true);
-            }
-            scheduleRefresh();
-          } else {
-            token = '';
-            expiresAt = 0;
-            lastAttemptAt = 0;
-            mode = 'fallback';
-            fallbackReason = '令牌获取失败：' + errorMessage(err);
-            build();
-            showFallbackBadge();
-            notifyFallback();
+          if (!result) return;
+          if (result.failed) {
+            applyBase(explicitBaseUrls[0]);
+            fallbackBuild('地图服务不可达：' + result.reason);
+            return;
           }
+          buildFromSelection(result);
+        });
+      }
+    } else if (inlineUrls) {
+      baseMode = 'inline';
+      const first = autoCandidates()[0] || builtinCandidate('intranet');
+      beginWithBase({ key: 'custom', label: '自定义', baseUrl: first ? first.baseUrl : '' }, null);
+    } else {
+      baseMode = 'auto';
+      const candidates = autoCandidates();
+      const remembered = readRememberedBase();
+      const rememberedCandidate = remembered ? candidates.find(c => c.key === remembered) : null;
+      if (rememberedCandidate) {
+        // 会话内已选过：直接沿用，不再探测；该候选拿不到令牌时再探测另一个
+        beginWithBase(rememberedCandidate, candidates.filter(c => c.key !== remembered));
+      } else if (!candidates.length) {
+        fallbackBuild('没有可用的候选基址');
+      } else {
+        showBootStatus('正在探测南宁市局地图服务…');
+        selectCandidate(candidates, true).then(result => {
+          if (destroyed) return;
+          removeBootStatus();
+          if (!result) return;
+          if (result.failed) {
+            applyBase(candidates[0]);
+            fallbackBuild('地图服务不可达：' + result.reason);
+            return;
+          }
+          buildFromSelection(result);
         });
       }
     }
@@ -4028,6 +4339,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
       get token() { return token; },
       get expiresAt() { return expiresAt; },
       get tileUrl() { return mode === 'fallback' ? fallbackTemplate : withToken(tileTemplate, token); },
+      get baseUrl() { return baseUrl; },
+      get baseKey() { return baseKey; },
+      get baseLabel() { return baseLabel; },
       get mode() { return mode; },
       get degraded() { return mode === 'fallback'; },
       get fallbackReason() { return fallbackReason; },
@@ -4043,8 +4357,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
       selectByName(name) { return invoke(m => m.selectByName(name)); },
       resize() { return invoke(m => m.resize()); },
       refreshToken() { return refreshToken('manual'); },
-      // 降级后手动恢复南宁底图（成功才切回；失败保持降级）
-      retryNanning() { return refreshToken('manual'); },
+      // 降级后手动恢复南宁底图（重新探测候选并取令牌，成功才切回；失败保持降级）
+      retryNanning,
       destroy() {
         if (destroyed) return;
         destroyed = true;
@@ -4052,6 +4366,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         if (tileErrReset) { clearTimeout(tileErrReset); tileErrReset = null; }
         removeBootStatus();
         removeFallbackBadge();
+        removeModeBadge();
         pendingOps = [];
         if (inner) { try { inner.destroy(); } catch (_) { /* ignore */ } inner = null; }
         resolveReady(null);
@@ -4064,6 +4379,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
   UI.nanningMap.decodeJwtExpiry = decodeJwtExpiry;
   UI.nanningMap.withToken = withToken;
   UI.nanningMap.offlineTileUrl = offlineTileUrl;
+  UI.nanningMap.storageKey = BASE_STORAGE_KEY;
+  UI.nanningMap.candidateBases = function () {
+    return Object.keys(BASE_CANDIDATES).map(builtinCandidate).filter(Boolean);
+  };
+  UI.nanningMap.orderedCandidateBases = autoCandidates;
   UI.nanningMap.clearTokenCache = function () { tokenCache.clear(); };
 })(window.CockpitUI = window.CockpitUI || {});
 </script>

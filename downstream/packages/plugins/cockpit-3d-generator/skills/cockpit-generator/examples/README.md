@@ -44,14 +44,14 @@ All four use Three.js + bundled 450100 Nanning 12-district GeoJSON inline (offli
 
 | 文件 | 内容 |
 | :--- | :--- |
-| `nanning_default_map_preview.html` | 默认底图组件 `CockpitUI.nanningMap`：内联 Leaflet + `tile-map.js` + `map-nanning.js`，默认接南宁市局矢量瓦片服务（EPSG:4490，令牌自动获取/续期），顶部可改服务基址与显式令牌。只有令牌/瓦片不可用时才降级到默认瓦片底图，POI 图层与搜索独立保留。服务地址为公安网内网，外网打开显示降级状态。 |
+| `nanning_default_map_preview.html` | 默认底图组件 `CockpitUI.nanningMap`：内联 Leaflet + `tile-map.js` + `map-nanning.js`，默认接南宁市局矢量瓦片服务（EPSG:4490，令牌自动获取/续期）；运行时自动在内网直连 `http://71.30.82.91:8095` 与页面同源 `/maps` 边界代理间探测选择（`window.dshNative`/窄视口先边界代理，PC 先内网直连，选中记到 `sessionStorage`，左下角显示模式角标）。顶部服务基址留空即自动选择，填了则固定覆盖；显式令牌可跳过获取。两个候选都不可用或令牌/瓦片失败时才降级到默认瓦片底图，POI 图层与搜索独立保留；外网打开显示降级状态。 |
 | `map_preview.html` | 顶部服务地址留空时默认走 `CockpitUI.nanningMap`（南宁市局默认底图，自动令牌/降级，POI 保留）；填 ArcGIS MapServer 地址才走四引擎地图门面 `CockpitUI.map`（选引擎 auto/MapLibre/Leaflet/esri/arcgis）。auto 有 WebGL2 走 MapLibre 否则 Leaflet。MapLibre/Leaflet/esri 内联离线；@arcgis/core 档需 http 托管（填 arcgisBase 托管地址，SDK 经 `scripts/provision-arcgis.mjs` 摆放，不随 npm 包分发）。演示 POI 为高德 GCJ-02 自动转 WGS84。 |
 | `component_preview.html` | 粒子待机屏（Three.js+GLSL / Canvas 2D 双档可切）+ 唤醒后 3D 行政区地图（`CockpitUI.map3D`，保留）与 2D 南宁市局默认底图（`CockpitUI.nanningMap`，2D 按钮切换）。 |
 | `tile_map_preview.html` | 顶部服务地址留空时默认走 `CockpitUI.nanningMap`（南宁市局默认底图，自动令牌/降级，POI 保留）；填 ArcGIS 地址走纯 Leaflet `CockpitUI.tileMap` + POI 搜索/拾取/导出 GeoJSON。 |
 
 ## 默认底图与 2D/3D 双地图
 
-- 10 份含地理地图的风格示例（旗舰、P1–P4、G1–G3、南宁 3D 系列与风电系列）保留原有 3D 地图主舞台，右下角新增「2D 底图（南宁）」入口：点击后用 `CockpitUI.nanningMap` 展示 2D 南宁市局默认底图（Leaflet + `tile-map.js` + `map-nanning.js` 已内联），normal 情况下绝不降级；仅当令牌拉不到 / 瓦片连续失败 / 内网不可达时才降级到默认瓦片底图（离线网格或 `fallbackTileUrl`/`fallbackUrl`），POI 图层独立保留、照常显示可点可搜索。
+- 10 份含地理地图的风格示例（旗舰、P1–P4、G1–G3、南宁 3D 系列与风电系列）保留原有 3D 地图主舞台，右下角新增「2D 底图（南宁）」入口：点击后用 `CockpitUI.nanningMap` 展示 2D 南宁市局默认底图（Leaflet + `tile-map.js` + `map-nanning.js` 已内联），normal 情况下绝不降级；仅当两个候选（内网直连 / 同源 `/maps` 边界代理）都不可达 / 令牌拉不到 / 瓦片连续失败时才降级到默认瓦片底图（离线网格或 `fallbackTileUrl`/`fallbackUrl`），POI 图层独立保留、照常显示可点可搜索。
 - `component_preview.html` 的 2D 按钮使用 `CockpitUI.nanningMap`，3D 按钮保留 `CockpitUI.map3D`，同时具备 3D 地图与 2D 南宁底图。
 - 所有 2D 底图默认组件规范见 `../components/map-nanning.md`。
 

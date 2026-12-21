@@ -28,7 +28,7 @@ DeepSeek Harness 的 2D/3D/2.5D 数字孪生驾驶舱技能包（驾驶舱生成
 
 ### 已知限制与延后工作
 
-- 权威业务坐标系（WGS84/GCJ-02/CGCS2000）、GB28181/视频下钻协议仍 deferred（D8）；南宁市局矢量瓦片服务已封装为默认底图（`components/map-nanning.js`，公安网内网 `71.30.82.91:8095`，本机不可达未实测），其他内网瓦片源按需覆盖 `baseUrl`/`tileUrl`。
+- 权威业务坐标系（WGS84/GCJ-02/CGCS2000）、GB28181/视频下钻协议仍 deferred（D8）；南宁市局矢量瓦片服务已封装为默认底图（`components/map-nanning.js`，公安网内网 `71.30.82.91:8095` 或页面同源 `/maps` 边界代理，运行时按环境 + 可达性探测自动选择并记到 `sessionStorage`，本机不可达未实测），其他内网瓦片源按需覆盖 `baseUrl`/`tileUrl`。
 - three r128 → 宿主 pin 0.165.0 ESM 迁移为独立 follow-up（视觉重调隔离）。
 - china/world GeoJSON 待审图号合规审查后方可入团队默认。
 - 登记测试（`tests/skill.spec.ts`）导入 Host 载体入口，需已构建的 workspace lib（CI 构建），与 frontend-dev 载体套件一致；`tests/resources.spec.ts` 只读包文件，干净检出即可运行。
