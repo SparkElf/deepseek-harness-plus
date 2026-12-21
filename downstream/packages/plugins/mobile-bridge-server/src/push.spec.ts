@@ -288,3 +288,34 @@ describe('relay heartbeat and idle deadline', () => {
     livePhone.close()
   })
 })
+
+describe('desktop bridge disconnect fan-out', () => {
+  const closeEvent = (ws: WebSocket): Promise<{ code: number; reason: string }> =>
+    new Promise(resolve => ws.once('close', (code, reason) => resolve({ code, reason: String(reason) })))
+
+  it('closes phone relay sockets with 1012 when the desktop relay socket closes', async () => {
+    const harness = await startHarness()
+    const { token, bridgeId, bridgeToken } = await harness.pairDevice()
+    const desktop = await desktopSocket(harness, bridgeId, bridgeToken)
+    const phone = await phoneSocket(harness, token)
+    const closed = closeEvent(phone)
+    desktop.terminate()
+    expect(await closed).toEqual({ code: 1012, reason: 'desktop offline' })
+  })
+
+  it('closes phone relay sockets when a new desktop socket replaces the old one', async () => {
+    const harness = await startHarness()
+    const { token, deviceId, bridgeId, bridgeToken } = await harness.pairDevice()
+    await desktopSocket(harness, bridgeId, bridgeToken)
+    const phone = await phoneSocket(harness, token)
+    const closed = closeEvent(phone)
+    const replacement = await desktopSocket(harness, bridgeId, bridgeToken)
+    expect(await closed).toEqual({ code: 1012, reason: 'desktop reconnected' })
+
+    // The phone reconnects to the replacement desktop and its frames route again.
+    const reconnected = await phoneSocket(harness, token)
+    const received = nextMessage(reconnected)
+    replacement.send(JSON.stringify({ id: deviceId + ':n6', blob: 'ciphertext' }))
+    expect(await received).toEqual({ id: 'n6', blob: 'ciphertext' })
+  })
+})

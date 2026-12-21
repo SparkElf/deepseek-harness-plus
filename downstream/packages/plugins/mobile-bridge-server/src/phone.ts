@@ -482,11 +482,7 @@ self.addEventListener('message', event => {
     wsPromise = null
     if (!revoked) {
       const replacedError = new Error('pair replaced')
-      for (const entry of pending.values()) {
-        if (entry.websocketPort) { if (entry.openTimer != null) clearTimeout(entry.openTimer); entry.websocketPort.postMessage({ kind: 'websocket-error', message: replacedError.message }); entry.websocketPort.close() }
-        else if (entry.controller) entry.controller.error(replacedError)
-        else entry.reject(replacedError)
-      }
+      for (const [id, entry] of pending) failPending(id, entry, replacedError)
     }
     pending.clear()
     pairValue = event.data.pair
@@ -561,6 +557,36 @@ let wsValue = null
 let counter = 0
 const pending = new Map()
 
+// Pending relay request deadline: an HTTP/SSE request the desktop never answers
+// (dead desktop, half-open relay) must fail the page fetch instead of hanging
+// it forever.
+const RELAY_REQUEST_TIMEOUT_MS = 30000
+function clearPendingTimers(entry) {
+  if (entry.timer != null) { clearTimeout(entry.timer); entry.timer = null }
+  if (entry.openTimer != null) { clearTimeout(entry.openTimer); entry.openTimer = null }
+}
+function completePending(id, entry) {
+  clearPendingTimers(entry)
+  if (pending.get(id) === entry) pending.delete(id)
+}
+function failPending(id, entry, error) {
+  completePending(id, entry)
+  if (entry.websocketPort) {
+    entry.websocketPort.postMessage({ kind: 'websocket-error', message: error && error.message ? error.message : String(error) })
+    entry.websocketPort.close()
+    return
+  }
+  if (entry.controller) entry.controller.error(error)
+  if (typeof entry.reject === 'function') entry.reject(error)
+}
+function armRequestTimeout(id, entry) {
+  entry.timer = setTimeout(() => {
+    if (pending.get(id) !== entry) return
+    console.error('[dsh-mobile-bridge] relay request timed out')
+    failPending(id, entry, new Error('relay request timed out'))
+  }, RELAY_REQUEST_TIMEOUT_MS)
+}
+
 function wsReady() {
   if (wsPromise) return wsPromise
   wsPromise = new Promise((resolve, reject) => {
@@ -586,18 +612,12 @@ function wsReady() {
       const error = new Error('bridge socket closed')
       // 普通传输断开结算请求并触发重连；4003 定向下线保留现有请求为静默终态，直到用户离开 modal。
       const settlePending = () => {
-        for (const entry of pending.values()) {
-          if (entry.websocketPort) {
-            if (entry.openTimer != null) clearTimeout(entry.openTimer)
-            entry.websocketPort.postMessage({ kind: 'websocket-error', message: error.message })
-            entry.websocketPort.close()
-          } else if (entry.controller) {
-            entry.controller.error(error)
-          } else entry.reject(error)
-        }
+        for (const [id, entry] of pending) failPending(id, entry, error)
         pending.clear()
       }
       if (event.code === 4003 && isCurrent) {
+        // 4003 保留现有请求为静默终态：只摘掉兜底计时器，不让它们稍后超时反转结果。
+        for (const entry of pending.values()) clearPendingTimers(entry)
         pairValue = null
         keyPromise = null
         assetCachePromise = null
@@ -636,11 +656,17 @@ function wsReady() {
             const payload = await decryptJSON(entry.key, frame.blob)
             if (payload.kind === 'websocket-open' && entry.openTimer != null) { clearTimeout(entry.openTimer); entry.openTimer = null }
             entry.websocketPort.postMessage(payload)
-            if (payload.kind === 'websocket-close') { entry.websocketPort.close(); pending.delete(frame.id) }
+            if (payload.kind === 'websocket-close') { entry.websocketPort.close(); completePending(frame.id, entry) }
             return
           }
-          if (frame.end) { entry.controller.close(); pending.delete(frame.id); return }
-          if (frame.stream) { const head = await decryptJSON(entry.key, frame.blob); entry.status = head.status; entry.headers = head.headers; entry.resolve(); return }
+          if (frame.end) { entry.controller.close(); completePending(frame.id, entry); return }
+          if (frame.stream) {
+            const head = await decryptJSON(entry.key, frame.blob)
+            entry.status = head.status; entry.headers = head.headers
+            if (entry.timer != null) { clearTimeout(entry.timer); entry.timer = null }
+            entry.resolve()
+            return
+          }
           if (frame.chunk !== undefined) { const payload = await decryptJSON(entry.key, frame.chunk); const bytes = base64ToBytes(payload.d); entry.controller.enqueue(bytes); return }
           const full = await decryptJSON(entry.key, frame.blob)
           let body = base64ToBytes(full.body ?? '')
@@ -657,7 +683,7 @@ function wsReady() {
               console.error('[dsh-mobile-bridge] session cache revalidation replay failed', error)
             }
             if (replayed) {
-              pending.delete(frame.id)
+              completePending(frame.id, entry)
               entry.resolve(replayed)
               return
             }
@@ -671,7 +697,7 @@ function wsReady() {
             else if (!html.includes('/bridge/manifest.webmanifest')) html = html.replace('</head>', '${PWA_HEAD}' + '</head>')
             body = new TextEncoder().encode(html)
           }
-          pending.delete(frame.id)
+          completePending(frame.id, entry)
           const response = new Response(body, { status: full.status, headers: full.headers })
           if (entry.cache && entry.cacheKey && full.status === 200) {
             void entry.cache.put(entry.cacheKey, response.clone()).catch(error => { console.error('[dsh-mobile-bridge] asset cache put failed', error) })
@@ -679,9 +705,7 @@ function wsReady() {
           entry.resolve(response)
         } catch (error) {
           console.error('[dsh-mobile-bridge] response decrypt failed', error)
-          if (entry.websocketPort) { entry.websocketPort.postMessage({ kind: 'websocket-error', message: error.message }); pending.delete(frame.id) }
-          else if (entry.controller) entry.controller.error(error)
-          else entry.reject(error)
+          failPending(frame.id, entry, error)
         }
       }).catch(error => { console.error('[dsh-mobile-bridge] relay frame handling failed', error) })
     }
@@ -713,10 +737,7 @@ async function openApplicationSocket(command, port) {
   pending.set(id, entry)
   const failOpen = message => {
     if (pending.get(id) !== entry) return
-    pending.delete(id)
-    if (entry.openTimer != null) { clearTimeout(entry.openTimer); entry.openTimer = null }
-    port.postMessage({ kind: 'websocket-error', message })
-    port.close()
+    failPending(id, entry, new Error(message))
   }
   entry.openTimer = setTimeout(() => failOpen('stream open timed out'), resolveStreamOpenTimeout(command, pair))
   let outbound = Promise.resolve()
@@ -796,18 +817,27 @@ async function relayFetch(request, url, pair, plan, cache) {
     return offlineResponse(url, sessionRead)
   }
   if ((request.headers.get('accept') ?? '').includes('text/event-stream')) {
-    return new Promise((resolve, reject) => {
-      let controller
-      const readable = new ReadableStream({
-        start(value) { controller = value },
-        cancel() { pending.delete(id) },
-      })
-      pending.set(id, { key, controller, resolve: () => resolve(new Response(readable, { headers: { 'content-type': 'text/event-stream' } })), reject, status: 200, headers: {} })
-      ws.send(JSON.stringify({ id, blob, streamHint: true }))
+    let resolveStream
+    const entry = { key, controller: null, resolve: null, reject: null, status: 200, headers: {}, timer: null }
+    const streamPromise = new Promise((resolve, reject) => { resolveStream = resolve; entry.reject = reject })
+    const readable = new ReadableStream({
+      start(value) { entry.controller = value },
+      cancel() { completePending(id, entry) },
+    })
+    entry.resolve = () => resolveStream(new Response(readable, { headers: { 'content-type': 'text/event-stream' } }))
+    pending.set(id, entry)
+    armRequestTimeout(id, entry)
+    ws.send(JSON.stringify({ id, blob, streamHint: true }))
+    return streamPromise.catch(error => {
+      if (revoked) return revokedResponse()
+      console.error('[dsh-mobile-bridge] relay stream request failed', error)
+      return offlineResponse(url, sessionRead)
     })
   }
   return new Promise((resolve, reject) => {
-    pending.set(id, { key, resolve, reject, cache: plan && cache ? cache : null, cacheKey: plan ? plan.key : null, sessionRead })
+    const entry = { key, resolve, reject, cache: plan && cache ? cache : null, cacheKey: plan ? plan.key : null, sessionRead, timer: null }
+    pending.set(id, entry)
+    armRequestTimeout(id, entry)
     ws.send(JSON.stringify({ id, blob }))
   }).catch(error => {
     if (revoked) return revokedResponse()

@@ -411,6 +411,20 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
   }
 
   /**
+   * Close every phone relay socket of one bridge when its desktop endpoint is
+   * gone (disconnected or replaced). The phone service worker settles its
+   * pending requests on this close and the page retries instead of waiting
+   * forever for a reply that the old desktop socket can no longer send.
+   */
+  const closeBridgeClients = (bridgeId: string, reason: string): void => {
+    for (const device of store.devicesForBridge(bridgeId)) {
+      const connections = clientsByDevice.get(device.id)
+      if (connections === undefined) continue
+      for (const client of connections) client.close(1012, reason)
+    }
+  }
+
+  /**
    * Trigger one native push beside the blind forward. The gateway answer only
    * affects the stored token (invalid-token drops it through the store owner);
    * it never blocks or alters the frame path. A device without a registered
@@ -814,7 +828,10 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
         relayDiagnostic('desktop-connected', { connectionId })
         const previous = bridges.get(bridgeId)
         bridges.set(bridgeId, ws)
-        if (previous !== undefined && previous !== ws) previous.close(4001, 'desktop reconnected')
+        if (previous !== undefined && previous !== ws) {
+          previous.close(4001, 'desktop reconnected')
+          closeBridgeClients(bridgeId, 'desktop reconnected')
+        }
         const idle = armIdle(ws)
         ws.on('pong', idle.reset)
         // 桌面心跳是 WS 协议 ping：ws 库自动回 pong，ping 本身即活跃信号。
@@ -851,7 +868,10 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
         ws.on('close', (code, reason) => {
           idle.dispose()
           relayDiagnostic('desktop-closed', { connectionId, code, reason: String(reason).slice(0, 123) })
-          if (bridges.get(bridgeId) === ws) bridges.delete(bridgeId)
+          if (bridges.get(bridgeId) === ws) {
+            bridges.delete(bridgeId)
+            closeBridgeClients(bridgeId, 'desktop offline')
+          }
         })
         notifyDevices(bridgeId)
       })
@@ -915,7 +935,7 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
           idle.dispose()
           relayDiagnostic('phone-closed', { connectionId, code, reason: String(reason).slice(0, 123) })
           connections.delete(client)
-          if (connections.size === 0) clientsByDevice.delete(device.id)
+          if (connections.size === 0 && clientsByDevice.get(device.id) === connections) clientsByDevice.delete(device.id)
           notifyDevices(bridgeId)
         })
       })
