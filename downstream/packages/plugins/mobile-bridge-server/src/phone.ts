@@ -44,8 +44,16 @@ async function openPairingSecret(code, blob) {
 }
 `
 
+/**
+ * Cache-busting query version for bridge-served page scripts. Bump it whenever
+ * SOCKET_CLIENT_SOURCE, SHELL_GUARD_SOURCE, PWA_INSTALL_SOURCE, or CLIENT_SOURCE
+ * changes so paired phones pick up the new script; the SW static-script cache
+ * key is the full request URL including this query.
+ */
+export const BRIDGE_SCRIPT_VERSION = '2'
+
 /** PWA head fragments injected into every relayed HTML document. */
-export const PWA_HEAD = '<link rel="manifest" href="/bridge/manifest.webmanifest"><meta name="theme-color" content="#0d1015"><link rel="apple-touch-icon" href="/bridge/icon-192.png"><script src="/bridge/pwa-install.js"></script>'
+export const PWA_HEAD = `<link rel="manifest" href="/bridge/manifest.webmanifest"><meta name="theme-color" content="#0d1015"><link rel="apple-touch-icon" href="/bridge/icon-192.png"><script src="/bridge/pwa-install.js?v=${BRIDGE_SCRIPT_VERSION}"></script>`
 
 /** Web app manifest for the phone companion; scope stays under /bridge/. */
 export const PWA_MANIFEST = JSON.stringify({
@@ -176,6 +184,11 @@ export const PWA_INSTALL_SOURCE = `/* DSH mobile bridge PWA install guide. */
 
 export const SW_SOURCE = `/* DSH mobile bridge service worker: blind-server E2EE client. */
 ${CRYPTO_JS}
+// Per-evaluation id: a restarted worker gets a new id, so a page that pings it
+// can tell termination/restart apart from a live worker. The sw-eval warning is
+// the device-log evidence that the worker global was re-created.
+const SW_INSTANCE_ID = 'sw-' + Math.random().toString(36).slice(2) + '-' + Date.now().toString(36)
+console.warn('[dsh-mobile-bridge] sw-eval', Date.now())
 let pairValue = null
 let pairWaiters = []
 let keyPromise = null
@@ -329,6 +342,9 @@ async function precacheCoreAssets() {
   for (const ref of refs) {
     const url = new URL(ref, shellUrl)
     if (url.origin !== location.origin) continue
+    // Bridge scripts/icons are served by the bridge server itself, not the
+    // desktop relay; the static-script fetch handler caches them on page load.
+    if (url.pathname.startsWith('/bridge/')) continue
     const request = new Request(url.href)
     const assetPlan = assetCachePlan(request, url)
     if (!assetPlan) continue
@@ -445,6 +461,19 @@ self.addEventListener('install', () => { self.skipWaiting() })
 self.addEventListener('activate', event => { event.waitUntil(self.clients.claim()) })
 self.addEventListener('message', event => {
   if (!event.data) return
+  if (event.data.type === 'dshmb-keepalive') {
+    // Page-side liveness ping: receiving the message resets the browser's SW
+    // idle timer; reply on the transferred port so the page notices death.
+    const reply = { type: 'dshmb-keepalive-ack', ok: true, instanceId: SW_INSTANCE_ID }
+    const port = event.ports && event.ports[0]
+    try {
+      if (port && typeof port.postMessage === 'function') port.postMessage(reply)
+      else if (event.source && typeof event.source.postMessage === 'function') event.source.postMessage(reply)
+    } catch (error) {
+      console.error('[dsh-mobile-bridge] keepalive reply failed', error)
+    }
+    return
+  }
   if (event.data.type === 'pair') {
     if (wsValue) wsValue.close(1000, 'pair replaced')
     wsValue = null
@@ -655,7 +684,7 @@ function wsReady() {
           }
           if ((full.headers?.['content-type'] ?? '').includes('text/html')) {
             let html = new TextDecoder().decode(body)
-            if (!html.includes('/bridge/socket-client.js')) html = html.replace('</head>', '${PWA_HEAD}' + '<script src="/bridge/socket-client.js"></script><script src="/bridge/shell-guard.js"></script></head>')
+            if (!html.includes('/bridge/socket-client.js')) html = html.replace('</head>', '${PWA_HEAD}' + '<script src="/bridge/socket-client.js?v=${BRIDGE_SCRIPT_VERSION}"></script><script src="/bridge/shell-guard.js?v=${BRIDGE_SCRIPT_VERSION}"></script></head>')
             else if (!html.includes('/bridge/manifest.webmanifest')) html = html.replace('</head>', '${PWA_HEAD}' + '</head>')
             body = new TextEncoder().encode(html)
           }
@@ -806,21 +835,32 @@ async function relayFetch(request, url, pair, plan, cache) {
 
 // The relay serves these static scripts under /bridge/ (excluded from the tunnel
 // below), but the offline shell needs them: the guard owns the offline banner and
-// socket-client owns the application-WS facade. Cache them first per pair so an
-// offline reload still boots the guard and reports the offline state.
+// socket-client owns the application-WS facade. Fetch network-first with a
+// per-pair cache fallback so deployed page-script fixes reach already-paired
+// phones on their next load; the cache key is the full URL, including the ?v= query.
 const BRIDGE_STATIC_SCRIPT = /^\\/bridge\\/(socket-client|shell-guard|pwa-install|client)\\.js$/
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url)
   if (event.request.method === 'GET' && BRIDGE_STATIC_SCRIPT.test(url.pathname)) {
     event.respondWith((async () => {
       const pair = await waitForPair()
-      if (!pair || revoked) return fetch(event.request)
+      if (!pair || revoked) return fetch(event.request, { cache: 'no-store' })
       const cache = await assetCache()
-      const hit = await cache.match(url.href)
-      if (hit) return hit
-      const response = await fetch(event.request)
-      if (response.ok) event.waitUntil(cache.put(url.href, response.clone()).catch(error => { console.error('[dsh-mobile-bridge] bridge script cache failed', error) }))
-      return response
+      const cacheKey = url.href
+      let response
+      try {
+        response = await fetch(event.request, { cache: 'no-store' })
+      } catch (error) {
+        const hit = await cache.match(cacheKey)
+        if (hit) return hit
+        throw error
+      }
+      if (response.ok) {
+        event.waitUntil(cache.put(cacheKey, response.clone()).catch(error => { console.error('[dsh-mobile-bridge] bridge script cache failed', error) }))
+        return response
+      }
+      const cached = await cache.match(cacheKey)
+      return cached || response
     })())
     return
   }
@@ -957,6 +997,75 @@ export const SOCKET_CLIENT_SOURCE = `/* E2EE WebSocket facade for the relayed Ha
   BridgeWebSocket.prototype.CLOSING = BridgeWebSocket.CLOSING
   BridgeWebSocket.prototype.CLOSED = BridgeWebSocket.CLOSED
   globalThis.WebSocket = BridgeWebSocket
+
+  // Keep the service worker alive and recover from its death. Gecko terminates
+  // idle workers (timers and sockets inside the worker do not count as page
+  // activity), which closes the tunnel and leaves this facade stuck OPEN on a
+  // dead MessageChannel port. Ping the controller and expect an ack; a missing
+  // ack, missing controller, or changed worker instance reloads the page once
+  // (guarded to at most once per 60s) so subscriptions rebuild cleanly.
+  ;(function () {
+    if (!navigator.serviceWorker) return
+    var PING_INTERVAL_MS = 20000
+    var ACK_TIMEOUT_MS = 6000
+    var RELOAD_GUARD_MS = 60000
+    var RELOAD_KEY = 'dshmb-sw-reload-at'
+    var pending = false
+    var pendingTimer = null
+    var workerInstance = null
+
+    function reloadGuarded() {
+      var now = Date.now()
+      var last = 0
+      try { last = Number(sessionStorage.getItem(RELOAD_KEY) || 0) || 0 } catch (err) {}
+      if (now - last < RELOAD_GUARD_MS) return false
+      try { sessionStorage.setItem(RELOAD_KEY, String(now)) } catch (err) {}
+      location.reload()
+      return true
+    }
+    function fail(reason) {
+      console.warn('[dsh-mobile-bridge] service worker keepalive failed: ' + reason)
+      reloadGuarded()
+    }
+    function ping() {
+      if (pending) return
+      var controller = navigator.serviceWorker.controller
+      if (!controller) { fail('no-controller'); return }
+      pending = true
+      var channel = new MessageChannel()
+      var settled = false
+      function finish(ok, reply) {
+        if (settled) return
+        settled = true
+        if (pendingTimer !== null) { clearTimeout(pendingTimer); pendingTimer = null }
+        pending = false
+        try { channel.port1.close() } catch (err) {}
+        if (!ok) { fail('ack-timeout'); return }
+        if (reply && typeof reply.instanceId === 'string') {
+          if (workerInstance === null) workerInstance = reply.instanceId
+          else if (workerInstance !== reply.instanceId) fail('worker-restarted')
+        }
+      }
+      channel.port1.onmessage = function (event) {
+        var reply = event && event.data
+        if (reply && reply.ok === true) finish(true, reply)
+        else finish(false, reply)
+      }
+      pendingTimer = setTimeout(function () { finish(false, null) }, ACK_TIMEOUT_MS)
+      try {
+        controller.postMessage({ type: 'dshmb-keepalive' }, [channel.port2])
+      } catch (err) {
+        finish(false, null)
+      }
+    }
+    setInterval(ping, PING_INTERVAL_MS)
+    setTimeout(ping, 0)
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') ping()
+      })
+    }
+  })()
 })()
 `
 
