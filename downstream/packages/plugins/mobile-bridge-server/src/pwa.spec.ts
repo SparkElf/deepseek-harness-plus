@@ -33,6 +33,8 @@ describe('phone PWA install surface', () => {
     expect(manifest.start_url).toBe('/bridge/')
     expect(manifest.scope).toBe('/bridge/')
     expect(manifest.display).toBe('standalone')
+    expect(manifest.name).toBe('万相 Harness Mobile')
+    expect(manifest.short_name).toBe('万相')
     expect((manifest.icons as Array<{ sizes: string }>).map(icon => icon.sizes)).toEqual(['192x192', '512x512', '512x512'])
   })
 
@@ -48,7 +50,7 @@ describe('phone PWA install surface', () => {
 
   it('serves png icons for manifest and apple-touch-icon', async () => {
     const base = await startServer()
-    for (const name of ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png']) {
+    for (const name of ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']) {
       const res = await fetch(base + '/bridge/' + name)
       expect(res.status).toBe(200)
       expect(res.headers.get('content-type')).toBe('image/png')
@@ -58,7 +60,9 @@ describe('phone PWA install surface', () => {
 
   it('injects manifest/theme/apple-touch/install-guide into relayed HTML heads', () => {
     expect(PWA_HEAD).toContain('rel="manifest" href="/bridge/manifest.webmanifest"')
+    expect(PWA_HEAD).toContain('rel="icon" type="image/svg+xml" href="/bridge/wanxiang-logo.svg"')
     expect(PWA_HEAD).toContain('rel="apple-touch-icon"')
+    expect(PWA_HEAD).toContain('href="/bridge/apple-touch-icon.png"')
     expect(PWA_HEAD).toContain('/bridge/pwa-install.js?v=' + BRIDGE_SCRIPT_VERSION)
     expect(CLIENT_SOURCE).toContain("register('/sw.js', { scope: '/'")
     // SW scope '/' is an ancestor of the manifest start_url '/bridge/', so install
@@ -83,6 +87,21 @@ describe('phone PWA install surface', () => {
     const html = await res.text()
     expect(html).toContain('/bridge/shell-guard.js?v=' + BRIDGE_SCRIPT_VERSION)
     expect(html).toContain('/bridge/client.js?v=' + BRIDGE_SCRIPT_VERSION)
+    expect(html).toContain('<title>万相 Harness Mobile</title>')
+    expect(html).toContain('alt="万相"')
+    expect(html).toContain('<span class="brandName">万相</span>')
+    expect(html).not.toContain('deepseek-logo')
+  })
+
+  it('serves the Wanxiang logo as SVG and drops the DeepSeek logo route', async () => {
+    const base = await startServer()
+    const logo = await fetch(base + '/bridge/wanxiang-logo.svg')
+    expect(logo.status).toBe(200)
+    expect(logo.headers.get('content-type')).toContain('image/svg+xml')
+    const svg = await logo.text()
+    expect(svg).toContain('#3B82F6')
+    expect(svg).toContain('fill="#FFFFFF"')
+    expect((await fetch(base + '/bridge/deepseek-logo.svg')).status).toBe(404)
   })
 })
 
