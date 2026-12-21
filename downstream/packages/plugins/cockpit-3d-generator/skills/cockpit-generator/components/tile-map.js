@@ -89,9 +89,13 @@
     container.appendChild(status);
 
     const events = new AbortController();
-    let map = null, tileLayer = null, poiLayer = null, destroyed = false, ro = null;
+    let map = null, tileLayer = null, poiLayer = null, destroyed = false, ro = null, tileErr = 0;
     const pois = [];
     const conv = convert[opts.convert] || convert.wgs84;
+
+    function buildTileUrl() {
+      return opts.tileUrl || (opts.url.replace(/\/$/, '') + '/tile/{z}/{y}/{x}' + (opts.token ? '?token=' + encodeURIComponent(opts.token) : ''));
+    }
 
     function setStatus(text, isError) {
       status.textContent = text;
@@ -179,9 +183,8 @@
       map = L.map(root, { crs, zoomControl: true, attributionControl: true, minZoom, maxZoom, zoomSnap: 0.5, background: opts.background });
       map.attributionControl.setPrefix('');
       const attr = opts.attribution || (meta && meta.copyrightText) || 'ArcGIS Server';
-      const tileUrl = opts.tileUrl || (opts.url.replace(/\/$/, '') + '/tile/{z}/{y}/{x}' + (opts.token ? '?token=' + encodeURIComponent(opts.token) : ''));
+      const tileUrl = buildTileUrl();
       tileLayer = L.tileLayer(tileUrl, { minZoom, maxZoom, maxNativeZoom: maxZoom, attribution: attr, crossOrigin: false, errorTileUrl: '' });
-      let tileErr = 0;
       tileLayer.on('tileerror', () => { if (++tileErr === 3) setStatus('部分瓦片加载失败，请检查服务地址/权限/坐标系', true); });
       tileLayer.on('load', () => { if (tileErr === 0) setStatus(''); });
       tileLayer.addTo(map);
@@ -226,7 +229,27 @@
 
     return {
       get map() { return map; },
+      get tileLayer() { return tileLayer; },
       get pois() { return pois.slice(); },
+      // 运行时更换瓦片地址（例如令牌刷新后附上新 token），重置错误计数并重绘瓦片。
+      // 只替换底图瓦片层；poiLayer 独立挂在同一张 Leaflet 地图上，POI 标记与搜索不受影响。
+      setTileUrl(url) {
+        if (url) opts.tileUrl = url;
+        if (tileLayer) { tileErr = 0; setStatus(''); tileLayer.setUrl(buildTileUrl()); }
+      },
+      // 运行时更新底图来源标注（降级到默认瓦片时替换为降级底图署名）。
+      setAttribution(text) {
+        const prev = opts.attribution;
+        opts.attribution = text || '';
+        if (!tileLayer) return;
+        tileLayer.options.attribution = opts.attribution;
+        if (map && map.attributionControl) {
+          if (prev) map.attributionControl.removeAttribution(prev);
+          if (opts.attribution) map.attributionControl.addAttribution(opts.attribution);
+        }
+      },
+      // 供上层 wrapper 汇报令牌/连接状态；text 为空时隐藏状态条。
+      setStatus(text, isError) { setStatus(text || '', !!isError); },
       setCenter(lon, lat, zoom) { map && map.setView([lat, lon], zoom != null ? zoom : map.getZoom()); },
       zoomIn() { map && map.zoomIn(); },
       zoomOut() { map && map.zoomOut(); },

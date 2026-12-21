@@ -1,5 +1,7 @@
 # ArcGIS 瓦片地图组件（tile-map）
 
+需要南宁市局默认底图（固定服务地址、EPSG:4490、令牌自动获取/续期）时直接用上层封装 `components/map-nanning.md`（`CockpitUI.nanningMap`），它会调用本组件并提供 `tileLayer` / `setTileUrl` / `setAttribution` / `setStatus` 扩展点；降级只换底图瓦片 URL，独立挂在同一张地图上的 `poiLayer`（POI 标记与搜索）不受影响，南宁底图与降级默认瓦片下 POI 都照常显示/点击/搜索。
+
 `components/tile-map.js` 接内网 **ArcGIS Server 的 MapServer 瓦片服务**（普通缓存瓦片），自动读取服务元数据、渲染可缩放底图，并叠加 POI、支持搜索/拾取/导出。底图引擎用 **Leaflet 1.9.4**（BSD-2，内联离线，见 `vendor/leaflet@1.9.4/`）。服务地址是参数，组件不硬编码任何在线地址。
 
 ## 接入步骤

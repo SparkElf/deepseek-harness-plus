@@ -8,7 +8,7 @@ DeepSeek Harness 的 2D/3D/2.5D 数字孪生驾驶舱技能包（驾驶舱生成
 
 | 技能 | 用途 | 随包资源 |
 |---|---|---|
-| `cockpit-generator` | 设计并生成单文件、可交互、100vh 的 2D/3D/2.5D 数字孪生驾驶舱大屏（HTML/Canvas/SVG/Three.js/ECharts），按场景分类风格（通用 G1–G5 + 警务 P1–P4）、离线 GeoJSON、可复用驾驶舱组件（2D/3D 地图、四引擎 ArcGIS 瓦片地图门面、粒子待机）、自适应密度，并内置内网/离线融合协议 | SKILL.md + INSTALL.md + 17 篇 references（舞台引擎、UI/图表、材质、素材管线、9 套风格预设、融合指南、intranet-local-profile）+ 4 份离线 GeoJSON + 13 份 vendor 内联示例 + 3 个组件预览页 + 审计脚本 + pinned vendor 字节 |
+| `cockpit-generator` | 设计并生成单文件、可交互、100vh 的 2D/3D/2.5D 数字孪生驾驶舱大屏（HTML/Canvas/SVG/Three.js/ECharts），按场景分类风格（通用 G1–G5 + 警务 P1–P4）、离线 GeoJSON、可复用驾驶舱组件（默认南宁市局底图、2D/3D 地图、四引擎 ArcGIS 瓦片地图门面、粒子待机）、自适应密度，并内置内网/离线融合协议 | SKILL.md + INSTALL.md + 17 篇 references（舞台引擎、UI/图表、材质、素材管线、9 套风格预设、融合指南、intranet-local-profile）+ 4 份离线 GeoJSON + 13 份 vendor 内联示例 + 4 个组件预览页 + 审计脚本 + pinned vendor 字节 |
 
 ### 两种运行模式
 
@@ -28,7 +28,7 @@ DeepSeek Harness 的 2D/3D/2.5D 数字孪生驾驶舱技能包（驾驶舱生成
 
 ### 已知限制与延后工作
 
-- 权威业务坐标系（WGS84/GCJ-02/CGCS2000）、GB28181/视频下钻协议、内网瓦片源均 deferred（D8），记录于 `references/intranet-local-profile.md` §6。
+- 权威业务坐标系（WGS84/GCJ-02/CGCS2000）、GB28181/视频下钻协议仍 deferred（D8）；南宁市局矢量瓦片服务已封装为默认底图（`components/map-nanning.js`，公安网内网 `71.30.82.91:8095`，本机不可达未实测），其他内网瓦片源按需覆盖 `baseUrl`/`tileUrl`。
 - three r128 → 宿主 pin 0.165.0 ESM 迁移为独立 follow-up（视觉重调隔离）。
 - china/world GeoJSON 待审图号合规审查后方可入团队默认。
 - 登记测试（`tests/skill.spec.ts`）导入 Host 载体入口，需已构建的 workspace lib（CI 构建），与 frontend-dev 载体套件一致；`tests/resources.spec.ts` 只读包文件，干净检出即可运行。

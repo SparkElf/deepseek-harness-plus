@@ -1,5 +1,7 @@
 # 驾驶舱地图统一组件（四引擎）
 
+**默认底图优先用 `components/map-nanning.md`**：`CockpitUI.nanningMap` 封装了南宁市局矢量瓦片地图的默认地址、EPSG:4490 与令牌自动续期（基于 `tile-map.js` 的 Leaflet 引擎），南宁服务不可用时才降级到默认瓦片底图且 POI 图层照常显示/搜索。需要任意 ArcGIS 服务地址或 MapLibre/esri/@arcgis/core 多引擎切换时再用本文件的门面。
+
 `components/map-core.js` 提供统一门面 `CockpitUI.map(container, opts)`，按 `opts.engine` 选择渲染引擎，自动降级 + 手动切换。四个引擎适配器各自注册到 `CockpitUI._mapEngines`：
 
 | 引擎 | 脚本 | 依赖（vendor） | 渲染 | 适用 |

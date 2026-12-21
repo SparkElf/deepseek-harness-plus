@@ -8,7 +8,7 @@ The 2D/3D/2.5D digital-twin cockpit skill pack (驾驶舱生成) for DeepSeek Ha
 
 | Skill | Purpose | Bundled resources |
 |---|---|---|
-| `cockpit-generator` | Design and generate single-file, interactive 100vh 2D/3D/2.5D digital-twin cockpit dashboards (HTML/Canvas/SVG/Three.js/ECharts) with scenario-categorized styles (General G1–G5 + Policing P1–P4), offline GeoJSON, reusable UI components (2D/3D maps, four-engine ArcGIS tile map facade, particle standby), adaptive density, and an intranet/offline fusion protocol | SKILL.md + INSTALL.md + 17 references (stage engines, UI/charts, materials, asset pipelines, 9 style presets, fusion guide, intranet-local-profile) + 4 offline GeoJSON assets + 13 vendor-inlined examples + 3 component preview pages + audit script + pinned vendor bytes |
+| `cockpit-generator` | Design and generate single-file, interactive 100vh 2D/3D/2.5D digital-twin cockpit dashboards (HTML/Canvas/SVG/Three.js/ECharts) with scenario-categorized styles (General G1–G5 + Policing P1–P4), offline GeoJSON, reusable UI components (default Nanning municipal basemap, 2D/3D maps, four-engine ArcGIS tile map facade, particle standby), adaptive density, and an intranet/offline fusion protocol | SKILL.md + INSTALL.md + 17 references (stage engines, UI/charts, materials, asset pipelines, 9 style presets, fusion guide, intranet-local-profile) + 4 offline GeoJSON assets + 13 vendor-inlined examples + 4 component preview pages + audit script + pinned vendor bytes |
 
 ### Two operating modes
 
@@ -28,7 +28,7 @@ The plugin owns the skill registration (bundled provider, including the absolute
 
 ### Known Limitations and Deferred Work
 
-- Authoritative business coordinate system (WGS84/GCJ-02/CGCS2000), GB28181/video drill-down protocol, and intranet tile server are deferred (D8); recorded in `references/intranet-local-profile.md` §6.
+- The authoritative business coordinate system (WGS84/GCJ-02/CGCS2000) and the GB28181/video drill-down protocol remain deferred (D8); the Nanning municipal vector tile service is shipped as the default basemap (`components/map-nanning.js`, intranet `71.30.82.91:8095`, not live-tested from this host), and other intranet tile sources override `baseUrl`/`tileUrl`.
 - three r128 → host pin 0.165.0 ESM migration is a separate follow-up (visual re-tuning isolated).
 - china/world GeoJSON awaits 审图号 compliance review before team-default inclusion.
 - The registration suite (`tests/skill.spec.ts`) imports the Host carrier entry and needs built workspace libs (CI builds them), like the frontend-dev carrier suite; `tests/resources.spec.ts` reads package files only and runs on a clean checkout.
