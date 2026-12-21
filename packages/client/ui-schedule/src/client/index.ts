@@ -30,6 +30,7 @@
 
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
+import type { MenuAction } from '@deepseek-ai/dsh-client-ui-context-menu/client'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
@@ -39,6 +40,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-tool/client'
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import type {} from '@deepseek-ai/dsh-api-remote-access/client'
 import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
+import { IconClockOutlineRegular, isNarrowViewport } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { RemoteFailure, RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
 import type {} from '@deepseek-ai/dsh-client-connection/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
@@ -60,6 +62,8 @@ import { TaskManagerPage, type TaskManagerInjected } from './TaskManagerPage.tsx
 import type { TaskDetailInjected } from './TaskDetail.tsx'
 import { TaskManagerIcon } from './TaskManagerIcon.tsx'
 import { sessionLinkState } from './session-link.ts'
+import { taskName } from './schedule-format.ts'
+import { selectSessionScheduleFacts } from './session-schedule-state.ts'
 import { en, ja, es, fr, de, ru, pt, NS, zh, type ScheduleCatalogKey } from './locales.ts'
 import { en as managerEn, ja as managerJa, es as managerEs, fr as managerFr, de as managerDe, ru as managerRu, pt as managerPt, zh as managerZh, type TaskManagerKey } from './task-manager-locales.ts'
 
@@ -282,6 +286,46 @@ export function apply(ctx: ClientContext): void {
         }),
       }, ScheduleCatalogAction),
     )
+    // The narrow header hides the inline clock entry, so the More menu lists
+    // the Session's active tasks (and retries a failed read) with the same
+    // detail-opening action.
+    const menuFiber = ctx.inject(['contextMenus'], (menuCtx) => {
+      const tCatalog = menuCtx.locale.bind(NS)
+      menuCtx.slots.inject('contextMenu.icon', () => menuCtx.slots.register({
+        name: 'contextMenu.icon', key: 'schedule.clock',
+      }, IconClockOutlineRegular))
+      menuCtx.effect(() => menuCtx.contextMenus.register({
+        id: 'schedule.header.catalog', target: 'sessionHeader', order: 20,
+        observe: () => [manager.hooks.catalog, menuCtx.locale],
+        resolve: ({ sessionId }) => {
+          if (!isNarrowViewport()) return []
+          const snapshot = manager.hooks.catalog.getSnapshot()
+          const { records } = selectSessionScheduleFacts(snapshot, sessionId)
+          if (records.length === 0 && snapshot.status !== 'error') return []
+          const openTaskDetail = (id: ScheduleId): void => {
+            ctx.sidebarRight.openTab(SCHEDULE_TASK_KIND, { params: { sessionId, id } })
+          }
+          const first = records[0]
+          if (snapshot.status === 'ready' && records.length === 1 && first !== undefined) {
+            return [{
+              id: 'schedule', label: tCatalog('trigger.one', { count: 1 }),
+              icon: { key: 'schedule.clock' }, run: () => { openTaskDetail(first.id) },
+            }]
+          }
+          const label = records.length === 0
+            ? tCatalog('trigger.label')
+            : tCatalog(records.length === 1 ? 'trigger.one' : 'trigger.other', { count: records.length })
+          const children: MenuAction[] = records.map(record => ({
+            id: `task:${record.id}`, label: taskName(record), run: () => { openTaskDetail(record.id) },
+          }))
+          if (snapshot.status === 'error') {
+            children.push({ id: 'retry', label: tCatalog('list.retry'), run: () => { void manager.onRetry() } })
+          }
+          return [{ id: 'schedule', label, icon: { key: 'schedule.clock' }, children }]
+        },
+      }), 'ui-schedule: header overflow schedule menu')
+    })
+    yield () => { void menuFiber.dispose() }
     yield ctx.slots.inject('sidebar.session.row.leading', () => ctx.slots.register({
       name: 'sidebar.session.row.leading',
       id: 'schedule-mark',

@@ -1,0 +1,475 @@
+diff --git a/packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css b/packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css
+index 59b93acc1f..85b29909b1 100644
+--- a/packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css
++++ b/packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css
+@@ -229,6 +229,31 @@
+   :global(html:not([data-platform])) .tabs {
+     padding-left: 0;
+   }
++
++  /* Narrow header: the title keeps the row, and the utilities, action chips,
++     and corner toggle move into the More menu (their overflowing entries are
++     data rows contributed for the sessionHeader target). The inline seats stay
++     mounted so their effects (terminal watches, activity counts) keep running;
++     only their paint is hidden. The More trigger is a factory slot, not a
++     `data-slot-item` entry, so it stays visible. */
++  .headerActions {
++    display: none;
++  }
++
++  .headerUtilities {
++    gap: 0;
++    margin-left: 8px;
++  }
++
++  /* Slot list rows carry an inline display: contents anchor, so the row's
++     rendered component — not the anchor — takes the hide. */
++  .headerUtilities [data-slot-item] > * {
++    display: none;
++  }
++
++  .headerCorner {
++    display: none;
++  }
+ }
+ 
+ .viewTabs {
+diff --git a/packages/client/ui-conversation/tests/header-styles.client.spec.ts b/packages/client/ui-conversation/tests/header-styles.client.spec.ts
+index 4be70c648d..a85b14ad10 100644
+--- a/packages/client/ui-conversation/tests/header-styles.client.spec.ts
++++ b/packages/client/ui-conversation/tests/header-styles.client.spec.ts
+@@ -11,6 +11,15 @@ describe('conversation header geometry', () => {
+     expect(narrow).toContain('padding-left: 0')
+   })
+ 
++  it('folds the header utilities, action chips, and corner toggle into More on narrow viewports', () => {
++    const narrow = /@media \(max-width: 767px\) \{([\s\S]*?)\n\}/.exec(css)?.[1]
++    expect(narrow).toMatch(/\.headerActions\s*\{\s*display: none;/u)
++    expect(narrow).toMatch(/\.headerUtilities \[data-slot-item\] > \*\s*\{\s*display: none;/u)
++    expect(narrow).toMatch(/\.headerCorner\s*\{\s*display: none;/u)
++    // The More trigger is the contextMenu.button factory (not a slot item), so it stays painted.
++    expect(narrow).not.toContain('[data-slot-factory]')
++  })
++
+   it('keeps the single-line header at the shared 76px height', () => {
+     expect(css.match(/\.header\s*\{([^}]*)\}/)?.[1]).toContain('min-height: 76px')
+     expect(css.match(/\.viewTabs\s*\{([^}]*)\}/)?.[1]).toContain('min-height: 25px')
+diff --git a/packages/client/ui-primitives/src/client/index.ts b/packages/client/ui-primitives/src/client/index.ts
+index 2308e69096..c42f7fed29 100644
+--- a/packages/client/ui-primitives/src/client/index.ts
++++ b/packages/client/ui-primitives/src/client/index.ts
+@@ -50,6 +50,7 @@ export { usePointerGrace } from './pointer-grace.ts'
+ export { ShortcutKeys } from './ShortcutKeys.tsx'
+ export { observeComposition } from './keyboard-composition.ts'
+ export { focusWithoutRing, isMobileDevice } from './focus.ts'
++export { isNarrowViewport, NARROW_VIEWPORT_QUERY } from './viewport.ts'
+ export { closeTopModal, isBehindModal, modalSelector, useModalLayer } from './useModalLayer.ts'
+ export { Modal } from './Modal.tsx'
+ export { RiskConfirmation } from './RiskConfirmation.tsx'
+diff --git a/packages/client/ui-primitives/src/client/viewport.ts b/packages/client/ui-primitives/src/client/viewport.ts
+new file mode 100644
+index 0000000000..9c334496e8
+--- /dev/null
++++ b/packages/client/ui-primitives/src/client/viewport.ts
+@@ -0,0 +1,21 @@
++/** Viewport-width queries shared by components that select behavior, not styles. */
++
++/**
++ * Media query for the narrow layout below the shell's 768px sidebar-drawer
++ * breakpoint (`SIDEBAR_DRAWER_BREAKPOINT` in ui-layout); client styles use the
++ * matching `@media (max-width: 767px)` rule.
++ */
++export const NARROW_VIEWPORT_QUERY = '(max-width: 767px)'
++
++/**
++ * Whether the page currently matches the narrow layout viewport.
++ * Use it for structural or behavioral choices that CSS cannot express, such as
++ * which menu actions to offer; style-only differences belong in `@media`.
++ * Environments without `matchMedia` (jsdom) answer false.
++ * @returns whether the viewport is narrower than the shell's drawer breakpoint.
++ */
++export function isNarrowViewport(): boolean {
++  return typeof window !== 'undefined'
++    && typeof window.matchMedia === 'function'
++    && window.matchMedia(NARROW_VIEWPORT_QUERY).matches
++}
+diff --git a/packages/client/ui-schedule/package.json b/packages/client/ui-schedule/package.json
+index 5f539906eb..d845015644 100644
+--- a/packages/client/ui-schedule/package.json
++++ b/packages/client/ui-schedule/package.json
+@@ -63,6 +63,7 @@
+     "@deepseek-ai/dsh-client-locale": "workspace:*",
+     "@deepseek-ai/dsh-client-store": "workspace:*",
+     "@deepseek-ai/dsh-client-test-runtime": "workspace:*",
++    "@deepseek-ai/dsh-client-ui-context-menu": "workspace:*",
+     "@deepseek-ai/dsh-client-ui-conversation": "workspace:*",
+     "@deepseek-ai/dsh-client-ui-layout": "workspace:*",
+     "@deepseek-ai/dsh-client-ui-primitives": "workspace:*",
+diff --git a/packages/client/ui-schedule/src/client/index.ts b/packages/client/ui-schedule/src/client/index.ts
+index 59aa484ed3..2fd2eed3ec 100644
+--- a/packages/client/ui-schedule/src/client/index.ts
++++ b/packages/client/ui-schedule/src/client/index.ts
+@@ -30,6 +30,7 @@
+ 
+ import type { Context as ClientContext } from '@deepseek-ai/cordis'
+ import type {} from '@deepseek-ai/dsh-client-locale/client'
++import type { MenuAction } from '@deepseek-ai/dsh-client-ui-context-menu/client'
+ import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
+ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
+ import type {} from '@deepseek-ai/dsh-client-ui-session/client'
+@@ -39,6 +40,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-tool/client'
+ import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
+ import type {} from '@deepseek-ai/dsh-api-remote-access/client'
+ import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
++import { IconClockOutlineRegular, isNarrowViewport } from '@deepseek-ai/dsh-client-ui-primitives/client'
+ import type { RemoteFailure, RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
+ import type {} from '@deepseek-ai/dsh-client-connection/client'
+ import type { SessionId } from '@deepseek-ai/dsh-session/types'
+@@ -60,6 +62,8 @@ import { TaskManagerPage, type TaskManagerInjected } from './TaskManagerPage.tsx
+ import type { TaskDetailInjected } from './TaskDetail.tsx'
+ import { TaskManagerIcon } from './TaskManagerIcon.tsx'
+ import { sessionLinkState } from './session-link.ts'
++import { taskName } from './schedule-format.ts'
++import { selectSessionScheduleFacts } from './session-schedule-state.ts'
+ import { en, ja, es, fr, de, ru, pt, NS, zh, type ScheduleCatalogKey } from './locales.ts'
+ import { en as managerEn, ja as managerJa, es as managerEs, fr as managerFr, de as managerDe, ru as managerRu, pt as managerPt, zh as managerZh, type TaskManagerKey } from './task-manager-locales.ts'
+ 
+@@ -282,6 +286,46 @@ export function apply(ctx: ClientContext): void {
+         }),
+       }, ScheduleCatalogAction),
+     )
++    // The narrow header hides the inline clock entry, so the More menu lists
++    // the Session's active tasks (and retries a failed read) with the same
++    // detail-opening action.
++    const menuFiber = ctx.inject(['contextMenus'], (menuCtx) => {
++      const tCatalog = menuCtx.locale.bind(NS)
++      menuCtx.slots.inject('contextMenu.icon', () => menuCtx.slots.register({
++        name: 'contextMenu.icon', key: 'schedule.clock',
++      }, IconClockOutlineRegular))
++      menuCtx.effect(() => menuCtx.contextMenus.register({
++        id: 'schedule.header.catalog', target: 'sessionHeader', order: 20,
++        observe: () => [manager.hooks.catalog, menuCtx.locale],
++        resolve: ({ sessionId }) => {
++          if (!isNarrowViewport()) return []
++          const snapshot = manager.hooks.catalog.getSnapshot()
++          const { records } = selectSessionScheduleFacts(snapshot, sessionId)
++          if (records.length === 0 && snapshot.status !== 'error') return []
++          const openTaskDetail = (id: ScheduleId): void => {
++            ctx.sidebarRight.openTab(SCHEDULE_TASK_KIND, { params: { sessionId, id } })
++          }
++          const first = records[0]
++          if (snapshot.status === 'ready' && records.length === 1 && first !== undefined) {
++            return [{
++              id: 'schedule', label: tCatalog('trigger.one', { count: 1 }),
++              icon: { key: 'schedule.clock' }, run: () => { openTaskDetail(first.id) },
++            }]
++          }
++          const label = records.length === 0
++            ? tCatalog('trigger.label')
++            : tCatalog(records.length === 1 ? 'trigger.one' : 'trigger.other', { count: records.length })
++          const children: MenuAction[] = records.map(record => ({
++            id: `task:${record.id}`, label: taskName(record), run: () => { openTaskDetail(record.id) },
++          }))
++          if (snapshot.status === 'error') {
++            children.push({ id: 'retry', label: tCatalog('list.retry'), run: () => { void manager.onRetry() } })
++          }
++          return [{ id: 'schedule', label, icon: { key: 'schedule.clock' }, children }]
++        },
++      }), 'ui-schedule: header overflow schedule menu')
++    })
++    yield () => { void menuFiber.dispose() }
+     yield ctx.slots.inject('sidebar.session.row.leading', () => ctx.slots.register({
+       name: 'sidebar.session.row.leading',
+       id: 'schedule-mark',
+diff --git a/packages/client/ui-session-panel/src/client/index.ts b/packages/client/ui-session-panel/src/client/index.ts
+index 64cce3ce73..f6df744460 100644
+--- a/packages/client/ui-session-panel/src/client/index.ts
++++ b/packages/client/ui-session-panel/src/client/index.ts
+@@ -9,7 +9,9 @@
+  */
+ import type { Context as ClientContext } from '@deepseek-ai/cordis'
+ import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
++import { IconFlatListOutlineRegular, isNarrowViewport } from '@deepseek-ai/dsh-client-ui-primitives/client'
+ import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
++import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
+ import type {} from '@deepseek-ai/dsh-client-ui-chat/client'
+ import type { RemoteHostFacts } from '@deepseek-ai/dsh-api-remotes/client'
+ import type {} from '@deepseek-ai/dsh-client-connection/client'
+@@ -27,7 +29,7 @@ import { ENVIRONMENT_SECTION_ID, sectionSource } from './sections.ts'
+ import type {
+   ProjectRowInjected, SessionPanelInjected, SessionPanelToggleInjected,
+ } from './slots.ts'
+-import { SessionPanelState } from './visibility.ts'
++import { presentationOf, SessionPanelState } from './visibility.ts'
+ import { de, en, es, fr, ja, NS, pt, ru, zh, type SessionPanelKey } from './locales.ts'
+ 
+ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+@@ -104,6 +106,36 @@ export function apply(ctx: ClientContext): void {
+     }),
+   }, SessionPanelToggle))
+ 
++  // The narrow header folds the inline toggle into the More menu; the entry
++  // carries the same running-work summary the button's island shows.
++  ctx.inject(['contextMenus'], (menuCtx) => {
++    menuCtx.slots.inject('contextMenu.icon', () => menuCtx.slots.register({
++      name: 'contextMenu.icon', key: 'session-panel.toggle',
++    }, IconFlatListOutlineRegular))
++    menuCtx.effect(() => menuCtx.contextMenus.register({
++      id: 'session-panel.header-toggle', target: 'sessionHeader', order: 30,
++      observe: () => [state.visibility, state.dockable, island, ctx.locale],
++      resolve: ({ sessionId }) => {
++        if (!isNarrowViewport()) return []
++        const dockable = state.dockable.getSnapshot().get(sessionId)
++        const available = dockable !== undefined
++        const open = available && presentationOf(dockable === true, state.visibility.getSnapshot(), sessionId) !== 'hidden'
++        const base = t(available ? (open ? 'toggle.hide' : 'toggle.show') : 'toggle.unavailable')
++        const running = available && !open
++          ? (island.getSnapshot().get(sessionId) ?? []).filter(part => part.count !== 0)
++          : []
++        const summary = running.map(({ title, count }) => count === undefined
++          ? title
++          : t('island.part', { title, count })).join(t('island.separator'))
++        return [{
++          id: 'toggle', label: summary === '' ? base : `${base} ${summary}`,
++          icon: { key: 'session-panel.toggle' }, disabled: !available,
++          run: () => { state.toggle(sessionId) },
++        }]
++      },
++    }), 'ui-session-panel: header overflow toggle menu')
++  })
++
+   ctx.slots.inject('conversation.chat.aside', () => ctx.slots.register({
+     name: 'conversation.chat.aside',
+     locale: NS,
+diff --git a/packages/client/ui-sidebar-right/src/client/index.ts b/packages/client/ui-sidebar-right/src/client/index.ts
+index 6e7014f28c..4953c639ab 100644
+--- a/packages/client/ui-sidebar-right/src/client/index.ts
++++ b/packages/client/ui-sidebar-right/src/client/index.ts
+@@ -1,4 +1,6 @@
+-import { IconCloseOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
++import {
++  IconCloseOutlineRegular, IconPanelLeftOutlineRegular, isNarrowViewport,
++} from '@deepseek-ai/dsh-client-ui-primitives/client'
+ import { TabMenuContent } from './shell/TabMenuContent.tsx'
+ import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
+ /**
+@@ -140,6 +142,9 @@ export function apply(ctx: ClientContext): void {
+   ctx.effect(() => ctx.slots.inject('contextMenu.icon', () => ctx.slots.register({
+     name: 'contextMenu.icon', key: 'sidebar.close',
+   }, IconCloseOutlineRegular)), 'sidebar: menu icon')
++  ctx.effect(() => ctx.slots.inject('contextMenu.icon', () => ctx.slots.register({
++    name: 'contextMenu.icon', key: 'sidebar.expand',
++  }, IconPanelLeftOutlineRegular)), 'sidebar: expand menu icon')
+   ctx.effect(() => ctx.slots.inject('contextMenu.content', () => ctx.slots.register({
+     name: 'contextMenu.content', key: 'tab',
+     children: { 'sidebar.right.tab.menu.item': { kind: 'list', scope: 'session' } },
+@@ -259,6 +264,16 @@ export function apply(ctx: ClientContext): void {
+       store,
+       inject: () => ({ hooks: { shortcuts: ctx.shortcuts.catalog } }),
+     }, ExpandButton))
++    // The narrow header hides the corner toggle, so its More menu reopens the
++    // collapsed panel through the same navigation face.
++    const disposeExpandMenu = ctx.effect(() => ctx.contextMenus.register({
++      id: 'sidebar.right.expand.header', target: 'sessionHeader', order: 40,
++      observe: () => [ctx.locale],
++      resolve: () => isNarrowViewport() && !controller.isExpanded() ? [{
++        id: 'expand', label: t('chrome.expandAria'), icon: { key: 'sidebar.expand' },
++        run: () => { controller.toggleExpanded() },
++      }] : [],
++    }), 'ui-sidebar-right: header overflow expand menu')
+     // Stage two for the guide: it declares the chain child it hosts and reads
+     // the registry's entry boxes, which an ordinary type has no reason to do.
+     const guidePins = createGuidePins()
+@@ -296,6 +311,7 @@ export function apply(ctx: ClientContext): void {
+     return () => {
+       disposeGuideTitle()
+       disposeGuide()
++      disposeExpandMenu()
+       disposeExpand()
+       disposeSeat()
+       for (const dispose of disposeTypes.reverse()) dispose()
+diff --git a/packages/client/ui-sidebar-right/tests/apply.client.spec.ts b/packages/client/ui-sidebar-right/tests/apply.client.spec.ts
+index 03307a2acb..c94eabcfe7 100644
+--- a/packages/client/ui-sidebar-right/tests/apply.client.spec.ts
++++ b/packages/client/ui-sidebar-right/tests/apply.client.spec.ts
+@@ -11,7 +11,7 @@
+ import { describe, expect, it, onTestFinished, vi } from 'vitest'
+ import { Context } from '@deepseek-ai/cordis'
+ import { MenuRegistry } from '@deepseek-ai/dsh-client-ui-context-menu/src/client/registry.ts'
+-import { IconCloseOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
++import { IconCloseOutlineRegular, IconPanelLeftOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+ import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+ import type { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
+ import type { SessionId } from '@deepseek-ai/dsh-session/types'
+@@ -139,6 +139,7 @@ describe('ui-sidebar-right apply', () => {
+     // The guide body binds the dictionary for its More card; the chip title draws no product copy.
+     expect(registered.map(entry => [entry.name, entry.key, entry.locale, entry.component])).toEqual([
+       ['contextMenu.icon', 'sidebar.close', undefined, IconCloseOutlineRegular],
++      ['contextMenu.icon', 'sidebar.expand', undefined, IconPanelLeftOutlineRegular],
+       ['contextMenu.content', 'tab', undefined, TabMenuContent],
+       ['rightbar', undefined, undefined, RightbarRoot],
+       ['rightbar.session', undefined, 'sidebarRight', RightbarSeat],
+@@ -354,7 +355,7 @@ describe('ui-sidebar-right apply', () => {
+     expect(dictionaries.size).toBe(0)
+     await ctx.plugin({ inject: [...inject], apply }).await()
+     expect(ctx.sidebarRightTabs.get('guide')?.id).toBe(GUIDE_ID)
+-    expect(registered).toHaveLength(7)
++    expect(registered).toHaveLength(8)
+   })
+ })
+ 
+diff --git a/packages/experimental/liveshare/src/client/ShareAction.tsx b/packages/experimental/liveshare/src/client/ShareAction.tsx
+index 17746c2e04..c54c1d6185 100644
+--- a/packages/experimental/liveshare/src/client/ShareAction.tsx
++++ b/packages/experimental/liveshare/src/client/ShareAction.tsx
+@@ -7,7 +7,9 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
+ import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
+ import type {} from '@deepseek-ai/dsh-client-ui-session/client'
+ import { LiveshareManageSharesDialog } from './ManageSharesDialog.tsx'
+-import { openManagedSession, rememberManagedShare, takeManagedShare } from './share-navigation.ts'
++import {
++  openManagedSession, rememberManagedShare, subscribeShareDialogRequests, takeManagedShare, takeShareDialogRequest,
++} from './share-navigation.ts'
+ import { LiveshareShareDialog } from './ShareDialog.tsx'
+ import type { NS } from './locales.ts'
+ import type { OwnerShares } from './owner-shares.ts'
+@@ -38,6 +40,16 @@ export function LiveshareShareAction({ sessionId, useSessions, shares, t }: Live
+     if (takeManagedShare(sessionId)) setView('share')
+   }, [sessionId])
+ 
++  useEffect(() => {
++    const openRequested = (): void => {
++      if (!takeShareDialogRequest(sessionId)) return
++      setManagedShare(undefined)
++      setView('share')
++    }
++    openRequested()
++    return subscribeShareDialogRequests(openRequested)
++  }, [sessionId])
++
+   useEffect(() => {
+     if (view === 'closed' || defaultRelay !== '') return
+     let cancelled = false
+diff --git a/packages/experimental/liveshare/src/client/index.ts b/packages/experimental/liveshare/src/client/index.ts
+index 0030fdddc0..521240f33d 100644
+--- a/packages/experimental/liveshare/src/client/index.ts
++++ b/packages/experimental/liveshare/src/client/index.ts
+@@ -14,15 +14,17 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
+ import liveshareSharesRemote from '@deepseek-ai/dsh-experimental-liveshare/remote'
+ import type {} from '@deepseek-ai/dsh-api-remotes/client'
+ import type {} from '@deepseek-ai/dsh-client-locale/client'
++import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
+ import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
+ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
+ import type {} from '@deepseek-ai/dsh-client-ui-session/client'
+ import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
++import { IconLinkOutlineRegular, isNarrowViewport } from '@deepseek-ai/dsh-client-ui-primitives/client'
+ import { LIVESHARE_VIEWER_GLOBAL } from '../viewer-channel.ts'
+ import { LiveshareShareAction } from './ShareAction.tsx'
+ import type { OwnerShares } from './owner-shares.ts'
+ import { forgetOwnerDisplay, rememberOwnerIdentity } from './owner-display.ts'
+-import { setManagedShareOpener } from './share-navigation.ts'
++import { requestShareDialog, setManagedShareOpener } from './share-navigation.ts'
+ import { de, en, es, fr, ja, NS, pt, ru, zh, type LiveshareKey } from './locales.ts'
+ import { SharedSessionOrigin, shareViewerAuthor } from './user-origin.tsx'
+ import * as viewerBrand from './viewer-brand.tsx'
+@@ -106,6 +108,22 @@ export async function apply(ctx: ClientContext): Promise<() => Promise<void>> {
+           inject: () => ({ shares }),
+         }, LiveshareShareAction),
+       )
++      // The narrow header hides the inline Share button, so its More menu
++      // offers the same dialog while the viewport matches the mobile layout.
++      scope.inject(['contextMenus'], (menuCtx) => {
++        const t = menuCtx.locale.bind(NS)
++        menuCtx.slots.inject('contextMenu.icon', () => menuCtx.slots.register({
++          name: 'contextMenu.icon', key: 'liveshare.share',
++        }, IconLinkOutlineRegular))
++        menuCtx.effect(() => menuCtx.contextMenus.register({
++          id: 'liveshare.share.header', target: 'sessionHeader', order: 10,
++          observe: () => [menuCtx.locale],
++          resolve: ({ sessionId }) => isNarrowViewport() ? [{
++            id: 'share', label: t('header.action'), icon: { key: 'liveshare.share' },
++            run: () => { requestShareDialog(sessionId) },
++          }] : [],
++        }), 'liveshare: header overflow share menu')
++      })
+     })
+   })
+   await transport
+diff --git a/packages/experimental/liveshare/src/client/share-navigation.ts b/packages/experimental/liveshare/src/client/share-navigation.ts
+index fcf1f093ca..99d7c2fbe9 100644
+--- a/packages/experimental/liveshare/src/client/share-navigation.ts
++++ b/packages/experimental/liveshare/src/client/share-navigation.ts
+@@ -42,3 +42,36 @@ export function takeManagedShare(sessionId: string): boolean {
+ export function forgetManagedShare(): void {
+   pending = undefined
+ }
++
++/** Sessions whose mounted header action should open the Share dialog once it checks. */
++const dialogRequests = new Set<string>()
++const dialogRequestListeners = new Set<() => void>()
++
++/**
++ * Ask the mounted Session-header Share action to open its dialog. Used by the
++ * narrow header's More menu, where the Share button itself is hidden.
++ * @param sessionId - Session whose Share action should open the dialog.
++ */
++export function requestShareDialog(sessionId: string): void {
++  dialogRequests.add(sessionId)
++  for (const listener of [...dialogRequestListeners]) listener()
++}
++
++/**
++ * Observe Share dialog requests so a mounted header action opens on arrival.
++ * @param listener - called after a request is recorded.
++ * @returns idempotent unsubscribe.
++ */
++export function subscribeShareDialogRequests(listener: () => void): () => void {
++  dialogRequestListeners.add(listener)
++  return () => { dialogRequestListeners.delete(listener) }
++}
++
++/**
++ * Consume this Session's pending Share dialog request, if any.
++ * @param sessionId - Session whose header action is checking.
++ * @returns true when the dialog should open.
++ */
++export function takeShareDialogRequest(sessionId: string): boolean {
++  return dialogRequests.delete(sessionId)
++}
+diff --git a/packages/experimental/liveshare/tests/share-action.client.spec.tsx b/packages/experimental/liveshare/tests/share-action.client.spec.tsx
+index b8460e72c5..5d8c326277 100644
+--- a/packages/experimental/liveshare/tests/share-action.client.spec.tsx
++++ b/packages/experimental/liveshare/tests/share-action.client.spec.tsx
+@@ -7,14 +7,14 @@
+ import { Context } from '@deepseek-ai/cordis'
+ import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
+ import type { SessionId } from '@deepseek-ai/dsh-session/types'
+-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
++import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+ import type { ReactNode } from 'react'
+ import { afterEach, describe, expect, it, vi } from 'vitest'
+ import { LiveshareShareAction } from '../src/client/ShareAction.tsx'
+ import { en, NS, zh } from '../src/client/locales.ts'
+ import type { OwnerShares } from '../src/client/owner-shares.ts'
+ import { accepted, ownerSharesDouble, refused } from './owner-shares-double.client.ts'
+-import { rememberManagedShare, setManagedShareOpener } from '../src/client/share-navigation.ts'
++import { rememberManagedShare, requestShareDialog, setManagedShareOpener } from '../src/client/share-navigation.ts'
+ 
+ const SESSION = 'owner-session' as SessionId
+ 
+@@ -100,6 +100,14 @@ describe('Session header Share action', () => {
+     await waitFor(() => { expect(screen.getByText(zh['dialog.title'])).toBeTruthy() })
+   })
+ 
++  it('opens the share dialog when the header More menu requests it for this Session', async () => {
++    const { shares } = ownerSharesDouble()
++    renderAction(shares)
++    expect(screen.queryByText(zh['dialog.title'])).toBeNull()
++    act(() => { requestShareDialog(SESSION) })
++    await waitFor(() => { expect(screen.getByText(zh['dialog.title'])).toBeTruthy() })
++  })
++
+   it('opens the dialog for a Session the list has not published, titled by its id', async () => {
+     const { shares } = ownerSharesDouble()
+     renderAction(shares, list())

@@ -1,4 +1,6 @@
-import { IconCloseOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import {
+  IconCloseOutlineRegular, IconPanelLeftOutlineRegular, isNarrowViewport,
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { TabMenuContent } from './shell/TabMenuContent.tsx'
 import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
 /**
@@ -140,6 +142,9 @@ export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.slots.inject('contextMenu.icon', () => ctx.slots.register({
     name: 'contextMenu.icon', key: 'sidebar.close',
   }, IconCloseOutlineRegular)), 'sidebar: menu icon')
+  ctx.effect(() => ctx.slots.inject('contextMenu.icon', () => ctx.slots.register({
+    name: 'contextMenu.icon', key: 'sidebar.expand',
+  }, IconPanelLeftOutlineRegular)), 'sidebar: expand menu icon')
   ctx.effect(() => ctx.slots.inject('contextMenu.content', () => ctx.slots.register({
     name: 'contextMenu.content', key: 'tab',
     children: { 'sidebar.right.tab.menu.item': { kind: 'list', scope: 'session' } },
@@ -259,6 +264,16 @@ export function apply(ctx: ClientContext): void {
       store,
       inject: () => ({ hooks: { shortcuts: ctx.shortcuts.catalog } }),
     }, ExpandButton))
+    // The narrow header hides the corner toggle, so its More menu reopens the
+    // collapsed panel through the same navigation face.
+    const disposeExpandMenu = ctx.effect(() => ctx.contextMenus.register({
+      id: 'sidebar.right.expand.header', target: 'sessionHeader', order: 40,
+      observe: () => [ctx.locale],
+      resolve: () => isNarrowViewport() && !controller.isExpanded() ? [{
+        id: 'expand', label: t('chrome.expandAria'), icon: { key: 'sidebar.expand' },
+        run: () => { controller.toggleExpanded() },
+      }] : [],
+    }), 'ui-sidebar-right: header overflow expand menu')
     // Stage two for the guide: it declares the chain child it hosts and reads
     // the registry's entry boxes, which an ordinary type has no reason to do.
     const guidePins = createGuidePins()
@@ -296,6 +311,7 @@ export function apply(ctx: ClientContext): void {
     return () => {
       disposeGuideTitle()
       disposeGuide()
+      disposeExpandMenu()
       disposeExpand()
       disposeSeat()
       for (const dispose of disposeTypes.reverse()) dispose()

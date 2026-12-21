@@ -3205,6 +3205,31 @@
           },
           "file": "./patches/residual-packages-session-session-persistence-sqlite.patch",
           "retireWhen": "官方同步 session-persistence-sqlite 的 agentId/codec 改动后退役"
+        },
+        {
+          "id": "mobile-header-overflow",
+          "dsh": ">=0.3.0-rc.2",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-primitives/",
+              "packages/client/ui-conversation/",
+              "packages/client/ui-schedule/",
+              "packages/client/ui-session-panel/",
+              "packages/client/ui-sidebar-right/",
+              "packages/experimental/liveshare/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-primitives",
+              "@deepseek-ai/dsh-client-ui-conversation",
+              "@deepseek-ai/dsh-client-ui-schedule",
+              "@deepseek-ai/dsh-client-ui-session-panel",
+              "@deepseek-ai/dsh-client-ui-sidebar-right",
+              "@deepseek-ai/dsh-experimental-liveshare"
+            ]
+          },
+          "file": "./patches/mobile-header-overflow.patch",
+          "retireWhen": "官方移动端会话顶栏原生把分享、自动化任务、会话面板与右侧边栏入口收进更多菜单后退役"
         }
       ]
     },

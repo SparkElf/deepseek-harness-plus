@@ -7,14 +7,14 @@
 import { Context } from '@deepseek-ai/cordis'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LiveshareShareAction } from '../src/client/ShareAction.tsx'
 import { en, NS, zh } from '../src/client/locales.ts'
 import type { OwnerShares } from '../src/client/owner-shares.ts'
 import { accepted, ownerSharesDouble, refused } from './owner-shares-double.client.ts'
-import { rememberManagedShare, setManagedShareOpener } from '../src/client/share-navigation.ts'
+import { rememberManagedShare, requestShareDialog, setManagedShareOpener } from '../src/client/share-navigation.ts'
 
 const SESSION = 'owner-session' as SessionId
 
@@ -97,6 +97,14 @@ describe('Session header Share action', () => {
     rememberManagedShare(SESSION)
     const { shares } = ownerSharesDouble()
     renderAction(shares)
+    await waitFor(() => { expect(screen.getByText(zh['dialog.title'])).toBeTruthy() })
+  })
+
+  it('opens the share dialog when the header More menu requests it for this Session', async () => {
+    const { shares } = ownerSharesDouble()
+    renderAction(shares)
+    expect(screen.queryByText(zh['dialog.title'])).toBeNull()
+    act(() => { requestShareDialog(SESSION) })
     await waitFor(() => { expect(screen.getByText(zh['dialog.title'])).toBeTruthy() })
   })
 

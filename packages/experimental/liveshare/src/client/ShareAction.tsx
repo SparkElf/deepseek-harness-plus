@@ -7,7 +7,9 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import { LiveshareManageSharesDialog } from './ManageSharesDialog.tsx'
-import { openManagedSession, rememberManagedShare, takeManagedShare } from './share-navigation.ts'
+import {
+  openManagedSession, rememberManagedShare, subscribeShareDialogRequests, takeManagedShare, takeShareDialogRequest,
+} from './share-navigation.ts'
 import { LiveshareShareDialog } from './ShareDialog.tsx'
 import type { NS } from './locales.ts'
 import type { OwnerShares } from './owner-shares.ts'
@@ -36,6 +38,16 @@ export function LiveshareShareAction({ sessionId, useSessions, shares, t }: Live
 
   useEffect(() => {
     if (takeManagedShare(sessionId)) setView('share')
+  }, [sessionId])
+
+  useEffect(() => {
+    const openRequested = (): void => {
+      if (!takeShareDialogRequest(sessionId)) return
+      setManagedShare(undefined)
+      setView('share')
+    }
+    openRequested()
+    return subscribeShareDialogRequests(openRequested)
   }, [sessionId])
 
   useEffect(() => {

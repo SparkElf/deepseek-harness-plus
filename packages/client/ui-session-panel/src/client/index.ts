@@ -9,7 +9,9 @@
  */
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
+import { IconFlatListOutlineRegular, isNarrowViewport } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
 import type {} from '@deepseek-ai/dsh-client-ui-chat/client'
 import type { RemoteHostFacts } from '@deepseek-ai/dsh-api-remotes/client'
 import type {} from '@deepseek-ai/dsh-client-connection/client'
@@ -27,7 +29,7 @@ import { ENVIRONMENT_SECTION_ID, sectionSource } from './sections.ts'
 import type {
   ProjectRowInjected, SessionPanelInjected, SessionPanelToggleInjected,
 } from './slots.ts'
-import { SessionPanelState } from './visibility.ts'
+import { presentationOf, SessionPanelState } from './visibility.ts'
 import { de, en, es, fr, ja, NS, pt, ru, zh, type SessionPanelKey } from './locales.ts'
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
@@ -103,6 +105,36 @@ export function apply(ctx: ClientContext): void {
       watchIsland: sessionId => activities.hold(sessionId),
     }),
   }, SessionPanelToggle))
+
+  // The narrow header folds the inline toggle into the More menu; the entry
+  // carries the same running-work summary the button's island shows.
+  ctx.inject(['contextMenus'], (menuCtx) => {
+    menuCtx.slots.inject('contextMenu.icon', () => menuCtx.slots.register({
+      name: 'contextMenu.icon', key: 'session-panel.toggle',
+    }, IconFlatListOutlineRegular))
+    menuCtx.effect(() => menuCtx.contextMenus.register({
+      id: 'session-panel.header-toggle', target: 'sessionHeader', order: 30,
+      observe: () => [state.visibility, state.dockable, island, ctx.locale],
+      resolve: ({ sessionId }) => {
+        if (!isNarrowViewport()) return []
+        const dockable = state.dockable.getSnapshot().get(sessionId)
+        const available = dockable !== undefined
+        const open = available && presentationOf(dockable === true, state.visibility.getSnapshot(), sessionId) !== 'hidden'
+        const base = t(available ? (open ? 'toggle.hide' : 'toggle.show') : 'toggle.unavailable')
+        const running = available && !open
+          ? (island.getSnapshot().get(sessionId) ?? []).filter(part => part.count !== 0)
+          : []
+        const summary = running.map(({ title, count }) => count === undefined
+          ? title
+          : t('island.part', { title, count })).join(t('island.separator'))
+        return [{
+          id: 'toggle', label: summary === '' ? base : `${base} ${summary}`,
+          icon: { key: 'session-panel.toggle' }, disabled: !available,
+          run: () => { state.toggle(sessionId) },
+        }]
+      },
+    }), 'ui-session-panel: header overflow toggle menu')
+  })
 
   ctx.slots.inject('conversation.chat.aside', () => ctx.slots.register({
     name: 'conversation.chat.aside',

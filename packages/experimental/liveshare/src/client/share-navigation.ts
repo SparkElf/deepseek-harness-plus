@@ -42,3 +42,36 @@ export function takeManagedShare(sessionId: string): boolean {
 export function forgetManagedShare(): void {
   pending = undefined
 }
+
+/** Sessions whose mounted header action should open the Share dialog once it checks. */
+const dialogRequests = new Set<string>()
+const dialogRequestListeners = new Set<() => void>()
+
+/**
+ * Ask the mounted Session-header Share action to open its dialog. Used by the
+ * narrow header's More menu, where the Share button itself is hidden.
+ * @param sessionId - Session whose Share action should open the dialog.
+ */
+export function requestShareDialog(sessionId: string): void {
+  dialogRequests.add(sessionId)
+  for (const listener of [...dialogRequestListeners]) listener()
+}
+
+/**
+ * Observe Share dialog requests so a mounted header action opens on arrival.
+ * @param listener - called after a request is recorded.
+ * @returns idempotent unsubscribe.
+ */
+export function subscribeShareDialogRequests(listener: () => void): () => void {
+  dialogRequestListeners.add(listener)
+  return () => { dialogRequestListeners.delete(listener) }
+}
+
+/**
+ * Consume this Session's pending Share dialog request, if any.
+ * @param sessionId - Session whose header action is checking.
+ * @returns true when the dialog should open.
+ */
+export function takeShareDialogRequest(sessionId: string): boolean {
+  return dialogRequests.delete(sessionId)
+}
