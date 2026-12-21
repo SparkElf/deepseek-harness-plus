@@ -23,6 +23,7 @@ import { REVIEW_CONTEXT_PATH, reviewDemoMode } from './review-client.ts'
 import type { ManagedDataOpsSectionInjected } from './ManagedDataOpsSection.tsx'
 import { en, zh, type ManagedDataOpsKey } from './locales.ts'
 import { currentTabToken, tabUrl } from './tab-url.ts'
+import { installPortalReturn } from './return-to-portal.ts'
 
 /** Minimal public composer surface used by the resource-reference hand-off. */
 type SessionInputLike = {
@@ -128,37 +129,19 @@ export function apply(ctx: ClientContext): void {
   }, 'dataops-managed: browser bridge auto pair')
 
   /**
-   * The DSH logo returns to the portal page the reader entered from.
+   * The DSH logo returns to the portal page the reader entered from on desktop only.
    *
    * The portal records `dataops.ai.returnTo` in sessionStorage before mounting this frame;
    * its shell owns the router, so this half only asks it to navigate. The menu label is
-   * DSH-owned, hence the visible-text match rather than a stable id.
+   * DSH-owned, hence the visible-text match rather than a stable id. Mobile clients keep the
+   * sidebar brand's own workspace action.
    */
   ctx.effect(() => {
     if (window.parent === window) return () => {}
-    const onLogoClick = (event: MouseEvent): void => {
-      const target = event.target
-      if (!(target instanceof Element)) return
-      // Match the brand button itself, never an ancestor that merely contains it.
-      // The sidebar wraps the logo, the new-session button and every panel row in the
-      // same container; matching `textContent` on that container made "new session"
-      // and panel switches post `return-to` and replaced the whole workbench with the
-      // portal home. The brand row is the only interactive element with a brand/logo
-      // class that also carries the product name.
-      const interactive = target.closest('button, a')
-      if (interactive === null) return
-      const className = typeof interactive.className === 'string' ? interactive.className : ''
-      if (!/brand|logo/i.test(className)) return
-      const text = (interactive.textContent ?? '').trim()
-      // The portal may rename the platform, so match the live name before the legacy fallback.
-      const brandName = wanxiangBrandPreference.getSnapshot().name
-      if (!text.includes(brandName) && !/万相AI中台|Wanxiang AI/i.test(text)) return
-      event.preventDefault()
-      event.stopPropagation()
-      window.parent.postMessage({ type: 'dataops:return-to', version: 1 }, '*')
-    }
-    document.addEventListener('click', onLogoClick, true)
-    return () => document.removeEventListener('click', onLogoClick, true)
+    return installPortalReturn({
+      getBrandName: () => wanxiangBrandPreference.getSnapshot().name,
+      returnToPortal: () => { window.parent.postMessage({ type: 'dataops:return-to', version: 1 }, '*') },
+    })
   }, 'dataops-managed: return-to logo')
 
   const t = ctx.locale.bind(NS) as ManagedDataOpsSectionInjected['t']
