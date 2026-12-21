@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { webcrypto } from 'node:crypto'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
-import { createBridgeServer } from './server.ts'
+import { createBridgeServer, type BridgeServerRuntimeOptions } from './server.ts'
 import { UserStore } from './store.ts'
 import { BRIDGE_SCRIPT_VERSION, CLIENT_SOURCE, PWA_HEAD, PWA_INSTALL_SOURCE, SHELL_GUARD_SOURCE, SOCKET_CLIENT_SOURCE, SW_SOURCE } from './phone.ts'
 import { Script, createContext } from 'node:vm'
@@ -13,15 +14,91 @@ const open: Array<{ close: () => void }> = []
 afterEach(() => { for (const entry of open.splice(0)) entry.close() })
 
 /** Start the real server on an ephemeral port. */
-const startServer = async () => {
+const startServer = async (options: BridgeServerRuntimeOptions = {}) => {
   const dir = mkdtempSync(join(tmpdir(), 'bridge-pwa-'))
   const store = new UserStore(join(dir, 'users.json'), 'test-secret-at-least-16-chars')
-  const server = createBridgeServer(store, {})
+  const server = createBridgeServer(store, options)
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
   const port = (server.address() as AddressInfo).port
   open.push({ close: () => { server.close(); rmSync(dir, { recursive: true, force: true }) } })
   return 'http://127.0.0.1:' + String(port)
 }
+
+describe('Android app update feed', () => {
+  const apkBytes = Buffer.from('fake-apk-body-for-update-feed')
+
+  const startFeed = async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'bridge-app-'))
+    const appDir = join(dir, 'app')
+    mkdirSync(appDir, { recursive: true })
+    const manifest = {
+      versionCode: 10,
+      versionName: '0.1.9',
+      apk: 'dsh-plus-personal-arm64-0.1.9.apk',
+      size: apkBytes.length,
+      sha256: createHash('sha256').update(apkBytes).digest('hex'),
+    }
+    writeFileSync(join(appDir, 'latest.json'), JSON.stringify(manifest))
+    writeFileSync(join(appDir, manifest.apk), apkBytes)
+    writeFileSync(join(dir, 'secret.txt'), 'do-not-leak')
+    const base = await startServer({ appDir })
+    open.push({ close: () => rmSync(dir, { recursive: true, force: true }) })
+    return { base, manifest }
+  }
+
+  it('serves latest.json as no-store JSON and the APK with the package MIME type', async () => {
+    const { base, manifest } = await startFeed()
+    const json = await fetch(base + '/bridge/app/latest.json')
+    expect(json.status).toBe(200)
+    expect(json.headers.get('content-type')).toContain('application/json')
+    expect(json.headers.get('cache-control')).toBe('no-store')
+    expect(await json.json()).toEqual(manifest)
+
+    const apk = await fetch(base + '/bridge/app/' + manifest.apk)
+    expect(apk.status).toBe(200)
+    expect(apk.headers.get('content-type')).toBe('application/vnd.android.package-archive')
+    expect(apk.headers.get('content-length')).toBe(String(apkBytes.length))
+    expect(Buffer.from(await apk.arrayBuffer())).toEqual(apkBytes)
+  })
+
+  it('answers HEAD without body and rejects non-GET/HEAD methods', async () => {
+    const { base, manifest } = await startFeed()
+    const head = await fetch(base + '/bridge/app/' + manifest.apk, { method: 'HEAD' })
+    expect(head.status).toBe(200)
+    expect(head.headers.get('content-length')).toBe(String(apkBytes.length))
+    expect((await head.arrayBuffer()).byteLength).toBe(0)
+    const post = await fetch(base + '/bridge/app/latest.json', { method: 'POST' })
+    expect(post.status).toBe(405)
+    expect(post.headers.get('allow')).toBe('GET, HEAD')
+  })
+
+  it('returns 404 JSON when the app directory or manifest is missing', async () => {
+    const base = await startServer({ appDir: join(tmpdir(), 'definitely-missing-bridge-app-' + String(Date.now())) })
+    const res = await fetch(base + '/bridge/app/latest.json')
+    expect(res.status).toBe(404)
+    expect(res.headers.get('content-type')).toContain('application/json')
+    expect(await res.json()).toEqual({ error: 'not found' })
+    const unconfigured = await startServer()
+    expect((await fetch(unconfigured + '/bridge/app/latest.json')).status).toBe(404)
+  })
+
+  it('rejects traversal attempts and files outside latest.json / *.apk', async () => {
+    const { base } = await startFeed()
+    for (const path of [
+      '/bridge/app/%2e%2e%2fsecret.txt',
+      '/bridge/app/..%5csecret.txt',
+      '/bridge/app/sub%2Ffile.apk',
+      '/bridge/app/..%2Flatest.json',
+      '/bridge/app/readme.txt',
+      '/bridge/app/',
+      '/bridge/app/%E0%A4%A',
+    ]) {
+      const res = await fetch(base + path)
+      expect(res.status, path).toBe(404)
+      expect(await res.text(), path).not.toContain('do-not-leak')
+    }
+  })
+})
 
 describe('phone PWA install surface', () => {
   it('serves a /bridge/-scoped manifest with install icons', async () => {

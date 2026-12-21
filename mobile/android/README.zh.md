@@ -34,6 +34,28 @@ focused 测试：`node --test mobile/android/apk-size-gate.test.mjs`（门值/�
 
 降级 bundle 资产根选择不在壳内：特性探测唯一 owner 是 bridge 手机页（M1 契约 selectAssetRoot），壳只加载 /bridge/，不传额外参数。
 
+## 自动升级
+
+壳内原生检查更新（不依赖页内 JS）：版本源恒为当前生效中继的 origin，即 `<origin>/bridge/app/latest.json`，APK 位于 `<origin>/bridge/app/<file>.apk`。中继只从更新目录静态提供文件（`MOBILE_BRIDGE_APP_DIR`，默认 bundled bridge-server.mjs 同级的 `./app`）：`latest.json` 为 `application/json` 且 `Cache-Control: no-store`，APK 为 `application/vnd.android.package-archive`；目录或文件缺失返回 JSON 404，仅接受 GET/HEAD，拒绝路径穿越及 `latest.json` / `*.apk` 以外的文件名。
+
+`latest.json` 字段：`versionCode`（整数）、`versionName`、`apk`（`/bridge/app/` 下的相对文件名或绝对 http(s) URL）、`size`（字节）、`sha256`（64 位十六进制），可选 `minVersionCode`、`notes`、`publishedAt`。
+
+流程：
+
+- 冷启动约 2 秒后自动检查，每 24 小时最多一次（SharedPreferences 时间戳；网络/解析失败静默）。设置齿轮对话框内还有「检查更新」按钮，可手动检查并明确反馈结果。
+- 清单 `versionCode` 大于 `BuildConfig.VERSION_CODE` 时弹窗显示版本名、大小（MB）与 `notes`，按钮为「立即更新」/「稍后」；点「稍后」会记住该版本 24 小时内自动检查不再弹出。若已安装的 `versionCode` 低于清单 `minVersionCode` 则为强制更新：只提供「立即更新」，返回键与点外部都不能关闭。
+- 「立即更新」带进度对话框下载到 `filesDir/update/<versionCode>.apk`，下载完成后校验字节数与 SHA-256；不符则删除文件并弹出错误对话框（可重试）。
+- 安装经 `FileProvider`（`com.deepseek.dshplus.shell.fileprovider`，仅暴露 `filesDir/update/`）发 `ACTION_VIEW` + `application/vnd.android.package-archive`。若 `canRequestPackageInstalls()` 为 false，则跳到本应用的 `Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES`，返回后（`onResume` + ActivityResult）继续安装。vivo 等机型系统还会弹「超级守护」授权页，用户点「继续安装 / 授权」即可——这是系统流程，不属于壳。
+
+## 发布 APK 更新源
+
+每个中继各自托管 app 目录（内网中继与外网中继相互独立；App 永远查询其配置中继的 origin，因此每个中继的 `app/` 目录需分别上传）。
+
+1. 修改 `mobile/android/app/build.gradle.kts` 的 `versionCode` / `versionName` 并构建签名 APK：`./gradlew :app:assembleDebug`（arm64-v8a；存在固定签名 keystore `/root/.dsh/keys/dshplus-release.jks` 或 `DSHPLUS_KEYSTORE` 时自动使用，否则回退 Android 默认 debug 签名；keystore 密码可用 `DSHPLUS_KEYSTORE_PASSWORD` / `DSHPLUS_KEY_PASSWORD` 传入，默认同 Android debug key 密码）。
+2. 用 `apksigner verify --print-certs` 核对签名（证书 SHA-256 必须保持 `3681dd38…f1dc48`，已装版本才能原地升级）。
+3. 运行 `node scripts/release/mobile-apk-manifest.mjs --apk <apk> --out <app-dir> --apk-name <file.apk> --version-code <n> --version-name <x.y.z> [--min-version-code <n>] [--notes <text>] [--published-at <iso>]`：复制 APK、计算大小/SHA-256 并写出 `latest.json`。
+4. 上传目录内容到中继：部署在 `/opt/dsh-mobile-bridge/` 的中继执行 `scp <app-dir>/* tokensfree:/opt/dsh-mobile-bridge/app/`（默认 app 目录就在 `bridge-server.mjs` 同级），随后用 `curl https://<relay>/bridge/app/latest.json` 验证。
+
 ## 桥
 
 GeckoView 官方 WebExtension 模式：assets/bridge-ext/ 内置扩展，setMessageDelegate(delegate, "dsh_native") 与 browser.runtime.connectNative("dsh_native") 对接（原生应用名须匹配 ^\w+(\.\w+)*$，连字符非法——首轮冒烟实测纠正）。适配层为三段链：background.js（扩展 background 页，持 connectNative port——Gecko 实测 nativeMessaging 仅允许 privileged 扩展上下文，content script 直连报 Native messaging not allowed）↔ content.js（隔离世界，runtime.sendMessage/tabs.sendMessage 中继）↔ page.js（world:"MAIN"，定义 window.dshNative，window.postMessage 中继；隔离世界 window 属性对页面不可见）。安装前握手 app.getInfo(id=0)：原生校验顶层 + 配置 origin，页面校验 bridgeProtocolVersion===1，不匹配不安装。
@@ -59,4 +81,4 @@ smoke/ 是本地冒烟夹具（不进 APK）：node smoke/serve.mjs 起测试页
 
 ## 未含（后续模块）
 
-更新器/自建 feed（设计 §7.1，M2 后续）、FCM provider（M6）、警官 cert 实现（私有仓 P1）、生物锁（P1）。
+FCM provider（M6）、警官 cert 实现（私有仓 P1）、生物锁（P1）。

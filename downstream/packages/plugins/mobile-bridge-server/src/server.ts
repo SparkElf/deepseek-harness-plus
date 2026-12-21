@@ -12,7 +12,8 @@
  */
 
 import { randomBytes, timingSafeEqual } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { createReadStream, readFileSync } from 'node:fs'
+import { stat } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
@@ -40,6 +41,8 @@ export interface BridgeServerOptions {
   wechatScheme?: WechatConfig
   /** Enabled native push senders keyed by platform; a device on an absent platform stays undelivered. */
   pushProviders?: Partial<Record<PushPlatform, PushDeliveryProvider>>
+  /** Directory holding latest.json and versioned APK files served under /bridge/app/; absent routes 404. */
+  appDir?: string
 }
 
 const COOKIE = 'mbs'
@@ -121,6 +124,87 @@ select{width:100%;min-width:0;height:46px;border:0;border-radius:8px;font:inheri
 function json(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { 'content-type': 'application/json' })
   res.end(JSON.stringify(body))
+}
+
+/**
+ * Validate one file name requested under /bridge/app/. Only latest.json and
+ * *.apk rooted directly in the app directory are addressable.
+ * @param pathname - Request path starting with /bridge/app/.
+ * @returns The decoded file name, or null when the request is not a safe app file.
+ */
+function appFileName(pathname: string): string | null {
+  const raw = pathname.slice('/bridge/app/'.length)
+  if (raw === '') return null
+  let decoded: string
+  try {
+    decoded = decodeURIComponent(raw)
+  } catch {
+    return null
+  }
+  if (decoded !== 'latest.json' && !decoded.endsWith('.apk')) return null
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/u.test(decoded) || decoded.includes('..')) return null
+  return decoded
+}
+
+/**
+ * Serve latest.json or one versioned APK from the app directory.
+ * @param req - Incoming request; only GET/HEAD are accepted.
+ * @param res - Response receiving JSON or the APK stream.
+ * @param pathname - Request pathname under /bridge/app/.
+ * @param appDir - Configured app directory, or undefined when updates are not configured.
+ */
+async function serveAppFile(req: IncomingMessage, res: ServerResponse, pathname: string, appDir: string | undefined): Promise<void> {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.writeHead(405, { 'content-type': 'application/json', allow: 'GET, HEAD' })
+    res.end(JSON.stringify({ error: 'method not allowed' }))
+    return
+  }
+  const name = appFileName(pathname)
+  if (name === null || appDir === undefined) {
+    json(res, 404, { error: 'not found' })
+    return
+  }
+  const root = resolve(appDir)
+  const file = resolve(root, name)
+  if (dirname(file) !== root) {
+    json(res, 404, { error: 'not found' })
+    return
+  }
+  let info: Awaited<ReturnType<typeof stat>>
+  try {
+    info = await stat(file)
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code
+    if (code === 'ENOENT' || code === 'ENOTDIR') {
+      json(res, 404, { error: 'not found' })
+      return
+    }
+    throw error
+  }
+  if (!info.isFile()) {
+    json(res, 404, { error: 'not found' })
+    return
+  }
+  const isJson = name === 'latest.json'
+  res.writeHead(200, {
+    'content-type': isJson ? 'application/json; charset=utf-8' : 'application/vnd.android.package-archive',
+    'content-length': String(info.size),
+    'cache-control': isJson ? 'no-store' : 'public, max-age=86400',
+  })
+  if (req.method === 'HEAD') {
+    res.end()
+    return
+  }
+  await new Promise<void>(resolveDone => {
+    const stream = createReadStream(file)
+    stream.on('error', () => {
+      res.destroy()
+      resolveDone()
+    })
+    stream.on('end', resolveDone)
+    res.on('close', resolveDone)
+    stream.pipe(res)
+  })
 }
 
 async function readBody(req: IncomingMessage): Promise<string> {
@@ -488,6 +572,10 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
         const file = url.pathname.slice('/bridge/'.length)
         res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' })
         res.end(readFileSync(new URL('./assets/' + file, import.meta.url)))
+        return
+      }
+      if (url.pathname === '/bridge/app/latest.json' || url.pathname.startsWith('/bridge/app/')) {
+        await serveAppFile(req, res, url.pathname, options.appDir)
         return
       }
       if (req.method === 'POST' && url.pathname === '/bridge/api/email/code') {

@@ -1,4 +1,5 @@
 import com.android.build.api.artifact.SingleArtifact
+import java.io.File
 
 plugins {
     id("com.android.application")
@@ -17,6 +18,14 @@ val legacyPackaging = (project.findProperty("dsh.legacyPackaging") as String?) !
 // 体积门值单一来源 = gradle.properties dsh.apkSizeGateMiB（已批 110MiB）；缺失即配置错误，fail loud。
 val apkSizeGateMiB = (project.findProperty("dsh.apkSizeGateMiB") as String?)
     ?: throw GradleException("缺少 dsh.apkSizeGateMiB（gradle.properties），体积门不可静默跳过")
+// 固定签名：与已安装 0.1.5–0.1.8 的 debug 证书同 key（SHA-256 3681DD38…DC48），保证原地升级。
+// keystore 不进仓库；未提供/不存在时回退 AGP 默认 debug 签名。
+val fixedKeystorePath = System.getenv("DSHPLUS_KEYSTORE")?.takeIf { it.isNotBlank() }
+    ?: "/root/.dsh/keys/dshplus-release.jks"
+val fixedKeystore = File(fixedKeystorePath)
+val fixedStorePassword = System.getenv("DSHPLUS_KEYSTORE_PASSWORD") ?: "android"
+val fixedKeyAlias = System.getenv("DSHPLUS_KEY_ALIAS") ?: "androiddebugkey"
+val fixedKeyPassword = System.getenv("DSHPLUS_KEY_PASSWORD") ?: fixedStorePassword
 
 android {
     namespace = "com.deepseek.dshplus.shell"
@@ -30,8 +39,8 @@ android {
         // 低于门槛的老机不装壳，走降级 bundle 浏览器路径（设计 §3.3）。
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
-        versionName = "0.1.8"
+        versionCode = 10
+        versionName = "0.1.9"
         ndk { abiFilters += geckoAbi }
     buildConfigField("String", "RELAY_BASE_URL", "\"$relayUrl\"")
     buildConfigField("String", "DIRECT_BASE_URL", "\"$directUrl\"")
@@ -53,10 +62,24 @@ android {
         jniLibs { useLegacyPackaging = legacyPackaging }
     }
 
+    signingConfigs {
+        if (fixedKeystore.isFile) {
+            create("dshplusFixed") {
+                storeFile = fixedKeystore
+                storePassword = fixedStorePassword
+                keyAlias = fixedKeyAlias
+                keyPassword = fixedKeyPassword
+            }
+        }
+    }
+
     buildTypes {
+        getByName("debug") {
+            if (fixedKeystore.isFile) signingConfig = signingConfigs.getByName("dshplusFixed")
+        }
         release {
             isMinifyEnabled = false
-            // 发布签名由分发管线注入（设计 §7.1 自建 feed + upload key 离线保管），公开仓不含 keystore。
+            if (fixedKeystore.isFile) signingConfig = signingConfigs.getByName("dshplusFixed")
         }
     }
 }
