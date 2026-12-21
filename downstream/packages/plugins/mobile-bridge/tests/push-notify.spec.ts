@@ -139,15 +139,14 @@ const nextFrame = (ws: WebSocket): Promise<{ id: string; blob: string }> =>
   new Promise(resolve => ws.once('message', raw => resolve(JSON.parse(String(raw)) as { id: string; blob: string })))
 
 describe('push notify full chain', () => {
-  it('turn completed delivers turn-done kind-only and the phone decrypts the full event', async () => {
+  it('turn completed stays silent: no notify frame and no native push', async () => {
     const chain = await bootChain()
-    const received = nextFrame(chain.phone)
+    let received = false
+    chain.phone.on('message', () => { received = true })
     chain.emitSession({ id: 's1', header: {} }, { type: 'turn/end', data: { turn: 3, reason: { kind: 'completed' } } })
-    const frame = await received
-    expect(frame.id).toMatch(/^n\d+$/u)
-    const key = await tunnelKey(chain.secret)
-    expect(await decryptJSON(key, frame.blob)).toEqual({ notify: { kind: 'turn-done', sessionId: 's1', turn: 3, reason: 'completed' } })
-    expect(chain.deliveries).toEqual([{ platform: 'fcm', token: 'phone-token', kind: 'turn-done' }])
+    await new Promise(resolve => setTimeout(resolve, 150))
+    expect(received).toBe(false)
+    expect(chain.deliveries).toEqual([])
   })
 
   it('turn error maps to turn-failed; other end reasons and subagent sessions stay silent', async () => {

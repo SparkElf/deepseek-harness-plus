@@ -394,6 +394,19 @@ describe('notify frames and adaptive heartbeat', () => {
     expect(push?.payload).toEqual({ kind: 'approval-needed', sessionId: 's1' })
   })
 
+  it('ignores turn-done notify frames while still posting approval-needed and turn-failed', async () => {
+    const harness = bootSw()
+    await pairSw(harness, CALM_PAIR)
+    const key = await tunnelKey(PAIR)
+    harness.sendFrame({ id: 'n2', blob: await encryptJSON(key, { notify: { kind: 'turn-done', sessionId: 's1', turn: 3, reason: 'completed' } }) })
+    harness.sendFrame({ id: 'n3', blob: await encryptJSON(key, { notify: { kind: 'turn-failed', sessionId: 's1', turn: 4, reason: 'error' } }) })
+    const pushes = () => harness.clientMessages.filter(message => message.type === 'dsh-mobile-bridge:push')
+    for (let attempt = 0; attempt < 100 && pushes().length === 0; attempt += 1) {
+      await new Promise(resolve => setTimeout(resolve, 10))
+    }
+    expect(pushes().map(message => message.payload)).toEqual([{ kind: 'turn-failed', sessionId: 's1', turn: 4, reason: 'error' }])
+  })
+
   it('heartbeats on the configured tier and pauses when the shell reports offline', async () => {
     const harness = bootSw()
     await pairSw(harness, { ...PAIR, hw: 40, hc: 40, hj: 0 })

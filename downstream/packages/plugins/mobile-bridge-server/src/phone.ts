@@ -50,7 +50,7 @@ async function openPairingSecret(code, blob) {
  * changes so paired phones pick up the new script; the SW static-script cache
  * key is the full request URL including this query.
  */
-export const BRIDGE_SCRIPT_VERSION = '2'
+export const BRIDGE_SCRIPT_VERSION = '3'
 
 /** PWA head fragments injected into every relayed HTML document. */
 export const PWA_HEAD = `<link rel="manifest" href="/bridge/manifest.webmanifest"><meta name="theme-color" content="#0d1015"><link rel="icon" type="image/svg+xml" href="/bridge/wanxiang-logo.svg"><link rel="apple-touch-icon" href="/bridge/apple-touch-icon.png"><script src="/bridge/pwa-install.js?v=${BRIDGE_SCRIPT_VERSION}"></script>`
@@ -417,6 +417,8 @@ async function consumeNotify(frame) {
     if (!keyPromise) keyPromise = deriveKey(pairValue.k ?? '', pairValue.s)
     const payload = await decryptJSON(await keyPromise, frame.blob)
     if (!payload || !payload.notify || typeof payload.notify.kind !== 'string') return
+    // 完成通知已停用：兼容旧桌面插件发来的 turn-done 帧，不向页面广播。
+    if (payload.notify.kind === 'turn-done') return
     const clients = await self.clients.matchAll({ type: 'window' })
     for (const client of clients) client.postMessage({ type: 'dsh-mobile-bridge:push', payload: payload.notify })
   } catch (error) {
@@ -1080,13 +1082,13 @@ export const SHELL_GUARD_SOURCE = `/* DSH mobile bridge shell guard: biometric l
 (function () {
   var COPY = {
     zh: {
-      approvalNeeded: '需要你的审批', turnDone: '任务完成', turnFailed: '任务失败', open: '查看',
+      approvalNeeded: '需要你的审批', turnFailed: '任务失败', open: '查看',
       offline: '离线模式：只读缓存，写操作暂不可用',
       locked: '已锁定', unlock: '生物识别解锁', unlockReason: '解锁万相',
       denied: '识别被拒绝，请重试', unlockFailed: '解锁失败，请重试'
     },
     en: {
-      approvalNeeded: 'Approval needed', turnDone: 'Task completed', turnFailed: 'Task failed', open: 'Open',
+      approvalNeeded: 'Approval needed', turnFailed: 'Task failed', open: 'Open',
       offline: 'Offline: read-only cache, writes unavailable',
       locked: 'Locked', unlock: 'Unlock with biometrics', unlockReason: 'Unlock Wanxiang',
       denied: 'Denied. Try again.', unlockFailed: 'Unlock failed. Try again.'
@@ -1094,7 +1096,7 @@ export const SHELL_GUARD_SOURCE = `/* DSH mobile bridge shell guard: biometric l
   }
   var language = (navigator.language || 'zh').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en'
   function tr(key) { return COPY[language][key] }
-  var KIND_KEY = { 'approval-needed': 'approvalNeeded', 'turn-done': 'turnDone', 'turn-failed': 'turnFailed' }
+  var KIND_KEY = { 'approval-needed': 'approvalNeeded', 'turn-failed': 'turnFailed' }
   var LOCK_KEY = 'dshmb-unlocked-at'
   var ACTIVE_KEY = 'dshmb-last-active'
   // 生物锁默认关闭（0）；仅当壳上报 biometricIdleLockSeconds > 0 时才启用。
@@ -1122,7 +1124,9 @@ export const SHELL_GUARD_SOURCE = `/* DSH mobile bridge shell guard: biometric l
   }
 
   function showPushBanner(payload) {
-    var key = KIND_KEY[payload && payload.kind]
+    // 完成通知已停用：兼容旧桌面插件/壳发来的 turn-done，直接忽略。
+    if (!payload || payload.kind === 'turn-done') return
+    var key = KIND_KEY[payload.kind]
     if (!key) return
     var bar = makeBanner('dshmb-push-banner')
     var text = document.createElement('span')

@@ -22,11 +22,15 @@ import type {
 /** Gateway call deadline; a hung gateway must not hold the relay's frame loop. */
 const GATEWAY_TIMEOUT_MS = 15_000
 
-/** Kind-level notification copy, closed over the three contract event kinds. */
-const PUSH_COPY: Record<PushEventKind, { title: string; body: string }> = {
+/** Kind-level notification copy; completed turns are not notified on mobile. */
+const PUSH_COPY: Record<Exclude<PushEventKind, 'turn-done'>, { title: string; body: string }> = {
   'approval-needed': { title: '需要你的审批', body: '智能体正在等待一个决定，打开查看详情。' },
-  'turn-done': { title: '任务完成', body: '一轮会话已完成，打开查看结果。' },
   'turn-failed': { title: '任务失败', body: '一轮会话出错，打开查看详情。' },
+}
+
+/** Look up the copy for one deliverable kind; turn-done has no copy and is never delivered. */
+function notifiableCopy(kind: PushEventKind): { title: string; body: string } | undefined {
+  return kind === 'turn-done' ? undefined : PUSH_COPY[kind]
 }
 
 /** One OAuth access token with its expiry, cached until shortly before it lapses. */
@@ -109,7 +113,8 @@ export class FcmPushProvider implements PushDeliveryProvider {
   }
 
   async deliver(request: PushDeliveryRequest): Promise<PushDeliveryOutcome> {
-    const copy = PUSH_COPY[request.kind]
+    const copy = notifiableCopy(request.kind)
+    if (copy === undefined) return 'failed'
     try {
       const accessToken = await this.tokens.get()
       const response = await fetch('https://fcm.googleapis.com/v1/projects/' + this.account.projectId + '/messages:send', {
@@ -191,7 +196,8 @@ export class ApnsPushProvider implements PushDeliveryProvider {
   }
 
   async deliver(request: PushDeliveryRequest): Promise<PushDeliveryOutcome> {
-    const copy = PUSH_COPY[request.kind]
+    const copy = notifiableCopy(request.kind)
+    if (copy === undefined) return 'failed'
     try {
       const session = this.connection()
       return await new Promise<PushDeliveryOutcome>((resolve, reject) => {
@@ -271,7 +277,8 @@ export class PushKitPushProvider implements PushDeliveryProvider {
   }
 
   async deliver(request: PushDeliveryRequest): Promise<PushDeliveryOutcome> {
-    const copy = PUSH_COPY[request.kind]
+    const copy = notifiableCopy(request.kind)
+    if (copy === undefined) return 'failed'
     try {
       const accessToken = await this.tokens.get()
       const response = await fetch(PUSHKIT_SEND_BASE + this.config.appId + '/messages:send', {
