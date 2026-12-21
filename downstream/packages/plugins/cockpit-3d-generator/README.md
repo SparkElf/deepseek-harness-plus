@@ -28,7 +28,7 @@ The plugin owns the skill registration (bundled provider, including the absolute
 
 ### Known Limitations and Deferred Work
 
-- The authoritative business coordinate system (WGS84/GCJ-02/CGCS2000) and the GB28181/video drill-down protocol remain deferred (D8); the Nanning municipal vector tile service is shipped as the default basemap (`components/map-nanning.js`, intranet `71.30.82.91:8095`, not live-tested from this host), and other intranet tile sources override `baseUrl`/`tileUrl`.
+- The authoritative business coordinate system (WGS84/GCJ-02/CGCS2000) and the GB28181/video drill-down protocol remain deferred (D8); the Nanning municipal vector tile service is shipped as the default basemap (`components/map-nanning.js`, intranet `71.30.82.91:8095` or the same-origin `/maps` boundary proxy, auto-selected at runtime by environment + reachability probe and remembered in `sessionStorage`, not live-tested from this host), and other intranet tile sources override `baseUrl`/`tileUrl`.
 - three r128 → host pin 0.165.0 ESM migration is a separate follow-up (visual re-tuning isolated).
 - china/world GeoJSON awaits 审图号 compliance review before team-default inclusion.
 - The registration suite (`tests/skill.spec.ts`) imports the Host carrier entry and needs built workspace libs (CI builds them), like the frontend-dev carrier suite; `tests/resources.spec.ts` reads package files only and runs on a clean checkout.

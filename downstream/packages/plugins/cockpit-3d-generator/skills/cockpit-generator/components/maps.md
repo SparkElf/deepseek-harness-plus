@@ -1,6 +1,6 @@
 # 2D / 3D 行政区地图
 
-本组件用于**不需要真实地理底图**的行政区划专题图（离线 GeoJSON、无网络请求）；3D 地图可保留 `CockpitUI.map3D`，2D 地图用默认南宁底图组件。需要真实地理底图时，默认用 `components/map-nanning.md` 的 `CockpitUI.nanningMap`（南宁市局矢量瓦片服务，依赖 Leaflet + `tile-map.js`，降级时保留 POI 图层）。
+本组件用于**不需要真实地理底图**的行政区划专题图（离线 GeoJSON、无网络请求）；3D 地图可保留 `CockpitUI.map3D`，2D 地图用默认南宁底图组件。需要真实地理底图时，默认用 `components/map-nanning.md` 的 `CockpitUI.nanningMap`（南宁市局矢量瓦片服务，依赖 Leaflet + `tile-map.js`；运行时自动在「内网直连」与页面同源 `/maps`「边界代理」间探测选择——手机/`dshNative` 或窄视口优先边界代理、PC 优先内网直连，选中结果记到 `sessionStorage`，两个候选都不通才降级到默认瓦片底图，降级时保留 POI 图层）。
 
 两个组件使用相同的区划、数值和选区。`CockpitUI.map2D` 通过 SVG 绘制平面分区。`CockpitUI.map3D` 通过 Three.js r128 挤出地块，亮蓝色轮廓贴合各区顶面，选中区抬升并显示浅色标签。缺少 Three.js、浏览器不支持 WebGL 或绘图上下文丢失时，3D 实例自动改用 2D，保留选区和回调。
 
