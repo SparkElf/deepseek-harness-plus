@@ -20,6 +20,7 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.os.BundleCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -38,6 +39,8 @@ class MainActivity : FragmentActivity() {
 
     private companion object {
         var sharedRuntime: GeckoRuntime? = null
+        const val STATE_SESSION = "dsh.sessionState"
+        const val STATE_URL = "dsh.currentUrl"
     }
 
 
@@ -48,6 +51,7 @@ class MainActivity : FragmentActivity() {
     private lateinit var bridge: GeckoBridge
     private lateinit var networkMonitor: NetworkMonitor
     private var session: GeckoSession? = null
+    private var sessionState: GeckoSession.SessionState? = null
     private var canGoBack = false
     private var currentUrl: String? = null
     private var cameraCallback: GeckoSession.PermissionDelegate.Callback? = null
@@ -127,11 +131,39 @@ class MainActivity : FragmentActivity() {
                 if (canGoBack) session?.goBack() else finish()
             }
         })
-        openSession(resolveLoadUrl(intent))
+        // Recreated after the system reclaimed the background process: restore
+        // the saved page instead of replaying a (possibly consumed) deep link or
+        // reloading the /bridge/ landing page.
+        val restoredState = savedInstanceState?.let {
+            BundleCompat.getParcelable(it, STATE_SESSION, GeckoSession.SessionState::class.java)
+        }
+        val restoredUrl = savedInstanceState?.getString(STATE_URL)
+        if (restoredState != null) {
+            currentUrl = restoredUrl
+            openSession(restoredUrl ?: resolveLoadUrl(intent), restoredState)
+        } else if (restoredUrl != null) {
+            // The process died before Gecko reported a session state; still
+            // resume the last page instead of falling back to /bridge/.
+            openSession(restoredUrl)
+        } else {
+            openSession(resolveLoadUrl(intent))
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        session?.flushSessionState()
+        currentUrl?.let { outState.putString(STATE_URL, it) }
+        sessionState?.let { outState.putParcelable(STATE_SESSION, it) }
+    }
+
+    override fun onPause() {
+        session?.flushSessionState()
+        super.onPause()
     }
 
     /** 新建并挂载 GeckoSession（设置保存后重建会话会再次调用）。 */
-    private fun openSession(url: String) {
+    private fun openSession(url: String, restoreState: GeckoSession.SessionState? = null) {
         val previous = session
         if (previous != null) {
             geckoView.releaseSession()
@@ -139,6 +171,7 @@ class MainActivity : FragmentActivity() {
         }
         canGoBack = false
         currentUrl = null
+        sessionState = restoreState
 
         val geckoSession = GeckoSession()
         geckoSession.open(runtime)
@@ -160,6 +193,10 @@ class MainActivity : FragmentActivity() {
             override fun onPageStart(session: GeckoSession, url: String) {
                 // 早于 document_start 内容脚本握手，保证首条消息的 origin 门有值。
                 currentUrl = url
+            }
+
+            override fun onSessionStateChange(session: GeckoSession, state: GeckoSession.SessionState) {
+                if (session === this@MainActivity.session) sessionState = state
             }
         }
         geckoSession.permissionDelegate = object : GeckoSession.PermissionDelegate {
@@ -213,14 +250,22 @@ class MainActivity : FragmentActivity() {
         }
         session = geckoSession
         geckoView.setSession(geckoSession)
-        geckoSession.loadUri(url)
+        if (restoreState != null) {
+            currentUrl = url
+            geckoSession.restoreState(restoreState)
+        } else {
+            geckoSession.loadUri(url)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        loadStartOrDeepLink(intent)
         intent.getStringExtra(DshFirebaseMessagingService.EXTRA_PUSH_KIND)?.let { bridge.queuePushEvent(it) }
+        // A launcher resume or notification tap delivers a plain intent here;
+        // only an explicit pairing deep link changes the page. Reloading the
+        // start URL would discard the current page and return to /bridge/.
+        deepLinkUrl(intent)?.let { target -> session?.loadUri(target) }
     }
 
     override fun onDestroy() {
@@ -230,24 +275,16 @@ class MainActivity : FragmentActivity() {
         super.onDestroy()
     }
 
-    private fun loadStartOrDeepLink(intent: Intent?) {
-        session?.loadUri(resolveLoadUrl(intent))
-    }
+    private fun resolveLoadUrl(intent: Intent?): String = deepLinkUrl(intent) ?: config.startUrl
 
-    private fun resolveLoadUrl(intent: Intent?): String {
-        val data = intent?.data
-        return if (data != null && data.scheme == "dshplus" && data.host == "pair") {
-            val ticket = data.getQueryParameter("ticket")
-            if (ticket.isNullOrEmpty()) {
-                config.startUrl
-            } else {
-                val pairingUrl = ShellConfig.pairingUrl(config.relayBaseUrl, ticket)
-                // 完整 URL 形态的票据只允许配置内 origin，深链不引入任意 URL 加载面。
-                if (config.isAllowedOrigin(pairingUrl)) pairingUrl else config.startUrl
-            }
-        } else {
-            config.startUrl
-        }
+    private fun deepLinkUrl(intent: Intent?): String? {
+        val data = intent?.data ?: return null
+        if (data.scheme != "dshplus" || data.host != "pair") return null
+        val ticket = data.getQueryParameter("ticket") ?: return null
+        if (ticket.isEmpty()) return null
+        val pairingUrl = ShellConfig.pairingUrl(config.relayBaseUrl, ticket)
+        // 完整 URL 形态的票据只允许配置内 origin，深链不引入任意 URL 加载面。
+        return if (config.isAllowedOrigin(pairingUrl)) pairingUrl else null
     }
 
     /** 右上角半透明齿轮：页面加载失败时也能进入原生中继地址设置。 */

@@ -895,35 +895,68 @@ describe('socket-client facade and SW keepalive (vm)', () => {
     const posted: any[] = []
     const transfers: any[][] = []
     const map = new Map(Object.entries(storage))
-    const session = new Map<string, string>()
     const timers = new Map<number, { fn: () => void; ms: number; interval: boolean }>()
     const warnings: string[] = []
     const state = { reloads: 0 }
     let timerSeq = 0
+    class FakeEventTarget {
+      listeners = new Map<string, Array<{ fn: (event: any) => void; once: boolean }>>()
+      addEventListener(type: string, fn: (event: any) => void, options?: { once?: boolean }) {
+        const list = this.listeners.get(type) ?? []
+        list.push({ fn, once: options?.once === true })
+        this.listeners.set(type, list)
+      }
+      removeEventListener(type: string, fn: (event: any) => void) {
+        const list = this.listeners.get(type)
+        if (!list) return
+        this.listeners.set(type, list.filter(entry => entry.fn !== fn))
+      }
+      dispatchEvent(event: any) {
+        for (const entry of [...(this.listeners.get(event.type) ?? [])]) {
+          if (entry.once) this.removeEventListener(event.type, entry.fn)
+          entry.fn.call(this, event)
+        }
+        return true
+      }
+    }
+    class FakeEvent {
+      type: string
+      constructor(type: string, init?: Record<string, unknown>) {
+        this.type = type
+        if (init) Object.assign(this, init)
+      }
+    }
     class FakeChannel {
       port1: any
       port2: any
       constructor() {
         const port2: any = {}
-        const port1: any = { onmessage: null as any, start() {}, postMessage() {}, close() {}, peer: port2 }
+        const port1: any = { onmessage: null as any, start() {}, postMessage() {}, close() { port1.closed = true }, closed: false, peer: port2 }
         port2.peer = port1
         this.port1 = port1
         this.port2 = port2
       }
     }
     const controller = { postMessage: (message: any, transfer?: any[]) => { posted.push(message); transfers.push(transfer ?? []) } }
+    const controllerListeners: Array<() => void> = []
     const sandbox: any = {
-      URL, EventTarget, DOMException, Blob, ArrayBuffer, Uint8Array, btoa, atob,
+      URL, EventTarget: FakeEventTarget, DOMException, Blob, ArrayBuffer, Uint8Array, btoa, atob,
       MessageChannel: FakeChannel,
-      Event: class {}, MessageEvent: class {}, CloseEvent: class {}, ErrorEvent: class {},
+      Event: FakeEvent, MessageEvent: FakeEvent, CloseEvent: FakeEvent, ErrorEvent: FakeEvent,
       setTimeout: (fn: () => void, ms: number) => { const id = ++timerSeq; timers.set(id, { fn, ms, interval: false }); return id },
       clearTimeout: (id: number) => { timers.delete(id) },
       setInterval: (fn: () => void, ms: number) => { const id = ++timerSeq; timers.set(id, { fn, ms, interval: true }); return id },
       clearInterval: (id: number) => { timers.delete(id) },
       location: { href: 'https://relay.example/', protocol: 'https:', host: 'relay.example', origin: 'https://relay.example', reload: () => { state.reloads += 1 } },
-      navigator: { serviceWorker: { controller } },
+      navigator: {
+        serviceWorker: {
+          controller,
+          addEventListener: (type: string, fn: () => void) => { if (type === 'controllerchange') controllerListeners.push(fn) },
+          removeEventListener: () => {},
+        },
+      },
       localStorage: { getItem: (key: string) => map.get(key) ?? null, setItem: (key: string, value: string) => map.set(key, value) },
-      sessionStorage: { getItem: (key: string) => session.get(key) ?? null, setItem: (key: string, value: string) => session.set(key, value) },
+      sessionStorage: { getItem: (key: string) => null, setItem: () => {} },
       document: { visibilityState: 'visible', listener: null as any, addEventListener(event: string, fn: () => void) { if (event === 'visibilitychange') this.listener = fn } },
       console: { info: () => {}, error: () => {}, warn: (message: unknown) => { warnings.push(String(message)) } },
     }
@@ -949,7 +982,21 @@ describe('socket-client facade and SW keepalive (vm)', () => {
       if (!port) throw new Error('no keepalive ping in flight')
       port.onmessage({ data: { type: 'dshmb-keepalive-ack', ok: true, instanceId } })
     }
-    return { sandbox, posted, transfers, session, timers, warnings, state, runTimers, replyPing }
+    const connectSocket = () => {
+      const ws = new sandbox.WebSocket('wss://relay.example/api/remote.mux')
+      const port = transfers.at(-1)?.[0]?.peer
+      if (!port) throw new Error('no application websocket port')
+      const events: string[] = []
+      ws.addEventListener('error', () => { events.push('error') })
+      ws.addEventListener('close', (event: any) => { events.push('close:' + String(event.code)) })
+      port.onmessage({ data: { kind: 'websocket-open', protocol: '' } })
+      return { ws, port, events }
+    }
+    const setController = (present: boolean) => {
+      sandbox.navigator.serviceWorker.controller = present ? controller : null
+      for (const listener of controllerListeners) listener()
+    }
+    return { sandbox, posted, transfers, timers, warnings, state, runTimers, replyPing, connectSocket, setController }
   }
 
   it('passes a localStorage open-timeout override to the SW', () => {
@@ -978,46 +1025,69 @@ describe('socket-client facade and SW keepalive (vm)', () => {
     expect(env.state.reloads).toBe(0)
   })
 
-  it('reloads once when the ack times out and rate-limits repeated reloads', () => {
+  it('fails live facades on an ack timeout without reloading the page', () => {
     const env = runFacade({})
+    const socket = env.connectSocket()
+    expect(socket.ws.readyState).toBe(1)
     env.runTimers(0)
     env.runTimers(6000)
-    expect(env.state.reloads).toBe(1)
-    expect(env.session.get('dshmb-sw-reload-at')).toBeDefined()
+    expect(env.state.reloads).toBe(0)
+    expect(socket.events).toEqual(['error', 'close:1011'])
+    expect(socket.ws.readyState).toBe(3)
     expect(env.warnings.some(line => line.includes('ack-timeout'))).toBe(true)
-    // Second failed ping inside the 60s guard does not reload again.
+    // The next ping answers cleanly; reconnecting is the Harness client's job.
     env.runTimers(20000)
-    env.runTimers(6000)
-    expect(env.state.reloads).toBe(1)
-    // Once the guard is clear a later failure reloads again.
-    env.session.set('dshmb-sw-reload-at', '0')
-    env.runTimers(20000)
-    env.runTimers(6000)
-    expect(env.state.reloads).toBe(2)
+    env.replyPing('sw-a')
+    expect(env.state.reloads).toBe(0)
   })
 
-  it('reloads when a restarted worker answers with a new instance id', () => {
+  it('fails live facades when a restarted worker answers with a new instance id', () => {
     const env = runFacade({})
+    const socket = env.connectSocket()
+    env.runTimers(0)
+    env.replyPing('sw-a')
+    expect(socket.events).toEqual([])
+    env.runTimers(20000)
+    env.replyPing('sw-b')
+    expect(env.state.reloads).toBe(0)
+    expect(socket.events).toEqual(['error', 'close:1011'])
+    expect(env.warnings.some(line => line.includes('worker-restarted'))).toBe(true)
+    // A facade opened on the replacement worker stays healthy on later pings.
+    const replacement = env.connectSocket()
+    env.runTimers(20000)
+    env.replyPing('sw-b')
+    expect(replacement.events).toEqual([])
+    expect(env.state.reloads).toBe(0)
+  })
+
+  it('does not reload without a controller and resumes pinging on controllerchange', () => {
+    const env = runFacade({})
+    env.setController(false)
+    // setController triggered a ping while the controller was still null.
+    expect(env.state.reloads).toBe(0)
+    expect(env.warnings.some(line => line.includes('no-controller'))).toBe(true)
+    const before = env.posted.filter(message => message.type === 'dshmb-keepalive').length
+    env.setController(true)
+    expect(env.posted.filter(message => message.type === 'dshmb-keepalive')).toHaveLength(before + 1)
+    env.replyPing('sw-a')
+    expect(env.state.reloads).toBe(0)
+  })
+
+  it('cancels a stale in-flight ping on foreground and soft-recovers a restarted worker', () => {
+    const env = runFacade({})
+    const socket = env.connectSocket()
     env.runTimers(0)
     env.replyPing('sw-a')
     env.runTimers(20000)
-    env.replyPing('sw-b')
-    expect(env.state.reloads).toBe(1)
-    expect(env.warnings.some(line => line.includes('worker-restarted'))).toBe(true)
-  })
-
-  it('reloads when there is no service worker controller', () => {
-    const env = runFacade({})
-    env.sandbox.navigator.serviceWorker.controller = null
-    env.runTimers(0)
-    expect(env.state.reloads).toBe(1)
-    expect(env.warnings.some(line => line.includes('no-controller'))).toBe(true)
-  })
-
-  it('pings immediately when the page returns to the foreground', () => {
-    const env = runFacade({})
+    const before = env.posted.filter(message => message.type === 'dshmb-keepalive').length
     env.sandbox.document.visibilityState = 'visible'
     env.sandbox.document.listener()
-    expect(env.posted.filter(message => message.type === 'dshmb-keepalive')).toHaveLength(1)
+    expect(env.posted.filter(message => message.type === 'dshmb-keepalive')).toHaveLength(before + 1)
+    // Only the fresh ping keeps a timeout; the stale one was cancelled.
+    expect([...env.timers.values()].filter(timer => timer.ms === 6000)).toHaveLength(1)
+    expect(env.state.reloads).toBe(0)
+    env.replyPing('sw-b')
+    expect(socket.events).toEqual(['error', 'close:1011'])
+    expect(env.warnings.some(line => line.includes('worker-restarted'))).toBe(true)
   })
 })
