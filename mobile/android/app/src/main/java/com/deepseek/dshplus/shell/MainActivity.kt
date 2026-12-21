@@ -137,9 +137,14 @@ class MainActivity : FragmentActivity() {
         val restoredState = savedInstanceState?.let {
             BundleCompat.getParcelable(it, STATE_SESSION, GeckoSession.SessionState::class.java)
         }
+        val restoredUrl = savedInstanceState?.getString(STATE_URL)
         if (restoredState != null) {
-            currentUrl = savedInstanceState.getString(STATE_URL)
-            openSession(currentUrl ?: resolveLoadUrl(intent), restoredState)
+            currentUrl = restoredUrl
+            openSession(restoredUrl ?: resolveLoadUrl(intent), restoredState)
+        } else if (restoredUrl != null) {
+            // The process died before Gecko reported a session state; still
+            // resume the last page instead of falling back to /bridge/.
+            openSession(restoredUrl)
         } else {
             openSession(resolveLoadUrl(intent))
         }
