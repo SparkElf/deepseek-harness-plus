@@ -5801,7 +5801,7 @@ importers:
         specifier: ^0.2.9-alpha.287
         version: link:../../plus/ui-skill-center
       '@sparkelf/dsh-cockpit-3d-generator':
-        specifier: ^0.1.5
+        specifier: ^0.1.7
         version: link:../../../downstream/packages/plugins/cockpit-3d-generator
       '@sparkelf/dsh-data-insight':
         specifier: ^0.1.9
