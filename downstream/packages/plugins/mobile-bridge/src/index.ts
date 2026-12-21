@@ -1031,16 +1031,15 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
     }
   }
 
-  // 三事件源：审批请求挂 approval/request 瀑布观察员（allow/never 策略在瀑布前裁决，
-  // 自动批准不产生通知）；turn 结束按 completed/error 映射完成/失败，其余原因不推。
+  // 两事件源：审批请求挂 approval/request 瀑布观察员（allow/never 策略在瀑布前裁决，
+  // 自动批准不产生通知）；turn 结束只在 error 时推失败，completed 与其他原因不推。
   // subagent 子会话不推，避免一次用户任务内的委派轮次刷屏。
   ctx.effect(() => {
     const offSession = ctx.on('session/event', (session: Session, event: SessionEvent) => {
       if (session.header.origin === 'subagent') return
       if (event.type !== 'turn/end') return
       const reason = event.data.reason.kind
-      if (reason === 'completed') pushNotify('turn-done', { sessionId: String(session.id), turn: event.data.turn, reason })
-      else if (reason === 'error') pushNotify('turn-failed', { sessionId: String(session.id), turn: event.data.turn, reason })
+      if (reason === 'error') pushNotify('turn-failed', { sessionId: String(session.id), turn: event.data.turn, reason })
     })
     // 瀑布观察员必须前置且全局：SDK 应答者会 claim 请求（不调 next()）短路后续监听，
     // 普通注册排在其后则收不到；prepend+global 保证通知先于裁决发出。

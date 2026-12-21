@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
 import { createBridgeServer } from './server.ts'
 import { UserStore } from './store.ts'
-import { BRIDGE_SCRIPT_VERSION, CLIENT_SOURCE, PWA_HEAD, PWA_INSTALL_SOURCE, SOCKET_CLIENT_SOURCE, SW_SOURCE } from './phone.ts'
+import { BRIDGE_SCRIPT_VERSION, CLIENT_SOURCE, PWA_HEAD, PWA_INSTALL_SOURCE, SHELL_GUARD_SOURCE, SOCKET_CLIENT_SOURCE, SW_SOURCE } from './phone.ts'
 import { Script, createContext } from 'node:vm'
 
 const open: Array<{ close: () => void }> = []
@@ -102,6 +102,100 @@ describe('phone PWA install surface', () => {
     expect(svg).toContain('#3B82F6')
     expect(svg).toContain('fill="#FFFFFF"')
     expect((await fetch(base + '/bridge/deepseek-logo.svg')).status).toBe(404)
+  })
+})
+
+describe('shell guard push banners (vm)', () => {
+  it('ignores turn-done banners from push.event and SW messages, keeping approval-needed and turn-failed', async () => {
+    type GuardEl = {
+      tagName: string
+      id: string
+      textContent: string
+      style: { cssText: string }
+      children: GuardEl[]
+      parentNode: GuardEl | null
+      onclick: (() => void) | null
+      appendChild(child: GuardEl): GuardEl
+      remove(): void
+    }
+    const makeEl = (tagName: string): GuardEl => {
+      const el: GuardEl = {
+        tagName,
+        id: '',
+        textContent: '',
+        style: { cssText: '' },
+        children: [],
+        parentNode: null,
+        onclick: null,
+        appendChild(child) { child.parentNode = el; el.children.push(child); return child },
+        remove() {
+          if (el.parentNode) el.parentNode.children = el.parentNode.children.filter(child => child !== el)
+          el.parentNode = null
+        },
+      }
+      return el
+    }
+    const body = makeEl('body')
+    const pushHandlers = new Map<string, (payload: unknown) => void>()
+    const messageListeners: Array<(event: unknown) => void> = []
+    const sandbox = {
+      window: {
+        dshNative: {
+          on: (name: string, handler: (payload: unknown) => void) => { pushHandlers.set(name, handler) },
+          request: async () => ({}),
+        },
+        addEventListener: () => {},
+      },
+      navigator: {
+        language: 'zh-CN',
+        serviceWorker: {
+          controller: { postMessage: () => {} },
+          addEventListener: (name: string, handler: (event: unknown) => void) => {
+            if (name === 'message') messageListeners.push(handler)
+          },
+        },
+      },
+      document: {
+        body,
+        visibilityState: 'visible',
+        createElement: makeEl,
+        getElementById: (id: string) => body.children.find(child => child.id === id) ?? null,
+        addEventListener: () => {},
+      },
+      location: { pathname: '/bridge/', assign: () => {} },
+      localStorage: { getItem: () => null, setItem: () => {} },
+      sessionStorage: { getItem: () => null, setItem: () => {} },
+      setTimeout: () => 0,
+      clearTimeout: () => {},
+      setInterval: () => 0,
+      clearInterval: () => {},
+      console: { info: () => {}, error: () => {}, warn: () => {}, log: () => {} },
+    }
+    createContext(sandbox)
+    new Script(SHELL_GUARD_SOURCE).runInContext(sandbox)
+    for (let attempt = 0; attempt < 20 && !pushHandlers.has('push.event'); attempt += 1) {
+      await new Promise(resolve => setTimeout(resolve, 0))
+    }
+    const onPush = pushHandlers.get('push.event')
+    expect(typeof onPush).toBe('function')
+    const bannerText = (): string | undefined => {
+      const banner = sandbox.document.getElementById('dshmb-push-banner')
+      return banner?.children[0]?.textContent
+    }
+
+    onPush?.({ kind: 'turn-done' })
+    expect(sandbox.document.getElementById('dshmb-push-banner')).toBeNull()
+    expect(SHELL_GUARD_SOURCE).not.toContain('任务完成')
+    expect(SHELL_GUARD_SOURCE).not.toContain('Task completed')
+
+    onPush?.({ kind: 'approval-needed' })
+    expect(bannerText()).toBe('需要你的审批')
+    onPush?.({ kind: 'turn-failed' })
+    expect(bannerText()).toBe('任务失败')
+
+    // SW notify path applies the same filter to legacy turn-done broadcasts.
+    for (const listener of messageListeners) listener({ data: { type: 'dsh-mobile-bridge:push', payload: { kind: 'turn-done' } } })
+    expect(bannerText()).toBe('任务失败')
   })
 })
 

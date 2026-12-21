@@ -334,6 +334,8 @@ export function createBridgeServer(store: UserStore, options: BridgeServerRuntim
    * the foreground WS notify frame still reaches it.
    */
   const deliverPush = (deviceId: string, kind: PushEventKind): void => {
+    // 完成通知已停用：旧桌面插件仍可能带 turn-done 提示，中继不再触发原生推送。
+    if (kind === 'turn-done') return
     const device = store.device(deviceId)
     if (device?.pushToken === undefined || device.pushPlatform === undefined) return
     const provider = pushProviders[device.pushPlatform]

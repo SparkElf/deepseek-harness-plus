@@ -183,10 +183,28 @@ describe('outer push hint delivery', () => {
     const phone = await phoneSocket(harness, token)
     let forwarded = false
     phone.on('message', () => { forwarded = true })
-    desktop.send(JSON.stringify({ id: deviceId + ':n2', push: { kind: 'turn-done', title: 'secret' }, blob: 'x' }))
+    desktop.send(JSON.stringify({ id: deviceId + ':n2', push: { kind: 'turn-failed', title: 'secret' }, blob: 'x' }))
     await new Promise(resolve => setTimeout(resolve, 100))
     expect(forwarded).toBe(false)
     expect(harness.deliveries).toEqual([])
+  })
+
+  it('ignores a turn-done hint: strips and forwards the frame without native delivery', async () => {
+    const harness = await startHarness()
+    const { token, deviceId, bridgeId, bridgeToken } = await harness.pairDevice()
+    await fetch(harness.base + '/bridge/api/push/register', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
+      body: JSON.stringify({ platform: 'fcm', token: 'device-token' }),
+    })
+    const desktop = await desktopSocket(harness, bridgeId, bridgeToken)
+    const phone = await phoneSocket(harness, token)
+    const received = nextMessage(phone)
+    desktop.send(JSON.stringify({ id: deviceId + ':n5', push: { kind: 'turn-done' }, blob: 'opaque-ciphertext' }))
+    expect(await received).toEqual({ id: 'n5', blob: 'opaque-ciphertext' })
+    await new Promise(resolve => setTimeout(resolve, 100))
+    expect(harness.deliveries).toEqual([])
+    expect(harness.store.device(deviceId)?.pushToken).toBe('device-token')
   })
 
   it('drops the stored token when the gateway reports invalid-token, keeping the device paired', async () => {
@@ -200,7 +218,7 @@ describe('outer push hint delivery', () => {
     const desktop = await desktopSocket(harness, bridgeId, bridgeToken)
     const phone = await phoneSocket(harness, token)
     const received = nextMessage(phone)
-    desktop.send(JSON.stringify({ id: deviceId + ':n3', push: { kind: 'turn-done' }, blob: 'x' }))
+    desktop.send(JSON.stringify({ id: deviceId + ':n3', push: { kind: 'turn-failed' }, blob: 'x' }))
     await received
     await new Promise(resolve => setTimeout(resolve, 50))
     const device = harness.store.device(deviceId)
