@@ -72,13 +72,13 @@ class DshFirebaseMessagingService : FirebaseMessagingService() {
     private fun showNotification(kind: String, title: String?, body: String?) {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, "DSH Plus", NotificationManager.IMPORTANCE_HIGH))
+            manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, "万相", NotificationManager.IMPORTANCE_HIGH))
         }
         val intent = Intent(this, MainActivity::class.java).putExtra(EXTRA_PUSH_KIND, kind)
         val pending = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle(title ?: "DSH Plus")
+            .setContentTitle(title ?: "万相")
             .setContentText(body)
             .setAutoCancel(true)
             .setContentIntent(pending)
