@@ -599,9 +599,12 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
   let disposed = false
   let retryTimer: ReturnType<typeof setTimeout> | undefined
   let pairingTimer: ReturnType<typeof setTimeout> | undefined
+  // 正在取票/建连的代次：连接建立前 state.socket 还是 undefined，
+  // 多个触发器同时调用 connect() 会并发开出两条隧道并互相覆盖，导致状态假在线、断开后不再重连。
+  let connectingGeneration: number | undefined
 
   const statusView = (): MobileBridgeStatusView => ({
-    connected: state.connected,
+    connected: state.connected && state.socket !== undefined && state.socket.readyState === WebSocket.OPEN,
     serverUrl: current().serverUrl,
     qrUrl: state.lastQrUrl,
     pairingCode: state.pairing?.code ?? '',
@@ -829,14 +832,20 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
   async function connect(): Promise<void> {
     if (disposed || !connectionRequested || state.socket !== undefined) return
     const generation = connectionGeneration
+    if (connectingGeneration === generation) return
+    connectingGeneration = generation
     const live = current()
-    if (!live.serverUrl || !live.bridgeId || !live.bridgeToken || !live.bridgeSecret) return
+    if (!live.serverUrl || !live.bridgeId || !live.bridgeToken || !live.bridgeSecret) {
+      connectingGeneration = undefined
+      return
+    }
     state.pairingRefreshing = true
     emitStatus()
     try {
       const response = await fetch(live.serverUrl + '/bridge/api/bridge/start', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
+        signal: AbortSignal.timeout(15000),
         body: JSON.stringify({
           bridgeId: live.bridgeId,
           bridgeToken: live.bridgeToken,
@@ -852,7 +861,7 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
       state.pairing = started
       state.lastQrUrl = ''
       const key = await deriveKey(live.userKey, live.bridgeSecret)
-      if (generation !== connectionGeneration || !connectionRequested) return
+      if (generation !== connectionGeneration || !connectionRequested || state.socket !== undefined) return
       state.key = key
       const wsUrl = live.serverUrl.replace(/^http/u, 'ws') + '/ws/bridge?bridgeId=' + encodeURIComponent(live.bridgeId)
       const socket = new WebSocket(wsUrl, { headers: { authorization: 'Bearer ' + started.refreshToken } })
@@ -869,6 +878,10 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
       socket.on('pong', () => { lastPongAt = Date.now() })
       state.socket = socket
       socket.on('open', () => {
+        if (state.socket !== socket || generation !== connectionGeneration || !connectionRequested) {
+          socket.close()
+          return
+        }
         lastPongAt = Date.now()
         // 心跳间隔每次现读 Config：设置提交后无需重建隧道即可生效。
         const ping = (): void => {
@@ -956,6 +969,8 @@ export function apply(ctx: Context, config: MobileBridgeConfig): void {
       clearConnectionState()
       socket?.close()
       if (current().autoReconnect) scheduleConnect(5000)
+    } finally {
+      if (connectingGeneration === generation) connectingGeneration = undefined
     }
   }
 
