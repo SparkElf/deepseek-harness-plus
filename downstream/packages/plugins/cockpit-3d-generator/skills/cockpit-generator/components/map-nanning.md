@@ -1,6 +1,6 @@
 # 南宁市局默认底图组件（map-nanning）
 
-`components/map-nanning.js` 是驾驶舱的**默认底图组件**：注册 `CockpitUI.nanningMap(container, options)`，在 `components/tile-map.js`（`CockpitUI.tileMap`，Leaflet 引擎）之上封装南宁市局矢量瓦片地图服务。不传任何服务参数即可使用默认的南宁市局底图（EPSG:4490 经纬度、南宁中心、3–18 级），并自动完成**基址选择**（内网直连 / 边界代理）、令牌获取、缓存、过期前续期与失败重试。
+`components/map-nanning.js` 是驾驶舱在**行业场景为警务（police，默认）时的默认 2D 底图组件**（通用场景默认用 `CockpitUI.map2D` 或部署配置的通用瓦片地图；每张驾驶舱地图都必须同时保留 3D 地图与 2D 地图）；调用前先读 DataOps 公开设置 `platform/customer_scene`：注册 `CockpitUI.nanningMap(container, options)`，在 `components/tile-map.js`（`CockpitUI.tileMap`，Leaflet 引擎）之上封装南宁市局矢量瓦片地图服务。不传任何服务参数即可使用默认的南宁市局底图（EPSG:4490 经纬度、南宁中心、3–18 级），并自动完成**基址选择**（内网直连 / 边界代理）、令牌获取、缓存、过期前续期与失败重试。
 
 **正常可用时只用南宁市局底图，绝不降级。** 只有南宁底图确实不可用（两个候选基址都不可达 / 令牌拉不到 / 瓦片连续失败 / 内网不可达）时才降级到默认瓦片图层：由 `tile-map` 的瓦片层换用 `fallbackTileUrl` / `fallbackUrl` 指定的默认瓦片；两者留空时用内置的离线网格瓦片（内联 SVG data URL，零外网请求，仍由同一张 Leaflet 地图渲染）。**POI 覆盖层（`circleMarker` + 搜索）独立于底图**：`tile-map.js` 把 POI 放在独立的 `poiLayer`（`L.layerGroup().addTo(map)`）里，降级只调用 `tileLayer.setUrl()` 替换底图瓦片，不重建地图、不销毁 `pois`；无论南宁底图还是降级默认瓦片，POI 都照常显示、悬停、点击与搜索定位。
 

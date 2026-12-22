@@ -1,7 +1,7 @@
 {
   "name": "@sparkelf/dsh-plus",
   "description": "DeepSeek Harness Plus official-base Web distribution profile and ranged compatibility patchset",
-  "version": "0.2.9-alpha.312",
+  "version": "0.2.9-alpha.313",
   "publishConfig": {
     "access": "public"
   },
@@ -86,7 +86,7 @@
       ],
       "dependencies": {
         "@sparkelf/dsh-task-bus": "0.2.2",
-        "@sparkelf/dsh-artifact-app": "0.1.19",
+        "@sparkelf/dsh-artifact-app": "0.1.20",
         "@sparkelf/dsh-dataops-managed": "0.4.15",
         "@sparkelf/dsh-query-result-analysis": "0.1.4",
         "@sparkelf/dsh-credential-manager": "0.1.6",
@@ -3412,7 +3412,7 @@
     "@sparkelf/dsh-bilibili": "^0.1.1",
     "@sparkelf/dsh-bot-agent": "^0.2.9-alpha.297",
     "@sparkelf/dsh-client-ui-skill-center": "^0.2.9-alpha.287",
-    "@sparkelf/dsh-cockpit-3d-generator": "^0.1.7",
+    "@sparkelf/dsh-cockpit-3d-generator": "^0.1.8",
     "@sparkelf/dsh-data-insight": "^0.1.9",
     "@sparkelf/dsh-dolphinscheduler": "^0.1.2",
     "@sparkelf/dsh-douyin": "^0.1.2",
@@ -3420,7 +3420,7 @@
     "@sparkelf/dsh-genui": "^0.18.2-sparkelf.3",
     "@sparkelf/dsh-knowledge-base": "^0.6.84",
     "@sparkelf/dsh-mineru": "^0.1.5",
-    "@sparkelf/dsh-mobile-bridge": "^0.2.30",
+    "@sparkelf/dsh-mobile-bridge": "^0.2.31",
     "@sparkelf/dsh-office-viewer-fonts": "^0.1.10",
     "@sparkelf/dsh-officecli": "^0.3.7",
     "@sparkelf/dsh-plugin-backup": "workspace:>=0.2.9-alpha.286",
