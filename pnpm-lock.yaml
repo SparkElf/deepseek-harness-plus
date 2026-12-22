@@ -5831,7 +5831,7 @@ importers:
         specifier: ^0.1.10
         version: link:../../../downstream/packages/plugins/office-viewer-fonts
       '@sparkelf/dsh-officecli':
-        specifier: ^0.3.7
+        specifier: ^0.3.8
         version: link:../../../downstream/packages/plugins/officecli
       '@sparkelf/dsh-plugin-backup':
         specifier: workspace:>=0.2.9-alpha.286

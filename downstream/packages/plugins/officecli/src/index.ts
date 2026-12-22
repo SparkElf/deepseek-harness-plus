@@ -185,6 +185,33 @@ async function executeCreate(command: string[], signal: AbortSignal): Promise<Of
   return runOfficeCli(parsed.passthrough, signal)
 }
 
+/**
+ * Accept both the documented argv array and the JSON-encoded argv string some
+ * model/tool-call serializers emit. Keeps the skill/tool contract as string[]
+ * while avoiding an avoidable `command must be an array` round-trip failure.
+ */
+export function normalizeOfficeCliCommand(raw: unknown): string[] {
+  if (Array.isArray(raw)) {
+    if (!raw.every(item => typeof item === 'string')) {
+      throw new Error('officecli command must be an array of strings')
+    }
+    return raw
+  }
+  if (typeof raw === 'string') {
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(raw)
+    } catch {
+      throw new Error('officecli command must be an argv array; received a non-JSON string')
+    }
+    if (!Array.isArray(parsed) || !parsed.every(item => typeof item === 'string')) {
+      throw new Error('officecli command string must decode to an array of strings')
+    }
+    return parsed
+  }
+  throw new Error('officecli command must be an array of strings')
+}
+
 const output = {
   schema: {
     type: 'object',
@@ -223,16 +250,26 @@ export function apply(ctx: Context): void {
     description: 'Run the official OfficeCLI binary to create, read, validate, and modify original DOCX, XLSX, or PPTX files. Pass a pre-split argv array without the leading officecli command. `create` of a .docx defaults to the gbt9704-2012 style-pack template (GB/T 9704-2012 page geometry, fonts, black headings); pass --style-pack <name> to switch, or --minimal for the raw Word baseline. Before editing, load the matching bundled skill (`word`, `excel`, `pptx`, or `data-dashboard` for HTML data reports) through the DSH skill loader; genre guides (academic-paper, word-form, financial-model, pitch-deck, morph-ppt) are references inside those skills, and `officecli load_skill <name>` still answers with the same Wanxiang-customized text for carriers and genres alike. Use help for element schemas. Use absolute workspace file paths. Do not create HTML, PNG, PDF, or Univer preview copies. End a completed workflow with save and include each original file path in the final response.',
     parameters: {
       command: {
-        type: 'array',
-        items: { type: 'string' },
+        oneOf: [
+          {
+            type: 'array',
+            items: { type: 'string' },
+            description: 'OfficeCLI argv array, for example ["create", "/workspace/report.docx"] or ["validate", "/workspace/report.docx", "--json"].',
+          },
+          {
+            type: 'string',
+            description: 'JSON-encoded argv array, e.g. "[\"validate\", \"/workspace/report.docx\", \"--json\"]"; accepted for tool-call serializer compatibility.',
+          },
+        ],
         required: true,
-        description: 'OfficeCLI argv, for example ["create", "/workspace/report.docx"] or ["validate", "/workspace/report.docx", "--json"].',
+        description: 'OfficeCLI argv (pre-split string array; a JSON-encoded string array is also accepted).',
       },
     },
     output,
-    execute: async (args: { command: string[] }, exec: ToolRunContext) => {
-      if (args.command.length === 0) throw new Error('officecli command requires at least one argv item')
-      return await executeCreate(args.command, exec.signal)
+    execute: async (args: { command: string[] | string }, exec: ToolRunContext) => {
+      const command = normalizeOfficeCliCommand(args.command)
+      if (command.length === 0) throw new Error('officecli command requires at least one argv item')
+      return await executeCreate(command, exec.signal)
     },
     presentCall: args => ({
       card: 'generic',
