@@ -45,7 +45,7 @@ The package catalog contains 28 built-in tasks: the 25 proactive-agent tasks (`p
 ### Per-agent binding and legacy automation cleanup
 
 - Creating or updating a bot updates its `memoryPolicy` binding; memory tasks create no schedule automations of their own.
-- proactive-agent's resident heartbeat and `proactive:` schedule set (`heartbeat`, `digest`, `friction`, `idle-planner`, `A2`) remain the trigger source, including when bot-agent's `botAgent` service is mounted.
+- When bot-agent is mounted, each visible agent gets one consolidated proactive schedule (`proactive:agent:<agentId>`, every 30 minutes) whose prompt merges all enabled proactive/perception tasks bound to that agent; the legacy resident `proactive:` multi-schedule set is retained only in standalone mode.
 - Earlier releases created one automation task per bound memory task titled `记忆任务:<taskId> · <agent name>`. Boot and policy reconciliation pause these legacy per-task automations bound to the agent (never deleting stored history), and deleting a memory task removes its legacy automations.
 - Guardian tasks titled `记忆守护会话` and proactive-agent's `proactive:` schedules are not modified by this cleanup.
 - Unbinding a task removes the reference without deleting stored data. Deleting a bot pauses its legacy per-task automation tasks.

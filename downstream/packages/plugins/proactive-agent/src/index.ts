@@ -34,7 +34,7 @@ import {
 } from './directory.ts'
 import {
   DEFAULT_ENABLED_TASKS, PROACTIVE_TITLE_PREFIX, isProactiveTitle,
-  reconcileProactiveSchedules, setProactiveSchedulesActive, type ScheduleFace,
+  reconcileProactiveSchedules, setProactiveSchedulesActive, type ProactiveAgentProfile, type ScheduleFace,
 } from './schedules.ts'
 import { deliverProactiveMessage, type DeliveryAgentRef, type DeliveryFace } from './delivery.ts'
 import {
@@ -184,6 +184,7 @@ interface SessionLike {
 /** Bot-agent per-agent memory policy face, read structurally when mounted. */
 interface BotAgentPolicyFace {
   memoryPolicyFor?(agentId: string): { readonly proactive?: boolean } | undefined
+  listProactiveAgents?(): readonly ProactiveAgentProfile[]
 }
 
 /**
@@ -576,16 +577,18 @@ export function apply(ctx: Context, config: Config): void {
     state.reconciling = true
     try {
       const cwd = await resolveStableCwd()
+      const agents = getBotAgent()?.listProactiveAgents?.()
       const result = await reconcileProactiveSchedules({
         schedule,
         ensureSession: sessionId => ensureSession(sessionId, cwd),
         cwd,
         enabledTasks: config.enabledTasks,
         enabled: state.enabled,
+        ...(agents === undefined ? {} : { agents }),
         logger: log,
       })
       state.heartbeatSessionId = result.heartbeatSessionId === '' ? undefined : result.heartbeatSessionId
-      return result.heartbeatSessionId !== '' && result.failed.length === 0
+      return result.failed.length === 0 && (result.mode === 'per-agent' || result.heartbeatSessionId !== '')
     } catch (error) {
       log.warn('schedule reconciliation failed', error)
       return false
@@ -637,10 +640,9 @@ export function apply(ctx: Context, config: Config): void {
     let paused: string[] = []
     let resumed: string[] = []
     const schedule = getSchedule()
-    const perAgentMode = getBotAgent() !== undefined
     if (schedule === undefined) {
       log.warn('schedule service unavailable; toggle cannot pause/resume proactive schedules')
-    } else if (!perAgentMode) {
+    } else {
       try {
         const ids = await setProactiveSchedulesActive(schedule, enabled)
         if (enabled) resumed = ids
@@ -649,7 +651,7 @@ export function apply(ctx: Context, config: Config): void {
         log.warn('schedule pause/resume failed', error)
       }
     }
-    if (enabled && !perAgentMode) {
+    if (enabled) {
       try {
         await directory.ensureLayout()
         await reconcileRetrying(0)
@@ -868,6 +870,11 @@ export function apply(ctx: Context, config: Config): void {
   // ---- the service the settings toggle calls ----
   host.provide('proactiveAgent', {
     applyEnabled,
+    /** Reconcile the current per-agent or resident schedule set after bot/task changes. */
+    reconcile: async (): Promise<void> => {
+      await directory.ensureLayout()
+      await reconcileRetrying(0)
+    },
     isEnabled: (): boolean => state.enabled,
     heartbeatSessionId: (): string | undefined => state.heartbeatSessionId,
     listScheduleIds: async (): Promise<string[]> => {

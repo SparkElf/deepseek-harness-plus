@@ -247,6 +247,33 @@ describe('startup reconciliation', () => {
 })
 
 describe('per-agent memory policy mode', () => {
+  it('creates one consolidated schedule per agent when botAgent supplies proactive agents', async () => {
+    host.provided.set('botAgent', {
+      memoryPolicyFor: (agentId: string) => agentId === 'bot-super' ? { proactive: true } : { proactive: false },
+      listProactiveAgents: () => [{
+        id: 'bot-super',
+        name: '超级助手',
+        proactive: true,
+        tasks: [
+          { id: 'proactive-heartbeat', name: '主动感知心跳', prompt: '巡检提示词' },
+          { id: 'proactive-14', name: '晨间简报', prompt: '晨间简报提示词' },
+        ],
+      }],
+    })
+    await mount()
+    expect(host.tasks).toHaveLength(1)
+    expect(host.tasks[0]!.title).toBe('proactive:agent:bot-super')
+    expect(host.tasks[0]!.target).toMatchObject({ kind: 'new_once' })
+    const createRequest = (host.schedule.create as unknown as { mock: { calls: Array<[Record<string, unknown>]> } }).mock.calls[0]![0]
+    expect(createRequest).toMatchObject({
+      title: 'proactive:agent:bot-super',
+      target: { kind: 'new_once', create: { cwd: '/workspace', agentId: 'bot-super' } },
+    })
+    expect(String(createRequest.prompt)).toContain('巡检提示词')
+    expect(String(createRequest.prompt)).toContain('晨间简报提示词')
+    expect(service(host).heartbeatSessionId()).toBeUndefined()
+  })
+
   it('keeps reconciling proactive schedules when bot-agent is mounted', async () => {
     host.provided.set('botAgent', {
       memoryPolicyFor: (agentId: string) => agentId === 'bot-on' ? { proactive: true } : { proactive: false },

@@ -79,6 +79,21 @@ describe('memory task API', () => {
     expect(bot.memoryPolicy).toEqual({ proactive: true, taskIds: [...DEFAULT_MEMORY_POLICY_TASK_IDS] })
   })
 
+  it('exposes per-agent proactive task prompts for one consolidated schedule', async () => {
+    const service = ctx.get('botAgent') as {
+      listProactiveAgents: () => Array<{ id: string; name: string; proactive: boolean; tasks: Array<{ id: string; name: string; prompt: string }> }>
+    }
+    const agents = service.listProactiveAgents()
+    const superAgent = agents.find(agent => agent.id === BUILTIN_BOT_ID)
+    expect(superAgent?.name).toBe('超级助手')
+    expect(superAgent?.proactive).toBe(true)
+    const taskIds = superAgent?.tasks.map(task => task.id) ?? []
+    expect(taskIds).toContain('proactive-heartbeat')
+    expect(taskIds).toContain('proactive-14')
+    expect(taskIds).not.toContain('memory-guardian')
+    expect(superAgent?.tasks.every(task => task.prompt.trim().length > 0)).toBe(true)
+  })
+
   it('creates, updates, and deletes a user memory task', async () => {
     const created = await callRoute(routes, 'memory-task-create', {
       name: '我的整理', description: '  整理记忆里的关键事实  ', kind: 'organize', dims: [], types: ['fact'], prompt: '整理事实',
