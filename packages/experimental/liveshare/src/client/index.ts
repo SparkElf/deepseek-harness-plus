@@ -19,7 +19,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
-import { IconLinkOutlineRegular, isNarrowViewport } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { IconLinkOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { LIVESHARE_VIEWER_GLOBAL } from '../viewer-channel.ts'
 import { LiveshareShareAction } from './ShareAction.tsx'
 import type { OwnerShares } from './owner-shares.ts'
@@ -118,10 +118,10 @@ export async function apply(ctx: ClientContext): Promise<() => Promise<void>> {
         menuCtx.effect(() => menuCtx.contextMenus.register({
           id: 'liveshare.share.header', target: 'sessionHeader', order: 10,
           observe: () => [menuCtx.locale],
-          resolve: ({ sessionId }) => isNarrowViewport() ? [{
+          resolve: ({ sessionId }) => [{
             id: 'share', label: t('header.action'), icon: { key: 'liveshare.share' },
             run: () => { requestShareDialog(sessionId) },
-          }] : [],
+          }],
         }), 'liveshare: header overflow share menu')
       })
     })

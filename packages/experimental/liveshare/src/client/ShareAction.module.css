@@ -1,5 +1,6 @@
 .trigger {
   display: inline-flex;
+  display: none;
   align-items: center;
   gap: 5px;
   height: 24px;
