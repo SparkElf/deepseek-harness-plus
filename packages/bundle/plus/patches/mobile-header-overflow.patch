@@ -394,7 +394,7 @@ index 0030fdddc0..521240f33d 100644
  import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
  import type {} from '@deepseek-ai/dsh-client-ui-session/client'
  import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
-+import { IconLinkOutlineRegular, isNarrowViewport } from '@deepseek-ai/dsh-client-ui-primitives/client'
++import { IconLinkOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
  import { LIVESHARE_VIEWER_GLOBAL } from '../viewer-channel.ts'
  import { LiveshareShareAction } from './ShareAction.tsx'
  import type { OwnerShares } from './owner-shares.ts'
@@ -418,10 +418,10 @@ index 0030fdddc0..521240f33d 100644
 +        menuCtx.effect(() => menuCtx.contextMenus.register({
 +          id: 'liveshare.share.header', target: 'sessionHeader', order: 10,
 +          observe: () => [menuCtx.locale],
-+          resolve: ({ sessionId }) => isNarrowViewport() ? [{
++          resolve: ({ sessionId }) => [{
 +            id: 'share', label: t('header.action'), icon: { key: 'liveshare.share' },
 +            run: () => { requestShareDialog(sessionId) },
-+          }] : [],
++          }],
 +        }), 'liveshare: header overflow share menu')
 +      })
      })
@@ -504,3 +504,15 @@ index b8460e72c5..5d8c326277 100644
    it('opens the dialog for a Session the list has not published, titled by its id', async () => {
      const { shares } = ownerSharesDouble()
      renderAction(shares, list())
+
+
+diff --git a/packages/experimental/liveshare/src/client/ShareAction.module.css b/packages/experimental/liveshare/src/client/ShareAction.module.css
+--- a/packages/experimental/liveshare/src/client/ShareAction.module.css
++++ b/packages/experimental/liveshare/src/client/ShareAction.module.css
+@@ -1,5 +1,6 @@
+ .trigger {
+   display: inline-flex;
++  display: none;
+   align-items: center;
+   gap: 5px;
+   height: 24px;
