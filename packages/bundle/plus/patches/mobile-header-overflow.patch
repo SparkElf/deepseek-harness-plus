@@ -509,7 +509,8 @@ index b8460e72c5..5d8c326277 100644
 diff --git a/packages/experimental/liveshare/src/client/ShareAction.module.css b/packages/experimental/liveshare/src/client/ShareAction.module.css
 --- a/packages/experimental/liveshare/src/client/ShareAction.module.css
 +++ b/packages/experimental/liveshare/src/client/ShareAction.module.css
-@@ -1,2 +1,3 @@
+@@ -1,3 +1,4 @@
  .trigger {
    display: inline-flex;
 +  display: none;
+   align-items: center;
