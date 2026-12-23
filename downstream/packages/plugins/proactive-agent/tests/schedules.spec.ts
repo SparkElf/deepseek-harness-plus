@@ -16,7 +16,7 @@ interface FakeTask {
   prompt: string
   rrule: string
   status: 'active' | 'paused'
-  target: { kind: string; sessionId?: string }
+  target: { kind: string; sessionId?: string; create?: { cwd: string; agentId?: string } }
 }
 
 function fakeSchedule(initial: FakeTask[] = []) {
@@ -28,7 +28,7 @@ function fakeSchedule(initial: FakeTask[] = []) {
     create: vi.fn(async request => {
       const id = `sch-${nextId++}`
       const target = request.target.kind === 'new_once'
-        ? { kind: 'new_once', sessionId: `session-reserved-${nextSession++}` }
+        ? { kind: 'new_once', sessionId: `session-reserved-${nextSession++}`, create: request.target.create }
         : { kind: 'session', sessionId: request.target.sessionId }
       tasks.push({ id, title: request.title, prompt: request.prompt, rrule: request.timing.rrule, status: 'active', target })
       return { id, target }
@@ -38,6 +38,8 @@ function fakeSchedule(initial: FakeTask[] = []) {
       if (task === undefined) return { code: 'schedule_not_found' }
       if (request.patch.active !== undefined) task.status = request.patch.active ? 'active' : 'paused'
       if (request.patch.target !== undefined) task.target = { kind: 'session', sessionId: request.patch.target.sessionId }
+      if (request.patch.prompt !== undefined) task.prompt = request.patch.prompt
+      if (request.patch.timing !== undefined) task.rrule = request.patch.timing.rrule
       return { id: task.id }
     }),
   }
@@ -219,6 +221,66 @@ describe('reconcile', () => {
     for (const task of tasks) {
       expect(task.target).toEqual({ kind: 'session', sessionId: 'session-fresh-release' })
     }
+  })
+})
+
+
+describe('per-agent consolidated schedules', () => {
+  const agents = [
+    {
+      id: 'bot-super',
+      name: '超级助手',
+      proactive: true,
+      tasks: [
+        { id: 'proactive-heartbeat', name: '主动感知心跳', prompt: '心跳提示词' },
+        { id: 'proactive-14', name: '晨间简报', prompt: '晨间简报提示词' },
+      ],
+    },
+    {
+      id: 'bot-off',
+      name: '停用智能体',
+      proactive: false,
+      tasks: [{ id: 'proactive-heartbeat', name: '主动感知心跳', prompt: '停用提示词' }],
+    },
+  ]
+
+  it('creates one merged schedule per agent, pauses the legacy global set, and binds the target to the agent', async () => {
+    const { face, tasks } = fakeSchedule([
+      { id: 'legacy', title: 'proactive:heartbeat', prompt: 'old', rrule: 'r', status: 'active', target: { kind: 'session', sessionId: 'old' } },
+    ])
+    const result = await reconcileProactiveSchedules({ ...deps(face), agents })
+    expect(result.mode).toBe('per-agent')
+    expect(result.created).toEqual(['proactive:agent:bot-super'])
+    expect(result.paused).toContain('proactive:heartbeat')
+    const created = tasks.find(task => task.title === 'proactive:agent:bot-super')
+    expect(created?.prompt).toContain('心跳提示词')
+    expect(created?.prompt).toContain('晨间简报提示词')
+    expect(created?.prompt).toContain('每天本地时间 08:30')
+    expect(created?.target.create?.agentId).toBe('bot-super')
+    expect(created?.status).toBe('active')
+    expect(tasks.find(task => task.title === 'proactive:heartbeat')?.status).toBe('paused')
+  })
+
+  it('updates the merged prompt in place and is idempotent', async () => {
+    const { face, tasks } = fakeSchedule()
+    await reconcileProactiveSchedules({ ...deps(face), agents })
+    const secondAgents = agents.map(agent => agent.id === 'bot-super'
+      ? { ...agent, tasks: [...agent.tasks, { id: 'proactive-a1', name: '重复提及', prompt: '新增任务提示词' }] }
+      : agent)
+    const second = await reconcileProactiveSchedules({ ...deps(face), agents: secondAgents })
+    expect(second.created).toEqual([])
+    expect(face.create).toHaveBeenCalledTimes(1)
+    expect(tasks.find(task => task.title === 'proactive:agent:bot-super')?.prompt).toContain('新增任务提示词')
+    expect(tasks.filter(task => task.title.startsWith('proactive:agent:'))).toHaveLength(1)
+  })
+
+  it('pauses the agent schedule when its proactive switch is off', async () => {
+    const { face, tasks } = fakeSchedule()
+    await reconcileProactiveSchedules({ ...deps(face), agents })
+    const pausedAgents = agents.map(agent => agent.id === 'bot-super' ? { ...agent, proactive: false } : agent)
+    const result = await reconcileProactiveSchedules({ ...deps(face), agents: pausedAgents })
+    expect(result.paused).toContain('proactive:agent:bot-super')
+    expect(tasks.find(task => task.title === 'proactive:agent:bot-super')?.status).toBe('paused')
   })
 })
 

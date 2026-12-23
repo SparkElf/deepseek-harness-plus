@@ -32,12 +32,17 @@ export interface ScheduleFace {
     title: string
     prompt: string
     timing: { kind: 'rrule'; rrule: string }
-    target: { kind: 'new_once'; create: { cwd: string } } | { kind: 'session'; sessionId: string }
+    target: { kind: 'new_once'; create: { cwd: string; agentId?: string } } | { kind: 'session'; sessionId: string }
   }): Promise<{ id: string; target: { kind: string; sessionId?: string } }>
   edit(request: {
     id: string
     action: 'update'
-    patch: { active?: boolean; target?: { kind: 'session'; sessionId: string } }
+    patch: {
+      active?: boolean
+      target?: { kind: 'session'; sessionId: string }
+      prompt?: string
+      timing?: { kind: 'rrule'; rrule: string }
+    }
   }): Promise<{ id?: string; code?: string }>
 }
 
@@ -52,6 +57,49 @@ export interface ProactiveScheduleSpec {
   rrule: string
   /** Minimal one-liner; the full task text lives in the skill reference. */
   prompt: string
+}
+
+/** One agent's consolidated proactive task inputs (from bot-agent). */
+export interface ProactiveAgentProfile {
+  id: string
+  name: string
+  /** Per-agent proactive capability switch. */
+  proactive: boolean
+  /** Enabled perception tasks bound to this agent; each prompt is folded into the single schedule. */
+  tasks: readonly {
+    id: string
+    name: string
+    prompt: string
+  }[]
+}
+
+/** One task-specific time gate documented for the default proactive tasks. */
+const PROACTIVE_AGENT_TASK_HINTS: Readonly<Record<string, string>> = {
+  'proactive-heartbeat': '每轮巡检都执行，做轻量巡检与事件兜底',
+  'proactive-14': '每天本地时间 08:30 后首次触发时执行晨间简报',
+  'proactive-a1': '每天本地时间 21:30 后首次触发时执行重复提及发现',
+  'proactive-b1': '每天本地时间 03:00 后首次触发时执行 Idle Planner',
+  'proactive-a2': '每周日本地时间 20:30 后首次触发时执行共现规律发现',
+}
+
+/** Stable title of the single consolidated proactive schedule for one agent. */
+export function proactiveAgentScheduleTitle(agentId: string): string {
+  return `${PROACTIVE_TITLE_PREFIX}agent:${agentId}`
+}
+
+/** Build one merged prompt for one agent; every bound task prompt is included verbatim. */
+export function buildProactiveAgentPrompt(agent: ProactiveAgentProfile): string {
+  const sections = agent.tasks.map((task) => {
+    const hint = PROACTIVE_AGENT_TASK_HINTS[task.id]
+      ?? '按任务提示词中的条件、输入要求与产出契约判断是否在本轮执行'
+    return `【${task.name}】\n时间/执行条件：${hint}。\n任务提示词：${task.prompt}`
+  }).join('\n\n')
+  return [
+    `你是「${agent.name}」的主动任务执行器。本调度每 30 分钟唤醒一次；加载 proactive-agent 技能后先读取 summary 游标与近期记录防重。`,
+    '本轮只执行当前到点且启用的任务：巡检任务每轮执行；出现在多个时间窗时只执行到点任务，已经执行过的任务不要重复执行；没有到点任务、没有真实输入或没有高价值产出时输出 NO_ACTION / SLEEP，不打扰用户。',
+    '各任务提示词合并如下：',
+    sections,
+  ].join('\n\n')
 }
 
 const ZONE = 'DTSTART;TZID=Asia/Shanghai:20261210T000000'
@@ -109,8 +157,13 @@ export const PROACTIVE_SCHEDULES: readonly ProactiveScheduleSpec[] = [
 /** Personal-edition default enabled tasks (final plan §4.2). */
 export const DEFAULT_ENABLED_TASKS: readonly string[] = ['A1', 'A2', 'B1', '14']
 
+/** Consolidated per-agent schedule cadence: same 30-minute heartbeat anchor. */
+export const PROACTIVE_AGENT_RRULE = `${ZONE}\nRRULE:FREQ=MINUTELY;INTERVAL=30`
+
 /** Outcome of one reconciliation pass. */
 export interface ReconcileResult {
+  /** `resident` is the legacy single heartbeat set; `per-agent` is one merged schedule per agent. */
+  mode: 'resident' | 'per-agent'
   heartbeatSessionId: string
   created: string[]
   retargeted: string[]
@@ -133,6 +186,11 @@ export interface ReconcileDeps {
   ensureSession(sessionId: string): Promise<string | undefined>
   cwd: string
   enabledTasks: readonly string[]
+  /**
+   * When supplied (bot-agent mounted), reconcile one consolidated schedule per
+   * agent instead of the legacy global proactive set. Absent keeps the old mode.
+   */
+  agents?: readonly ProactiveAgentProfile[]
   /** Master switch: false pauses every proactive schedule. */
   enabled: boolean
   logger?: { info?(message: string): void; warn?(message: string): void }
@@ -150,7 +208,18 @@ export function isProactiveTitle(title: string): boolean {
  */
 export async function reconcileProactiveSchedules(deps: ReconcileDeps): Promise<ReconcileResult> {
   const existing = (await deps.schedule.list({ limit: 500 })).items.filter(item => isProactiveTitle(item.title))
-  const result: ReconcileResult = { heartbeatSessionId: '', created: [], retargeted: [], paused: [], resumed: [], failed: [] }
+  if (deps.agents !== undefined) {
+    return await reconcilePerAgentSchedules(deps, existing)
+  }
+  const result: ReconcileResult = {
+    mode: 'resident',
+    heartbeatSessionId: '',
+    created: [],
+    retargeted: [],
+    paused: [],
+    resumed: [],
+    failed: [],
+  }
   const warn = (message: string): void => { deps.logger?.warn?.(message) }
 
   // 1. Heartbeat first: its new_once reservation is the resident session identity.
@@ -243,6 +312,91 @@ export async function reconcileProactiveSchedules(deps: ReconcileDeps): Promise<
   }
 
   deps.logger?.info?.(`proactive-schedules: reconciled (session ${sessionId}; created ${result.created.length}, retargeted ${result.retargeted.length}, paused ${result.paused.length}, resumed ${result.resumed.length}, failed ${result.failed.length})`)
+  return result
+}
+
+/**
+ * One consolidated schedule per agent: all enabled proactive task prompts are
+ * folded into one prompt, one 30-minute schedule, one dedicated new_once session
+ * bound to that agent. Legacy global `proactive:` schedules are paused rather
+ * than deleted so existing schedule history remains auditable.
+ */
+async function reconcilePerAgentSchedules(
+  deps: ReconcileDeps,
+  existing: Awaited<ReturnType<ScheduleFace['list']>>['items'],
+): Promise<ReconcileResult> {
+  const result: ReconcileResult = {
+    mode: 'per-agent',
+    heartbeatSessionId: '',
+    created: [],
+    retargeted: [],
+    paused: [],
+    resumed: [],
+    failed: [],
+  }
+  const warn = (message: string): void => { deps.logger?.warn?.(message) }
+  const desiredTitles = new Set<string>()
+  const agents = deps.agents ?? []
+
+  for (const agent of agents) {
+    const title = proactiveAgentScheduleTitle(agent.id)
+    desiredTitles.add(title)
+    const tasks = agent.tasks.filter(task => task.prompt.trim() !== '')
+    const shouldExist = agent.proactive && tasks.length > 0
+    const prompt = shouldExist ? buildProactiveAgentPrompt({ ...agent, tasks }) : ''
+    try {
+      let entry = existing.find(item => item.title === title)
+      if (entry === undefined) {
+        if (!shouldExist) continue
+        const created = await deps.schedule.create({
+          title,
+          prompt,
+          timing: { kind: 'rrule', rrule: PROACTIVE_AGENT_RRULE },
+          target: { kind: 'new_once', create: { cwd: deps.cwd, agentId: agent.id } },
+        })
+        entry = { id: created.id, title, target: created.target }
+        result.created.push(title)
+      } else if (shouldExist) {
+        // Update the merged prompt and cadence whenever tasks/policies change.
+        const edited = await deps.schedule.edit({
+          id: entry.id,
+          action: 'update',
+          patch: {
+            prompt,
+            timing: { kind: 'rrule', rrule: PROACTIVE_AGENT_RRULE },
+          },
+        })
+        if (edited.code !== undefined) throw new Error(`update ${title} refused: ${edited.code}`)
+      }
+      const shouldBeActive = shouldExist && deps.enabled
+      const isActive = entry.status === undefined ? true : entry.status === 'active'
+      if (shouldBeActive !== isActive) {
+        const edited = await deps.schedule.edit({ id: entry.id, action: 'update', patch: { active: shouldBeActive } })
+        if (edited.code !== undefined) throw new Error(`active edit ${title} refused: ${edited.code}`)
+        if (shouldBeActive) result.resumed.push(title)
+        else result.paused.push(title)
+      }
+    } catch (error) {
+      result.failed.push(title)
+      warn(`proactive-schedules: per-agent ${title} reconcile failed: ${String(error)}`)
+    }
+  }
+
+  // Pause legacy/removed proactive schedules (old resident set or deleted agents).
+  for (const item of existing) {
+    if (desiredTitles.has(item.title)) continue
+    if (item.status === 'ended' || item.status === 'paused') continue
+    try {
+      const edited = await deps.schedule.edit({ id: item.id, action: 'update', patch: { active: false } })
+      if (edited.code !== undefined) throw new Error(`pause refused: ${edited.code}`)
+      result.paused.push(item.title)
+    } catch (error) {
+      result.failed.push(item.title)
+      warn(`proactive-schedules: pause legacy ${item.title} failed: ${String(error)}`)
+    }
+  }
+
+  deps.logger?.info?.(`proactive-schedules: reconciled per-agent (created ${result.created.length}, paused ${result.paused.length}, resumed ${result.resumed.length}, failed ${result.failed.length})`)
   return result
 }
 

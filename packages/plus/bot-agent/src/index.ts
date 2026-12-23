@@ -252,6 +252,7 @@ function makeRoutes(
   dispatchProvider: string,
   superReinit: () => Promise<SuperSessionOutcome>,
   memoryTaskService: MemoryTaskService,
+  onMemoryTaskChanged?: () => Promise<void> | void,
 ): WebRoute[] {
   const table = domain.table('bots')
   const handler: WebRoute['handler'] = async (req, res) => {
@@ -359,18 +360,21 @@ function makeRoutes(
         case BOT_API.memoryTaskCreate: {
           const body = await readJson(req, 1 << 18)
           const task = await memoryTaskService.create(body)
+          await onMemoryTaskChanged?.()
           writeJson(res, 200, { task })
           return
         }
         case BOT_API.memoryTaskUpdate: {
           const body = await readJson(req, 1 << 18)
           const task = await memoryTaskService.update(body)
+          await onMemoryTaskChanged?.()
           writeJson(res, 200, { task })
           return
         }
         case BOT_API.memoryTaskDelete: {
           const body = await readJson(req, 1 << 16)
           await memoryTaskService.remove(body.id)
+          await onMemoryTaskChanged?.()
           writeJson(res, 200, { ok: true })
           return
         }
@@ -420,6 +424,22 @@ export function apply(ctx: Context, config: Config = {}): void {
         .filter(bot => !bot.hidden)
         .sort((a, b) => Number(b.builtin) - Number(a.builtin))
         .map(bot => ({ id: String(bot.id), name: bot.name })),
+      /** Bot-owned proactive task prompts consumed by proactive-agent's one-schedule-per-agent reconciler. */
+      listProactiveAgents: () => {
+        const tasks = [...tasksDomain.table('tasks').entries()].map(([, task]) => task)
+        const byId = new Map(tasks.map(task => [String(task.id), task]))
+        return listBots(domain)
+          .filter(bot => !bot.hidden)
+          .map(bot => ({
+            id: String(bot.id),
+            name: bot.name,
+            proactive: bot.memoryPolicy.proactive,
+            tasks: bot.memoryPolicy.taskIds
+              .map(id => byId.get(id))
+              .filter((task): task is MemoryTask => task !== undefined && task.enabled && task.kind === 'perception')
+              .map(task => ({ id: String(task.id), name: task.name, prompt: task.prompt })),
+          }))
+      },
     })
     // Narrow each bot's tools and knowledge scope on the agents bound to it
     // (header agentId, falling back to the composed preset).
@@ -490,6 +510,15 @@ export function apply(ctx: Context, config: Config = {}): void {
       if (persistence === undefined) return undefined
       return (await persistence.stat(sessionId))?.header.agentId
     }
+    const requestProactiveReconcile = async (): Promise<void> => {
+      const proactiveAgent = ctx.get('proactiveAgent') as { reconcile?: () => Promise<void> } | undefined
+      if (proactiveAgent?.reconcile === undefined) return
+      try {
+        await proactiveAgent.reconcile()
+      } catch (error) {
+        ctx.logger.warn('bot-agent: proactive schedule reconcile failed', error)
+      }
+    }
     const reconcileBot = (bot: Bot): Promise<void> => {
       if (bot.hidden) return Promise.resolve()
       return serializeMemoryTaskWork(async () => {
@@ -508,6 +537,7 @@ export function apply(ctx: Context, config: Config = {}): void {
         } catch (error) {
           ctx.logger.warn(`bot-agent: memory task reconcile for '${bot.id}' failed`, error)
         }
+        await requestProactiveReconcile()
       })
     }
     const removeTaskEverywhere = (task: MemoryTask): Promise<void> => serializeMemoryTaskWork(async () => {
@@ -572,7 +602,10 @@ export function apply(ctx: Context, config: Config = {}): void {
         return { botId: String(next.id), taskIds: [...next.memoryPolicy.taskIds] }
       },
     })
-    const routes = makeRoutes(ctx, domain, botCrud, config.dispatchProvider ?? 'spawn', superReinit, memoryTaskService)
+    const routes = makeRoutes(
+      ctx, domain, botCrud, config.dispatchProvider ?? 'spawn', superReinit, memoryTaskService,
+      requestProactiveReconcile,
+    )
     const routeDisposers = routes.map(route => ctx.webServer.register(route))
     // Registering each bot's preset waits out the boot ordering where the base
     // declaration registers after this plugin activates. The wait polls the

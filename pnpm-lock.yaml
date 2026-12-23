@@ -5795,7 +5795,7 @@ importers:
         specifier: ^0.1.1
         version: link:../../../downstream/packages/plugins/bilibili
       '@sparkelf/dsh-bot-agent':
-        specifier: ^0.2.9-alpha.297
+        specifier: ^0.2.9-alpha.315
         version: link:../../plus/bot-agent
       '@sparkelf/dsh-client-ui-skill-center':
         specifier: ^0.2.9-alpha.287
@@ -5843,7 +5843,7 @@ importers:
         specifier: ^0.1.24
         version: link:../../../downstream/packages/plugins/supervisor
       '@sparkelf/dsh-proactive-agent':
-        specifier: ^0.1.17
+        specifier: ^0.1.18
         version: link:../../../downstream/packages/plugins/proactive-agent
       '@sparkelf/dsh-proactive-toggle':
         specifier: ^0.2.9-alpha.288

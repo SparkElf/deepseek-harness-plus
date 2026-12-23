@@ -65,6 +65,19 @@ export function parseMemoryTaskAutomationTaskId(title: string): string | undefin
   return taskId === '' ? undefined : taskId
 }
 
+/**
+ * Read the agent display name encoded after ` · ` in a retired title, if present.
+ * Used only as a fallback when the target Session no longer carries an agentId.
+ */
+export function parseMemoryTaskAutomationAgentName(title: string): string | undefined {
+  if (!title.startsWith(MEMORY_TASK_AUTOMATION_TITLE_PREFIX)) return undefined
+  const rest = title.slice(MEMORY_TASK_AUTOMATION_TITLE_PREFIX.length)
+  const separator = rest.indexOf(' · ')
+  if (separator === -1) return undefined
+  const name = rest.slice(separator + 3).trim()
+  return name === '' ? undefined : name
+}
+
 /** List every schedule task across all pages. */
 async function listAllScheduleTasks(schedule: MemoryTaskScheduleFace): Promise<MemoryTaskScheduleTask[]> {
   const limit = 500
@@ -129,7 +142,10 @@ export async function reconcileBotMemoryTasks(options: ReconcileBotMemoryTasksOp
   const all = await listAllScheduleTasks(schedule)
   for (const entry of all) {
     if (parseMemoryTaskAutomationTaskId(entry.title) === undefined) continue
-    if (await scheduleTaskAgentId(entry, options.sessionAgentId) !== bot.id) continue
+    const ownerAgentId = await scheduleTaskAgentId(entry, options.sessionAgentId)
+    const nameFallback = ownerAgentId === undefined
+      && parseMemoryTaskAutomationAgentName(entry.title) === bot.name
+    if (ownerAgentId !== bot.id && !nameFallback) continue
     const isActive = entry.status === undefined || entry.status === 'active'
     if (!isActive) continue
     try {
