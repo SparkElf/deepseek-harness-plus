@@ -251,7 +251,7 @@ RUN python3 /usr/local/bin/disable-sidebar-plugin-manager.py /opt/dsh-home/profi
 # another source), so it is pruned here like the two inert runtime packages.
 COPY prune-inactive-runtime-packages.py /usr/local/bin/prune-inactive-runtime-packages.py
 RUN python3 /usr/local/bin/prune-inactive-runtime-packages.py --profile /opt/dsh-home/profiles/dataops-web \
-      --package @sparkelf/dsh-mobile-bridge --unmount --package @xmanrui/dsh-im
+      --package @sparkelf/dsh-mobile-bridge --unmount --package dsh-video-preview --unmount --package @xmanrui/dsh-im
 
 # The team edition provides the profile bundle rows; apply-plus.sh adds only the workspace-specific
 # @sparkelf/dsh-dataops-im admin row after install.

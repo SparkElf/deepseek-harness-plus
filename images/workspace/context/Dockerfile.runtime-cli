@@ -109,6 +109,14 @@ RUN set -eux; \
     rm -rf /opt/dsh-plus; \
     ln -s /opt/dsh-home/profiles/dataops-web /opt/dsh-plus; \
     test -f /opt/dsh-plus/node_modules/@deepseek-ai/dsh/lib/bin.js; \
+    # The global carrier keeps its own nested @sparkelf plugin copies; make the official
+    # peer scope available to them as well, so those copies never resolve against a partial tree.
+    mkdir -p /usr/local/lib/node_modules; \
+    if [ ! -e /usr/local/lib/node_modules/@deepseek-ai ]; then \
+      ln -s /opt/dsh-plus/node_modules/@deepseek-ai /usr/local/lib/node_modules/@deepseek-ai; \
+    fi; \
+    test -f /usr/local/lib/node_modules/@deepseek-ai/dsh-skill/package.json; \
+    test -f /usr/local/lib/node_modules/@deepseek-ai/dsh-web/package.json; \
     test -f /usr/local/bin/dataops-dsh-service; \
     python3 -m py_compile /usr/local/bin/dataops-dsh-service /usr/local/bin/dataops-workspace-helper
 
