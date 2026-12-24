@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
   "repository": "https://github.com/deepseek-ai/deepseek-harness.git",
-  "tag": "dsh-v0.3.0-rc.2",
-  "revision": "3c8592f5417a5cb74e52832ac656260f3a3b58ee",
+  "tag": "dsh-v0.4.0-alpha.1",
+  "revision": "e018ed8b99eca2bef24dcd5299146e4e9ab002c4",
   "compatibility": {
-    "dsh": ">=0.3.0-rc.2"
+    "dsh": ">=0.4.0-alpha.1"
   },
-  "sourcePackage": "@deepseek-ai/dsh@0.3.0-rc.2",
+  "sourcePackage": "@deepseek-ai/dsh@0.4.0-alpha.1",
   "fetchedAt": null,
   "note": "Pure official DSH release tag the patchSet applies to (dshPlus.sourceBase). The workspace image source tarball is cut at this revision; plus-only packages arrive through residual patches and the build aligns their versions to the release. tools/downstream.mjs sync verifies the tag resolves to it. This file is the pinned revision, not a vendored tree."
 }

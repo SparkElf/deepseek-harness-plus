@@ -1,4 +1,5 @@
 diff --git a/packages/attachment/README.zh.md b/packages/attachment/README.zh.md
+index d42d085914..e0e5825463 100644
 --- a/packages/attachment/README.zh.md
 +++ b/packages/attachment/README.zh.md
 @@ -37,7 +37,7 @@ kind: "package-group"

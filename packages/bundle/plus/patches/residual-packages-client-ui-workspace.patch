@@ -1,42 +1,17 @@
-diff --git a/packages/client/ui-workspace/README.i18n.yaml b/packages/client/ui-workspace/README.i18n.yaml
-index e301e5e..0b9dcf8 100644
---- a/packages/client/ui-workspace/README.i18n.yaml
-+++ b/packages/client/ui-workspace/README.i18n.yaml
-@@ -33,8 +33,8 @@
-   en: 27089341ac2cbcc4
-   zh: 63d818a53a7c20e9
- /deepseek-ai-dsh-client-ui-workspace/use-this-package/active-schedule-markers:
--  en: 525140f677235ede
--  zh: 07fbe0fbcce1463c
-+  en: 127bc860fc8c5122
-+  zh: 5b36653c3ad01040
- /deepseek-ai-dsh-client-ui-workspace/understand-the-implementation:
-   en: ff42a8a572df70c0
-   zh: 03002e560b958f6a
-@@ -60,8 +60,8 @@
-   en: 8bcb7bd90d7c5773
-   zh: 17663be926a099d2
- /deepseek-ai-dsh-client-ui-workspace/further-exploration:
--  en: 501db8436d33c980
--  zh: 61424b3e6d6ba84f
-+  en: cec8186d6a2fcdb6
-+  zh: 56c78a111c24c6a4
- /deepseek-ai-dsh-client-ui-workspace/model-experience:
-   en: 3120df665299c634
-   zh: 1d9f365d091d0d2a
 diff --git a/packages/client/ui-workspace/README.md b/packages/client/ui-workspace/README.md
+index bc030963f0..9b4e09db37 100644
 --- a/packages/client/ui-workspace/README.md
 +++ b/packages/client/ui-workspace/README.md
-@@ -83,7 +83,7 @@ Session rows render the runtime's live `pendingInteraction` classification: appr
+@@ -96,7 +96,7 @@ Session rows render the runtime's live `pendingInteraction` classification: appr
  
  ### Active Schedule markers
  
 -Grouped and flat Session rows show a clock mark when the Session has active scheduled tasks. It is an occupant of the row's `sidebar.session.row.leading` seat, so it renders only on a row whose primary status is idle and never beside the row's own status dot; an archived row keeps that cell blank, and a search result has no leading seat and shows no mark. It is not a button, has no tab stop, and a press on its area does not open the row. The mark's own read and the meaning of its active-task condition belong to [ui-schedule](../ui-schedule/README.md).
 +Grouped and flat Session rows show a clock mark when the Session has active scheduled tasks. It is an occupant of the row's `sidebar.session.row.leading` seat, so it renders only on a row whose primary status is idle and never beside the row's own status dot; an archived row keeps that cell blank, and a search result has no leading seat and shows no mark. On a row whose avatar seat rendered content, the row renders the seat as a bottom-right badge over the avatar, sharing the live-status badge's corner offsets and sidebar-fill backing; without an avatar the seat stays centered in the leading 16px cell. It is not a button, has no tab stop, and a press on its area does not open the row. The mark's own read and the meaning of its active-task condition belong to [ui-schedule](../ui-schedule/README.md).
  
- Workspace headers share one `workspace` context-menu target, declared by this package, between right-click and the ellipsis. Rename and Delete use the existing confirmation dialogs and recheck Workspace existence and access before opening; native directory reveal is contributed by [ui-open-in-app](../ui-open-in-app/README.md). The menu remains available for native and plugin actions when mutation permissions are absent. Opening it changes neither expansion nor Session selection.
+ Workspace headers share one `workspace` context-menu target, declared by this package, between right-click and the ellipsis. **Edit workspace…** (action id `workspace.edit`, offered with `workspace/rename` access) opens the [Edit workspace dialog](#workspace-folders) and Delete opens its confirmation dialog; both recheck access before opening, and Delete also rechecks that the Workspace exists. Native directory reveal is contributed by [ui-open-in-app](../ui-open-in-app/README.md). The menu remains available for native and plugin actions when mutation permissions are absent. Opening it changes neither expansion nor Session selection.
  
-@@ -274,7 +274,7 @@ These pages cover the sidebar host, the hero surface, and the picking backends.
+@@ -293,7 +293,7 @@ These pages cover the sidebar host, the hero surface, and the picking backends.
  
  -----
  
@@ -46,18 +21,19 @@ diff --git a/packages/client/ui-workspace/README.md b/packages/client/ui-workspa
  <a id="model-experience"></a>
  ## Model Experience
 diff --git a/packages/client/ui-workspace/README.zh.md b/packages/client/ui-workspace/README.zh.md
+index 29e6447575..cd072829eb 100644
 --- a/packages/client/ui-workspace/README.zh.md
 +++ b/packages/client/ui-workspace/README.zh.md
-@@ -83,7 +83,7 @@ Session 行渲染运行时的实时 `pendingInteraction` 分类：审批显示**
+@@ -96,7 +96,7 @@ Session 行渲染运行时的实时 `pendingInteraction` 分类：审批显示**
  
  ### 活动 Schedule 标识
  
 -当成组的与平铺的 Session 行所对应的 Session 存在活动定时任务时，该行显示时钟标记。它是行首 `sidebar.session.row.leading` seat 的占用方，因此仅在该行主状态为 idle 时渲染，绝不与行自身的状态点同时出现；归档行该格同样留空，搜索结果没有该 seat，也不显示标记。它不是按钮，没有 Tab stop，点击其所在区域不会打开整行。标记自身的读取及其「活动」条件的确切含义由 [ui-schedule](../ui-schedule/README.zh.md) 负责。
 +当成组的与平铺的 Session 行所对应的 Session 存在活动定时任务时，该行显示时钟标记。它是行首 `sidebar.session.row.leading` seat 的占用方，因此仅在该行主状态为 idle 时渲染，绝不与行自身的状态点同时出现；归档行该格同样留空，搜索结果没有该 seat，也不显示标记。在头像 seat 已渲染内容的行上，行将该 seat 渲染为头像右下角的徽标，与实时状态徽标共用角偏移和 sidebar-fill 底色；没有头像时该 seat 仍居中于行首 16px 格。它不是按钮，没有 Tab stop，点击其所在区域不会打开整行。标记自身的读取及其「活动」条件的确切含义由 [ui-schedule](../ui-schedule/README.zh.md) 负责。
  
- 工作区标题的右键和省略号共用本包声明的 `workspace` 右键操作对象。重命名和删除沿用现有确认对话框，打开前再次检查工作区是否存在及操作权限；本机目录显示由 [ui-open-in-app](../ui-open-in-app/README.zh.md) 提供。没有修改权限时仍可使用本机和插件菜单操作。打开菜单不改变展开状态或选中的会话。
+ 工作区标题的右键和省略号共用本包声明的 `workspace` 右键操作对象。**编辑工作区…**（action id 为 `workspace.edit`，具有 `workspace/rename` 权限时提供）打开[编辑工作区对话框](#workspace-folders)，删除打开其确认对话框；两者在打开前都再次检查操作权限，删除还会再次检查工作区是否存在。本机目录显示由 [ui-open-in-app](../ui-open-in-app/README.zh.md) 提供。没有修改权限时仍可使用本机和插件菜单操作。打开菜单不改变展开状态或选中的会话。
  
-@@ -275,7 +275,7 @@ Workspace 与 Session 悬浮卡片会复制对应行被截断的值：激活 Wor
+@@ -295,7 +295,7 @@ Workspace 与 Session 悬浮卡片会复制对应行被截断的值：激活 Wor
  
  -----
  
@@ -67,9 +43,10 @@ diff --git a/packages/client/ui-workspace/README.zh.md b/packages/client/ui-work
  <a id="model-experience"></a>
  ## 模型体验
 diff --git a/packages/client/ui-workspace/src/client/contract/slots.ts b/packages/client/ui-workspace/src/client/contract/slots.ts
+index 66f455f26c..7c0c456560 100644
 --- a/packages/client/ui-workspace/src/client/contract/slots.ts
 +++ b/packages/client/ui-workspace/src/client/contract/slots.ts
-@@ -141,6 +141,20 @@ export interface SessionRowTrailingOwnerProps {
+@@ -129,6 +129,20 @@ export interface SessionRowTrailingOwnerProps {
    readonly sessionId: SessionId
  }
  
@@ -90,7 +67,7 @@ diff --git a/packages/client/ui-workspace/src/client/contract/slots.ts b/package
  declare module '@deepseek-ai/dsh-client-ui-slots/client' {
    interface SlotMap {
      /** Directory-flow hole under the conversation empty-state picker (declared by the WorkspacePicker entry). */
-@@ -163,8 +177,21 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+@@ -202,8 +216,21 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
       * a status dot and is mounted only by a row whose primary state is idle.
       * An archived row keeps that cell blank — neither its status dot nor this
       * seat renders there, and its live status appears on the hover card only.
@@ -113,9 +90,10 @@ diff --git a/packages/client/ui-workspace/src/client/contract/slots.ts b/package
       * Non-interactive icons after the row's time label, before its pin marker,
       * in ascending `order`. On hover-capable devices, hidden while the row is
 diff --git a/packages/client/ui-workspace/src/client/index.ts b/packages/client/ui-workspace/src/client/index.ts
+index bfd33376c4..306a28a8c8 100644
 --- a/packages/client/ui-workspace/src/client/index.ts
 +++ b/packages/client/ui-workspace/src/client/index.ts
-@@ -110,6 +110,18 @@ declare module '@deepseek-ai/cordis' {
+@@ -99,6 +99,18 @@ declare module '@deepseek-ai/cordis' {
       * @mode emit
       */
      'workspace/sessions-archived'(sessionIds: readonly SessionId[]): void
@@ -134,7 +112,7 @@ diff --git a/packages/client/ui-workspace/src/client/index.ts b/packages/client/
    }
  }
  
-@@ -271,6 +283,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
+@@ -273,6 +285,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
          const activity = activeSessionRefusal(reason)
          if (activity === undefined) {
            console.warn('session archive rejected:', reason)
@@ -142,7 +120,7 @@ diff --git a/packages/client/ui-workspace/src/client/index.ts b/packages/client/
            return
          }
          const displayTitle = sessions.list.getSnapshot().byId[sessionId]?.displayTitle ?? sessionId
-@@ -370,6 +383,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
+@@ -387,6 +400,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
          notify({ kind: 'workspaceSessionsActive', count: failure.details.sessions.length })
          return
        }
@@ -150,8 +128,8 @@ diff --git a/packages/client/ui-workspace/src/client/index.ts b/packages/client/
        console.warn('workspace sessions archive rejected:', reason)
        notify({ kind: 'workspaceSessionsArchiveFailed' })
      })
-@@ -423,6 +437,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
-         'sidebar.workspaces.directoryFlow': { kind: 'single', scope: 'root' },
+@@ -440,6 +454,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
+         'sidebar.workspaces.header.action': { kind: 'list', scope: 'root' },
          'sidebar.workspaces.session.row.action': { kind: 'list', scope: 'root' },
          'sidebar.session.row.leading': { kind: 'list', scope: 'root', inline: true },
 +        'sidebar.session.row.avatar': { kind: 'list', scope: 'root', inline: true },
@@ -159,6 +137,7 @@ diff --git a/packages/client/ui-workspace/src/client/index.ts b/packages/client/
          'sidebar.session.row.hover': { kind: 'list', scope: 'root' },
        },
 diff --git a/packages/client/ui-workspace/src/client/rows/Rows.module.css b/packages/client/ui-workspace/src/client/rows/Rows.module.css
+index 337de85a04..d300004d1a 100644
 --- a/packages/client/ui-workspace/src/client/rows/Rows.module.css
 +++ b/packages/client/ui-workspace/src/client/rows/Rows.module.css
 @@ -125,6 +125,15 @@
@@ -293,9 +272,10 @@ diff --git a/packages/client/ui-workspace/src/client/rows/Rows.module.css b/pack
 +  }
  }
 diff --git a/packages/client/ui-workspace/src/client/rows/Rows.tsx b/packages/client/ui-workspace/src/client/rows/Rows.tsx
+index 3123272f13..663c80d946 100644
 --- a/packages/client/ui-workspace/src/client/rows/Rows.tsx
 +++ b/packages/client/ui-workspace/src/client/rows/Rows.tsx
-@@ -50,6 +50,7 @@ type RowRenderSlots = PropsRenderSlots<
+@@ -44,6 +44,7 @@ type RowRenderSlots = PropsRenderSlots<
    | 'sidebar.workspaces.session.row.action'
    | 'sidebar.session.row.trailing'
    | 'sidebar.session.row.leading'
@@ -303,7 +283,7 @@ diff --git a/packages/client/ui-workspace/src/client/rows/Rows.tsx b/packages/cl
    | 'sidebar.session.row.hover'
  >['renderSlot']
  
-@@ -490,12 +491,15 @@ export function SearchResultItem({
+@@ -484,12 +485,15 @@ export function SearchResultItem({
  }
  
  /**
@@ -325,7 +305,7 @@ diff --git a/packages/client/ui-workspace/src/client/rows/Rows.tsx b/packages/cl
   * The row accepts Tab focus and opens with unmodified Enter or Space; descendant controls
   * handle their own activation without opening the row.
   * @param props.node - derived session node.
-@@ -540,6 +544,7 @@ export function SessionNodeItem({
+@@ -534,6 +538,7 @@ export function SessionNodeItem({
    | 'sidebar.workspaces.session.row.action'
    | 'sidebar.session.row.trailing'
    | 'sidebar.session.row.leading'
@@ -333,7 +313,7 @@ diff --git a/packages/client/ui-workspace/src/client/rows/Rows.tsx b/packages/cl
    | 'sidebar.session.row.hover'
  >) {
    const { getTriggerProps } = useContextMenu()
-@@ -638,15 +643,32 @@ export function SessionNodeItem({
+@@ -632,15 +637,32 @@ export function SessionNodeItem({
            drag.drop(rowHalf(e))
          }}
      >
@@ -375,9 +355,10 @@ diff --git a/packages/client/ui-workspace/src/client/rows/Rows.tsx b/packages/cl
        <MarqueeText
          ref={titleRef}
 diff --git a/packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx b/packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx
+index 057a701196..55f04ed08d 100644
 --- a/packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx
 +++ b/packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx
-@@ -263,6 +263,7 @@ type SessionTreeProps = Pick<
+@@ -252,6 +252,7 @@ type SessionTreeProps = Pick<
    | 'sidebar.workspaces.session.row.action'
    | 'sidebar.session.row.trailing'
    | 'sidebar.session.row.leading'
@@ -385,10 +366,70 @@ diff --git a/packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx b
    | 'sidebar.session.row.hover'
  > & {
    shortcuts: readonly import('@deepseek-ai/dsh-client-shortcuts/client').ShortcutCatalogEntry[]
+diff --git a/packages/client/ui-workspace/src/client/session-actions/context-menus.tsx b/packages/client/ui-workspace/src/client/session-actions/context-menus.tsx
+index ceb51bf187..e36289ce2e 100644
+--- a/packages/client/ui-workspace/src/client/session-actions/context-menus.tsx
++++ b/packages/client/ui-workspace/src/client/session-actions/context-menus.tsx
+@@ -78,6 +78,54 @@ export function registerSessionMenus(ctx: Context, actions: Actions): void {
+     id: 'session.id', target: 'sessionHeader', order: 200, observe: () => [ctx.locale],
+     resolve: ({ sessionId }) => [copyId(sessionId, false)],
+   }), 'ui-workspace: header id menu')
++  // The Session header's more-menu offers the same pin toggle as the row context menu.
++  ctx.effect(() => ctx.contextMenus.register({
++    id: 'session.pin.header', target: 'sessionHeader', order: 50,
++    observe: ({ sessionId }) => [
++      ctx.workspaces.list, ctx.locale,
++      ctx.remoteAccess.source('session', sessionId, 'workspace/pinSession'),
++      ctx.remoteAccess.source('session', sessionId, 'workspace/unpinSession'),
++    ],
++    resolve: ({ sessionId }) => {
++      const snapshot = ctx.workspaces.list.getSnapshot()
++      if (snapshot.archivedSessionIds.includes(sessionId)) return []
++      const pinned = snapshot.pinnedSessionIds.includes(sessionId)
++      const action = pinned ? 'workspace/unpinSession' : 'workspace/pinSession'
++      if (!ctx.remoteAccess.source('session', sessionId, action).getSnapshot()) return []
++      return [{
++        id: 'pin', label: t(pinned ? 'menu.unpinSession' : 'menu.pinSession'),
++        icon: { key: pinned ? 'workspace.unpin' : 'workspace.pin' },
++        run: () => { (pinned ? actions.unpinSession : actions.pinSession)(sessionId) },
++      }]
++    },
++  }), 'ui-workspace: header pin menu')
++  ctx.effect(() => ctx.contextMenus.register({
++    id: 'session.fork.header', target: 'sessionHeader', order: 300,
++    observe: ({ sessionId }) => [ctx.locale, ctx.remoteAccess.source('session', sessionId, 'session/fork')],
++    resolve: ({ sessionId }) => ctx.remoteAccess.source('session', sessionId, 'session/fork').getSnapshot() ? [{
++      id: 'fork', label: t('menu.fork'), icon: { key: 'workspace.fork' }, commandId: 'session.fork' as ShortcutCommandId,
++      run: () => { actions.forkSession(sessionId) },
++    }] : [],
++  }), 'ui-workspace: header fork menu')
++  ctx.effect(() => ctx.contextMenus.register({
++    id: 'session.archive.header', target: 'sessionHeader', order: 400,
++    observe: ({ sessionId }) => [
++      ctx.workspaces.list, ctx.locale,
++      ctx.remoteAccess.source('session', sessionId, 'workspace/archiveSession'),
++      ctx.remoteAccess.source('session', sessionId, 'workspace/unarchiveSession'),
++    ],
++    resolve: ({ sessionId }) => {
++      const restoring = ctx.workspaces.list.getSnapshot().archivedSessionIds.includes(sessionId)
++      const action = restoring ? 'workspace/unarchiveSession' : 'workspace/archiveSession'
++      if (!ctx.remoteAccess.source('session', sessionId, action).getSnapshot()) return []
++      return [{
++        id: 'archive', label: t(restoring ? 'menu.unarchiveSession' : 'menu.archiveSession'),
++        icon: { key: restoring ? 'workspace.unarchive' : 'workspace.archive' }, separatorBefore: true, afterContent: true,
++        ...restoring ? {} : { commandId: 'session.archive' as ShortcutCommandId },
++        run: () => { (restoring ? actions.unarchiveSession : actions.archiveSession)(sessionId) },
++      }]
++    },
++  }), 'ui-workspace: header archive menu')
+   register('archive', 600, ['workspace/archiveSession', 'workspace/unarchiveSession'], (target) => {
+     const restoring = archived(target)
+     if (!allowed(target, restoring ? 'workspace/unarchiveSession' : 'workspace/archiveSession')) return []
 diff --git a/packages/client/ui-workspace/tests/apply.client.spec.ts b/packages/client/ui-workspace/tests/apply.client.spec.ts
+index 6606bb9635..17c72be8d7 100644
 --- a/packages/client/ui-workspace/tests/apply.client.spec.ts
 +++ b/packages/client/ui-workspace/tests/apply.client.spec.ts
-@@ -630,6 +630,49 @@ describe('ui-workspace apply', () => {
+@@ -657,6 +657,49 @@ describe('ui-workspace apply', () => {
      }
    })
  
@@ -439,9 +480,10 @@ diff --git a/packages/client/ui-workspace/tests/apply.client.spec.ts b/packages/
      const b = await bench()
      declare(b.slots, 'sidebar.workspaces', 'shell.overlay')
 diff --git a/packages/client/ui-workspace/tests/browser-styles.client.spec.ts b/packages/client/ui-workspace/tests/browser-styles.client.spec.ts
+index 9d159658eb..520e2435a6 100644
 --- a/packages/client/ui-workspace/tests/browser-styles.client.spec.ts
 +++ b/packages/client/ui-workspace/tests/browser-styles.client.spec.ts
-@@ -195,4 +195,28 @@ describe('WorkspaceBrowser.module.css list', () => {
+@@ -234,4 +234,28 @@ describe('WorkspaceBrowser.module.css list', () => {
      expect(declarations('.rail .iconButton')?.get('width')).toBe('36px')
      expect(declarations('.rail .search')?.get('width')).toBe('36px')
    })
@@ -471,6 +513,7 @@ diff --git a/packages/client/ui-workspace/tests/browser-styles.client.spec.ts b/
 +  })
  })
 diff --git a/packages/client/ui-workspace/tests/rows.client.spec.tsx b/packages/client/ui-workspace/tests/rows.client.spec.tsx
+index 58967fbc2c..aa1bd4aef5 100644
 --- a/packages/client/ui-workspace/tests/rows.client.spec.tsx
 +++ b/packages/client/ui-workspace/tests/rows.client.spec.tsx
 @@ -35,6 +35,7 @@ type RowSlotName =
@@ -583,7 +626,42 @@ diff --git a/packages/client/ui-workspace/tests/rows.client.spec.tsx b/packages/
    it('renders the schedule section between the relative time and the trailing status line', () => {
      vi.useFakeTimers()
      try {
+diff --git a/packages/client/ui-workspace/tests/session-menu-actions.client.spec.ts b/packages/client/ui-workspace/tests/session-menu-actions.client.spec.ts
+index 01d19941b1..ae87704224 100644
+--- a/packages/client/ui-workspace/tests/session-menu-actions.client.spec.ts
++++ b/packages/client/ui-workspace/tests/session-menu-actions.client.spec.ts
+@@ -141,13 +141,25 @@ it('offers Copy Session ID in the Session Header menu for the captured Session',
+   const open = () => b.registry.resolve({ kind: 'sessionHeader', value: { sessionId: brandString<SessionId>('header') } })
+   const menu = open()
+   expect(menu.source.getSnapshot().map(({ id, label, separatorBefore }) => [id, label, separatorBefore]))
+-    .toEqual([['session.id/copy', 'Copy Session ID', false]])
++    .toEqual([
++      ['session.pin.header/pin', 'Pin session', undefined],
++      ['session.id/copy', 'Copy Session ID', false],
++      ['session.fork.header/fork', 'Fork session', undefined],
++      ['session.archive.header/archive', 'Archive session', true],
++    ])
+   b.locale.setLocale('zh')
+-  expect(menu.source.getSnapshot()[0]?.label).toBe('复制 Session ID')
+-  menu.select('session.id/copy')
++  expect(menu.source.getSnapshot()[1]?.label).toBe('复制 Session ID')
++  expect(menu.source.getSnapshot()[0]?.label).toBe('置顶会话')
++  menu.select('session.pin.header/pin')
++  expect(b.actions.pinSession).toHaveBeenCalledWith('header')
++  open().select('session.id/copy')
+   expect(b.actions.copySessionId).toHaveBeenCalledExactlyOnceWith('header')
++  open().select('session.fork.header/fork')
++  expect(b.actions.forkSession).toHaveBeenCalledWith('header')
++  open().select('session.archive.header/archive')
++  expect(b.actions.archiveSession).toHaveBeenCalledWith('header')
+   const later = open()
+-  expect(later.source.getSnapshot()).toHaveLength(1)
++  expect(later.source.getSnapshot()).toHaveLength(4)
+   await b.fiber.dispose()
+   expect(later.source.getSnapshot()).toEqual([])
+   later.dispose()
 diff --git a/packages/client/ui-workspace/tests/tree.client.spec.ts b/packages/client/ui-workspace/tests/tree.client.spec.ts
+index 580305b60a..5d01f253fe 100644
 --- a/packages/client/ui-workspace/tests/tree.client.spec.ts
 +++ b/packages/client/ui-workspace/tests/tree.client.spec.ts
 @@ -306,6 +306,33 @@ describe('deriveGroups', () => {
@@ -621,9 +699,10 @@ diff --git a/packages/client/ui-workspace/tests/tree.client.spec.ts b/packages/c
      'projects the %s pending-interaction kind',
      (kind) => {
 diff --git a/packages/client/ui-workspace/tests/workspaces-service.client.spec.ts b/packages/client/ui-workspace/tests/workspaces-service.client.spec.ts
+index 929fdffe89..10ed4b5ee5 100644
 --- a/packages/client/ui-workspace/tests/workspaces-service.client.spec.ts
 +++ b/packages/client/ui-workspace/tests/workspaces-service.client.spec.ts
-@@ -910,6 +910,31 @@ describe('UiWorkspaceService', () => {
+@@ -936,6 +936,31 @@ describe('UiWorkspaceService', () => {
      expect(b.sessions.retain).not.toHaveBeenCalled()
    })
  
@@ -655,7 +734,7 @@ diff --git a/packages/client/ui-workspace/tests/workspaces-service.client.spec.t
    it('returns New Session to the Workspace blank that holds its unsent draft', async () => {
      const b = bench({
        sessions: sessionState([summary('blank', { blank: true, cwd: '/w/a' })], 'pending'),
-@@ -940,6 +965,22 @@ describe('UiWorkspaceService', () => {
+@@ -966,6 +991,22 @@ describe('UiWorkspaceService', () => {
      ])
    })
  
@@ -678,7 +757,7 @@ diff --git a/packages/client/ui-workspace/tests/workspaces-service.client.spec.t
    it('reports a refused explicit Session creation through the Workspace notice', async () => {
      const b = bench({ workspaces: workspaceState([workspace('a')]), sessions: sessionState() })
      // Startup restoration creates its own Session first and stays quiet on failure (pinned above).
-@@ -1463,6 +1504,20 @@ describe('UiWorkspaceService', () => {
+@@ -1489,6 +1530,20 @@ describe('UiWorkspaceService', () => {
      expect(b.sessions.create).toHaveBeenCalledExactlyOnceWith({ workspaceId: wid('a'), sessionId: sid('blank'), agentPreset: 'ptc' })
    })
  
@@ -699,94 +778,3 @@ diff --git a/packages/client/ui-workspace/tests/workspaces-service.client.spec.t
    it('coalesces only Workspace connections that request the same preset', async () => {
      const acquired = Promise.withResolvers<SessionId>()
      const b = bench({
-diff --git a/packages/client/ui-workspace/src/client/session-actions/context-menus.tsx b/packages/client/ui-workspace/src/client/session-actions/context-menus.tsx
---- a/packages/client/ui-workspace/src/client/session-actions/context-menus.tsx
-+++ b/packages/client/ui-workspace/src/client/session-actions/context-menus.tsx
-@@ -78,6 +78,54 @@ export function registerSessionMenus(ctx: Context, actions: Actions): void {
-     id: 'session.id', target: 'sessionHeader', order: 200, observe: () => [ctx.locale],
-     resolve: ({ sessionId }) => [copyId(sessionId, false)],
-   }), 'ui-workspace: header id menu')
-+  // The Session header's more-menu offers the same pin toggle as the row context menu.
-+  ctx.effect(() => ctx.contextMenus.register({
-+    id: 'session.pin.header', target: 'sessionHeader', order: 50,
-+    observe: ({ sessionId }) => [
-+      ctx.workspaces.list, ctx.locale,
-+      ctx.remoteAccess.source('session', sessionId, 'workspace/pinSession'),
-+      ctx.remoteAccess.source('session', sessionId, 'workspace/unpinSession'),
-+    ],
-+    resolve: ({ sessionId }) => {
-+      const snapshot = ctx.workspaces.list.getSnapshot()
-+      if (snapshot.archivedSessionIds.includes(sessionId)) return []
-+      const pinned = snapshot.pinnedSessionIds.includes(sessionId)
-+      const action = pinned ? 'workspace/unpinSession' : 'workspace/pinSession'
-+      if (!ctx.remoteAccess.source('session', sessionId, action).getSnapshot()) return []
-+      return [{
-+        id: 'pin', label: t(pinned ? 'menu.unpinSession' : 'menu.pinSession'),
-+        icon: { key: pinned ? 'workspace.unpin' : 'workspace.pin' },
-+        run: () => { (pinned ? actions.unpinSession : actions.pinSession)(sessionId) },
-+      }]
-+    },
-+  }), 'ui-workspace: header pin menu')
-+  ctx.effect(() => ctx.contextMenus.register({
-+    id: 'session.fork.header', target: 'sessionHeader', order: 300,
-+    observe: ({ sessionId }) => [ctx.locale, ctx.remoteAccess.source('session', sessionId, 'session/fork')],
-+    resolve: ({ sessionId }) => ctx.remoteAccess.source('session', sessionId, 'session/fork').getSnapshot() ? [{
-+      id: 'fork', label: t('menu.fork'), icon: { key: 'workspace.fork' }, commandId: 'session.fork' as ShortcutCommandId,
-+      run: () => { actions.forkSession(sessionId) },
-+    }] : [],
-+  }), 'ui-workspace: header fork menu')
-+  ctx.effect(() => ctx.contextMenus.register({
-+    id: 'session.archive.header', target: 'sessionHeader', order: 400,
-+    observe: ({ sessionId }) => [
-+      ctx.workspaces.list, ctx.locale,
-+      ctx.remoteAccess.source('session', sessionId, 'workspace/archiveSession'),
-+      ctx.remoteAccess.source('session', sessionId, 'workspace/unarchiveSession'),
-+    ],
-+    resolve: ({ sessionId }) => {
-+      const restoring = ctx.workspaces.list.getSnapshot().archivedSessionIds.includes(sessionId)
-+      const action = restoring ? 'workspace/unarchiveSession' : 'workspace/archiveSession'
-+      if (!ctx.remoteAccess.source('session', sessionId, action).getSnapshot()) return []
-+      return [{
-+        id: 'archive', label: t(restoring ? 'menu.unarchiveSession' : 'menu.archiveSession'),
-+        icon: { key: restoring ? 'workspace.unarchive' : 'workspace.archive' }, separatorBefore: true, afterContent: true,
-+        ...restoring ? {} : { commandId: 'session.archive' as ShortcutCommandId },
-+        run: () => { (restoring ? actions.unarchiveSession : actions.archiveSession)(sessionId) },
-+      }]
-+    },
-+  }), 'ui-workspace: header archive menu')
-   register('archive', 600, ['workspace/archiveSession', 'workspace/unarchiveSession'], (target) => {
-     const restoring = archived(target)
-     if (!allowed(target, restoring ? 'workspace/unarchiveSession' : 'workspace/archiveSession')) return []
-diff --git a/packages/client/ui-workspace/tests/session-menu-actions.client.spec.ts b/packages/client/ui-workspace/tests/session-menu-actions.client.spec.ts
---- a/packages/client/ui-workspace/tests/session-menu-actions.client.spec.ts
-+++ b/packages/client/ui-workspace/tests/session-menu-actions.client.spec.ts
-@@ -141,13 +141,25 @@ it('offers Copy Session ID in the Session Header menu for the captured Session',
-   const open = () => b.registry.resolve({ kind: 'sessionHeader', value: { sessionId: brandString<SessionId>('header') } })
-   const menu = open()
-   expect(menu.source.getSnapshot().map(({ id, label, separatorBefore }) => [id, label, separatorBefore]))
--    .toEqual([['session.id/copy', 'Copy Session ID', false]])
-+    .toEqual([
-+      ['session.pin.header/pin', 'Pin session', undefined],
-+      ['session.id/copy', 'Copy Session ID', false],
-+      ['session.fork.header/fork', 'Fork session', undefined],
-+      ['session.archive.header/archive', 'Archive session', true],
-+    ])
-   b.locale.setLocale('zh')
--  expect(menu.source.getSnapshot()[0]?.label).toBe('复制 Session ID')
--  menu.select('session.id/copy')
-+  expect(menu.source.getSnapshot()[1]?.label).toBe('复制 Session ID')
-+  expect(menu.source.getSnapshot()[0]?.label).toBe('置顶会话')
-+  menu.select('session.pin.header/pin')
-+  expect(b.actions.pinSession).toHaveBeenCalledWith('header')
-+  open().select('session.id/copy')
-   expect(b.actions.copySessionId).toHaveBeenCalledExactlyOnceWith('header')
-+  open().select('session.fork.header/fork')
-+  expect(b.actions.forkSession).toHaveBeenCalledWith('header')
-+  open().select('session.archive.header/archive')
-+  expect(b.actions.archiveSession).toHaveBeenCalledWith('header')
-   const later = open()
--  expect(later.source.getSnapshot()).toHaveLength(1)
-+  expect(later.source.getSnapshot()).toHaveLength(4)
-   await b.fiber.dispose()
-   expect(later.source.getSnapshot()).toEqual([])
-   later.dispose()

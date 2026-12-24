@@ -1,5 +1,6 @@
 diff --git a/packages/e2b/subprocess-e2b/README.i18n.yaml b/packages/e2b/subprocess-e2b/README.i18n.yaml
 new file mode 100644
+index 0000000000..cee51c581e
 --- /dev/null
 +++ b/packages/e2b/subprocess-e2b/README.i18n.yaml
 @@ -0,0 +1,82 @@
@@ -87,6 +88,7 @@ new file mode 100644
 +  zh: 0b921ab3f3984476
 diff --git a/packages/e2b/subprocess-e2b/README.md b/packages/e2b/subprocess-e2b/README.md
 new file mode 100644
+index 0000000000..20918c7a8b
 --- /dev/null
 +++ b/packages/e2b/subprocess-e2b/README.md
 @@ -0,0 +1,169 @@
@@ -261,6 +263,7 @@ new file mode 100644
 +</details>
 diff --git a/packages/e2b/subprocess-e2b/README.zh.md b/packages/e2b/subprocess-e2b/README.zh.md
 new file mode 100644
+index 0000000000..8378a4f99f
 --- /dev/null
 +++ b/packages/e2b/subprocess-e2b/README.zh.md
 @@ -0,0 +1,170 @@
@@ -436,6 +439,7 @@ new file mode 100644
 +</details>
 diff --git a/packages/e2b/subprocess-e2b/locale/de.json b/packages/e2b/subprocess-e2b/locale/de.json
 new file mode 100644
+index 0000000000..6105e335d9
 --- /dev/null
 +++ b/packages/e2b/subprocess-e2b/locale/de.json
 @@ -0,0 +1,6 @@
@@ -447,6 +451,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/subprocess-e2b/locale/en.json b/packages/e2b/subprocess-e2b/locale/en.json
 new file mode 100644
+index 0000000000..4077366c69
 --- /dev/null
 +++ b/packages/e2b/subprocess-e2b/locale/en.json
 @@ -0,0 +1,6 @@
@@ -458,6 +463,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/subprocess-e2b/locale/es.json b/packages/e2b/subprocess-e2b/locale/es.json
 new file mode 100644
+index 0000000000..067908da58
 --- /dev/null
 +++ b/packages/e2b/subprocess-e2b/locale/es.json
 @@ -0,0 +1,6 @@
@@ -469,6 +475,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/subprocess-e2b/locale/fr.json b/packages/e2b/subprocess-e2b/locale/fr.json
 new file mode 100644
+index 0000000000..8c7cb0c0ca
 --- /dev/null
 +++ b/packages/e2b/subprocess-e2b/locale/fr.json
 @@ -0,0 +1,6 @@
@@ -480,6 +487,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/subprocess-e2b/locale/ja.json b/packages/e2b/subprocess-e2b/locale/ja.json
 new file mode 100644
+index 0000000000..909de72c28
 --- /dev/null
 +++ b/packages/e2b/subprocess-e2b/locale/ja.json
 @@ -0,0 +1,6 @@
@@ -491,6 +499,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/subprocess-e2b/locale/pt.json b/packages/e2b/subprocess-e2b/locale/pt.json
 new file mode 100644
+index 0000000000..8a7b672547
 --- /dev/null
 +++ b/packages/e2b/subprocess-e2b/locale/pt.json
 @@ -0,0 +1,6 @@
@@ -502,6 +511,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/subprocess-e2b/locale/ru.json b/packages/e2b/subprocess-e2b/locale/ru.json
 new file mode 100644
+index 0000000000..9ef8e24d7e
 --- /dev/null
 +++ b/packages/e2b/subprocess-e2b/locale/ru.json
 @@ -0,0 +1,6 @@
@@ -513,6 +523,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/subprocess-e2b/locale/zh.json b/packages/e2b/subprocess-e2b/locale/zh.json
 new file mode 100644
+index 0000000000..67704ce3d6
 --- /dev/null
 +++ b/packages/e2b/subprocess-e2b/locale/zh.json
 @@ -0,0 +1,6 @@
@@ -524,13 +535,14 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/subprocess-e2b/package.json b/packages/e2b/subprocess-e2b/package.json
 new file mode 100644
+index 0000000000..3f6fb157af
 --- /dev/null
 +++ b/packages/e2b/subprocess-e2b/package.json
 @@ -0,0 +1,49 @@
 +{
 +  "name": "@deepseek-ai/dsh-subprocess-e2b",
 +  "description": "E2B subprocess implementation for DeepSeek Harness",
-+  "version": "0.3.0-rc.2",
++  "version": "0.4.0-alpha.1",
 +  "publishConfig": {
 +    "access": "public"
 +  },
@@ -578,6 +590,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/subprocess-e2b/src/environment.ts b/packages/e2b/subprocess-e2b/src/environment.ts
 new file mode 100644
+index 0000000000..7cdb1b7fbf
 --- /dev/null
 +++ b/packages/e2b/subprocess-e2b/src/environment.ts
 @@ -0,0 +1,104 @@
@@ -687,6 +700,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/subprocess-e2b/src/index.ts b/packages/e2b/subprocess-e2b/src/index.ts
 new file mode 100644
+index 0000000000..2e61659664
 --- /dev/null
 +++ b/packages/e2b/subprocess-e2b/src/index.ts
 @@ -0,0 +1,250 @@
@@ -942,6 +956,7 @@ new file mode 100644
 +export default E2BSubprocessRuntime
 diff --git a/packages/e2b/subprocess-e2b/src/output.ts b/packages/e2b/subprocess-e2b/src/output.ts
 new file mode 100644
+index 0000000000..ba1dc1a716
 --- /dev/null
 +++ b/packages/e2b/subprocess-e2b/src/output.ts
 @@ -0,0 +1,131 @@
@@ -1078,6 +1093,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/subprocess-e2b/src/process.ts b/packages/e2b/subprocess-e2b/src/process.ts
 new file mode 100644
+index 0000000000..5cd20cedb0
 --- /dev/null
 +++ b/packages/e2b/subprocess-e2b/src/process.ts
 @@ -0,0 +1,695 @@
@@ -1778,6 +1794,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/subprocess-e2b/src/remote.ts b/packages/e2b/subprocess-e2b/src/remote.ts
 new file mode 100644
+index 0000000000..1937f54bf0
 --- /dev/null
 +++ b/packages/e2b/subprocess-e2b/src/remote.ts
 @@ -0,0 +1,97 @@
@@ -1880,6 +1897,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/subprocess-e2b/src/terminal.ts b/packages/e2b/subprocess-e2b/src/terminal.ts
 new file mode 100644
+index 0000000000..a96b21e15c
 --- /dev/null
 +++ b/packages/e2b/subprocess-e2b/src/terminal.ts
 @@ -0,0 +1,603 @@
@@ -2488,6 +2506,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/subprocess-e2b/tests/subprocess.spec.ts b/packages/e2b/subprocess-e2b/tests/subprocess.spec.ts
 new file mode 100644
+index 0000000000..8e9938c9cc
 --- /dev/null
 +++ b/packages/e2b/subprocess-e2b/tests/subprocess.spec.ts
 @@ -0,0 +1,1810 @@
@@ -4303,6 +4322,7 @@ new file mode 100644
 +})
 diff --git a/packages/e2b/subprocess-e2b/tests/terminal.spec.ts b/packages/e2b/subprocess-e2b/tests/terminal.spec.ts
 new file mode 100644
+index 0000000000..bff991416d
 --- /dev/null
 +++ b/packages/e2b/subprocess-e2b/tests/terminal.spec.ts
 @@ -0,0 +1,943 @@
@@ -5251,6 +5271,7 @@ new file mode 100644
 +})
 diff --git a/packages/e2b/subprocess-e2b/tsconfig.json b/packages/e2b/subprocess-e2b/tsconfig.json
 new file mode 100644
+index 0000000000..8a35f8298a
 --- /dev/null
 +++ b/packages/e2b/subprocess-e2b/tsconfig.json
 @@ -0,0 +1,30 @@

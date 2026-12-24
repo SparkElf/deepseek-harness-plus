@@ -1,4 +1,5 @@
 diff --git a/packages/client/store/README.i18n.yaml b/packages/client/store/README.i18n.yaml
+index e38ad87031..fa18db3d0f 100644
 --- a/packages/client/store/README.i18n.yaml
 +++ b/packages/client/store/README.i18n.yaml
 @@ -21,8 +21,8 @@
@@ -13,6 +14,7 @@ diff --git a/packages/client/store/README.i18n.yaml b/packages/client/store/READ
    en: e67f633dc6fe7773
    zh: e88aeb617ffb74ea
 diff --git a/packages/client/store/README.md b/packages/client/store/README.md
+index 294a7bf487..9898fe5d76 100644
 --- a/packages/client/store/README.md
 +++ b/packages/client/store/README.md
 @@ -31,7 +31,7 @@ None; the stores neither assemble nor send model requests.
@@ -25,6 +27,7 @@ diff --git a/packages/client/store/README.md b/packages/client/store/README.md
  
  
 diff --git a/packages/client/store/README.zh.md b/packages/client/store/README.zh.md
+index 7ebb154257..04da2ce27e 100644
 --- a/packages/client/store/README.zh.md
 +++ b/packages/client/store/README.zh.md
 @@ -31,7 +31,7 @@ kind: "package-library"
@@ -37,6 +40,7 @@ diff --git a/packages/client/store/README.zh.md b/packages/client/store/README.z
  
  
 diff --git a/packages/client/store/src/client/index.ts b/packages/client/store/src/client/index.ts
+index 7fb4066d7c..7cdf6c83f8 100644
 --- a/packages/client/store/src/client/index.ts
 +++ b/packages/client/store/src/client/index.ts
 @@ -34,6 +34,12 @@ export interface SnapshotStore<T> extends ObservableSnapshot<T> {
@@ -163,6 +167,7 @@ diff --git a/packages/client/store/src/client/index.ts b/packages/client/store/s
              // cleanup — the same non-fatal contract as attachPersistence.
            }
 diff --git a/packages/client/store/tests/store.client.spec.ts b/packages/client/store/tests/store.client.spec.ts
+index d5ff68cbd4..fc88728637 100644
 --- a/packages/client/store/tests/store.client.spec.ts
 +++ b/packages/client/store/tests/store.client.spec.ts
 @@ -131,10 +131,13 @@ describe('createSnapshotStore', () => {

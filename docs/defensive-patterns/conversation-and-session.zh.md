@@ -14,7 +14,7 @@ Session 数据一律经 Projection 读取与计算。客户端读投影值，而
 - 版本：`stateVersion` 从 1 起。遵循[检查点版本规则](../../packages/session/session-projection/README.zh.md)：状态字段或折叠变化需要递增版本，但经过测试、保留历史含义且旧检查点加后缀恢复与全量回放一致的可选字段扩展除外。同一 key 以不同版本注册两次会抛错，而不是合并。
 - 计算策略：单元默认全量计算。收窄某个单元的计算范围需要对应领域专家确认，绝不能由实现者自行决定。
 - 边界：非完全 projection 渲染可用于某些 key 的界面可用性展示，例如在连接中的 Session 应答之前先画缓存块。它绝不参与对外可见结果的判定，那些结果等标准 projection 值。
-- 历史读取：`ReadonlySessionData.eventAt`/`snapshotEvents`、`SessionObservation.events` 以及既有的 `Session.eventAt`/`snapshotEvents`/`ownEvents` 包装已废弃；禁止新增生产代码引用。计算派生值使用所属服务的 projection State；仅在显式读取事件负载时 `await ReadonlySessionData.readEvents()`。`verify-no-new-deprecated-api-uses` 拒绝未记录在 `scripts/no-new-deprecated-api-uses.baseline.json` 中的生产引用；删除存量引用后运行 `pnpm run verify-no-new-deprecated-api-uses --prune`。测试文件和辅助非源码文件由门禁的显式 glob 列表排除，测试文件可以使用这些历史读取方法；其他弃用 API 仍由 lint 报错。两个 compiler face 之外的生产源码会失败。
+- 历史读取：`ReadonlySessionData.eventAt`/`snapshotEvents`、`SessionObservation.events` 以及既有的 `Session.eventAt`/`snapshotEvents`/`ownEvents` 包装已废弃；禁止新增生产代码引用。计算派生值使用所属服务的 projection State；仅在显式读取事件负载时 `await ReadonlySessionData.readEvents()`。`verify-no-new-deprecated-api-uses` 拒绝未记录在 `scripts/no-new-deprecated-api-uses.baseline.json` 中的生产引用；常规检查容忍已失效的基线条目，按需运行 `pnpm run verify-no-new-deprecated-api-uses --prune` 将其移除。测试文件和辅助非源码文件由门禁的显式 glob 列表排除，测试文件可以使用这些历史读取方法；其他弃用 API 仍由 lint 报错。两个 compiler face 之外的生产源码会失败。
 
 在渲染位置读取、并以注册代替拉取，两者都合规：
 
@@ -188,7 +188,7 @@ function onChunk(chunk: AssistantLiveChunk): void {
 - 判定条件：引擎内部是否存在业务条件？新增 `ProcessState` 字段、增删分组产物层级、为某个业务改变分组语义，都属违规；落位判定归算出枚举值的调用方。
 - 边界：架构分层、其开销与既有业务预期，就是业务不得重做分组设计的原因。
 - 边界：携带新落位含义的新枚举值才是受支持的扩展，无论调用方在哪里算出它。
-- 例外与批准人：无默认例外。改动该基础设施须经对应领域专家确认。分组 Definition 类型归 [conversation.zh.md](../subsystems/conversation.zh.md#definition-and-typed-chat-payload)。
+- 例外与批准人：无默认例外。改动该基础设施须经对应领域专家确认。分组 Definition 类型归 [conversation.zh.md](../subsystems/conversation.zh.md#group-definitions)。
 
 调用方决定业务含义，并把引擎据以落位的枚举值传进去：
 

@@ -1,4 +1,5 @@
 diff --git a/packages/sdk/server/README.i18n.yaml b/packages/sdk/server/README.i18n.yaml
+index bc63ace03e..b6058e3d2d 100644
 --- a/packages/sdk/server/README.i18n.yaml
 +++ b/packages/sdk/server/README.i18n.yaml
 @@ -15,8 +15,8 @@
@@ -13,6 +14,7 @@ diff --git a/packages/sdk/server/README.i18n.yaml b/packages/sdk/server/README.i
    en: 47a33e9397e36e15
    zh: e6d173820f9ea6e5
 diff --git a/packages/sdk/server/README.md b/packages/sdk/server/README.md
+index cde275de45..06fefe8ac1 100644
 --- a/packages/sdk/server/README.md
 +++ b/packages/sdk/server/README.md
 @@ -27,7 +27,7 @@ English | [中文](README.zh.md)
@@ -25,6 +27,7 @@ diff --git a/packages/sdk/server/README.md b/packages/sdk/server/README.md
  `session/resume` accepts a persisted `{ sessionId }` after initialization and returns `{}` once its Agent is ready. It loads history through `agents.resume()`, repairs an interrupted final turn, and preserves the stored origin and effective directory while recording the initialized model route as the Session selection. An omitted effort preserves an explicit saved effort only for that same route. It sends no new input. Subagent sessions reject before loading or repairing history; resume their root session instead. Missing, unreadable, incompatible, or occupied sessions reject without creating a replacement. Prompts for an identity currently being restored wait for that restoration; shutdown drains pending restoration and releases its Agent. Historical events are retained in the log rather than streamed again as new notifications. A model selection recorded during resume emits a new `session.event` notification before the resume response.
  
 diff --git a/packages/sdk/server/README.zh.md b/packages/sdk/server/README.zh.md
+index 382ea15897..d854615f34 100644
 --- a/packages/sdk/server/README.zh.md
 +++ b/packages/sdk/server/README.zh.md
 @@ -27,7 +27,7 @@ kind: "package-reference"
@@ -37,6 +40,7 @@ diff --git a/packages/sdk/server/README.zh.md b/packages/sdk/server/README.zh.md
  `session/resume` 在初始化后接受持久化的 `{ sessionId }`，待其 Agent 就绪后返回 `{}`。它通过 `agents.resume()` 加载历史、修复最后一个被中断的轮次，并保留存储的起始目录和当前有效目录，同时将初始化时选定的模型路由记录为 Session 选择。省略推理强度时，仅在路由相同的情况下保留已保存的显式强度。它不发送新输入。子代理会话在加载或修复历史前被拒绝；应恢复其根会话。会话缺失、不可读、不兼容或被占用时，请求失败且不创建替代会话。对正在恢复的标识发送提示词时，会等待恢复完成；shutdown 会等待进行中的恢复并释放其 Agent。历史事件保留在日志中，不会作为新通知重新发送。恢复期间记录的模型选择会在恢复响应前发出新的 `session.event` 通知。
  
 diff --git a/packages/sdk/server/src/index.ts b/packages/sdk/server/src/index.ts
+index 66d9faf2ce..634f5b60a5 100644
 --- a/packages/sdk/server/src/index.ts
 +++ b/packages/sdk/server/src/index.ts
 @@ -26,6 +26,8 @@ export const inject = ['agents']
@@ -65,6 +69,7 @@ diff --git a/packages/sdk/server/src/index.ts b/packages/sdk/server/src/index.ts
      runtime: observeRuntime(ctx, rootFiber, processEvents, input),
    })
 diff --git a/packages/sdk/server/src/server.ts b/packages/sdk/server/src/server.ts
+index eb0f331047..0ea4395738 100644
 --- a/packages/sdk/server/src/server.ts
 +++ b/packages/sdk/server/src/server.ts
 @@ -125,6 +125,8 @@ function promptTimeZone(requested: string | undefined): string | undefined {

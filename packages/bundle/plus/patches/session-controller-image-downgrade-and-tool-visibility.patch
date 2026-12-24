@@ -1,7 +1,8 @@
 diff --git a/packages/api/session-controller/src/commands.ts b/packages/api/session-controller/src/commands.ts
+index 50f8181ff0..a0a42cb43d 100644
 --- a/packages/api/session-controller/src/commands.ts
 +++ b/packages/api/session-controller/src/commands.ts
-@@ -85,6 +85,9 @@ function latestCompletedPrefixBoundary(events: readonly SessionEvent[]): Session
+@@ -94,6 +94,9 @@ export type ForkPlanner = (source: SessionObservation) => ForkPlan | Promise<For
  
  /** Implements Session business commands delegated by the Session Controller Remote service. */
  export class SessionCommandController {
@@ -11,7 +12,7 @@ diff --git a/packages/api/session-controller/src/commands.ts b/packages/api/sess
    /** First-insertion facts cached per exact Session; the log remains the recovery source. */
    private readonly promptReceipts = new WeakMap<Session, {
      offset: SessionLogOffset
-@@ -136,6 +139,7 @@ export class SessionCommandController {
+@@ -149,6 +152,7 @@ export class SessionCommandController {
          ...(request.sessionId === undefined ? {} : { sessionId: request.sessionId }),
          cwd,
          ...(request.agentPreset === undefined ? {} : { agentPreset: request.agentPreset }),
@@ -19,7 +20,7 @@ diff --git a/packages/api/session-controller/src/commands.ts b/packages/api/sess
          reusable: sessionId => !this.ctx.workspaceRegistry.archivedSessionIds.includes(sessionId)
            && (workspace === undefined || workspace.sessionIds.includes(sessionId)),
        })
-@@ -154,7 +158,36 @@ export class SessionCommandController {
+@@ -167,7 +171,36 @@ export class SessionCommandController {
          )
        }
      }
@@ -57,7 +58,7 @@ diff --git a/packages/api/session-controller/src/commands.ts b/packages/api/sess
    }
  
    /**
-@@ -176,6 +209,7 @@ export class SessionCommandController {
+@@ -189,6 +222,7 @@ export class SessionCommandController {
          }
          await this.ctx.llm.resolveCallConfig(selected)
          agent.model.select(selected)
@@ -65,15 +66,15 @@ diff --git a/packages/api/session-controller/src/commands.ts b/packages/api/sess
          void this.ctx.agentDefaultModel.saveSelection(selected).catch((error: unknown) => {
            this.ctx.logger.warn(
              `session-controller: model selection changed for the Session but the default was not saved: ${String(error)}`,
-@@ -308,6 +342,7 @@ export class SessionCommandController {
-           ...(composition.agentPreset === undefined
-             ? {}
-             : { agentPreset: composition.agentPreset }),
+@@ -315,6 +349,7 @@ export class SessionCommandController {
+         meta: {
+           ...chosen.meta,
+           ...(composition.agentPreset === undefined ? {} : { agentPreset: composition.agentPreset }),
 +          ...(source.header.agentId === undefined ? {} : { agentId: source.header.agentId }),
          },
        })
        await agents.createFromData(child, {
-@@ -372,20 +407,24 @@ export class SessionCommandController {
+@@ -379,20 +414,24 @@ export class SessionCommandController {
      const admit = async (): Promise<SessionPromptValue> => {
        try {
          if (this.hasPromptRequest(agent.session, request.requestId)) return { accepted: true }

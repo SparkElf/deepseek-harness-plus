@@ -46,4 +46,4 @@ reference 加载仅限宿主本地。从非本地工具环境提供的技能拒�
 
 ## 测试
 
-`packages/core/tools/tests/disclosure.spec.ts` 覆盖默认遮蔽视图、技能与 reference 解锁、sections 覆盖与仅 sections 绑定、豁免与豁免失败、硬调 `UNKNOWN_TOOL`、销毁时的作用域释放、多会话隔离、历史重放（记录与旧版 source）、晚注册重算、声明校验、sections 不可读回退。`dsh-tool-skill` 测试覆盖两条加载记录、`ref` 参数的成功与拒绝路径、符号链接围束；`dsh-skill-filesystem` 测试覆盖 sections 解析与非法声明回退。
+`dsh-tool-skill` 测试覆盖两条加载记录、`ref` 参数的成功与拒绝路径、符号链接围束；`dsh-skill-filesystem` 测试覆盖 sections 解析与非法声明回退。

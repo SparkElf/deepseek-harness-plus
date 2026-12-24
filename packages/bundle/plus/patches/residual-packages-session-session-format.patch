@@ -1,4 +1,5 @@
 diff --git a/packages/session/session-format/src/types.ts b/packages/session/session-format/src/types.ts
+index 6192601e3a..fc3f9c537a 100644
 --- a/packages/session/session-format/src/types.ts
 +++ b/packages/session/session-format/src/types.ts
 @@ -23,6 +23,7 @@ export interface SessionFormatHeader extends SessionFormatJsonObject {

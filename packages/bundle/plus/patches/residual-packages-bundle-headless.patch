@@ -1,4 +1,5 @@
 diff --git a/packages/bundle/headless/README.i18n.yaml b/packages/bundle/headless/README.i18n.yaml
+index eb9ce63a63..212c929267 100644
 --- a/packages/bundle/headless/README.i18n.yaml
 +++ b/packages/bundle/headless/README.i18n.yaml
 @@ -66,8 +66,8 @@
@@ -13,6 +14,7 @@ diff --git a/packages/bundle/headless/README.i18n.yaml b/packages/bundle/headles
    en: e67f633dc6fe7773
    zh: 3bb0c20c93f16f98
 diff --git a/packages/bundle/headless/README.md b/packages/bundle/headless/README.md
+index 0f53c16dc6..ecb81b6b50 100644
 --- a/packages/bundle/headless/README.md
 +++ b/packages/bundle/headless/README.md
 @@ -181,7 +181,7 @@ The runner adds nothing to the request prefix; it only drives one user message t
@@ -25,6 +27,7 @@ diff --git a/packages/bundle/headless/README.md b/packages/bundle/headless/READM
  - **Windows extra roots** — the ACL backend rejects subprocess calls with extra roots when a tool executes; it does not stop the model request. Filesystem tools enforce the grants independently. See [platform limits](../../sandbox/sandbox-local/README.md).
  - **Runs through the `dsh` launcher** — starting the headless profile another way fails at startup, because only the launcher can request the process exit.
 diff --git a/packages/bundle/headless/README.zh.md b/packages/bundle/headless/README.zh.md
+index cd5c493d6a..b44d51bfde 100644
 --- a/packages/bundle/headless/README.zh.md
 +++ b/packages/bundle/headless/README.zh.md
 @@ -181,7 +181,7 @@ runner 不向请求前缀添加任何内容；它只是驱动组合出的配置
@@ -37,6 +40,7 @@ diff --git a/packages/bundle/headless/README.zh.md b/packages/bundle/headless/RE
  - **Windows 额外根目录**——ACL 后端在工具执行时拒绝带额外根目录的子进程调用，不会阻止模型请求。文件系统工具独立执行这些授权。参见[平台限制](../../sandbox/sandbox-local/README.zh.md)。
  - **通过 `dsh` 启动器运行**——以其他方式启动 headless profile 会在启动时失败，因为只有启动器能请求进程退出。
 diff --git a/packages/bundle/headless/src/index.ts b/packages/bundle/headless/src/index.ts
+index 729edc7c9b..ac4838eb05 100644
 --- a/packages/bundle/headless/src/index.ts
 +++ b/packages/bundle/headless/src/index.ts
 @@ -11,6 +11,7 @@
@@ -66,6 +70,7 @@ diff --git a/packages/bundle/headless/src/index.ts b/packages/bundle/headless/sr
    void run(ctx, config, io).catch((error: unknown) => { fail(io, error, config.json === true) })
  }
 diff --git a/packages/bundle/headless/tests/headless.spec.ts b/packages/bundle/headless/tests/headless.spec.ts
+index dbb63d47e3..bb5d8de5ad 100644
 --- a/packages/bundle/headless/tests/headless.spec.ts
 +++ b/packages/bundle/headless/tests/headless.spec.ts
 @@ -290,6 +290,29 @@ describe('headless runner', () => {

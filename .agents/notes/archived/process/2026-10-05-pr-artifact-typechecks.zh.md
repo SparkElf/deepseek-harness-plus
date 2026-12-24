@@ -1,7 +1,7 @@
 # Agent Note: PR 产物构建与 aggregate TypeScript 检查
 
 Status: implemented
-Archived: 2026-12-11
+Archived: 2026-12-13
 
 [English](2026-10-05-pr-artifact-typechecks.md) | 中文
 

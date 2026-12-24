@@ -1,4 +1,5 @@
 diff --git a/packages/jobs/jobs-local/README.i18n.yaml b/packages/jobs/jobs-local/README.i18n.yaml
+index 9a8053bc10..f9efdedef0 100644
 --- a/packages/jobs/jobs-local/README.i18n.yaml
 +++ b/packages/jobs/jobs-local/README.i18n.yaml
 @@ -30,8 +30,8 @@
@@ -13,6 +14,7 @@ diff --git a/packages/jobs/jobs-local/README.i18n.yaml b/packages/jobs/jobs-loca
    en: 5600eb21a76970ee
    zh: 66bf8fab3f380115
 diff --git a/packages/jobs/jobs-local/README.md b/packages/jobs/jobs-local/README.md
+index 875acd9405..4137f4f4eb 100644
 --- a/packages/jobs/jobs-local/README.md
 +++ b/packages/jobs/jobs-local/README.md
 @@ -58,7 +58,7 @@ Jobs belong to their owner and backend, not to the producer tool, so producer or
@@ -25,6 +27,7 @@ diff --git a/packages/jobs/jobs-local/README.md b/packages/jobs/jobs-local/READM
  Lifecycle facts are appended synchronously at the registration or settlement commit, before live hub subscribers and completion waiters react. Append failures warn without abandoning execution or blocking cleanup; consumers must retain incomplete histories as incomplete.
  
 diff --git a/packages/jobs/jobs-local/README.zh.md b/packages/jobs/jobs-local/README.zh.md
+index 23659b590d..103d8cf458 100644
 --- a/packages/jobs/jobs-local/README.zh.md
 +++ b/packages/jobs/jobs-local/README.zh.md
 @@ -58,7 +58,7 @@ kind: "package-reference"

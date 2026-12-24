@@ -1,5 +1,5 @@
 /**
- * Compaction vocabulary: the result type and the `compaction/*` session events.
+ * Compaction vocabulary: the result type, the checkpoint message source, and the `compaction/*` session events.
  * Those declaration-merged events record the lock and summary inputs without entering the surface, so they are not
  * surface events; a separate replacement `user/message` carries the summary.
  * Backend packages own configuration and retention policy; see the
@@ -14,8 +14,16 @@ import type { CompactionId } from './brand.ts'
 
 export type { CompactionId }
 
+/** Message source carried by a concrete compaction checkpoint. */
+export type CompactionCheckpointSource = {
+  readonly kind: 'compact-checkpoint'
+  readonly compactionId: CompactionId
+  readonly sourceCommandId?: CommandId
+}
+
 declare module '@deepseek-ai/dsh-llm' {
   interface MessageSourceMap {
+    'compact-checkpoint': CompactionCheckpointSource
     /**
      * Replacement marker for one context-trim drop round: the backend shadowed
      * the oldest droppable conversation span to fit a smaller model window and
@@ -49,6 +57,14 @@ declare module '@deepseek-ai/dsh-session/types' {
       summary: ContentBlock[]
       shadowedRange: { start: SessionSeq; end: SessionSeq }
       shadowedSeqs: SessionSeq[]
+      /** Members of `shadowedSeqs` left out of the summary request; absent when the request carried all of them. */
+      omittedSeqs?: SessionSeq[]
+      /**
+       * Budgets under which the summary request carried long tool results
+       * with their middle cut; absent when it carried every result whole.
+       * The replaced nodes themselves are unchanged.
+       */
+      toolResultLimits?: { thresholdChars: number; headChars: number; tailChars: number }
       shadowedTokenCount: number
       /** The provider route that wrote the summary. */
       provider: string

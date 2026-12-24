@@ -1,4 +1,5 @@
 diff --git a/packages/session-query/session-log-export/README.i18n.yaml b/packages/session-query/session-log-export/README.i18n.yaml
+index 54321f2a23..4ecc17d717 100644
 --- a/packages/session-query/session-log-export/README.i18n.yaml
 +++ b/packages/session-query/session-log-export/README.i18n.yaml
 @@ -9,17 +9,20 @@
@@ -65,6 +66,7 @@ diff --git a/packages/session-query/session-log-export/README.i18n.yaml b/packag
    en: 4ee4d24c26c127bf
    zh: 1facdfbfa3ccefbc
 diff --git a/packages/session-query/session-log-export/README.md b/packages/session-query/session-log-export/README.md
+index 97fc596eeb..3206fdf073 100644
 --- a/packages/session-query/session-log-export/README.md
 +++ b/packages/session-query/session-log-export/README.md
 @@ -9,7 +9,7 @@ English | [中文](README.zh.md)
@@ -136,6 +138,7 @@ diff --git a/packages/session-query/session-log-export/README.md b/packages/sess
  - **Markdown contains committed history only** — an unsettled live token chunk has no committed text, so it is absent from the copied transcript. Compaction and fork inheritance follow the raw log rather than the current model context.
  - **Markdown copy is the selected Session only** — descendant Session logs are exported by the ZIP download, not by the Markdown copy.
 diff --git a/packages/session-query/session-log-export/README.zh.md b/packages/session-query/session-log-export/README.zh.md
+index 3c0b7113eb..e7e97953ab 100644
 --- a/packages/session-query/session-log-export/README.zh.md
 +++ b/packages/session-query/session-log-export/README.zh.md
 @@ -9,7 +9,7 @@ kind: "package-reference"
@@ -207,20 +210,39 @@ diff --git a/packages/session-query/session-log-export/README.zh.md b/packages/s
  - **Markdown 只包含已提交历史**——未稳定的实时 token 分块没有已提交文本，因此不会出现在复制的记录中。压缩与 fork 继承遵循原始日志，而非当前模型上下文。
  - **Markdown 复制仅限选中的 Session**——子会话日志由 ZIP 下载导出，而不是 Markdown 复制。
 diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages/session-query/session-log-export/src/archive.ts
+index 5a77b983a0..42a11772c7 100644
 --- a/packages/session-query/session-log-export/src/archive.ts
 +++ b/packages/session-query/session-log-export/src/archive.ts
-@@ -9,7 +9,9 @@
-  * under `media/<attachmentId>.<ext>` (content-addressed, so one archive never
-  * duplicates a shared image); each generic file sits under
-  * `files/<prefix>/<digest>/<name>` and streams from the attachment store. No
-- * manifest is written. Before each live session's log read, the SessionStore
+@@ -1,7 +1,25 @@
+ /**
+- * Streams canonical JSONL and referenced attachments into a ZIP. Flush each live Session before reading
+- * it. Stop the compressor on either cancellation path and respect backpressure between synchronous pushes.
+- * @see [Download flow](../README.md#download-flow)
++ * Host-side session-log download: streams one ZIP archive whose files are the
++ * sessions' logical session logs plus every referenced attachment. Each log
++ * is read through a persistence read handle and serialized here as canonical
++ * JSONL — one header line, then one line per validated event — so every
++ * backend (JSONL, SQLite, future) exports identically. The root log uses the
++ * current generation's canonical `session[.vN].jsonl` name; each subagent
++ * descendant uses `subagents/<id>/session[.vN].jsonl`; each image referenced by any included log
++ * under `media/<attachmentId>.<ext>` (content-addressed, so one archive never
++ * duplicates a shared image); each generic file sits under
++ * `files/<prefix>/<digest>/<name>` and streams from the attachment store. No
 + * manifest is written; brief mode adds two reading summaries,
 + * `timeline-summary.json` (terminal task trees) and `schedule-tasks.json`
 + * (Host tasks involving the exported sessions), when they have content. Before each live session's log read, the SessionStore
-  * flush barrier makes the current in-memory log durable; cold sessions need no
-  * barrier. Request abort and response-consumer cancellation share one producer
-  * signal and terminate the active compressor.
-@@ -32,6 +34,7 @@ import { sessionFormatLogFilename } from '@deepseek-ai/dsh-session-format'
++ * flush barrier makes the current in-memory log durable; cold sessions need no
++ * barrier. Request abort and response-consumer cancellation share one producer
++ * signal and terminate the active compressor.
++ * Compression runs on the host with fflate's streaming Zip API, so the archive
++ * bytes are produced incrementally and the host never holds the whole archive
++ * in one buffer; production waits for consumer pull whenever the response queue
++ * reaches its byte high-water mark, so a slow consumer bounds accumulation to
++ * the fixed 64 KiB response queue plus one synchronous fflate push.
+  * @module
+  */
+ 
+@@ -16,6 +34,7 @@ import { sessionFormatLogFilename } from '@deepseek-ai/dsh-session-format'
  import type { SessionEvent, SessionHeader, SessionId, SessionStore } from '@deepseek-ai/dsh-session'
  import type { SessionHandle, SessionPersistence } from '@deepseek-ai/dsh-session-persistence'
  import { SessionPersistenceNotFoundError } from '@deepseek-ai/dsh-session-persistence'
@@ -228,7 +250,7 @@ diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages
  
  /** Valid fflate DEFLATE levels accepted by session-log export. */
  export type SessionLogCompressionLevel = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
-@@ -39,12 +42,13 @@ export type SessionLogCompressionLevel = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+@@ -23,12 +42,13 @@ export type SessionLogCompressionLevel = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
  /** Balanced default used when Session export configuration omits a compression level. */
  export const DEFAULT_SESSION_LOG_COMPRESSION_LEVEL: SessionLogCompressionLevel = 6
  
@@ -243,7 +265,7 @@ diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages
  }
  
  /** The export services narrowed to the mounted ones streaming actually reads. */
-@@ -53,10 +57,11 @@ export interface SessionLogExportReady {
+@@ -37,10 +57,11 @@ export interface SessionLogExportReady {
    readonly sessionPersistence: SessionPersistence
    readonly attachments: AttachmentStore
    readonly sessions: SessionStore | undefined
@@ -256,7 +278,7 @@ diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages
   * @param ctx - the composed host context.
   * @returns the export services (absent when the deployment does not mount them).
   */
-@@ -66,6 +71,9 @@ export function sessionLogExportDeps(ctx: Context): SessionLogExportDeps {
+@@ -50,6 +71,9 @@ export function sessionLogExportDeps(ctx: Context): SessionLogExportDeps {
      sessionPersistence: ctx.get('sessionPersistence'),
      attachments: ctx.get('attachments'),
      sessions: ctx.get('sessions'),
@@ -266,7 +288,7 @@ diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages
    }
  }
  
-@@ -100,16 +108,105 @@ export type SessionLogZipEntry =
+@@ -84,16 +108,105 @@ export type SessionLogZipEntry =
  /** The current generation's canonical base filename for every exported session log. */
  export const SESSION_LOG_FILENAME = sessionFormatLogFilename(SESSION_FORMAT_VERSION)
  
@@ -372,7 +394,7 @@ diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages
  ): string {
    // Match the current v2 physical header. The inherited cut is already
    // represented by the tagged session/end-seed event in `events`;
-@@ -129,9 +226,11 @@ export function serializeSessionLog(
+@@ -113,9 +226,11 @@ export function serializeSessionLog(
      ...header.origin !== undefined ? { origin: header.origin } : {},
      delegationDepth: header.delegationDepth ?? 0,
      ...header.agentPreset !== undefined ? { agentPreset: header.agentPreset } : {},
@@ -385,7 +407,7 @@ diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages
    return `${lines.join('\n')}\n`
  }
  
-@@ -143,12 +242,14 @@ export function serializeSessionLog(
+@@ -127,12 +242,14 @@ export function serializeSessionLog(
   * @param persistence - the mounted persistence backend.
   * @param id - the session to read.
   * @param signal - optional cancellation forwarded to the open and read.
@@ -400,7 +422,7 @@ diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages
  ): Promise<string | undefined> {
    const options = signal === undefined ? {} : { signal }
    let handle: SessionHandle
-@@ -162,7 +263,7 @@ export async function readSessionLogText(
+@@ -146,7 +263,7 @@ export async function readSessionLogText(
    }
    try {
      const { events } = await handle.read(0, undefined, options)
@@ -409,7 +431,7 @@ diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages
    } finally {
      await handle.close()
    }
-@@ -306,6 +407,289 @@ function attachmentRefsInArtifact(content: string): {
+@@ -290,6 +407,289 @@ function attachmentRefsInArtifact(content: string): {
    return { images, files }
  }
  
@@ -699,7 +721,7 @@ diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages
  /**
   * One safe zip path segment from an untrusted session id. Session ids are
   * host-controlled, but the brand allows any non-empty string, so `../`, dot
-@@ -333,7 +717,8 @@ export function sessionLogZipFilename(sessionId: string): string {
+@@ -317,7 +717,8 @@ export function sessionLogZipFilename(sessionId: string): string {
   * every subagent descendant in lineage order (each flushed when live, read
   * through a persistence read handle right before it is yielded, and dropped
   * after the consumer moves on), then every distinct attachment referenced by
@@ -709,7 +731,7 @@ diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages
   * generic files remain streamed through the ZIP writer. The host holds at most
   * one descendant log, one image, and one file chunk beyond the root.
   * @param deps - the mounted export services (the caller answered 500 before this runs).
-@@ -342,6 +727,8 @@ export function sessionLogZipFilename(sessionId: string): string {
+@@ -326,6 +727,8 @@ export function sessionLogZipFilename(sessionId: string): string {
   * @param sessionId - the root session id.
   * @param includeDescendants - whether to include every subagent descendant.
   * @param signal - optional cancellation forwarded to lineage, persistence, and attachment reads.
@@ -718,7 +740,7 @@ diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages
   * @returns the export entries in zip order.
   */
  export async function* sessionLogZipEntries(
-@@ -350,6 +737,7 @@ export async function* sessionLogZipEntries(
+@@ -334,6 +737,7 @@ export async function* sessionLogZipEntries(
    sessionId: SessionId,
    includeDescendants: boolean,
    signal?: AbortSignal,
@@ -726,7 +748,7 @@ diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages
  ): AsyncGenerator<SessionLogZipEntry> {
    const media = new Map<string, ImageAttachmentRef>()
    const files = new Map<string, FileAttachmentRef>()
-@@ -359,6 +747,10 @@ export async function* sessionLogZipEntries(
+@@ -343,6 +747,10 @@ export async function* sessionLogZipEntries(
      for (const [id, ref] of refs.files) files.set(id, ref)
    }
    rememberAttachments(rootContent)
@@ -737,7 +759,7 @@ diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages
    yield { path: SESSION_LOG_FILENAME, content: rootContent }
    if (includeDescendants) {
      const seen = new Set<SessionId>([sessionId])
-@@ -373,12 +765,14 @@ export async function* sessionLogZipEntries(
+@@ -357,12 +765,14 @@ export async function* sessionLogZipEntries(
          if (node.session.header.origin !== 'subagent' || seen.has(id)) continue
          seen.add(id)
          await flushLiveSessionLog(deps, id, signal)
@@ -753,7 +775,7 @@ diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages
          yield {
            path: `subagents/${safeSessionIdSegment(id)}/${SESSION_LOG_FILENAME}`,
            content,
-@@ -390,6 +784,21 @@ export async function* sessionLogZipEntries(
+@@ -374,6 +784,21 @@ export async function* sessionLogZipEntries(
      signal?.throwIfAborted()
      yield* collect(lineage.descendants)
    }
@@ -775,7 +797,7 @@ diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages
    const missing: string[] = []
    const openStreams = new Set<() => Promise<void>>()
    try {
-@@ -429,6 +838,12 @@ export async function* sessionLogZipEntries(
+@@ -413,6 +838,12 @@ export async function* sessionLogZipEntries(
  /** Zip entry naming the attachment objects this export could not include. */
  const MISSING_ATTACHMENTS_FILENAME = 'attachments-missing.txt'
  
@@ -788,7 +810,7 @@ diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages
  /**
   * Attachment codes that leave the reference nothing to read: the object was
   * deleted or never stored, or the backend rejects the reference outright. Such
-@@ -632,6 +1047,8 @@ async function pushArtifactChunks(
+@@ -616,6 +1047,8 @@ async function pushArtifactChunks(
   * @param includeDescendants - whether to include every subagent descendant.
   * @param compressionLevel - validated fflate DEFLATE level for every ZIP entry.
   * @param signal - request cancellation combined with response-consumer cancellation.
@@ -797,7 +819,7 @@ diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages
   * @returns the zip byte stream.
   */
  export function streamSessionLogZip(
-@@ -641,6 +1058,7 @@ export function streamSessionLogZip(
+@@ -625,6 +1058,7 @@ export function streamSessionLogZip(
    includeDescendants: boolean,
    compressionLevel: SessionLogCompressionLevel,
    signal: AbortSignal,
@@ -805,7 +827,7 @@ diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages
  ): ReadableStream<Uint8Array> {
    const consumerAbort = new AbortController()
    const producerSignal = AbortSignal.any([signal, consumerAbort.signal])
-@@ -671,7 +1089,7 @@ export function streamSessionLogZip(
+@@ -655,7 +1089,7 @@ export function streamSessionLogZip(
        zip = archive
        void (async () => {
          try {
@@ -816,6 +838,7 @@ diff --git a/packages/session-query/session-log-export/src/archive.ts b/packages
              if ('content' in entry) {
 diff --git a/packages/session-query/session-log-export/src/client/Dialog.module.css b/packages/session-query/session-log-export/src/client/Dialog.module.css
 new file mode 100644
+index 0000000000..89c9d72453
 --- /dev/null
 +++ b/packages/session-query/session-log-export/src/client/Dialog.module.css
 @@ -0,0 +1,51 @@
@@ -871,6 +894,7 @@ new file mode 100644
 +  color: var(--dsw-alias-label-secondary);
 +}
 diff --git a/packages/session-query/session-log-export/src/client/Dialog.tsx b/packages/session-query/session-log-export/src/client/Dialog.tsx
+index e855be7e30..cbdd755d93 100644
 --- a/packages/session-query/session-log-export/src/client/Dialog.tsx
 +++ b/packages/session-query/session-log-export/src/client/Dialog.tsx
 @@ -1,17 +1,20 @@
@@ -976,6 +1000,7 @@ diff --git a/packages/session-query/session-log-export/src/client/Dialog.tsx b/p
      ? t('dialog.preparingTitle')
      : status === 'success' ? t('dialog.successTitle') : t('dialog.errorTitle')
 diff --git a/packages/session-query/session-log-export/src/client/controller.ts b/packages/session-query/session-log-export/src/client/controller.ts
+index 77188cfee9..084b744022 100644
 --- a/packages/session-query/session-log-export/src/client/controller.ts
 +++ b/packages/session-query/session-log-export/src/client/controller.ts
 @@ -2,10 +2,14 @@
@@ -1066,6 +1091,7 @@ diff --git a/packages/session-query/session-log-export/src/client/controller.ts 
        if (!response.ok) {
 diff --git a/packages/session-query/session-log-export/src/client/css-modules.d.ts b/packages/session-query/session-log-export/src/client/css-modules.d.ts
 new file mode 100644
+index 0000000000..ecd71c0dd5
 --- /dev/null
 +++ b/packages/session-query/session-log-export/src/client/css-modules.d.ts
 @@ -0,0 +1,5 @@
@@ -1075,6 +1101,7 @@ new file mode 100644
 +  export default classes
 +}
 diff --git a/packages/session-query/session-log-export/src/client/index.ts b/packages/session-query/session-log-export/src/client/index.ts
+index 24bd214fa2..87938a7553 100644
 --- a/packages/session-query/session-log-export/src/client/index.ts
 +++ b/packages/session-query/session-log-export/src/client/index.ts
 @@ -62,13 +62,19 @@ export function apply(ctx: ClientContext): void {
@@ -1122,6 +1149,7 @@ diff --git a/packages/session-query/session-log-export/src/client/index.ts b/pac
    }, SessionLogDownloadDialog))
  }
 diff --git a/packages/session-query/session-log-export/src/client/locales.ts b/packages/session-query/session-log-export/src/client/locales.ts
+index 0052646939..f3fdb00575 100644
 --- a/packages/session-query/session-log-export/src/client/locales.ts
 +++ b/packages/session-query/session-log-export/src/client/locales.ts
 @@ -3,24 +3,34 @@ export const NS = 'session-log-download'
@@ -1277,13 +1305,13 @@ diff --git a/packages/session-query/session-log-export/src/client/locales.ts b/p
  /** Russian dictionary, checked against the English keys. */
  export const ru = {
 +  'header.action': 'Журнал сеанса',
-   'menu.copyMarkdown': 'Скопировать сеанс как Markdown',
-   'menu.download': 'Скачать журнал сеанса',
+   'menu.copyMarkdown': 'Копировать сессию как Markdown',
+   'menu.download': 'Скачать журнал сессии',
    'menu.feedback': 'Обратная связь',
 @@ -121,6 +176,14 @@ export const ru = {
-   'toast.preparationFailed': 'Не удалось прочитать сеанс для копирования. Попробуйте еще раз.',
-   'toast.clipboardFailed': 'Не удалось записать в буфер обмена. Проверьте разрешение буфера обмена и повторите попытку.',
-   'dialog.session': 'Сеанс: {sessionId}',
+   'toast.preparationFailed': 'Не удалось прочитать сессию для копирования. Попробуйте еще раз.',
+   'toast.clipboardFailed': 'Не удалось записать в буфер обмена. Проверьте разрешение на доступ к буферу обмена и повторите попытку.',
+   'dialog.session': 'Сессия: {sessionId}',
 +  'dialog.pickerTitle': 'Экспорт журнала сеанса',
 +  'dialog.pickerDescription': 'Выберите содержимое экспорта; загрузка начнётся после подтверждения.',
 +  'dialog.mode.full': 'Полный',
@@ -1292,9 +1320,9 @@ diff --git a/packages/session-query/session-log-export/src/client/locales.ts b/p
 +  'dialog.mode.brief.description': 'Сообщения пользователя и ответы ИИ с сохранением подсеансов, вложений, хронологии, координации агентов и сводок расписания; без вызовов инструментов и размышлений.',
 +  'dialog.confirm': 'Подтвердить экспорт',
 +  'dialog.cancel': 'Отмена',
-   'dialog.preparingTitle': 'Экспорт сеанса',
-   'dialog.preparingDescription': 'Подготовка ZIP-файла, содержащего выбранный сеанс, его подсеансы и вложения.',
-   'dialog.successTitle': 'Загрузка сеанса началась',
+   'dialog.preparingTitle': 'Экспорт сессии',
+   'dialog.preparingDescription': 'Подготовка ZIP-файла, содержащего выбранную сессию, ее дочерние сессии и вложения.',
+   'dialog.successTitle': 'Скачивание сессии началось',
 @@ -132,6 +195,7 @@ export const ru = {
  
  /** Portuguese dictionary, checked against the English keys. */
@@ -1319,6 +1347,7 @@ diff --git a/packages/session-query/session-log-export/src/client/locales.ts b/p
    'dialog.preparingDescription': 'Preparando um ZIP contendo a sessão selecionada, suas subsessões e anexos.',
    'dialog.successTitle': 'Download da sessão iniciado',
 diff --git a/packages/session-query/session-log-export/src/index.ts b/packages/session-query/session-log-export/src/index.ts
+index b179610537..405dd827db 100644
 --- a/packages/session-query/session-log-export/src/index.ts
 +++ b/packages/session-query/session-log-export/src/index.ts
 @@ -18,10 +18,16 @@ import {
@@ -1393,7 +1422,7 @@ diff --git a/packages/session-query/session-log-export/src/index.ts b/packages/s
      {
        headers: {
 diff --git a/packages/session-query/session-log-export/src/routes.ts b/packages/session-query/session-log-export/src/routes.ts
-index ac21e1c..43b64a1 100644
+index ac21e1c827..43b64a1bfe 100644
 --- a/packages/session-query/session-log-export/src/routes.ts
 +++ b/packages/session-query/session-log-export/src/routes.ts
 @@ -1,6 +1,7 @@
@@ -1418,6 +1447,7 @@ index ac21e1c..43b64a1 100644
 +/** Export mode resolved when the request omits `mode`; keeps the original complete-log export. */
 +export const DEFAULT_SESSION_LOG_EXPORT_MODE: SessionLogExportMode = 'full'
 diff --git a/packages/session-query/session-log-export/tests/archive.host.spec.ts b/packages/session-query/session-log-export/tests/archive.host.spec.ts
+index 40855cdc05..8d37ebab2c 100644
 --- a/packages/session-query/session-log-export/tests/archive.host.spec.ts
 +++ b/packages/session-query/session-log-export/tests/archive.host.spec.ts
 @@ -13,6 +13,9 @@ import { Context } from '@deepseek-ai/cordis'
@@ -1965,6 +1995,7 @@ diff --git a/packages/session-query/session-log-export/tests/archive.host.spec.t
 +  })
 +})
 diff --git a/packages/session-query/session-log-export/tests/client-apply.client.spec.tsx b/packages/session-query/session-log-export/tests/client-apply.client.spec.tsx
+index ed14ac8247..8025ad4e7a 100644
 --- a/packages/session-query/session-log-export/tests/client-apply.client.spec.tsx
 +++ b/packages/session-query/session-log-export/tests/client-apply.client.spec.tsx
 @@ -122,11 +122,18 @@ describe('session-log-download browser plugin', () => {
@@ -2048,6 +2079,7 @@ diff --git a/packages/session-query/session-log-export/tests/client-apply.client
      await first.fiber.dispose()
      await second.fiber.dispose()
 diff --git a/packages/session-query/session-log-export/tests/controller.client.spec.ts b/packages/session-query/session-log-export/tests/controller.client.spec.ts
+index 28abd47b53..f429db6664 100644
 --- a/packages/session-query/session-log-export/tests/controller.client.spec.ts
 +++ b/packages/session-query/session-log-export/tests/controller.client.spec.ts
 @@ -191,3 +191,60 @@ describe('browser download helpers', () => {
@@ -2112,6 +2144,7 @@ diff --git a/packages/session-query/session-log-export/tests/controller.client.s
 +  })
 +})
 diff --git a/packages/session-query/session-log-export/tests/dialog.client.spec.tsx b/packages/session-query/session-log-export/tests/dialog.client.spec.tsx
+index 2981ea85c8..390ef69f69 100644
 --- a/packages/session-query/session-log-export/tests/dialog.client.spec.tsx
 +++ b/packages/session-query/session-log-export/tests/dialog.client.spec.tsx
 @@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react'
@@ -2214,6 +2247,7 @@ diff --git a/packages/session-query/session-log-export/tests/dialog.client.spec.
 +  })
  })
 diff --git a/packages/session-query/session-log-export/tests/root-overlay.client.spec.tsx b/packages/session-query/session-log-export/tests/root-overlay.client.spec.tsx
+index 31f7c55775..8eb2813b45 100644
 --- a/packages/session-query/session-log-export/tests/root-overlay.client.spec.tsx
 +++ b/packages/session-query/session-log-export/tests/root-overlay.client.spec.tsx
 @@ -65,17 +65,26 @@ it('keeps the export overlay across real Session rebinding and removes it when i
@@ -2249,6 +2283,7 @@ diff --git a/packages/session-query/session-log-export/tests/root-overlay.client
    const pendingFirst = ctx.sessionLogDownload.download(firstId)
    await act(async () => { gates[0]!.resolve(new Response('zip')); await pendingFirst })
 diff --git a/packages/session-query/session-log-export/tests/route.host.spec.ts b/packages/session-query/session-log-export/tests/route.host.spec.ts
+index eeff55888d..ee86e7e1dd 100644
 --- a/packages/session-query/session-log-export/tests/route.host.spec.ts
 +++ b/packages/session-query/session-log-export/tests/route.host.spec.ts
 @@ -90,12 +90,36 @@ describe('Session log export Fetch route', () => {
@@ -2289,6 +2324,7 @@ diff --git a/packages/session-query/session-log-export/tests/route.host.spec.ts 
      expect(Config({})).toEqual({ compressionLevel: 6 })
      expect(Config({ compressionLevel: 0 })).toEqual({ compressionLevel: 0 })
 diff --git a/packages/session-query/session-log-export/tsconfig.client.json b/packages/session-query/session-log-export/tsconfig.client.json
+index 0da5801762..0a6dafeeda 100644
 --- a/packages/session-query/session-log-export/tsconfig.client.json
 +++ b/packages/session-query/session-log-export/tsconfig.client.json
 @@ -10,6 +10,7 @@

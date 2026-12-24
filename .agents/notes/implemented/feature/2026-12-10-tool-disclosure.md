@@ -46,4 +46,4 @@ Reference loading is host-local. Skills served from a non-local tool environment
 
 ## Testing
 
-`packages/core/tools/tests/disclosure.spec.ts` covers the default masked view, skill and reference unlocks, the sections override and sections-only binding, exemption and exemption failure, hard-call `UNKNOWN_TOOL`, scope release at disposal, multi-session isolation, history replay (records and legacy sources), late registration recompute, declaration validation, and unreadable-sections fallback. `dsh-tool-skill` tests cover both load records, the `ref` parameter's success and refusal paths, and symlink containment; `dsh-skill-filesystem` tests cover sections parsing and malformed-declaration fallback.
+`dsh-tool-skill` tests cover both load records, the `ref` parameter's success and refusal paths, and symlink containment; `dsh-skill-filesystem` tests cover sections parsing and malformed-declaration fallback.

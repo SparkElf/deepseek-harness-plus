@@ -1,4 +1,5 @@
 diff --git a/packages/core/session-data/src/data.ts b/packages/core/session-data/src/data.ts
+index d2c5366f98..1cacf79be4 100644
 --- a/packages/core/session-data/src/data.ts
 +++ b/packages/core/session-data/src/data.ts
 @@ -146,7 +146,7 @@ export type SessionStateRegistrationResult<S> = (() => Promise<void>) & Promise<

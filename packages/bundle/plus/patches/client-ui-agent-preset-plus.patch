@@ -1,9 +1,10 @@
 diff --git a/packages/client/ui-agent-preset/README.md b/packages/client/ui-agent-preset/README.md
+index 3302f03f97..a022f759eb 100644
 --- a/packages/client/ui-agent-preset/README.md
 +++ b/packages/client/ui-agent-preset/README.md
 @@ -55,6 +55,8 @@ Parallel preset descriptions start at the same distance below their headings. Sh
  
- `agentPresets/list` supplies the roster and marks the current default, and `agentPresets/read` one declaration's YAML for the viewer; default changes write the `agent-preset-registry` settings namespace. The picker, blank-session synchronization and read-only session label use recorded preset identities; while a Session records none, the composer picker reads the preset its Agent is composed under through `agentPresets/composed`, and the composer picker shows in place of the label while the `agentPresetSelectable` projection is true and `sessionListMetadata` records a started turn. Both values change in the frame of a Session's first `turn/start`, so a new Session goes from the new-session picker to the label without showing the composer picker. Connection resets and settings updates refresh the roster.
+ `agentPresets/list` supplies the roster and marks the current default, and `agentPresets/read` one declaration's YAML for the viewer; default changes write the `agent-preset-registry` settings namespace. The picker, blank-session synchronization and read-only session label use recorded preset identities; while a Session records none, the composer picker reads the preset its Agent is composed under through `agentPresets/composed`, and the composer picker shows in place of the label while the `agentPresetSelectable` projection is true and `sessionListMetadata` records a started turn. Both values change in the frame of a Session's first `turn/start`, so a new Session goes from the new-session picker to the label without showing the composer picker. Connection resets and settings updates refresh the roster. When the roster cannot be read, the session label reads `agentPresets/label` for the recorded preset's display metadata; a shipped preset keeps its localized name and a named override keeps its own.
  
 +The hero chip declares the `agentPreset.seat.item.avatar` child slot (list, root, inline; owner `{ presetId }`) and renders it left of each menu entry's name/description column. An occupant marks the entries it owns — bot-agent draws a bot avatar for its presets — and an unowned entry renders no avatar box, keeping the text-only row. The roster itself carries no avatar metadata.
 +
@@ -11,11 +12,12 @@ diff --git a/packages/client/ui-agent-preset/README.md b/packages/client/ui-agen
  
  `AgentPresetSeatController.select()` and `apply()` return the attempt's outcome: `applied` when the Host commits the staged preset, `staged` while no Session is current, `unchanged` when busy, without a stage, for a Session whose preset is fixed or already matches, or when the Host settles on another preset, and `refused` with the bare Host reason. A started Session never takes the stage, which names the next new Session's preset; a pick made on one whose preset can still change goes to the Host directly. The chip's injected `select` reports `agent_preset_switch` from that outcome and returns only the refusal reason.
 diff --git a/packages/client/ui-agent-preset/README.zh.md b/packages/client/ui-agent-preset/README.zh.md
+index d986defc5d..1e4ba905b8 100644
 --- a/packages/client/ui-agent-preset/README.zh.md
 +++ b/packages/client/ui-agent-preset/README.zh.md
 @@ -55,6 +55,8 @@ kind: "package-reference"
  
- `agentPresets/list` 提供列表并标记当前默认值，`agentPresets/read` 为查看器提供一条声明的 YAML；默认值的修改写入 `agent-preset-registry` settings 命名空间。选择器、空白会话同步和只读会话标签使用记录的 preset 标识；会话没有记录时，输入框的选择器用 `agentPresets/composed` 读取它的 Agent 当前装配的 preset，`agentPresetSelectable` 投影为 true 且 `sessionListMetadata` 记录了已开始的轮次时，显示输入框的选择器而不显示标签。这两个值在会话第一个 `turn/start` 的同一帧里变化，所以新会话从新会话选择器直接到标签，不显示输入框的选择器。连接重置和设置更新会刷新列表。
+ `agentPresets/list` 提供列表并标记当前默认值，`agentPresets/read` 为查看器提供一条声明的 YAML；默认值的修改写入 `agent-preset-registry` settings 命名空间。选择器、空白会话同步和只读会话标签使用记录的 preset 标识；会话没有记录时，输入框的选择器用 `agentPresets/composed` 读取它的 Agent 当前装配的 preset，`agentPresetSelectable` 投影为 true 且 `sessionListMetadata` 记录了已开始的轮次时，显示输入框的选择器而不显示标签。这两个值在会话第一个 `turn/start` 的同一帧里变化，所以新会话从新会话选择器直接到标签，不显示输入框的选择器。连接重置和设置更新会刷新列表。列表无法读取时，会话标签通过 `agentPresets/label` 读取已记录 preset 的显示元数据；内置 preset 保留本地化名称，具名覆盖保留自己的名称。
  
 +hero chip 声明 `agentPreset.seat.item.avatar` child slot（list、root、inline；owner `{ presetId }`），在每个菜单条目名称/描述列左侧渲染。占据者标记它拥有的条目——bot-agent 为其 preset 绘制 bot 头像——未拥有的条目不渲染头像盒，保持纯文本行。roster 本身不携带头像元数据。
 +
@@ -23,9 +25,10 @@ diff --git a/packages/client/ui-agent-preset/README.zh.md b/packages/client/ui-a
  
  `AgentPresetSeatController.select()` 与 `apply()` 返回本次尝试的结果：Host 提交暂存 preset 时为 `applied`；没有当前 Session 时为 `staged`；忙碌、没有暂存选择、Session 的 preset 已固定或已使用该 preset，或 Host 最终落在其他 preset 时为 `unchanged`；Host 拒绝时为携带原始原因的 `refused`。已开始的 Session 不接收暂存选择，因为它指的是下一个新 Session 的 preset；在 preset 仍可更换的已开始 Session 上做的选择直接交给 Host。选择器注入的 `select` 根据该结果报告 `agent_preset_switch`，并且只返回拒绝原因。
 diff --git a/packages/client/ui-agent-preset/src/client/AgentPresetSeat.tsx b/packages/client/ui-agent-preset/src/client/AgentPresetSeat.tsx
+index d7f357718d..f2dd4689b1 100644
 --- a/packages/client/ui-agent-preset/src/client/AgentPresetSeat.tsx
 +++ b/packages/client/ui-agent-preset/src/client/AgentPresetSeat.tsx
-@@ -14,7 +14,7 @@
+@@ -6,7 +6,7 @@
  
  import { useEffect, useState } from 'react'
  import type { ObservableSnapshot, SnapshotStore } from '@deepseek-ai/dsh-client-store'
@@ -34,7 +37,7 @@ diff --git a/packages/client/ui-agent-preset/src/client/AgentPresetSeat.tsx b/pa
  // Type-only: pulls the ui-conversation SlotMap merge (the hero seat).
  import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
  // Type-only: the `useMediaQuery` standard prop merge.
-@@ -42,6 +42,12 @@ export interface AgentPresetSeatInjected {
+@@ -34,6 +34,12 @@ export interface AgentPresetSeatInjected {
    introduced: () => void
  }
  
@@ -47,7 +50,7 @@ diff --git a/packages/client/ui-agent-preset/src/client/AgentPresetSeat.tsx b/pa
  /* Introduce timeline: the icon eases in first (the CSS animation shares this
     duration); the name's characters start fading up the moment it lands, each
     taking the fade duration to settle. The cue clears after the last one. The
-@@ -68,6 +74,7 @@ export type AgentPresetSeatProps =
+@@ -60,6 +66,7 @@ export type AgentPresetSeatProps =
    PropsRuntime<'conversation.hero.agentPreset'>
    & PropsLocale<'settings.agentPreset'>
    & InjectFace<AgentPresetSeatInjected>
@@ -55,7 +58,7 @@ diff --git a/packages/client/ui-agent-preset/src/client/AgentPresetSeat.tsx b/pa
  
  /**
   * Render the new-session agent-preset chip.
-@@ -75,7 +82,8 @@ export type AgentPresetSeatProps =
+@@ -67,7 +74,8 @@ export type AgentPresetSeatProps =
   * @returns The chip and any pending selection refusal, or null outside the main view.
   */
  export function AgentPresetSeat({
@@ -65,7 +68,16 @@ diff --git a/packages/client/ui-agent-preset/src/client/AgentPresetSeat.tsx b/pa
  }: AgentPresetSeatProps) {
    const developerTools = useDeveloperTools(value => value)
    const state = useAgentPresetSeat(snapshot => snapshot)
+@@ -142,6 +150,7 @@ export function AgentPresetSeat({
+         chevron: css.chevron,
+       }}
+       label={shownLabel}
++      renderSlot={renderSlot}
+       t={t}
+     />
+   )
 diff --git a/packages/client/ui-agent-preset/src/client/PresetPicker.module.css b/packages/client/ui-agent-preset/src/client/PresetPicker.module.css
+index de0cd34a17..68116e2743 100644
 --- a/packages/client/ui-agent-preset/src/client/PresetPicker.module.css
 +++ b/packages/client/ui-agent-preset/src/client/PresetPicker.module.css
 @@ -1,3 +1,9 @@
@@ -79,8 +91,39 @@ diff --git a/packages/client/ui-agent-preset/src/client/PresetPicker.module.css 
     a preset does, which is why the metadata exists. */
  .item {
 diff --git a/packages/client/ui-agent-preset/src/client/PresetPicker.tsx b/packages/client/ui-agent-preset/src/client/PresetPicker.tsx
+index e7dbb5495e..051fbfdbfb 100644
 --- a/packages/client/ui-agent-preset/src/client/PresetPicker.tsx
 +++ b/packages/client/ui-agent-preset/src/client/PresetPicker.tsx
+@@ -6,7 +6,7 @@
+  */
+ 
+ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
++import type { PropsLocale, PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
+ import {
+   IconAgentPresetOutlineRegular, IconChevronDownOutlineRegular, IconWarningOutlineRegular, Menu, Toast,
+ } from '@deepseek-ai/dsh-client-ui-primitives/client'
+@@ -53,6 +53,11 @@ export interface PresetPickerProps extends PropsLocale<'settings.agentPreset'> {
+   readonly classes: PresetPickerClasses
+   /** Content of the label span; the caller owns any animation of it. */
+   readonly label: ReactNode
++  /**
++   * Renders the declared menu-item avatar seat when the chip's registration declares it; an occupant
++   * (bot-agent) marks the entries it owns, and an unowned entry renders no avatar box.
++   */
++  readonly renderSlot?: PropsRenderSlots<'agentPreset.seat.item.avatar'>['renderSlot'] | undefined
+   /**
+    * Copy and dismissal of the notice above the trigger; omit for a chip without one. The notice renders with the
+    * trigger and leaves while the menu is open, since the menu opens over the same place.
+@@ -66,7 +71,7 @@ export interface PresetPickerProps extends PropsLocale<'settings.agentPreset'> {
+  * @returns the trigger with its menu once the roster and the shown preset are known, and any pending refusal Toast.
+  */
+ export function PresetPicker({
+-  state, developerTools, select, dismissRefusal, hint, triggerLabel, side, classes, label, notice, t,
++  state, developerTools, select, dismissRefusal, hint, triggerLabel, side, classes, label, notice, renderSlot, t,
+ }: PresetPickerProps) {
+   const [open, setOpen] = useState(false)
+   // The seq keys the banner, so picking the same broken preset twice replays
 @@ -111,9 +116,12 @@ export function PresetPicker({
              // Name and description together: the id alone never says what a
              // preset does, which is why the roster carries display copy.
@@ -98,9 +141,10 @@ diff --git a/packages/client/ui-agent-preset/src/client/PresetPicker.tsx b/packa
              ),
            }
 diff --git a/packages/client/ui-agent-preset/src/client/index.ts b/packages/client/ui-agent-preset/src/client/index.ts
+index 149757509b..15eda04c06 100644
 --- a/packages/client/ui-agent-preset/src/client/index.ts
 +++ b/packages/client/ui-agent-preset/src/client/index.ts
-@@ -46,6 +46,7 @@ import type { AgentPresetComposerSeatInjected } from './AgentPresetComposerSeat.
+@@ -29,6 +29,7 @@ import type { AgentPresetComposerSeatInjected } from './AgentPresetComposerSeat.
  import { createComposerNoticeStore, createComposerNoticeYieldStore } from './composer-notice-store.ts'
  import { AgentPresetSeat } from './AgentPresetSeat.tsx'
  import type { AgentPresetSeatInjected } from './AgentPresetSeat.tsx'
@@ -108,7 +152,7 @@ diff --git a/packages/client/ui-agent-preset/src/client/index.ts b/packages/clie
  import { AgentPresetSection } from './AgentPresetSection.tsx'
  import type { AgentPresetSectionInjected } from './AgentPresetSection.tsx'
  import { AgentPresetSeatController, type AgentPresetStage } from './seat-store.ts'
-@@ -59,6 +60,14 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+@@ -42,6 +43,14 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
      /** Agent-preset surface copy. */
      'settings.agentPreset': AgentPresetSettingsKey
    }
@@ -123,7 +167,7 @@ diff --git a/packages/client/ui-agent-preset/src/client/index.ts b/packages/clie
  }
  
  export type { AgentPresetComposerSeatInjected, AgentPresetComposerSeatProps } from './AgentPresetComposerSeat.tsx'
-@@ -250,6 +259,9 @@ export function apply(ctx: ClientContext): void {
+@@ -237,6 +246,9 @@ export function apply(ctx: ClientContext): void {
        const chip = scope.slots.register({
          name: 'conversation.hero.agentPreset',
          locale: 'settings.agentPreset',

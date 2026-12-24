@@ -1,5 +1,6 @@
 diff --git a/packages/connector/tencent-meeting/skills/tencent-meeting/icon.svg b/packages/connector/tencent-meeting/skills/tencent-meeting/icon.svg
 new file mode 100644
+index 0000000000..475838d9b7
 --- /dev/null
 +++ b/packages/connector/tencent-meeting/skills/tencent-meeting/icon.svg
 @@ -0,0 +1,18 @@

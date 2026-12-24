@@ -1,4 +1,5 @@
 diff --git a/packages/util/time/README.i18n.yaml b/packages/util/time/README.i18n.yaml
+index c1d4450640..a912afe9f1 100644
 --- a/packages/util/time/README.i18n.yaml
 +++ b/packages/util/time/README.i18n.yaml
 @@ -36,8 +36,8 @@
@@ -13,6 +14,7 @@ diff --git a/packages/util/time/README.i18n.yaml b/packages/util/time/README.i18
    en: e67f633dc6fe7773
    zh: e88aeb617ffb74ea
 diff --git a/packages/util/time/README.md b/packages/util/time/README.md
+index 0b292f89af..0f2da46905 100644
 --- a/packages/util/time/README.md
 +++ b/packages/util/time/README.md
 @@ -106,7 +106,7 @@ None of its own. The consumer that injects a zone- or schedule-derived line into
@@ -25,6 +27,7 @@ diff --git a/packages/util/time/README.md b/packages/util/time/README.md
  - **`Duration` publishes only what a consumer calls** — `fromMilliseconds` and `decompose()`; a conversion, an arithmetic operation, or a `zero` identity lands with the caller that needs it, so the published contract grows with a caller rather than ahead of one.
  - **Seconds-unit spans still multiply** — `dsh-schedule`'s interval and delay fields and the DeepSeek file store's refresh margin are second-valued spans converted with `* 1_000`; none has moved onto this library, and an epoch expressed in seconds is not a span and must not be built into one.
 diff --git a/packages/util/time/README.zh.md b/packages/util/time/README.zh.md
+index e2acedd86b..b982975dc3 100644
 --- a/packages/util/time/README.zh.md
 +++ b/packages/util/time/README.zh.md
 @@ -106,7 +106,7 @@ Duration.fromMilliseconds(1_500).decompose() // { days: 0, hours: 0, minutes: 0,

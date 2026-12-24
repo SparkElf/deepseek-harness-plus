@@ -1,5 +1,5 @@
 diff --git a/packages/web/README.md b/packages/web/README.md
-index c2c9d8d..40f6d96 100644
+index c2c9d8d580..40f6d96c11 100644
 --- a/packages/web/README.md
 +++ b/packages/web/README.md
 @@ -22,7 +22,7 @@ The `web/` packages let models search the public web and fetch HTTP(S) pages thr

@@ -1,7 +1,8 @@
 diff --git a/packages/experimental/webhook/src/session.ts b/packages/experimental/webhook/src/session.ts
+index 47e4f069be..4902134534 100644
 --- a/packages/experimental/webhook/src/session.ts
 +++ b/packages/experimental/webhook/src/session.ts
-@@ -21,6 +21,7 @@ interface ResolvedWebhookSessionRequest {
+@@ -24,6 +24,7 @@ interface ResolvedWebhookSessionRequest {
    readonly title: string
    readonly prompt: string
    readonly agentPreset: string
@@ -9,7 +10,7 @@ diff --git a/packages/experimental/webhook/src/session.ts b/packages/experimenta
    readonly permissionPreset: string
    readonly agentOptions: AgentOptions
  }
-@@ -48,6 +49,11 @@ function resolveRequest(ctx: Context, input: WebhookSessionRequest): ResolvedWeb
+@@ -90,6 +91,11 @@ function resolveRequest(ctx: Context, input: WebhookSessionRequest): ResolvedWeb
    const title = requiredString(record, 'title')
    const prompt = requiredString(record, 'prompt')
    const agentPreset = requiredString(record, 'agentPreset')
@@ -21,22 +22,22 @@ diff --git a/packages/experimental/webhook/src/session.ts b/packages/experimenta
    const permissionPreset = requiredString(record, 'permissionPreset')
    const model = record['model']
    if (model !== undefined && (model === null || typeof model !== 'object' || Array.isArray(model))) {
-@@ -71,7 +77,7 @@ function resolveRequest(ctx: Context, input: WebhookSessionRequest): ResolvedWeb
+@@ -113,7 +119,7 @@ function resolveRequest(ctx: Context, input: WebhookSessionRequest): ResolvedWeb
        ...(maxTokens === undefined ? {} : { maxTokens }),
      }
    }
--  return { workspacePath, title, prompt, agentPreset, permissionPreset, agentOptions }
-+  return { workspacePath, title, prompt, agentPreset, agentId, permissionPreset, agentOptions }
+-  return { workspace, title, prompt, agentPreset, permissionPreset, agentOptions }
++  return { workspace, title, prompt, agentPreset, agentId, permissionPreset, agentOptions }
  }
  
  /** Log a rollback failure without replacing the operation's original failure. */
-@@ -110,7 +116,11 @@ export async function createWebhookSession(
+@@ -152,7 +158,11 @@ export async function createWebhookSession(
    const handle = await ctx.agents.create({
      sessionId,
      signal,
--    meta: { cwd: workspace.path, agentPreset: preset.id },
+-    meta: { cwd: ctx.workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId), agentPreset: preset.id },
 +    meta: {
-+      cwd: workspace.path,
++      cwd: ctx.workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId),
 +      agentPreset: preset.id,
 +      ...(resolved.agentId === undefined ? {} : { agentId: resolved.agentId }),
 +    },
@@ -44,9 +45,10 @@ diff --git a/packages/experimental/webhook/src/session.ts b/packages/experimenta
      setup: async (agentCtx) => {
        await ctx.agentPresets.mount(agentCtx, preset.id)
 diff --git a/packages/experimental/webhook/src/types.ts b/packages/experimental/webhook/src/types.ts
+index 4415110caf..f2c291d686 100644
 --- a/packages/experimental/webhook/src/types.ts
 +++ b/packages/experimental/webhook/src/types.ts
-@@ -45,6 +45,8 @@ export interface WebhookSessionRequest {
+@@ -54,6 +54,8 @@ export interface WebhookSessionRequest {
    readonly prompt: string
    /** Agent composition mounted before publication. */
    readonly agentPreset: string

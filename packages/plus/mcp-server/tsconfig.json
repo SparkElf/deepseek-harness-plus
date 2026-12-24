@@ -36,7 +36,7 @@
       "path": "../../preset/agent-preset-registry"
     },
     {
-      "path": "../../host/webserver"
+      "path": "../../host/webserver/tsconfig.host.json"
     },
     {
       "path": "../../core/session"

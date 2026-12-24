@@ -18,7 +18,7 @@
     { "path": "../../core/agent" },
     { "path": "../../core/session" },
     { "path": "../../core/tools" },
-    { "path": "../../host/webserver" },
+    { "path": "../../host/webserver/tsconfig.host.json" },
     { "path": "../../storage/storage-domain" },
     { "path": "../../preset/agent-preset-registry" },
     { "path": "../../subagent/tool-subagent" },

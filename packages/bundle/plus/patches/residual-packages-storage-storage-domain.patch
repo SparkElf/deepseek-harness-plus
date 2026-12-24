@@ -1,5 +1,5 @@
 diff --git a/packages/storage/storage-domain/README.i18n.yaml b/packages/storage/storage-domain/README.i18n.yaml
-index ad2a4af..c59859e 100644
+index ad2a4af646..c59859e206 100644
 --- a/packages/storage/storage-domain/README.i18n.yaml
 +++ b/packages/storage/storage-domain/README.i18n.yaml
 @@ -63,8 +63,8 @@
@@ -14,7 +14,7 @@ index ad2a4af..c59859e 100644
    en: e67f633dc6fe7773
    zh: 3bb0c20c93f16f98
 diff --git a/packages/storage/storage-domain/README.md b/packages/storage/storage-domain/README.md
-index 95ecd48..5cc3f76 100644
+index 95ecd48cf5..5cc3f76fd0 100644
 --- a/packages/storage/storage-domain/README.md
 +++ b/packages/storage/storage-domain/README.md
 @@ -145,7 +145,7 @@ These limits define when the domain layer is a poor fit or needs special operati
@@ -27,7 +27,7 @@ index 95ecd48..5cc3f76 100644
  <a id="dev-note"></a>
  ### Dev Note
 diff --git a/packages/storage/storage-domain/README.zh.md b/packages/storage/storage-domain/README.zh.md
-index f44798b..b64cd85 100644
+index f44798b667..b64cd8586d 100644
 --- a/packages/storage/storage-domain/README.zh.md
 +++ b/packages/storage/storage-domain/README.zh.md
 @@ -145,7 +145,7 @@ domain.table('workspaces').update(id, (r) => ({ ...r, path: newPath }))

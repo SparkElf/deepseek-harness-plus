@@ -1,4 +1,5 @@
 diff --git a/packages/client/ui-layout/src/client/AppFrame.module.css b/packages/client/ui-layout/src/client/AppFrame.module.css
+index b1babc5e8b..6f085b4065 100644
 --- a/packages/client/ui-layout/src/client/AppFrame.module.css
 +++ b/packages/client/ui-layout/src/client/AppFrame.module.css
 @@ -2,6 +2,13 @@
@@ -15,7 +16,7 @@ diff --git a/packages/client/ui-layout/src/client/AppFrame.module.css b/packages
    height: 100%;
    box-sizing: border-box;
    overflow: hidden;
-@@ -297,6 +304,23 @@
+@@ -298,6 +305,23 @@
    overflow: visible;
  }
  
@@ -39,11 +40,56 @@ diff --git a/packages/client/ui-layout/src/client/AppFrame.module.css b/packages
  .frame[data-sidebar-drawer] {
    --dsh-frame-leading-clearance: 84px;
    overflow: clip;
+@@ -363,6 +387,43 @@
+   left: 12px;
+ }
+ 
++/* Narrow-frame return control: a global panel owns the main view, and this
++   chrome button returns to the conversation. It shares the leading seat's band
++   and 28px rhythm; the drawer opener shifts beside it while a panel is active. */
++.panelBack {
++  position: absolute;
++  top: 11px;
++  left: 12px;
++  z-index: 15;
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  width: 28px;
++  height: 28px;
++  padding: 0;
++  border: none;
++  border-radius: var(--dsw-radius-sm);
++  background: transparent;
++  color: var(--dsw-alias-label-secondary);
++  cursor: pointer;
++  -webkit-app-region: no-drag;
++}
++
++@media (hover: hover) {
++  .panelBack:hover {
++    background: var(--dsw-alias-interactive-bg-hover);
++  }
++}
++
++.frame[data-sidebar-drawer]:has([data-panel-back]) .leadingSeat {
++  left: 48px;
++}
++
++.frame[data-sidebar-drawer]:has([data-panel-back]) {
++  /* 12px seat offset + 28px return + 8px gap + 28px opener + 8px gap. */
++  --dsh-frame-leading-clearance: 84px;
++}
++
+ :global([data-platform='darwin']) .frame[data-sidebar-drawer] {
+   --dsh-frame-leading-clearance: 160px;
+ }
 diff --git a/packages/client/ui-layout/src/client/AppFrame.tsx b/packages/client/ui-layout/src/client/AppFrame.tsx
+index cff7b12c3c..c080f83f55 100644
 --- a/packages/client/ui-layout/src/client/AppFrame.tsx
 +++ b/packages/client/ui-layout/src/client/AppFrame.tsx
-@@ -15,7 +15,7 @@
-  * shares — zero cordis or framework imports, zero self-made hooks.
+@@ -4,7 +4,7 @@
+  * @see [Understand the implementation](../../README.md#understand-the-implementation)
   */
  import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 -import type { ReactNode } from 'react'
@@ -51,7 +97,7 @@ diff --git a/packages/client/ui-layout/src/client/AppFrame.tsx b/packages/client
  import type {
    HostObservable, InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore,
  } from '@deepseek-ai/dsh-client-ui-slots/client'
-@@ -52,7 +52,7 @@ function inertProps(inert: boolean): object {
+@@ -41,7 +41,7 @@ function inertProps(inert: boolean): object {
  
  /** Center column grid item (session-body building block). */
  function CenterColumn(props: { children?: ReactNode; inert: boolean }) {
@@ -60,7 +106,38 @@ diff --git a/packages/client/ui-layout/src/client/AppFrame.tsx b/packages/client
  }
  
  /** Subscribe to the main key without subscribing the column frame to each panel id. */
-@@ -315,9 +339,12 @@ export function AppFrame({
+@@ -52,6 +52,30 @@ function MainPanel({ usePanelInfo, renderSlot }: Pick<PropsRuntime<'root'>, 'use
+   </div>
+ }
+ 
++/**
++ * Narrow-frame return control: while a global panel owns the main view, one
++ * gesture returns to the conversation. It subscribes to the panel selection
++ * itself so the column frame does not re-render its other slots on a panel
++ * switch; the stylesheet shifts the drawer opener beside it via `:has`.
++ */
++function PanelBack({ usePanelInfo, actions, t }: Pick<AppFrameProps, 'usePanelInfo' | 'actions' | 't'>) {
++  const panelActive = usePanelInfo(info => info.activePanelId !== null)
++  if (!panelActive) return null
++  return (
++    <button
++      type="button"
++      className={css.panelBack}
++      data-panel-back
++      aria-label={t('back')}
++      onClick={() => { actions.selectPanel(null) }}
++    >
++      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
++        <path d="M10 3L5 8L10 13" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
++      </svg>
++    </button>
++  )
++}
++
+ /**
+  * Right column grid item. Zero-width unless the occupant asked for a track; the
+  * occupant's panel is positioned against the column's right edge, which never
+@@ -298,9 +322,12 @@ export function AppFrame({
        style={{
          ...(windowsTitlebar
            ? { '--dsh-windows-sidebar-width': `${cols.sidebar}px` } : {}),
@@ -76,7 +153,16 @@ diff --git a/packages/client/ui-layout/src/client/AppFrame.tsx b/packages/client
        data-sidebar-collapsed={sidebarCollapsed || undefined}
        data-sidebar-drawer={drawer || undefined}
        data-sidebar-instant={drawer && sidebarCollapsed && sidebarTransition.instant || undefined}
+@@ -339,6 +366,7 @@ export function AppFrame({
+           {leading}
+         </div>
+       )}
++      {drawer && <PanelBack usePanelInfo={usePanelInfo} actions={actions} t={t} />}
+       {/* The collapsed rail is fixed-width: no resize handle while closed. */}
+       {!drawer && !centeredSidebar && !sidebarCollapsed && <DragHandle side="sidebar" left={cols.sidebar} onStart={onSidebarStart} onDrag={onSidebarDrag} onEnd={onDragEnd} />}
+       {layoutInfo.rightbarShown && !layoutInfo.rightbarFullscreen && normal.rightbar > 0 && (
 diff --git a/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.module.css b/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.module.css
+index c1d72cec1c..155c745ce2 100644
 --- a/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.module.css
 +++ b/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.module.css
 @@ -54,6 +54,17 @@

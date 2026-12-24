@@ -1,7 +1,7 @@
 {
   "name": "@sparkelf/dsh-plus",
   "description": "DeepSeek Harness Plus official-base Web distribution profile and ranged compatibility patchset",
-  "version": "0.2.9-alpha.316",
+  "version": "0.2.9-alpha.317",
   "publishConfig": {
     "access": "public"
   },
@@ -43,10 +43,10 @@
   "dshPlus": {
     "formatVersion": 1,
     "compatibility": {
-      "dsh": ">=0.3.0-rc.2"
+      "dsh": ">=0.4.0-alpha.1"
     },
     "runtime": {
-      "version": "0.3.0-rc.2"
+      "version": "0.4.0-alpha.1"
     },
     "omission": {
       "package": "@sparkelf/dsh-omitted",
@@ -95,7 +95,7 @@
         "@sparkelf/dsh-dataops-account": "0.2.0",
         "@sparkelf/dsh-ocr": "0.1.1",
         "@sparkelf/dsh-dataops-im": "0.1.3",
-        "@sparkelf/dsh-mcp-server": "0.2.9-alpha.292"
+        "@sparkelf/dsh-mcp-server": "0.2.9-alpha.317"
       },
       "allowBuilds": {
         "@deepseek-ai/dsh-subprocess-local": true,
@@ -110,14 +110,14 @@
       }
     },
     "sourceBase": {
-      "revision": "3c8592f5417a5cb74e52832ac656260f3a3b58ee"
+      "revision": "e018ed8b99eca2bef24dcd5299146e4e9ab002c4"
     },
     "patchSet": {
       "formatVersion": 1,
       "entries": [
         {
           "id": "approval-allow-policy",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "packages": [
@@ -136,7 +136,7 @@
         },
         {
           "id": "atomic-write-zombie-lock-holder",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "packages": [
@@ -151,7 +151,7 @@
         },
         {
           "id": "bootstrap-exempt-names",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -166,7 +166,7 @@
         },
         {
           "id": "workspace-newsession-ordinary-origin",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -181,7 +181,7 @@
         },
         {
           "id": "workspace-bootstrap-ordinary-origin",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -196,7 +196,7 @@
         },
         {
           "id": "kb-reader-frame-tracks",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -213,7 +213,7 @@
         },
         {
           "id": "composer-popover-boundaries",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "packages": [
@@ -236,7 +236,7 @@
         },
         {
           "id": "input-trigger-source-label",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "packages": [
@@ -251,7 +251,7 @@
         },
         {
           "id": "legacy-code-preset",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "packages": [
@@ -268,7 +268,7 @@
         },
         {
           "id": "llm-pi-ai-transport-truncation",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -283,7 +283,7 @@
         },
         {
           "id": "mobile-journal-generation",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -298,7 +298,7 @@
         },
         {
           "id": "office-preview-stable-load",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -313,7 +313,7 @@
         },
         {
           "id": "officecli-deliverables",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -328,7 +328,7 @@
         },
         {
           "id": "ptc-mcp-schema-types",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "packages": [
@@ -345,7 +345,7 @@
         },
         {
           "id": "session-controller-image-downgrade-and-tool-visibility",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "packages": [
@@ -360,7 +360,7 @@
         },
         {
           "id": "session-format-legacy-restart",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -375,7 +375,7 @@
         },
         {
           "id": "state-dot-brand-blue",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -390,7 +390,7 @@
         },
         {
           "id": "tool-skill-included-skills",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -405,7 +405,7 @@
         },
         {
           "id": "ui-settings-compact-phone",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -420,7 +420,7 @@
         },
         {
           "id": "ui-sidebar-right-global-panel",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -435,7 +435,7 @@
         },
         {
           "id": "web-provider-lookup",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -450,7 +450,7 @@
         },
         {
           "id": "workspace-storage-restore",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -465,7 +465,7 @@
         },
         {
           "id": "wsl-native-open",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -482,7 +482,7 @@
         },
         {
           "id": "workspace-hide-group-rooms",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "packages": [
@@ -497,7 +497,7 @@
         },
         {
           "id": "liveshare-share-ui",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "packages": [
@@ -512,7 +512,7 @@
         },
         {
           "id": "client-ui-agent-preset-plus",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -527,7 +527,7 @@
         },
         {
           "id": "client-ui-brand-official-plus",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -542,7 +542,7 @@
         },
         {
           "id": "client-ui-layout-plus",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -557,7 +557,7 @@
         },
         {
           "id": "client-ui-plugin-manager-plus",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -572,7 +572,7 @@
         },
         {
           "id": "client-ui-settings-account-plus",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -587,7 +587,7 @@
         },
         {
           "id": "client-ui-sidebar-documentpreview-plus",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -602,7 +602,7 @@
         },
         {
           "id": "client-ui-sidebar-files-plus",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -617,7 +617,7 @@
         },
         {
           "id": "client-ui-sidebar-right-plus",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -632,7 +632,7 @@
         },
         {
           "id": "client-ui-subagent-plus",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -647,7 +647,7 @@
         },
         {
           "id": "client-ui-tool-plus",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -662,7 +662,7 @@
         },
         {
           "id": "client-ui-conversation-plus",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -677,7 +677,7 @@
         },
         {
           "id": "client-ui-connectors-plus",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -692,7 +692,7 @@
         },
         {
           "id": "client-ui-office-frame-forwarding-plus",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -707,7 +707,7 @@
         },
         {
           "id": "experimental-computer-use-cua-driver-mcp-plus",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -722,7 +722,7 @@
         },
         {
           "id": "experimental-liveshare-plus",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -737,7 +737,7 @@
         },
         {
           "id": "mcp-client-plus",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -752,7 +752,7 @@
         },
         {
           "id": "schedule-plus",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -767,7 +767,7 @@
         },
         {
           "id": "session-format-v3-to-v4-plus",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -782,7 +782,7 @@
         },
         {
           "id": "skill-filesystem-plus",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -797,7 +797,7 @@
         },
         {
           "id": "skill-office-plus",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -812,7 +812,7 @@
         },
         {
           "id": "skill-plus",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -827,7 +827,7 @@
         },
         {
           "id": "tool-skill-plus",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -842,7 +842,7 @@
         },
         {
           "id": "subagent-fork-in-process-plus",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -857,7 +857,7 @@
         },
         {
           "id": "subagent-plus",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -872,7 +872,7 @@
         },
         {
           "id": "tool-subagent-plus",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -887,7 +887,7 @@
         },
         {
           "id": "tool-session-query-plus",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -902,7 +902,7 @@
         },
         {
           "id": "web-frontend-plus",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -917,7 +917,7 @@
         },
         {
           "id": "timeline-plus",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -932,7 +932,7 @@
         },
         {
           "id": "tool-document-plus",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -947,7 +947,7 @@
         },
         {
           "id": "ssh-helper-runtime-plus",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -962,7 +962,7 @@
         },
         {
           "id": "creation-recommendations-plus",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -977,7 +977,7 @@
         },
         {
           "id": "official-bundles-environment-visible",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -992,7 +992,7 @@
         },
         {
           "id": "residual-apps-cli",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1007,7 +1007,7 @@
         },
         {
           "id": "residual-apps-desktop-host",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1022,7 +1022,7 @@
         },
         {
           "id": "residual-apps-desktop-publisher",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1037,7 +1037,7 @@
         },
         {
           "id": "residual-apps-desktop",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1052,7 +1052,7 @@
         },
         {
           "id": "residual-apps-web",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1066,116 +1066,114 @@
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
-          "id": "residual-packages-README.i18n.yaml",
-          "dsh": ">=0.3.0-rc.2",
-          "target": {
-            "kind": "dsh-source",
-            "paths": [
-              "packages/"
-            ]
-          },
-          "file": "./patches/residual-packages-README.i18n.yaml.patch",
-          "retireWhen": "官方包原生提供该行为后退役"
-        },
-        {
           "id": "residual-packages-README.md",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
-              "packages/"
-            ]
+              "packages/",
+              "./"
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-README.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-README.zh.md",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
-              "packages/"
-            ]
+              "packages/",
+              "./"
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-README.zh.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-account-README.i18n.yaml",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/account/README.i18n.yaml/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-account-README.i18n.yaml.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-account-README.md",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/account/README.md/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-account-README.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-account-README.zh.md",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/account/README.zh.md/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-account-README.zh.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-attachment-README.i18n.yaml",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/attachment/README.i18n.yaml/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-attachment-README.i18n.yaml.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-attachment-README.md",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/attachment/README.md/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-attachment-README.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-attachment-README.zh.md",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/attachment/README.zh.md/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-attachment-README.zh.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-attachment-attachment",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1190,7 +1188,7 @@
         },
         {
           "id": "residual-packages-boot-app-boot",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1205,7 +1203,7 @@
         },
         {
           "id": "residual-packages-bundle-base",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1220,43 +1218,46 @@
         },
         {
           "id": "residual-packages-bundle-README.i18n.yaml",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/bundle/README.i18n.yaml/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-bundle-README.i18n.yaml.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-bundle-README.md",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/bundle/README.md/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-bundle-README.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-bundle-README.zh.md",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/bundle/README.zh.md/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-bundle-README.zh.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-bundle-headless",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1271,7 +1272,7 @@
         },
         {
           "id": "residual-packages-bundle-sdk-app",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1286,7 +1287,7 @@
         },
         {
           "id": "residual-packages-client-store",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1301,19 +1302,20 @@
         },
         {
           "id": "residual-packages-client-tsdown.client.ts",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/client/tsdown.client.ts/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-client-tsdown.client.ts.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-client-ui-action-cards",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1327,23 +1329,8 @@
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
-          "id": "residual-packages-client-ui-agent-preset",
-          "dsh": ">=0.3.0-rc.2",
-          "target": {
-            "kind": "dsh-source",
-            "paths": [
-              "packages/client/ui-agent-preset/"
-            ],
-            "packages": [
-              "@deepseek-ai/dsh-client-ui-agent-preset"
-            ]
-          },
-          "file": "./patches/residual-packages-client-ui-agent-preset.patch",
-          "retireWhen": "官方包原生提供该行为后退役"
-        },
-        {
           "id": "residual-packages-client-ui-conversation",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1358,7 +1345,7 @@
         },
         {
           "id": "residual-packages-client-ui-input-trigger",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1372,23 +1359,8 @@
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
-          "id": "residual-packages-client-ui-layout",
-          "dsh": ">=0.3.0-rc.2",
-          "target": {
-            "kind": "dsh-source",
-            "paths": [
-              "packages/client/ui-layout/"
-            ],
-            "packages": [
-              "@deepseek-ai/dsh-client-ui-layout"
-            ]
-          },
-          "file": "./patches/residual-packages-client-ui-layout.patch",
-          "retireWhen": "官方包原生提供该行为后退役"
-        },
-        {
           "id": "residual-packages-client-ui-plugin-manager",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1403,7 +1375,7 @@
         },
         {
           "id": "residual-packages-client-ui-primitives",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1418,7 +1390,7 @@
         },
         {
           "id": "residual-packages-client-ui-schedule",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1433,7 +1405,7 @@
         },
         {
           "id": "residual-packages-client-ui-settings-account",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1448,7 +1420,7 @@
         },
         {
           "id": "residual-packages-client-ui-settings-models",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1462,23 +1434,8 @@
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
-          "id": "residual-packages-client-ui-sidebar-documentpreview",
-          "dsh": ">=0.3.0-rc.2",
-          "target": {
-            "kind": "dsh-source",
-            "paths": [
-              "packages/client/ui-sidebar-documentpreview/"
-            ],
-            "packages": [
-              "@deepseek-ai/dsh-client-ui-sidebar-documentpreview"
-            ]
-          },
-          "file": "./patches/residual-packages-client-ui-sidebar-documentpreview.patch",
-          "retireWhen": "官方包原生提供该行为后退役"
-        },
-        {
           "id": "residual-packages-client-ui-sidebar-right",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1493,7 +1450,7 @@
         },
         {
           "id": "residual-packages-client-ui-session-panel",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "packages": [
@@ -1508,7 +1465,7 @@
         },
         {
           "id": "residual-packages-client-ui-theme",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1522,23 +1479,8 @@
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
-          "id": "residual-packages-client-ui-tool",
-          "dsh": ">=0.3.0-rc.2",
-          "target": {
-            "kind": "dsh-source",
-            "paths": [
-              "packages/client/ui-tool/"
-            ],
-            "packages": [
-              "@deepseek-ai/dsh-client-ui-tool"
-            ]
-          },
-          "file": "./patches/residual-packages-client-ui-tool.patch",
-          "retireWhen": "官方包原生提供该行为后退役"
-        },
-        {
           "id": "residual-packages-client-ui-user-questions",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1553,7 +1495,7 @@
         },
         {
           "id": "residual-packages-client-ui-workspace",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1568,43 +1510,46 @@
         },
         {
           "id": "residual-packages-code-runtime-README.i18n.yaml",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/code-runtime/README.i18n.yaml/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-code-runtime-README.i18n.yaml.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-code-runtime-README.md",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/code-runtime/README.md/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-code-runtime-README.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-code-runtime-README.zh.md",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/code-runtime/README.zh.md/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-code-runtime-README.zh.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-code-runtime-code-runtime-worker-thread",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1619,7 +1564,7 @@
         },
         {
           "id": "residual-packages-code-runtime-code-runtime",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1634,7 +1579,7 @@
         },
         {
           "id": "residual-packages-compaction-compaction-basic",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1649,7 +1594,7 @@
         },
         {
           "id": "residual-packages-compaction-compaction-image-offload",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1664,7 +1609,7 @@
         },
         {
           "id": "residual-packages-compaction-compaction-tool-result-pruner",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1679,7 +1624,7 @@
         },
         {
           "id": "residual-packages-compaction-compaction",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1694,7 +1639,7 @@
         },
         {
           "id": "residual-packages-connector-dingtalk",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1709,7 +1654,7 @@
         },
         {
           "id": "residual-packages-connector-feishu",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1724,7 +1669,7 @@
         },
         {
           "id": "residual-packages-connector-tencent-meeting",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1739,7 +1684,7 @@
         },
         {
           "id": "residual-packages-connector-wecom",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1754,7 +1699,7 @@
         },
         {
           "id": "residual-packages-core-agent-loop",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1769,7 +1714,7 @@
         },
         {
           "id": "residual-packages-core-session-store",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1784,7 +1729,7 @@
         },
         {
           "id": "residual-packages-core-session",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1799,7 +1744,7 @@
         },
         {
           "id": "residual-packages-core-tools",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1814,43 +1759,46 @@
         },
         {
           "id": "residual-packages-credentials-README.i18n.yaml",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/credentials/README.i18n.yaml/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-credentials-README.i18n.yaml.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-credentials-README.md",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/credentials/README.md/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-credentials-README.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-credentials-README.zh.md",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/credentials/README.zh.md/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-credentials-README.zh.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-credentials-authorization",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1865,7 +1813,7 @@
         },
         {
           "id": "residual-packages-credentials-credentials",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1880,7 +1828,7 @@
         },
         {
           "id": "residual-packages-document-tool-document",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1895,43 +1843,46 @@
         },
         {
           "id": "residual-packages-e2b-README.i18n.yaml",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/e2b/README.i18n.yaml/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-e2b-README.i18n.yaml.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-e2b-README.md",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/e2b/README.md/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-e2b-README.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-e2b-README.zh.md",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/e2b/README.zh.md/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-e2b-README.zh.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-e2b-e2b",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1946,7 +1897,7 @@
         },
         {
           "id": "residual-packages-e2b-fs-e2b",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1961,7 +1912,7 @@
         },
         {
           "id": "residual-packages-e2b-subprocess-e2b",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -1975,44 +1926,34 @@
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
-          "id": "residual-packages-experimental-README.i18n.yaml",
-          "dsh": ">=0.3.0-rc.2",
-          "target": {
-            "kind": "dsh-source",
-            "paths": [
-              "packages/experimental/README.i18n.yaml/"
-            ]
-          },
-          "file": "./patches/residual-packages-experimental-README.i18n.yaml.patch",
-          "retireWhen": "官方包原生提供该行为后退役"
-        },
-        {
           "id": "residual-packages-experimental-README.md",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/experimental/README.md/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-experimental-README.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-experimental-README.zh.md",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/experimental/README.zh.md/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-experimental-README.zh.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-experimental-claude-code-mods",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2027,7 +1968,7 @@
         },
         {
           "id": "residual-packages-experimental-client-ui-connectors",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2041,23 +1982,8 @@
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
-          "id": "residual-packages-experimental-client-ui-exec-host",
-          "dsh": ">=0.3.0-rc.2",
-          "target": {
-            "kind": "dsh-source",
-            "paths": [
-              "packages/experimental/client-ui-exec-host/"
-            ],
-            "packages": [
-              "@deepseek-ai/dsh-client-ui-exec-host"
-            ]
-          },
-          "file": "./patches/residual-packages-experimental-client-ui-exec-host.patch",
-          "retireWhen": "官方包原生提供该行为后退役"
-        },
-        {
           "id": "residual-packages-experimental-client-ui-stats",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2072,7 +1998,7 @@
         },
         {
           "id": "residual-packages-experimental-code-runtime-python",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2087,7 +2013,7 @@
         },
         {
           "id": "residual-packages-experimental-hook-protocol",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2102,7 +2028,7 @@
         },
         {
           "id": "residual-packages-experimental-hooks-claude-code",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2117,7 +2043,7 @@
         },
         {
           "id": "residual-packages-experimental-hooks-codex",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2131,23 +2057,8 @@
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
-          "id": "residual-packages-experimental-liveshare",
-          "dsh": ">=0.3.0-rc.2",
-          "target": {
-            "kind": "dsh-source",
-            "paths": [
-              "packages/experimental/liveshare/"
-            ],
-            "packages": [
-              "@deepseek-ai/dsh-experimental-liveshare"
-            ]
-          },
-          "file": "./patches/residual-packages-experimental-liveshare.patch",
-          "retireWhen": "官方包原生提供该行为后退役"
-        },
-        {
           "id": "residual-packages-experimental-session-auto-resume",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2161,38 +2072,8 @@
           "retireWhen": "官方 session-auto-resume 重启用被中断的子代理会话后退役"
         },
         {
-          "id": "residual-packages-extensions-cordis-client-runner",
-          "dsh": ">=0.3.0-rc.2",
-          "target": {
-            "kind": "dsh-source",
-            "paths": [
-              "packages/extensions/cordis-client-runner/"
-            ],
-            "packages": [
-              "@deepseek-ai/dsh-cordis-client-runner"
-            ]
-          },
-          "file": "./patches/residual-packages-extensions-cordis-client-runner.patch",
-          "retireWhen": "官方包原生提供该行为后退役"
-        },
-        {
-          "id": "residual-packages-extensions-cordis-host-runner",
-          "dsh": ">=0.3.0-rc.2",
-          "target": {
-            "kind": "dsh-source",
-            "paths": [
-              "packages/extensions/cordis-host-runner/"
-            ],
-            "packages": [
-              "@deepseek-ai/dsh-cordis-host-runner"
-            ]
-          },
-          "file": "./patches/residual-packages-extensions-cordis-host-runner.patch",
-          "retireWhen": "官方包原生提供该行为后退役"
-        },
-        {
           "id": "residual-packages-jobs-jobs-local",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2207,7 +2088,7 @@
         },
         {
           "id": "residual-packages-jobs-jobs",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2222,7 +2103,7 @@
         },
         {
           "id": "residual-packages-llm-llm-deepseek",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2237,7 +2118,7 @@
         },
         {
           "id": "residual-packages-llm-llm-pi-ai",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2252,7 +2133,7 @@
         },
         {
           "id": "residual-packages-llm-llm",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2267,7 +2148,7 @@
         },
         {
           "id": "residual-packages-lsp-lsp-stdio",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2282,7 +2163,7 @@
         },
         {
           "id": "residual-packages-lsp-tool-lsp",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2297,43 +2178,46 @@
         },
         {
           "id": "residual-packages-mcp-README.i18n.yaml",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/mcp/README.i18n.yaml/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-mcp-README.i18n.yaml.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-mcp-README.md",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/mcp/README.md/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-mcp-README.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-mcp-README.zh.md",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/mcp/README.zh.md/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-mcp-README.zh.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-preset-agent-preset-registry",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2348,7 +2232,7 @@
         },
         {
           "id": "residual-packages-preset-agent-preset",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2363,79 +2247,85 @@
         },
         {
           "id": "residual-packages-ptc-runtime-README.i18n.yaml",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/ptc-runtime/README.i18n.yaml/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-ptc-runtime-README.i18n.yaml.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-ptc-runtime-README.md",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/ptc-runtime/README.md/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-ptc-runtime-README.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-ptc-runtime-README.zh.md",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/ptc-runtime/README.zh.md/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-ptc-runtime-README.zh.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-runtime-diagnostics-README.i18n.yaml",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/runtime-diagnostics/README.i18n.yaml/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-runtime-diagnostics-README.i18n.yaml.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-runtime-diagnostics-README.md",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/runtime-diagnostics/README.md/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-runtime-diagnostics-README.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-runtime-diagnostics-README.zh.md",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/runtime-diagnostics/README.zh.md/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-runtime-diagnostics-README.zh.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-runtime-diagnostics-invariants",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2450,7 +2340,7 @@
         },
         {
           "id": "residual-packages-sandbox-sandbox-windows-acl",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2465,7 +2355,7 @@
         },
         {
           "id": "residual-packages-schedule-schedule",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2480,7 +2370,7 @@
         },
         {
           "id": "residual-packages-schedule-tool-schedule",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2495,7 +2385,7 @@
         },
         {
           "id": "residual-packages-sdk-server",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2510,7 +2400,7 @@
         },
         {
           "id": "residual-packages-session-query-session-log-export",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2525,7 +2415,7 @@
         },
         {
           "id": "residual-packages-session-session-format-v3-to-v4",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2540,7 +2430,7 @@
         },
         {
           "id": "residual-packages-session-session-stats",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2555,7 +2445,7 @@
         },
         {
           "id": "residual-packages-skill-skill-filesystem",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2570,7 +2460,7 @@
         },
         {
           "id": "residual-packages-skill-skill",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2584,23 +2474,8 @@
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
-          "id": "residual-packages-skill-tool-skill",
-          "dsh": ">=0.3.0-rc.2",
-          "target": {
-            "kind": "dsh-source",
-            "paths": [
-              "packages/skill/tool-skill/"
-            ],
-            "packages": [
-              "@deepseek-ai/dsh-tool-skill"
-            ]
-          },
-          "file": "./patches/residual-packages-skill-tool-skill.patch",
-          "retireWhen": "官方包原生提供该行为后退役"
-        },
-        {
           "id": "residual-packages-ssh-ssh-helper-runtime",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2615,7 +2490,7 @@
         },
         {
           "id": "residual-packages-storage-storage-domain",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2630,7 +2505,7 @@
         },
         {
           "id": "residual-packages-storage-storage-json",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2645,7 +2520,7 @@
         },
         {
           "id": "residual-packages-storage-storage-sqlite",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2660,7 +2535,7 @@
         },
         {
           "id": "residual-packages-storage-storage",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2674,23 +2549,8 @@
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
-          "id": "residual-packages-subagent-subagent-fork-in-process",
-          "dsh": ">=0.3.0-rc.2",
-          "target": {
-            "kind": "dsh-source",
-            "paths": [
-              "packages/subagent/subagent-fork-in-process/"
-            ],
-            "packages": [
-              "@deepseek-ai/dsh-subagent-fork-in-process"
-            ]
-          },
-          "file": "./patches/residual-packages-subagent-subagent-fork-in-process.patch",
-          "retireWhen": "官方包原生提供该行为后退役"
-        },
-        {
           "id": "residual-packages-subagent-subagent",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2705,7 +2565,7 @@
         },
         {
           "id": "residual-packages-subagent-tool-subagent",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2720,7 +2580,7 @@
         },
         {
           "id": "residual-packages-team-agent-team",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2735,43 +2595,46 @@
         },
         {
           "id": "residual-packages-terminal-README.i18n.yaml",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/terminal/README.i18n.yaml/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-terminal-README.i18n.yaml.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-terminal-README.md",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/terminal/README.md/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-terminal-README.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-terminal-README.zh.md",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/terminal/README.zh.md/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-terminal-README.zh.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-util-file-operations",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2786,7 +2649,7 @@
         },
         {
           "id": "residual-packages-util-official-bundles",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2801,7 +2664,7 @@
         },
         {
           "id": "residual-packages-util-time",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2816,7 +2679,7 @@
         },
         {
           "id": "residual-packages-web-web-search-exa",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2831,7 +2694,7 @@
         },
         {
           "id": "residual-packages-web-web-search-perplexity",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2846,58 +2709,46 @@
         },
         {
           "id": "residual-packages-web-README.i18n.yaml",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/web/README.i18n.yaml/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-web-README.i18n.yaml.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-web-README.zh.md",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/web/README.zh.md/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-web-README.zh.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
           "id": "residual-packages-web-README.md",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "packages/web/README.md/"
-            ]
+            ],
+            "packages": []
           },
           "file": "./patches/residual-packages-web-README.md.patch",
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
-          "id": "residual-packages-workflow-workflow-ptc",
-          "dsh": ">=0.3.0-rc.2",
-          "target": {
-            "kind": "dsh-source",
-            "paths": [
-              "packages/workflow/workflow-ptc/"
-            ],
-            "packages": [
-              "@deepseek-ai/dsh-workflow-ptc"
-            ]
-          },
-          "file": "./patches/residual-packages-workflow-workflow-ptc.patch",
-          "retireWhen": "官方包原生提供该行为后退役"
-        },
-        {
           "id": "desktop-plus-branding-assets",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -2911,47 +2762,36 @@
           "retireWhen": "官方包原生提供该行为后退役"
         },
         {
-          "id": "residual-pnpm-workspace-core-js-allowbuilds",
-          "dsh": ">=0.3.0-rc.2",
-          "target": {
-            "kind": "dsh-source",
-            "paths": [
-              "./"
-            ],
-            "reason": "core-js funding-banner postinstall 是无害 no-op 广告非 build；official allowBuilds 未列致 pnpm11 strictDepBuilds 硬拒 source install。显式 reviewed 拒绝（core-js:false），守卫对其余未列 install script 保留。"
-          },
-          "file": "./patches/residual-pnpm-workspace-core-js-allowbuilds.patch",
-          "retireWhen": "官方 allowBuilds 原生列出 core-js 后退役"
-        },
-        {
           "id": "residual-root-tsconfig-host-plus-only",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "./"
             ],
-            "reason": "fork root aggregate/config 对 pure official 的 plus delta：plus-only 包 references＋host tsdown entry/typert plugin 对齐。mirror profile plus-only＝source link，image 同口径从 source build plus-only，root aggregate 须含其 references。"
+            "reason": "fork root aggregate/config 对 pure official 的 plus delta：plus-only 包 references＋host tsdown entry/typert plugin 对齐。mirror profile plus-only＝source link，image 同口径从 source build plus-only，root aggregate 须含其 references。",
+            "packages": []
           },
           "file": "./patches/residual-root-tsconfig-host-plus-only.patch",
           "retireWhen": "官方 root aggregate 原生含 plus-only references 后退役"
         },
         {
           "id": "residual-root-tsdown-entry-align",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
               "./"
             ],
-            "reason": "fork root aggregate/config 对 pure official 的 plus delta：plus-only 包 references＋host tsdown entry/typert plugin 对齐。mirror profile plus-only＝source link，image 同口径从 source build plus-only，root aggregate 须含其 references。"
+            "reason": "fork root aggregate/config 对 pure official 的 plus delta：plus-only 包 references＋host tsdown entry/typert plugin 对齐。mirror profile plus-only＝source link，image 同口径从 source build plus-only，root aggregate 须含其 references。",
+            "packages": []
           },
           "file": "./patches/residual-root-tsdown-entry-align.patch",
           "retireWhen": "官方 root aggregate 原生含 plus-only references 后退役"
         },
         {
           "id": "host-authentication-token-persistent-launch-token",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "packages": [
@@ -2966,7 +2806,7 @@
         },
         {
           "id": "session-query-worker-cold-read-offload",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "packages": [
@@ -2983,7 +2823,7 @@
         },
         {
           "id": "session-query-async-document-build",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "packages": [
@@ -2998,7 +2838,7 @@
         },
         {
           "id": "session-query-sqlite-cjk-async-title",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "packages": [
@@ -3013,7 +2853,7 @@
         },
         {
           "id": "residual-packages-api-session-controller",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -3028,7 +2868,7 @@
         },
         {
           "id": "residual-packages-client-ui-directory-picker-browse",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -3043,7 +2883,7 @@
         },
         {
           "id": "residual-packages-client-ui-settings-general",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -3058,7 +2898,7 @@
         },
         {
           "id": "residual-packages-client-ui-sidebar",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -3073,7 +2913,7 @@
         },
         {
           "id": "residual-packages-core-agent",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -3088,7 +2928,7 @@
         },
         {
           "id": "residual-packages-core-session-data",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -3102,23 +2942,8 @@
           "retireWhen": "官方同步 session.agentId 直绑相关数据层改动后退役"
         },
         {
-          "id": "residual-packages-experimental-client-ui-sidechat",
-          "dsh": ">=0.3.0-rc.2",
-          "target": {
-            "kind": "dsh-source",
-            "paths": [
-              "packages/experimental/client-ui-sidechat/"
-            ],
-            "packages": [
-              "@deepseek-ai/dsh-client-ui-sidechat"
-            ]
-          },
-          "file": "./patches/residual-packages-experimental-client-ui-sidechat.patch",
-          "retireWhen": "官方同步侧会话 fork 的 agentId 绑定后退役"
-        },
-        {
           "id": "residual-packages-experimental-webhook",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -3133,7 +2958,7 @@
         },
         {
           "id": "residual-packages-session-session-format",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -3148,7 +2973,7 @@
         },
         {
           "id": "residual-packages-session-session-log-deepseek",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -3163,7 +2988,7 @@
         },
         {
           "id": "residual-packages-session-session-persistence-jsonl",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -3178,7 +3003,7 @@
         },
         {
           "id": "residual-packages-session-session-persistence-sqlite",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -3193,7 +3018,7 @@
         },
         {
           "id": "mobile-header-overflow",
-          "dsh": ">=0.3.0-rc.2",
+          "dsh": ">=0.4.0-alpha.1",
           "target": {
             "kind": "dsh-source",
             "paths": [
@@ -3215,6 +3040,51 @@
           },
           "file": "./patches/mobile-header-overflow.patch",
           "retireWhen": "官方移动端会话顶栏原生把分享、自动化任务、会话面板与右侧边栏入口收进更多菜单后退役"
+        },
+        {
+          "id": "client-connection-rpc-etag",
+          "dsh": ">=0.4.0-alpha.1",
+          "file": "./patches/client-connection-rpc-etag.patch",
+          "retireWhen": "官方 client connection 原生提供会话 RPC ETag/304 重验证后退役",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/connection/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-connection"
+            ]
+          }
+        },
+        {
+          "id": "client-ui-chat-session-stats-trimmed",
+          "dsh": ">=0.4.0-alpha.1",
+          "file": "./patches/client-ui-chat-session-stats-trimmed.patch",
+          "retireWhen": "官方 client-ui-chat 测试接受 sessionStats.trimmedTurns 后退役",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-chat/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-chat"
+            ]
+          }
+        },
+        {
+          "id": "extensions-cordis-client-runner-catalog",
+          "dsh": ">=0.4.0-alpha.1",
+          "file": "./patches/extensions-cordis-client-runner-catalog.patch",
+          "retireWhen": "官方 Cordis inspect catalog 生成器覆盖 Plus 服务后退役",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/extensions/cordis-client-runner/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-cordis-client-runner"
+            ]
+          }
         }
       ]
     },
@@ -3410,20 +3280,20 @@
     "@sparkelf/dsh-api-client": "^0.5.7",
     "@sparkelf/dsh-better-sidebar": "^0.35.2-sparkelf.4",
     "@sparkelf/dsh-bilibili": "^0.1.1",
-    "@sparkelf/dsh-bot-agent": "^0.2.9-alpha.315",
-    "@sparkelf/dsh-client-ui-skill-center": "^0.2.9-alpha.287",
+    "@sparkelf/dsh-bot-agent": "^0.2.9-alpha.317",
+    "@sparkelf/dsh-client-ui-skill-center": "^0.2.9-alpha.317",
     "@sparkelf/dsh-cockpit-3d-generator": "^0.1.8",
     "@sparkelf/dsh-data-insight": "^0.1.9",
     "@sparkelf/dsh-dolphinscheduler": "^0.1.2",
     "@sparkelf/dsh-douyin": "^0.1.2",
     "@sparkelf/dsh-frontend-dev": "^0.1.6",
-    "@sparkelf/dsh-genui": "^0.18.2-sparkelf.3",
+    "@sparkelf/dsh-genui": "^0.18.2-sparkelf.4",
     "@sparkelf/dsh-knowledge-base": "^0.6.84",
     "@sparkelf/dsh-mineru": "^0.1.5",
     "@sparkelf/dsh-mobile-bridge": "^0.2.31",
     "@sparkelf/dsh-office-viewer-fonts": "^0.1.10",
     "@sparkelf/dsh-officecli": "^0.3.8",
-    "@sparkelf/dsh-plugin-backup": "workspace:>=0.2.9-alpha.286",
+    "@sparkelf/dsh-plugin-backup": "workspace:>=0.2.9-alpha.317",
     "@sparkelf/dsh-plugin-mcp-credentials": "workspace:>=0.2.9-alpha.286",
     "@sparkelf/dsh-plugin-supervisor": "^0.1.24",
     "@sparkelf/dsh-proactive-agent": "^0.1.18",

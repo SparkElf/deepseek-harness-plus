@@ -1,7 +1,7 @@
 # Agent Note: Retire the weighted approval status and check run
 
 Status: implemented
-Archived: 2026-12-14
+Archived: 2026-12-13
 
 English | [中文](2026-12-03-retire-weighted-approval-checks.zh.md)
 
@@ -11,7 +11,7 @@ The [machine-review pilot](2026-11-18-weighted-approval-as-review.md) kept the c
 
 ## Decision
 
-Ruleset `27532727` requires one approval from team `20755048`, whose only member is `deepseek-ai-harness`. Ruleset `20925054` does not require the `weighted approval` status. The workflows publish neither that status nor the `weighted approval decision` check run. The native publisher still submits or dismisses its marked review and explains an unmet policy in a PR comment. The delegation workflow still dismisses superseded human reviews, requests reviewers and calls the native publisher after a confirmed dismissal; it does not need `statuses: write` or `checks: write` for these operations.
+Ruleset `27532727` requires one approval from team `20755048`, whose only member is `deepseek-ai-harness`. Ruleset `20925054` does not require the `weighted approval` status. The workflows publish neither that status nor the `weighted approval decision` check run. The native publisher still submits or dismisses its marked review and explains an unmet policy in a PR comment. The [delegation workflow](../../../../.github/workflows/weighted-approval.yml) still dismisses superseded human reviews, requests reviewers and calls the native publisher after a confirmed dismissal; it does not need `statuses: write` or `checks: write` for these operations.
 
 ## Alternatives considered
 
@@ -21,7 +21,7 @@ Ruleset `27532727` requires one approval from team `20755048`, whose only member
 
 ## Consequences
 
-Existing statuses and check runs are not deleted; Actions jobs still appear in Checks. This change does not modify rulesets, team membership or App installation grants. Repositories that still require either entry must establish equivalent enforcement and remove the obsolete requirement before deploying this change. A successful workflow job is not an approval: verify the machine review against the current head as described in the [approval policy](../../../../.github/review-ownership/README.md#verification).
+Existing statuses and check runs are not deleted; Actions jobs still appear in Checks. This change does not modify rulesets, team membership or App installation grants. Repositories that still require either entry must establish equivalent enforcement and remove the obsolete requirement before deploying this change. A successful workflow job is not an approval: follow the [approval policy’s verification steps](../../../../.github/review-ownership/README.md#verification-and-recovery) to check both the evaluation of the current head and the latest decisive machine review.
 
 ## Rollback
 

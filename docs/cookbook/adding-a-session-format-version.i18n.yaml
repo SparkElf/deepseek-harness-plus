@@ -6,29 +6,35 @@
   en: 71132d61e41cb40b
   zh: 0b56ed8893bf8d0a
 /cookbook-adding-a-session-log-format-version/summary:
-  en: 76b76c19e0889ab3
-  zh: 1ddc1afa5c2333f0
+  en: 3dc6121d1fcef4f8
+  zh: 178bcf02b63c4fbf
 /cookbook-adding-a-session-log-format-version/table-of-contents:
-  en: e906cb221e1e711e
-  zh: 298c74364f18275b
+  en: 6977fff29f49e4a4
+  zh: 7ffb6f5490831dce
 /cookbook-adding-a-session-log-format-version/1-choose-the-version-and-release-base:
-  en: 338a798eb87b246f
-  zh: 4889cd836ca86218
+  en: 5bea435e3187565d
+  zh: 95772b12557de4f2
 /cookbook-adding-a-session-log-format-version/2-add-an-identity-edge:
   en: 77c9c26d94fb33ca
   zh: 313c54c45cfc7dbc
 /cookbook-adding-a-session-log-format-version/3-implement-per-artifact-stages-and-validation:
-  en: 9c758d4a6425b8fd
-  zh: c5cd3675225f3d5e
+  en: 77d205a7222a77ac
+  zh: 5db403a9e4d86b2a
 /cookbook-adding-a-session-log-format-version/4-update-current-version-consumers:
-  en: 5924d16e4bc26b6f
-  zh: 89b5658c59d04795
+  en: b2cda0300c5e13af
+  zh: ff5ab1b99fc0ed7c
 /cookbook-adding-a-session-log-format-version/5-create-snapshot-successors:
-  en: 4ae3f3c69af8b662
-  zh: 5df76483c49a4b30
+  en: 7f865673d550a949
+  zh: 8bde6a9ef29f382a
 /cookbook-adding-a-session-log-format-version/6-validate-the-integrated-result:
-  en: 8ff3f0262f0dbfec
-  zh: 017a95d9f7c80f86
+  en: fb1c6d23599659c5
+  zh: b51e4ee8c0d1daeb
+/cookbook-adding-a-session-log-format-version/6-validate-the-integrated-result/developer-v4-corpus-trial:
+  en: f22ab2d7b089a6d2
+  zh: 0a47f543899f0161
+/cookbook-adding-a-session-log-format-version/6-validate-the-integrated-result/final-v3-event-vocabulary-before-v4-publication:
+  en: a6ed1788dc64efbe
+  zh: 9ca3382f92df986b
 /cookbook-adding-a-session-log-format-version/dev-note:
   en: b75c8458928b72b9
   zh: 003ba4e17b4b5269

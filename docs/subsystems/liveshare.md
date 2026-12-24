@@ -2,7 +2,7 @@
 
 English | [中文](liveshare.zh.md)
 
-The opt-in LiveShare bundle (`@deepseek-ai/dsh-experimental-liveshare`) lets one owner share one or more Sessions with an external viewer through the separate Liveshare server. A viewer never receives the owner's tools: the owner host reads each viewer request itself, dispatches it as that viewer's own Peer, whose `share-viewer` principal the Gateway decides through the [remote access](../../packages/api/remote-access/README.md) policy this package registers, and constrains everything a shared Session runs on the viewer's behalf to the workspace the share granted. The [package README](../../packages/experimental/liveshare/README.md) owns configuration, the client faces, and the limitations; the [Owner note](../../.agents/notes/archived/feature/2026-09-13-liveshare-protocol-and-owner-surfaces.md) owns the security posture behind them.
+The opt-in LiveShare bundle (`@deepseek-ai/dsh-experimental-liveshare`) lets one owner share one or more Sessions with an external viewer through the separate Liveshare server. A viewer never receives the owner's tools: the owner host reads each viewer request itself, dispatches it as that viewer's own Peer, whose `share-viewer` principal the Gateway decides through the [remote access](../../packages/api/remote-access/README.md) policy this package registers, and constrains everything a shared Session runs on the viewer's behalf to the workspace the share granted. The [package README](../../packages/experimental/liveshare/README.md) owns configuration, the client faces, and the limitations; this page owns the security posture behind them.
 
 A share starts with the Session it was created for, and `liveshareShares.addSessions` adds more source Sessions to it. Every source is served under the share's ACL, tier, lifetime, fork switch, and exposed endpoints; the Relay registration and the viewer page keep the first source, and a reader reaches the others through the Session list the policy now binds. Every source must belong to the share's one Workspace: the Host refuses an addition it cannot place there, so all readers stay inside one workspace root. `setPrimarySession` reorders that list and re-registers the same share so the Relay and viewer page target the new first source. `removeSessions` filters the list, closes the share's open viewer calls and streams, cancels viewer-started turns and reconciles source access for the removed Sessions, refuses the last source, and re-registers only when the primary changes. Removing a source leaves the share's id, link, token, ACL, permissions, and deadline unchanged, and the Session stays in its Workspace. Stopping the share ends all of its sources.
 
@@ -24,7 +24,7 @@ The plugin manager lists the card under **Experimental plugins** only while at l
 
 A fork creates a new Session the viewer owns and leaves the source untouched. Fork authorization checks the share, its fork switch, expiry, viewer admission, source identity, and the requested boundary. `READ_ONLY_FORK_CEILING` permits the view surface — `read`, `read_image`, `glob`, `grep`, `present`, `todo_write`, `skill`, `web_search`, `web_fetch` — admits the PTC transport `run_code`, and `WRITE_FORK_CEILING` adds the Host’s bounded `edit` and `write`. Each path-bearing tool gets a confined replacement that resolves every declared path against the granted root and delegates with its canonical form; `bash`, `pwsh`, `cua`, `plugin_manager`, the `schedule_*` tools, and every other name is refused.
 
-Each child is recorded with the share that authorized it, the trusted viewer the Liveshare server asserted, and the boundary it started from, so a viewer's list shows only its own children and a removed share stops them. A child is driven only after its ceiling is installed on its own scope: `ForkRegistry` refuses every prompt for a child whose guard is not installed (`fork-ceiling-uninstalled`), and installation is verified per child rather than per host. A child whose scope refuses the confined replacement or the limit is refused instead of being published with the deployment's own tools.
+Each child is recorded with the share that authorized it, the trusted viewer the Liveshare server asserted, and the boundary it started from, so a viewer's list shows only its own children and a removed share stops them. A child is driven only after its ceiling is installed on its own scope: `ForkRegistry` refuses every prompt for a child whose guard is not installed (`fork-ceiling-uninstalled`), and installation is verified per child rather than per host. A child whose scope refuses a confined replacement keeps that name refused behind its installed guard, logs the scope's error, and remains drivable; a child whose guard cannot be installed is not published with the deployment's own tools.
 
 Cold source and child activation uses the Host’s ordinary Agent lookup, not a Remote `session/prepare` endpoint. Serial `agent/created` listeners install scoped enforcement before queued work is released; an already live Agent needs its own installation check. `forkLineage` is a LiveShare-owned, per-viewer UI projection, not a Session-summary field, durable log event, or permission grant.
 
@@ -38,7 +38,7 @@ Child tool guards recheck the share’s current mode, expiry, viewer admission, 
 
 Every share lets its viewer drive the *source* Session through the normal prompt path, and any share at either tier installs the bounded sandbox while it is active. `installSourceSessionAccess` registers a confined replacement for every view-surface tool the deployment ships in that Session's own scope, and bounded `edit` and `write` replacements whenever any share over the Session allows writing. The layer is mounted on the Session, but it confines only the turns a share viewer starts: `agent/pre-step` records, in Host memory, whether a turn's admitted input names a share viewer, and the guard and the replacements read that answer for every execution of that turn. A viewer-started turn runs those replacements and nothing else; a turn the owner starts keeps the Session's own tools, including `bash` and its unrestricted filesystem tools. The answer is decided when the turn is admitted and never written to the Session log; a restart recomputes it from the next admitted step. An owner's steering input inside a viewer's turn stays confined with it. Stopping every share over the Session disposes the layer, which restores the Session's own tools; narrowing the last write share to `view` re-installs the read-only layer.
 
-The installation reports whether the source Session is actually confined. A deployment without the `read` tool, or a scope that refuses that replacement's registration, leaves the guard in place and reports the refusal; a tool whose own replacement failed stays refused while the rest of the surface runs, and the reader refuses the prompt with `source-write-unavailable`: no viewer-started turn of a shared Session is driven against the owner's own tools because a limit could not be installed. A refusal records the same identity whether the guard or a confined tool decides: a path outside the grant is `FsError` `FS_SANDBOX_DENIED`, and other grant refusals are `LiveshareForkDeniedError` with a `FORK_*` code.
+The guard is what confines a viewer-started turn: it accepts only the confined replacements this installation registered, the exact no-file-effect definitions it accepted by deployment identity (`todo_write`, `skill`, `web_search`, `web_fetch`), and the `run_code` transport; every other name is refused. A tool the deployment does not ship stays absent instead of blocking the Session. A share at either tier is drivable once the guard is installed, even when the Session's preset ships no `read`, `write`, or `edit`; its viewer then has that smaller surface. A tool whose confined replacement fails to register stays refused while the rest of the surface runs; the source installation records that failure and a fork logs it. The reader refuses the prompt with `source-write-unavailable` only while the source Session carries no installed layer or the share's tier is not established. A refusal records the same identity whether the guard or a confined tool decides: a path outside the grant is `FsError` `FS_SANDBOX_DENIED`, and other grant refusals are `LiveshareForkDeniedError` with a `FORK_*` code.
 
 Each operation re-reads the Relay grants of the shares that keep the Session drivable, and each reading is synchronous with the tool call it authorizes, so input queued past the grant that admitted it cannot act on that stale admission. The layer is per Session: several shares over one Session share the one installation, a share that carries several source Sessions installs one layer per source, and a share that narrows or ends changes what the layer permits — its bounded write is refused once no active share may write, and the layer is released once no share is left. Only a Relay answering that it has no such share — a 404 or a 410 — withdraws the share: it ends the grant it held and stops the turn a share viewer started. A read that the Relay refuses — a 401 or a 403 — ends admission without withdrawing the share: no further viewer input is served, the calls and streams already open are released, and the owner's own turn keeps running. A read that times out, fails with another status, or answers unreadably leaves the held statement and everything it admits alone, while viewer ingress stays refused until a read succeeds again. When a grant does end, the in-memory viewer-start marker decides what stops: a turn a share viewer started is stopped, while the owner's own turn keeps running, judged on the origin recorded for that turn in its own source Session. A reader's own Stop reaches the Session controller like any other input, so it still stops whatever turn the Session is running.
 
@@ -52,7 +52,7 @@ A viewer's source prompt and source stop both travel the standard Gateway dispat
 
 A viewer read that ends in a refusal names its own condition rather than one failure for every cause: the Liveshare server answers a missing link, a share the owner stopped, an expired share, an owner whose machine holds no route, an expired sign-in, a reader who has not asked, a request still waiting, a request the owner refused, and a notification the owner never received each with their own status and code, and a page that cannot reach the Liveshare server states that itself. `VIEWER_STATE_ANSWERS` in `@deepseek-ai/dsh-experimental-liveshare-protocol` is the whole vocabulary, and the [shared protocol](../../packages/experimental/liveshare-protocol/README.md) owns the answer each condition carries. No answer widens what a viewer may read: an offline owner, a stopped share, and a refused request all deny.
 
-The workspace feed a viewer's page renders is filtered through the same policy as its session list: a workspace is delivered while it holds the shared Session or a branch that viewer made from it, and its membership and its manual order keep only those. A workspace that loses them leaves the feed when that workspace or the workspace order next changes, and the stream then replaces the reader's baseline; an access change alone sends no frame. A reader therefore sees the owner's workspace names and grouping around the Sessions it was granted, never the rest of the owner's workspaces.
+The workspace feed a viewer's page renders is filtered through the same policy as its session list: a workspace is delivered while it holds the shared Session or a branch that viewer made from it, and its membership and its manual order keep only those. A workspace that loses them leaves the feed when that workspace or the workspace order next changes, and the stream then replaces the reader's baseline; an access change alone sends no frame. A reader therefore sees the owner's workspace names and grouping around the Sessions it was granted, never the rest of the owner's workspaces. The feed delivers the environment of each delivered workspace, with its directory paths, and no other environment; every `workspace/*` method except `follow` is owner-only, including `updateEnvironment` and `checkResources` ([feed rules](../../packages/api/workspace-controller/README.md#environments)).
 
 Viewer streams bind the opening actor across polling, replacement, and cancellation. Session notifications, control baselines, and workspace membership expose only the source and that actor’s children: the Gateway forwards a reader only the `api-session/*` notifications the policy allows on those Sessions, and the Session and Workspace controllers filter their lists and streams through the same policy; interactive approvals and questions stay on the Host. Refused reads open no upstream subscription. Expiry and revocation cancel affected pending calls and streams; unpolled streams are reclaimed after 120 seconds. Worker IPC responses and cancellations must match the request’s token, share id, Liveshare server id, and original socket or worker generation; late answers cannot settle a replacement request.
 
@@ -182,43 +182,6 @@ The Gateway decides each call through remote access, so a `share-viewer` Peer is
  * @returns The Liveshare server's decision about this host's credential.
  */
 @Remote('testPublish') testPublish(request: TestPublishRequest): Promise<RelayPublishView>
-
-/**
- * Read the deployment member directory the owner picks invitees from.
- * @returns The members of this deployment/tenant.
- */
-@Remote('members') members(): Promise<MemberDirectory>
-
-/**
- * Read one share's member invitations and their statuses.
- * @param request - Share whose invitations are read.
- * @returns The invitation list.
- */
-@Remote('invites') invites(request: ShareInvitesRequest): Promise<ShareInviteList>
-
-/**
- * Re-invite a member whose latest invitation ended.
- * @param request - Share and member to re-invite.
- * @returns The new pending invitation.
- */
-@Remote('reinvite') reinvite(request: ReinviteMemberRequest): Promise<ShareInviteView>
-
-/**
- * Replace one share's member ACL and re-register; the Relay derives invitation changes.
- * @param request - Share, access mode, and member subjects.
- * @returns The access the share now carries.
- */
-@Remote('updateAccess') updateAccess(request: UpdateShareAccessRequest): Promise<{ shareId: string; accessMode: 'open' | 'selected'; allowedSubjectIds: readonly string[] }>
-
-/**
- * Import a fork seed into this host's own workspace as a seeded child Session.
- *
- * The member-side half of a local fork: the platform carries the owner's completed-prefix seed here,
- * and this host creates a child the member owns under the source share's inherited tier ceiling.
- * @param request - The seed events, boundary, source/share identity, title, and inherited tier.
- * @returns The new child Session identity in this host's workspace.
- */
-@Remote('importFork') importFork(request: ImportForkRequest): Promise<ImportForkValue>
 ```
 
 Source: [`packages/experimental/liveshare/src/host/share-remote.ts`](../../packages/experimental/liveshare/src/host/share-remote.ts)

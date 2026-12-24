@@ -43,7 +43,7 @@
 
 | 事实 | 证据 |
 |---|---|
-| **cua-mcp：一条 MCP 连接投影到一个 DSH Agent**；低层 Server 类（SDK 保留它正是为了动态工具列表）；dispose 释放 Agent+会话授权；consent 经 elicitation 转发客户端；escalation 字段投影省略+调用即拒（在执行处强制） | packages/experimental/cua-mcp/src/server.ts:1-60（CuaMcpServerOptions/CuaMcpServer/MCP_SERVER_NAME/ESCALATION_FIELDS）；README.md（stdio、独立 profile bundle、连接方 harness 拥有模型） |
+| **cua-mcp：一条 MCP 连接投影到一个 DSH Agent**；低层 Server 类（SDK 保留它正是为了动态工具列表）；dispose 释放 Agent+会话授权；consent 经 elicitation 转发客户端；escalation 字段投影省略+调用即拒（在执行处强制） | packages/computer-use/cua-mcp/src/server.ts:1-60（CuaMcpServerOptions/CuaMcpServer/MCP_SERVER_NAME/ESCALATION_FIELDS）；README.md（stdio、独立 profile bundle、连接方 harness 拥有模型） |
 | MCP SDK 依赖：@modelcontextprotocol/server 2.2.0 | cua-mcp/package.json:78 |
 | ACP server：automation-only，暴露 fresh harness agents（create/list/resume/close sessions、permission prompts、cancel）——agent 级对外自动化的既有协议面 | packages/acp/README.md（group summary） |
 | connection.authentication：AuthenticationProvider 注册面（relayAuthenticator 先例） | packages/client/connection/src/authentication.ts；mobile-bridge/src/index.ts:199-210、:934-940 |
@@ -244,7 +244,7 @@
 - packages/core/tools/src/index.ts:148-166（systemPrompt.tools 装配+DisclosureCoordinator 接线+agent/created track/agent/disposed release）、:274-304（restrict 语义/disposer/保留名）；disclosure.ts:219-240（sections 解析）、:309（skill/reference-read 消费）；git #738。
 - packages/skill/tool-skill/src/index.ts:193（reference-read 事件 append）。
 - packages/mcp/mcp-client/src/connection.ts:388-393（listChanged autoRefresh:false+onChanged refreshTools）；index.ts:9-13、:53-57（effect-scoped+agent-scoped namespace）。
-- packages/experimental/cua-mcp/src/server.ts:1-60（一连接一 Agent/Server 动态列表/consent/ESCALATION_FIELDS 执行拒绝/dispose settle）；README.md（stdio 独立 profile、连接方拥有模型）；package.json:78（@modelcontextprotocol/server 2.2.0）。
+- packages/computer-use/cua-mcp/src/server.ts:1-60（一连接一 Agent/Server 动态列表/consent/ESCALATION_FIELDS 执行拒绝/dispose settle）；README.md（stdio 独立 profile、连接方拥有模型）；package.json:78（@modelcontextprotocol/server 2.2.0）。
 - packages/acp/README.md（automation-only fresh agents、resume、permission prompts）；packages/client/connection/src/authentication.ts（AuthenticationProvider 注册面）；downstream/packages/plugins/mobile-bridge/src/index.ts:199-210（relayAuthenticator）、:222-267（relayToLocalWeb）、:934-940（注册）。
 - packages/mcp/ 目录（account/client/manager/resources，无 server 包）；packages/bundle/plus/package.json dshPlus.editions（挂载治理先例）。
 

@@ -1926,7 +1926,7 @@ index f6e0fbc15f..8635053ea7 100644
  
    it('canonicalizes request and filter ordering in both scopes', () => {
 diff --git a/packages/session-query/session-query-sqlite/tests/sqlite.spec.ts b/packages/session-query/session-query-sqlite/tests/sqlite.spec.ts
-index 7dfcf53abd..405138b012 100644
+index 8142e322a3..5b0af5fbc8 100644
 --- a/packages/session-query/session-query-sqlite/tests/sqlite.spec.ts
 +++ b/packages/session-query/session-query-sqlite/tests/sqlite.spec.ts
 @@ -4,7 +4,7 @@ import type { ContextFormed } from '@deepseek-ai/dsh-llm'
@@ -1965,7 +1965,7 @@ index 7dfcf53abd..405138b012 100644
    }
  
    static set(entry: { meta: SessionHeader; events: SessionEvent[] }): void {
-@@ -198,10 +204,14 @@ class TestPersistence extends SessionPersistence {
+@@ -200,10 +206,14 @@ class TestPersistence extends SessionPersistence {
      await TestPersistence.listGate
      if (TestPersistence.failure !== undefined) throw TestPersistence.failure
      const snapshots = TestPersistence.listOverride?.()
@@ -1984,7 +1984,7 @@ index 7dfcf53abd..405138b012 100644
      await TestPersistence.listEffect?.(options?.signal)
      return snapshots
    }
-@@ -565,7 +575,7 @@ describe('SQLite session search', () => {
+@@ -567,7 +577,7 @@ describe('SQLite session search', () => {
      })).rejects.toThrow(expectCode('SESSION_QUERY_INVALID_FILTER'))
    })
  
@@ -1993,7 +1993,7 @@ index 7dfcf53abd..405138b012 100644
      const ctx = await liveContext({ path: ':memory:', defaultLimit: 10, maxLimit: 10, snippetChars: 5 })
      await createLiveSession(ctx, { id: brandString<SessionId>('a'), seed: messageEvents('😀😀 alpha beta BRAID 😀😀', 10), meta: { createdAt: 1 } })
      await createLiveSession(ctx, { id: brandString<SessionId>('b'), seed: messageEvents('alpha beta', 10), meta: { createdAt: 1 } })
-@@ -576,7 +586,13 @@ describe('SQLite session search', () => {
+@@ -578,7 +588,13 @@ describe('SQLite session search', () => {
      await createLiveSession(ctx, { id: brandString<SessionId>('quote'), seed: messageEvents('say "needle" exactly', 10), meta: { createdAt: 1 } })
  
      const phrase = await ctx.sessionQuery.searchSessions({ query: 'alpha beta' })
@@ -2008,7 +2008,7 @@ index 7dfcf53abd..405138b012 100644
      expect(phrase.items.every(item => Array.from(item.bestMatch.snippet).length <= 5)).toBe(true)
      await expect(ctx.sessionQuery.searchSessions({ query: 'AI' })).resolves.toEqual({ items: [] })
      await expect(ctx.sessionQuery.searchSessions({ query: 'needle OR absent' }))
-@@ -586,6 +602,30 @@ describe('SQLite session search', () => {
+@@ -588,6 +604,30 @@ describe('SQLite session search', () => {
      await expect(ctx.sessionQuery.searchSessions({ query: '*' })).resolves.toEqual({ items: [] })
    })
  
@@ -2039,7 +2039,7 @@ index 7dfcf53abd..405138b012 100644
    it('ranks live and persisted matches on one source-comparable contract', async () => {
      const persisted = header('z-persisted')
      TestPersistence.reset([
-@@ -611,6 +651,142 @@ describe('SQLite session search', () => {
+@@ -613,6 +653,142 @@ describe('SQLite session search', () => {
      await persistence.dispose()
    })
  
@@ -2182,7 +2182,7 @@ index 7dfcf53abd..405138b012 100644
    it('positions snippets from FTS5 matches across diacritics and punctuation', async () => {
      const ctx = await liveContext({ path: ':memory:', snippetChars: 14 })
      const session = await createLiveSession(ctx, {
-@@ -1133,7 +1309,8 @@ describe('SQLite reconciliation and source lifecycle', () => {
+@@ -1135,7 +1311,8 @@ describe('SQLite reconciliation and source lifecycle', () => {
  
      const page = await ctx.sessionQuery.searchSessions({ query: 'needle' })
      expect(page.items.map(item => item.header.id).sort()).toEqual([added.id, first.id].sort())
@@ -2192,7 +2192,7 @@ index 7dfcf53abd..405138b012 100644
      expect(TestPersistence.reads.get(added.id)).toBe(1)
    })
  
-@@ -1153,6 +1330,553 @@ describe('SQLite reconciliation and source lifecycle', () => {
+@@ -1155,6 +1332,553 @@ describe('SQLite reconciliation and source lifecycle', () => {
      expect(lists).toBe(4)
    })
  
@@ -2746,7 +2746,7 @@ index 7dfcf53abd..405138b012 100644
    it('retries if the persistence binding changes while live sessions are observed', async () => {
      const durable = header('live-boundary-retry')
      TestPersistence.reset([{ meta: durable, events: messageEvents('durable needle') }])
-@@ -1176,7 +1900,8 @@ describe('SQLite reconciliation and source lifecycle', () => {
+@@ -1178,7 +1902,8 @@ describe('SQLite reconciliation and source lifecycle', () => {
  
      await expect(ctx.sessionQuery.searchSessions({ query: 'needle' }))
        .resolves.toMatchObject({ items: [{ header: durable }] })
@@ -2756,7 +2756,7 @@ index 7dfcf53abd..405138b012 100644
      list.mockRestore()
    })
  
-@@ -1424,21 +2149,67 @@ describe('SQLite schema, cancellation, and real persistence integration', () =>
+@@ -1426,21 +2151,67 @@ describe('SQLite schema, cancellation, and real persistence integration', () =>
      expect(ctx.sessionQuery).toBeUndefined()
    })
  

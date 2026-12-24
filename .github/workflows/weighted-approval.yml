@@ -1,0 +1,101 @@
+name: weighted-approval
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, edited]
+  issue_comment:
+    types: [created, edited, deleted]
+  workflow_run:
+    workflows: [weighted-approval-review-event]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  # Skipped events use a run-specific group so they cannot replace queued delegation updates.
+  group: >-
+    weighted-approval-${{ ((github.event_name == 'pull_request_target' && (github.event.pull_request.state != 'open' ||
+    (github.event.action == 'edited' && github.event.changes.base.ref == null))) ||
+    (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion != 'success') ||
+    (github.event_name == 'issue_comment' && (!github.event.issue.pull_request || github.event.issue.state != 'open' ||
+    github.event.comment.user.id == 345756341 ||
+    (!contains(github.event.comment.body, '/delegate') && !contains(github.event.changes.body.from, '/delegate'))))) &&
+    format('ignored:{0}', github.run_id) ||
+    ((github.event.pull_request.number || github.event.issue.number) && format('weighted-approval-review-event:{0}', github.event.pull_request.number || github.event.issue.number) ||
+    github.event.workflow_run.display_title) }}
+  cancel-in-progress: false
+
+env:
+  # Experimental TypeScript compiler switch (docs/development.md#typescript-project-layout).
+  DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: ${{ vars.DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER }}
+
+jobs:
+  reconcile-delegations:
+    if: >-
+      (github.event_name != 'pull_request_target' || github.event.pull_request.state == 'open') &&
+      (github.event_name != 'pull_request_target' || github.event.action != 'edited' || github.event.changes.base.ref != null) &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') &&
+      (github.event_name != 'issue_comment' || (github.event.issue.pull_request && github.event.issue.state == 'open' &&
+        github.event.comment.user.id != 345756341 &&
+        (contains(github.event.comment.body, '/delegate') || contains(github.event.changes.body.from, '/delegate'))))
+    name: weighted approval delegations
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      dismissed: ${{ steps.reconcile.outputs.dismissed }}
+    steps:
+      # Use default-branch code and a read-only App token; PR reviews and comments are API data.
+      - name: Create read token
+        id: read-token
+        continue-on-error: true
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1
+        with:
+          client-id: ${{ vars.DSH_APPROVAL_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DSH_APPROVAL_APP_PRIVATE_KEY }}
+          owner: deepseek-harness
+          repositories: deepseek-harness
+          permission-contents: read
+          permission-pull-requests: read
+      - name: Require read token
+        env:
+          READ_TOKEN: ${{ steps.read-token.outputs.token }}
+        shell: bash
+        run: |
+          if [ -z "$READ_TOKEN" ]; then
+            echo "::error::The approval App read token is empty; refusing to check out or evaluate without it."
+            exit 1
+          fi
+      - name: Check out trusted approval policy
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          token: ${{ steps.read-token.outputs.token }}
+          persist-credentials: false
+      - name: Create delegation token
+        id: delegation-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1
+        with:
+          client-id: ${{ vars.DSH_APPROVAL_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DSH_APPROVAL_APP_PRIVATE_KEY }}
+          owner: deepseek-harness
+          repositories: deepseek-harness
+          permission-pull-requests: write
+      - name: Reconcile delegated reviews
+        id: reconcile
+        env:
+          READ_TOKEN: ${{ steps.read-token.outputs.token }}
+          DELEGATION_TOKEN: ${{ steps.delegation-token.outputs.token }}
+        run: node .github/review-ownership/check-approval.mjs
+
+  # Re-evaluate after a confirmed dismissal even if a later operation in the same step fails.
+  # The called workflow applies the machine review scope and uses a separate concurrency group.
+  evaluate-machine:
+    needs: reconcile-delegations
+    if: always() && needs.reconcile-delegations.outputs.dismissed == 'true'
+    permissions: {}
+    uses: ./.github/workflows/weighted-approval-machine.yml
+    # Forward only these names, never inherit. The called job's protected environment supplies the
+    # PAT value; the App private key is the caller's repository secret.
+    secrets:
+      DSH_APPROVAL_BOT_TOKEN: ${{ secrets.DSH_APPROVAL_BOT_TOKEN }}
+      DSH_APPROVAL_APP_PRIVATE_KEY: ${{ secrets.DSH_APPROVAL_APP_PRIVATE_KEY }}

@@ -1,5 +1,6 @@
 diff --git a/apps/web/tests/agent-preset-authoring.overlay.yml b/apps/web/tests/agent-preset-authoring.overlay.yml
 new file mode 100644
+index 0000000000..3791809a7e
 --- /dev/null
 +++ b/apps/web/tests/agent-preset-authoring.overlay.yml
 @@ -0,0 +1,13 @@
@@ -16,20 +17,9 @@ new file mode 100644
 +- id: settings-controller
 +  config:
 +    nativeOpen: false
-diff --git a/apps/web/tests/connectors-tab.e2e.ts b/apps/web/tests/connectors-tab.e2e.ts
---- a/apps/web/tests/connectors-tab.e2e.ts
-+++ b/apps/web/tests/connectors-tab.e2e.ts
-@@ -90,7 +90,7 @@ it('lists the official connectors, opens and switches an installed one, shows a
-   }
-   await clickDescription(feishu, '在对话中使用飞书文档、消息及其他已授权的功能。')
-   await panel.locator(`[data-plugin-detail="${FEISHU}"]`).waitFor()
--  await panel.getByRole('button', { name: '返回插件', exact: true }).click()
-+  await panel.getByRole('button', { name: '返回', exact: true }).click()
-   await feishu.waitFor()
- 
-   // A connector the profile does not hold opens a page of the tab's own the same way. The page shows the feature
 diff --git a/apps/web/tests/expected/agent-preset-authoring/copy-dialog.expected.md b/apps/web/tests/expected/agent-preset-authoring/copy-dialog.expected.md
 new file mode 100644
+index 0000000000..dc4045c5cc
 --- /dev/null
 +++ b/apps/web/tests/expected/agent-preset-authoring/copy-dialog.expected.md
 @@ -0,0 +1,14 @@
@@ -49,6 +39,7 @@ new file mode 100644
 +  - button "创建" [disabled]
 diff --git a/apps/web/tests/expected/agent-preset-authoring/created.expected.md b/apps/web/tests/expected/agent-preset-authoring/created.expected.md
 new file mode 100644
+index 0000000000..f9daab0c26
 --- /dev/null
 +++ b/apps/web/tests/expected/agent-preset-authoring/created.expected.md
 @@ -0,0 +1,84 @@
@@ -138,6 +129,7 @@ new file mode 100644
 +    - text: 用「创造模式」创作自定义预设
 diff --git a/apps/web/tests/expected/agent-preset-authoring/damaged.expected.md b/apps/web/tests/expected/agent-preset-authoring/damaged.expected.md
 new file mode 100644
+index 0000000000..cfae761ba3
 --- /dev/null
 +++ b/apps/web/tests/expected/agent-preset-authoring/damaged.expected.md
 @@ -0,0 +1,96 @@
@@ -237,22 +229,9 @@ new file mode 100644
 +  - button "用「创造模式」创作自定义预设":
 +    - img
 +    - text: 用「创造模式」创作自定义预设
-diff --git a/apps/web/tests/expected/connectors-tab/connectors-tab.expected.md b/apps/web/tests/expected/connectors-tab/connectors-tab.expected.md
---- a/apps/web/tests/expected/connectors-tab/connectors-tab.expected.md
-+++ b/apps/web/tests/expected/connectors-tab/connectors-tab.expected.md
-@@ -30,6 +30,10 @@
-     - button "打开 Linear": Linear
-     - text: 在对话中使用 Linear 的议题、项目与评论。
-     - button "安装 Linear": 安装
-+  - listitem:
-+    - button "打开 万相": 万相
-+    - text: 在对话中使用万相数据平台（DataOps）的工具与数据。
-+    - button "安装 万相": 安装
- - heading "自定义 MCP 服务器" [level=3]
- - paragraph: 还没有自定义服务器。
- - list
 diff --git a/apps/web/tests/expected/plugin-config/section.expected.md b/apps/web/tests/expected/plugin-config/section.expected.md
 new file mode 100644
+index 0000000000..08e89d18f8
 --- /dev/null
 +++ b/apps/web/tests/expected/plugin-config/section.expected.md
 @@ -0,0 +1,42 @@
@@ -300,6 +279,7 @@ new file mode 100644
 +          - img
 diff --git a/apps/web/tests/expected/settings-chrome/plugin-instances.expected.md b/apps/web/tests/expected/settings-chrome/plugin-instances.expected.md
 new file mode 100644
+index 0000000000..cbc7dfaa51
 --- /dev/null
 +++ b/apps/web/tests/expected/settings-chrome/plugin-instances.expected.md
 @@ -0,0 +1,37 @@
@@ -342,6 +322,7 @@ new file mode 100644
 +      - code: tool-subagent-claude-code
 diff --git a/apps/web/tests/expected/settings-chrome/plugins.expected.md b/apps/web/tests/expected/settings-chrome/plugins.expected.md
 new file mode 100644
+index 0000000000..01108aa7bc
 --- /dev/null
 +++ b/apps/web/tests/expected/settings-chrome/plugins.expected.md
 @@ -0,0 +1,6 @@
@@ -353,6 +334,7 @@ new file mode 100644
 +    - code: tool-subagent
 diff --git a/apps/web/tests/produced-files.e2e.ts b/apps/web/tests/produced-files.e2e.ts
 new file mode 100644
+index 0000000000..f1e5ffbe69
 --- /dev/null
 +++ b/apps/web/tests/produced-files.e2e.ts
 @@ -0,0 +1,223 @@
@@ -581,6 +563,7 @@ new file mode 100644
 +})
 diff --git a/apps/web/tests/produced-files.overlay.yml b/apps/web/tests/produced-files.overlay.yml
 new file mode 100644
+index 0000000000..4267b6d2cf
 --- /dev/null
 +++ b/apps/web/tests/produced-files.overlay.yml
 @@ -0,0 +1,9 @@
@@ -595,6 +578,7 @@ new file mode 100644
 +    nativeOpen: true
 diff --git a/apps/web/tests/remote-welcome.e2e.ts b/apps/web/tests/remote-welcome.e2e.ts
 new file mode 100644
+index 0000000000..b7b013dc2d
 --- /dev/null
 +++ b/apps/web/tests/remote-welcome.e2e.ts
 @@ -0,0 +1,60 @@

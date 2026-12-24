@@ -1,4 +1,5 @@
 diff --git a/packages/experimental/hooks-claude-code/README.i18n.yaml b/packages/experimental/hooks-claude-code/README.i18n.yaml
+index 7e512a4396..0de6097c6b 100644
 --- a/packages/experimental/hooks-claude-code/README.i18n.yaml
 +++ b/packages/experimental/hooks-claude-code/README.i18n.yaml
 @@ -51,8 +51,8 @@
@@ -13,6 +14,7 @@ diff --git a/packages/experimental/hooks-claude-code/README.i18n.yaml b/packages
    en: 215e7ba838619b7b
    zh: a311da3843709f90
 diff --git a/packages/experimental/hooks-claude-code/README.md b/packages/experimental/hooks-claude-code/README.md
+index bda6fce76c..35bf7fd9c6 100644
 --- a/packages/experimental/hooks-claude-code/README.md
 +++ b/packages/experimental/hooks-claude-code/README.md
 @@ -129,7 +129,7 @@ Read these pages when the package-level contract is not enough. They move from t
@@ -25,6 +27,7 @@ diff --git a/packages/experimental/hooks-claude-code/README.md b/packages/experi
  
  -----
 diff --git a/packages/experimental/hooks-claude-code/README.zh.md b/packages/experimental/hooks-claude-code/README.zh.md
+index b91000df0e..66aec756ab 100644
 --- a/packages/experimental/hooks-claude-code/README.zh.md
 +++ b/packages/experimental/hooks-claude-code/README.zh.md
 @@ -129,7 +129,7 @@ matcher subject 是工具名称（`PreToolUse`／`PostToolUse`）、会话源（

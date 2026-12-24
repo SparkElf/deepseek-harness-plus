@@ -1,5 +1,5 @@
 diff --git a/packages/terminal/README.i18n.yaml b/packages/terminal/README.i18n.yaml
-index 566160d..d45ed9d 100644
+index 566160df31..d45ed9df89 100644
 --- a/packages/terminal/README.i18n.yaml
 +++ b/packages/terminal/README.i18n.yaml
 @@ -18,8 +18,8 @@

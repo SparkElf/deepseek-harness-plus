@@ -1,5 +1,6 @@
 diff --git a/packages/runtime-diagnostics/README.zh.md b/packages/runtime-diagnostics/README.zh.md
 new file mode 100644
+index 0000000000..d6ae23a023
 --- /dev/null
 +++ b/packages/runtime-diagnostics/README.zh.md
 @@ -0,0 +1,48 @@

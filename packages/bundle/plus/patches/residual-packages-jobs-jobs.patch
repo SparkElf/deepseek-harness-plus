@@ -1,18 +1,5 @@
-diff --git a/packages/jobs/jobs/README.i18n.yaml b/packages/jobs/jobs/README.i18n.yaml
---- a/packages/jobs/jobs/README.i18n.yaml
-+++ b/packages/jobs/jobs/README.i18n.yaml
-@@ -18,8 +18,8 @@
-   en: 1246c880d1c61927
-   zh: 157c703fd2da6b9c
- /deepseek-ai-dsh-jobs/use-this-package/what-a-background-job-gives-you:
--  en: 3df0e02f9928afb2
--  zh: 63cae8da533ec266
-+  en: 10f717108e532c91
-+  zh: a109388c5ab24118
- /deepseek-ai-dsh-jobs/use-this-package/the-ownership-boundary:
-   en: 167ab1eab8fad704
-   zh: 7da554826fb483c1
 diff --git a/packages/jobs/jobs/README.md b/packages/jobs/jobs/README.md
+index 0cc0ae1399..688f7bcd8a 100644
 --- a/packages/jobs/jobs/README.md
 +++ b/packages/jobs/jobs/README.md
 @@ -33,7 +33,7 @@ A producer registers work with a kind and a one-line label; the registry returns
@@ -25,6 +12,7 @@ diff --git a/packages/jobs/jobs/README.md b/packages/jobs/jobs/README.md
  ### The ownership boundary
  
 diff --git a/packages/jobs/jobs/README.zh.md b/packages/jobs/jobs/README.zh.md
+index c613899af3..1724e47fc9 100644
 --- a/packages/jobs/jobs/README.zh.md
 +++ b/packages/jobs/jobs/README.zh.md
 @@ -33,7 +33,7 @@ kind: "package-reference"

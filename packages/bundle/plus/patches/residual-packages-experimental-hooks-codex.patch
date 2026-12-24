@@ -1,4 +1,5 @@
 diff --git a/packages/experimental/hooks-codex/README.i18n.yaml b/packages/experimental/hooks-codex/README.i18n.yaml
+index b106a77cc2..2306440a18 100644
 --- a/packages/experimental/hooks-codex/README.i18n.yaml
 +++ b/packages/experimental/hooks-codex/README.i18n.yaml
 @@ -51,8 +51,8 @@
@@ -13,6 +14,7 @@ diff --git a/packages/experimental/hooks-codex/README.i18n.yaml b/packages/exper
    en: 215e7ba838619b7b
    zh: a311da3843709f90
 diff --git a/packages/experimental/hooks-codex/README.md b/packages/experimental/hooks-codex/README.md
+index dedb1cb03b..f801ddc14f 100644
 --- a/packages/experimental/hooks-codex/README.md
 +++ b/packages/experimental/hooks-codex/README.md
 @@ -125,7 +125,7 @@ Read these pages when the package-level contract is not enough. They move from t
@@ -25,6 +27,7 @@ diff --git a/packages/experimental/hooks-codex/README.md b/packages/experimental
  
  -----
 diff --git a/packages/experimental/hooks-codex/README.zh.md b/packages/experimental/hooks-codex/README.zh.md
+index 8c3d78176b..9056fc3b0c 100644
 --- a/packages/experimental/hooks-codex/README.zh.md
 +++ b/packages/experimental/hooks-codex/README.zh.md
 @@ -125,7 +125,7 @@ matcher subject 是工具名称（`PreToolUse`／`PostToolUse`）或会话源（

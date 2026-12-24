@@ -21,6 +21,7 @@ import {
 import type {
   ContentBlock,
   GenerateOptions,
+  LlmAttemptId,
   LlmFailure,
   LlmResolvedModelInfo,
   StreamChunk,
@@ -34,7 +35,7 @@ import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import TokenMeter from '@deepseek-ai/dsh-token-meter'
 import ToolResultPruner, { SHADOW_MARKER } from '@deepseek-ai/dsh-compaction-tool-result-pruner'
-import { agentEvents, type Agent, type RequestErrorAction } from '@deepseek-ai/dsh-agent'
+import { agentEvents, type Agent, type RequestFinishAction } from '@deepseek-ai/dsh-agent'
 import { createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import type {} from '@deepseek-ai/dsh-settings'
 import type { SettingsNamespace } from '@deepseek-ai/dsh-settings'
@@ -230,14 +231,24 @@ function request(ctx: Context, session: SessionInterface, provider: string, mode
   return requestAs(ctx, agent(session, MODEL), provider, model, signal)
 }
 
-/** Dispatch one canonical overflow failure through the real request-error waterfall. */
+/** Dispatch one canonical overflow failure through the real request-finish waterfall. */
 async function recover(ctx: Context, owner: Agent, signal = SIGNAL): Promise<boolean> {
   const failure: LlmFailure = { message: 'provider overflow', code: CONTEXT_WINDOW_EXCEEDED_CODE }
   const turn = owner.session.snapshotEvents().findLast(event => event.type === 'turn/start')?.data.turn ?? 1
   const action = await agentEvents(ctx, owner).waterfall(
-    'agent/request-error',
-    { turn, step: 1, provider: 'test', failure, retryPolicy: undefined, signal },
-    () => Promise.resolve(undefined as RequestErrorAction),
+    'agent/request-finish',
+    {
+      turn,
+      step: 1,
+      attemptId: brandString<LlmAttemptId>('test:1'),
+      config: { provider: 'test', model: 'test' },
+      reason: { kind: 'error', failure },
+      startTime: 0,
+      endTime: 0,
+      retryPolicy: undefined,
+      signal,
+    },
+    () => Promise.resolve(undefined as RequestFinishAction),
   )
   return action?.kind === 'retry'
 }
@@ -259,6 +270,7 @@ const DEADLOCK_CONFIG: BasicCompactionConfig = {
   headroomTokens: 0,
   maxTokens: 32,
   thresholdRatio: 0.9,
+  retainTail: true,
   retainTokens: 900,
 }
 

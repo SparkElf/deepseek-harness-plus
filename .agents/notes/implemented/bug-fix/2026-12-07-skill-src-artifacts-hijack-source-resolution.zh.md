@@ -6,7 +6,7 @@ Status: implemented
 
 ## 问题
 
-#579 用 Vite 8 原生 `resolve.tsconfigPaths` 替换 `vite-tsconfig-paths` 之后，node22/24 static/darwin/linux CI  lane 约一分钟内失败：收集 `packages/workflow/workflow-ptc/tests/source-runtime.compat.spec.ts` 时在 `packages/skill/skill/src/index.ts:13` 抛出 `Failed to resolve entry for package "@deepseek-ai/cordis"`。CI 新鲜树没有构建产物 `vendor/cordis/lib`，而包 `exports` 正指向它。
+#579 用 Vite 8 原生 `resolve.tsconfigPaths` 替换 `vite-tsconfig-paths` 之后，node22/24 static/darwin/linux CI  lane 约一分钟内失败：收集 a workflow compatibility spec 时在 `packages/skill/skill/src/index.ts:13` 抛出 `Failed to resolve entry for package "@deepseek-ai/cordis"`。CI 新鲜树没有构建产物 `vendor/cordis/lib`，而包 `exports` 正指向它。
 
 `packages/skill/skill/src` 在 TypeScript 源码旁提交了编译产物（`index.js`、`index.d.ts` 及各自 map，还有 `error.*` 对应文件），由 #500 base 重做引入。`tsconfig.base.json` 里 `@deepseek-ai/dsh-skill` 的 paths 映射指向 `src` 目录，Vite 的目录入口解析优先 `.js` 而非 `.ts`，于是导入加载了编译出的 `src/index.js`。原生 `tsconfigPaths` 只对 tsconfig 项目内的导入者应用路径映射；`.js` 导入者落回 node 解析，其包 `exports` 解析到 `lib/`。该编译文件的首个裸导入（`@deepseek-ai/cordis`）因此在任何没有构建 `lib/` 的树上失败。此前的 `vite-tsconfig-paths` 插件对任意扩展名的导入者都应用 base paths 映射，掩盖了这些产物。
 

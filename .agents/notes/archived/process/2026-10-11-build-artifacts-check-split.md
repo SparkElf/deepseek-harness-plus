@@ -1,7 +1,7 @@
 # Agent Note: Split build:artifacts and build:check, with build running both concurrently
 
 Status: implemented
-Archived: 2026-12-11
+Archived: 2026-12-13
 
 English | [中文](2026-10-11-build-artifacts-check-split.zh.md)
 

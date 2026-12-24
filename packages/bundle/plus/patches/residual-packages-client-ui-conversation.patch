@@ -1,19 +1,5 @@
-diff --git a/packages/client/ui-conversation/README.i18n.yaml b/packages/client/ui-conversation/README.i18n.yaml
-index a0cc812..f7a7c54 100644
---- a/packages/client/ui-conversation/README.i18n.yaml
-+++ b/packages/client/ui-conversation/README.i18n.yaml
-@@ -15,8 +15,8 @@
-   en: eef4f18c3972ccc4
-   zh: 6be65c6ac84ce497
- /deepseek-ai-dsh-client-ui-conversation/conversation-assembly:
--  en: d243dfea19dcc28a
--  zh: c63257aa4f63137b
-+  en: 153663a8ed53f9e7
-+  zh: c76f495941e480ce
- /deepseek-ai-dsh-client-ui-conversation/sent-user-text:
-   en: ff591930a2641a96
-   zh: dbbfe361392fe9be
 diff --git a/packages/client/ui-conversation/README.md b/packages/client/ui-conversation/README.md
+index 7a9f35faba..618ed288ad 100644
 --- a/packages/client/ui-conversation/README.md
 +++ b/packages/client/ui-conversation/README.md
 @@ -50,7 +50,7 @@ Location lookup indexes Steps by Turn and Step number, so a non-boundary append
@@ -26,6 +12,7 @@ diff --git a/packages/client/ui-conversation/README.md b/packages/client/ui-conv
  Group registration rejects a missing View target. Removing an already registered View Definition pauses its grouping and clears its published results without removing the Group Definition; registering that View again rebuilds from the current loaded timeline through the existing replacement flow. Switching View tabs does not remove a View Definition.
  
 diff --git a/packages/client/ui-conversation/README.zh.md b/packages/client/ui-conversation/README.zh.md
+index e9b7902eb4..2f4c16ab81 100644
 --- a/packages/client/ui-conversation/README.zh.md
 +++ b/packages/client/ui-conversation/README.zh.md
 @@ -50,7 +50,7 @@ Location 查询按 Turn 和 Step 编号索引 Step，因此非边界 append 不
@@ -38,6 +25,7 @@ diff --git a/packages/client/ui-conversation/README.zh.md b/packages/client/ui-c
  Group 注册时缺少 View 目标会报错。已注册的 View Definition 被移除后，其分组计算暂停并清空已发布结果，但保留 Group Definition；重新注册该 View 后，沿现有替换流程从当前已加载时间线重建。切换 View 页签不会移除 View Definition。
  
 diff --git a/packages/client/ui-conversation/src/client/contract/composer-submission.ts b/packages/client/ui-conversation/src/client/contract/composer-submission.ts
+index 0a49153da6..37688b8708 100644
 --- a/packages/client/ui-conversation/src/client/contract/composer-submission.ts
 +++ b/packages/client/ui-conversation/src/client/contract/composer-submission.ts
 @@ -20,6 +20,8 @@ export interface MessageSubmissionState {
@@ -50,6 +38,7 @@ diff --git a/packages/client/ui-conversation/src/client/contract/composer-submis
  
  /** Immutable occurrence and delivery intent carried by one composer attempt. */
 diff --git a/packages/client/ui-conversation/src/client/input/hub.ts b/packages/client/ui-conversation/src/client/input/hub.ts
+index d0907f90ac..dc42763a7e 100644
 --- a/packages/client/ui-conversation/src/client/input/hub.ts
 +++ b/packages/client/ui-conversation/src/client/input/hub.ts
 @@ -161,6 +161,7 @@ export class InputHub implements SessionInputResolver {
@@ -69,6 +58,7 @@ diff --git a/packages/client/ui-conversation/src/client/input/hub.ts b/packages/
        },
        messageSubmitted: (submission) => { reportMessageSubmission(this.rootCtx, submission) },
 diff --git a/packages/client/ui-conversation/src/client/skeleton/ConversationHeader.tsx b/packages/client/ui-conversation/src/client/skeleton/ConversationHeader.tsx
+index c1e4862f2f..811cac9a25 100644
 --- a/packages/client/ui-conversation/src/client/skeleton/ConversationHeader.tsx
 +++ b/packages/client/ui-conversation/src/client/skeleton/ConversationHeader.tsx
 @@ -15,7 +15,7 @@ export function ConversationHeader({ sessionId, useSession, useConversation, ren

@@ -1,4 +1,5 @@
 diff --git a/packages/session/session-format-v3-to-v4/README.i18n.yaml b/packages/session/session-format-v3-to-v4/README.i18n.yaml
+index 13e9ca26d1..3d7b207b32 100644
 --- a/packages/session/session-format-v3-to-v4/README.i18n.yaml
 +++ b/packages/session/session-format-v3-to-v4/README.i18n.yaml
 @@ -84,8 +84,8 @@
@@ -13,6 +14,7 @@ diff --git a/packages/session/session-format-v3-to-v4/README.i18n.yaml b/package
    en: e67f633dc6fe7773
    zh: 8ec3e73528ddb1a6
 diff --git a/packages/session/session-format-v3-to-v4/README.md b/packages/session/session-format-v3-to-v4/README.md
+index 6383d62feb..bd3c924ebe 100644
 --- a/packages/session/session-format-v3-to-v4/README.md
 +++ b/packages/session/session-format-v3-to-v4/README.md
 @@ -331,7 +331,7 @@ The edge preserves the recorded request prefix. Provider cache availability and
@@ -25,6 +27,7 @@ diff --git a/packages/session/session-format-v3-to-v4/README.md b/packages/sessi
  - **Nested historical tool results** — migration currently refuses results containing another tool-result wrapper. The original generation remains intact and no V4 successor is published. A later converter may support evidenced source cases without changing the established V4 format; the [migration cookbook](../../../docs/cookbook/adding-a-session-format-version.md#stages-and-validation) defines that distinction.
  - **Historical extension consumers** — prefixed message and result fields preserve JSON data without activating core fields. A consumer must explicitly understand those fields before interpreting them.
 diff --git a/packages/session/session-format-v3-to-v4/README.zh.md b/packages/session/session-format-v3-to-v4/README.zh.md
+index b8ae01fad2..96fcc06b9f 100644
 --- a/packages/session/session-format-v3-to-v4/README.zh.md
 +++ b/packages/session/session-format-v3-to-v4/README.zh.md
 @@ -331,7 +331,7 @@ Fork 种子构造归核心 Session 所有，不属于此迁移。原生 V4 接
@@ -37,6 +40,7 @@ diff --git a/packages/session/session-format-v3-to-v4/README.zh.md b/packages/se
  - **历史嵌套工具结果**——当前迁移拒绝包含另一个 tool-result wrapper 的结果。原始代际保持完整，且不发布 V4 successor。后续转换器可以支持有证据的源数据场景，而不改变既定 V4 格式；[迁移 cookbook](../../../docs/cookbook/adding-a-session-format-version.zh.md#stages-and-validation) 定义了这一区别。
  - **历史扩展消费者**——带前缀的消息与结果字段保留 JSON 数据，不激活核心字段。消费者必须明确理解这些字段后才能解释它们。
 diff --git a/packages/session/session-format-v3-to-v4/src/codec.ts b/packages/session/session-format-v3-to-v4/src/codec.ts
+index 8208a7a619..3a6fc08a93 100644
 --- a/packages/session/session-format-v3-to-v4/src/codec.ts
 +++ b/packages/session/session-format-v3-to-v4/src/codec.ts
 @@ -14,23 +14,35 @@ import { assertReleasedV4Header } from './validation.ts'
@@ -118,6 +122,7 @@ diff --git a/packages/session/session-format-v3-to-v4/src/codec.ts b/packages/se
    encodeEvent(event: SessionFormatEvent) {
      if (event.type === 'developer/message' && event['ignorable'] === true) {
 diff --git a/packages/session/session-format-v3-to-v4/tests/codec.spec.ts b/packages/session/session-format-v3-to-v4/tests/codec.spec.ts
+index 6cd9ae4133..f50d54e97d 100644
 --- a/packages/session/session-format-v3-to-v4/tests/codec.spec.ts
 +++ b/packages/session/session-format-v3-to-v4/tests/codec.spec.ts
 @@ -45,6 +45,16 @@ describe('V4 framing and restoration', () => {

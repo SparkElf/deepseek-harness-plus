@@ -2,5 +2,5 @@
 # side as of the last confirmed-consistent state. Both languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/archived/process/2026-08-10-event-directed-pr-review-status.md
-2026-08-10-event-directed-pr-review-status.md: c3363a2866acf28cd62cb6c8634c67bf405dd524
-2026-08-10-event-directed-pr-review-status.zh.md: d269263f06c879fda36509effe3e8313fd533ea8
+2026-08-10-event-directed-pr-review-status.md: 64b1399bb01cbdd0d3b44955e1c43d44cace59c0
+2026-08-10-event-directed-pr-review-status.zh.md: a1215b3e2159194b30786ed32272dd5be23c6603

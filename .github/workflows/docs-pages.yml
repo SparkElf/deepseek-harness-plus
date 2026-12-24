@@ -2,8 +2,9 @@
 # tag directly or through Release publish (dsh). The github-pages environment
 # enforces the deployment tag policy and requires reviewer approval.
 #
-# The build signal does not depend on this workflow: the pull-request contract
-# suite does not build the site, and this deploy builds it from the released tag.
+# The build signal does not depend on this workflow. Every pull request builds
+# the production site through `check:ci:static`, and ci-master.yml builds it
+# again on master.
 name: Deploy documentation
 
 on:
@@ -17,7 +18,7 @@ permissions:
   contents: read
 
 env:
-  PRIMARY_NODE_VERSION: '24'
+  PRIMARY_NODE_VERSION: '^24.22.3'
   # Projected source links target the public repository, whose history can
   # differ from this workflow's source repository. This stays on master rather
   # than following the dispatched tag: that repository advances only to each
@@ -33,20 +34,20 @@ env:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-8vcpu-ubuntu-2404
     permissions:
       contents: read
       pages: read
     steps:
       # Complete history: the release scripts read tags.
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v5.0.0
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7.0.0
         with:
           node-version: ${{ env.PRIMARY_NODE_VERSION }}
           cache: pnpm

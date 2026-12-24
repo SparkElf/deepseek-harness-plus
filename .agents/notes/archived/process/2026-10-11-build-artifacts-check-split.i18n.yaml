@@ -2,5 +2,5 @@
 # side as of the last confirmed-consistent state. Both languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/archived/process/2026-10-11-build-artifacts-check-split.md
-2026-10-11-build-artifacts-check-split.md: 88b0183787e2d700bc0a4a045b0ff77d82f28a03
-2026-10-11-build-artifacts-check-split.zh.md: 3d1913eb79773fe1ddacc2619fc85dc303e339f9
+2026-10-11-build-artifacts-check-split.md: 50df3e4f686eda827ad481d4752554e6634d1fca
+2026-10-11-build-artifacts-check-split.zh.md: 445b45d51c46912c733101d52ea18d9cf58ee9db
