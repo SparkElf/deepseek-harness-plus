@@ -82,7 +82,14 @@
       ],
       "compatibility": [
         "@anysearch/anysearch-dsh@0.1.8",
-        "dshmarket@1.85.1"
+        "dshmarket@1.85.1",
+        "@sparkelf/dsh-mineru@0.1.5",
+        "@sparkelf/dsh-officecli@0.3.8",
+        "dsh-sql-workbench@0.6.2",
+        "@sparkelf/dsh-ssh-manager@0.7.8",
+        "@sparkelf/dsh-api-client@0.5.7",
+        "@sparkelf/dsh-frontend-dev@0.1.6",
+        "@sparkelf/dsh-dolphinscheduler@0.1.2"
       ],
       "dependencies": {
         "@sparkelf/dsh-task-bus": "0.2.2",
@@ -3300,7 +3307,7 @@
     "@sparkelf/dsh-dolphinscheduler": "^0.1.2",
     "@sparkelf/dsh-douyin": "^0.1.2",
     "@sparkelf/dsh-frontend-dev": "^0.1.6",
-    "@sparkelf/dsh-genui": "^0.18.2-sparkelf.4",
+    "@sparkelf/dsh-genui": "^0.18.2-sparkelf.5",
     "@sparkelf/dsh-knowledge-base": "^0.6.84",
     "@sparkelf/dsh-mineru": "^0.1.5",
     "@sparkelf/dsh-mobile-bridge": "^0.2.31",
