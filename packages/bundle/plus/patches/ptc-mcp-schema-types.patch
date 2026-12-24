@@ -1,16 +1,17 @@
 diff --git a/packages/core/tool-registry-ptc/src/ts-types.ts b/packages/core/tool-registry-ptc/src/ts-types.ts
+index fa9a5f4b1f..72b15e8979 100644
 --- a/packages/core/tool-registry-ptc/src/ts-types.ts
 +++ b/packages/core/tool-registry-ptc/src/ts-types.ts
-@@ -8,7 +8,7 @@
- 
+@@ -9,7 +9,7 @@
+ import { isDeepStrictEqual } from 'node:util'
  import type { ToolSchema } from '@deepseek-ai/dsh-llm'
  import type { PtcProgramFormat } from '@deepseek-ai/dsh-ptc-runtime'
--import { assertSupportedJsonSchema } from '@deepseek-ai/dsh-tools'
-+import { assertTypeProjectableJsonSchema } from '@deepseek-ai/dsh-tools'
- import type { JsonSchemaNode, JsonSchemaScalar } from '@deepseek-ai/dsh-tools'
+-import { assertSupportedJsonSchema, projectToolSchema } from '@deepseek-ai/dsh-tools'
++import { assertTypeProjectableJsonSchema, projectToolSchema } from '@deepseek-ai/dsh-tools'
+ import type { JsonSchemaNode, JsonSchemaScalar, ToolDefinition } from '@deepseek-ai/dsh-tools'
+ import { ESCALATION_SCHEMA_FIELDS } from '@deepseek-ai/dsh-sandbox'
  /** Internal PTC mode projection: the model-facing schema plus the canonical output schema. */
- export interface ToolSdkSchema extends Readonly<ToolSchema> {
-@@ -220,7 +220,7 @@ function renderSupportedSchema(schema: JsonSchemaNode, indent: number): TypeDocu
+@@ -224,7 +224,7 @@ function renderSupportedSchema(schema: JsonSchemaNode, indent: number): TypeDocu
          }
          break
        }
@@ -19,7 +20,7 @@ diff --git a/packages/core/tool-registry-ptc/src/ts-types.ts b/packages/core/too
        default:
          finish(typeDocument('unknown'))
      }
-@@ -240,7 +240,7 @@ function renderSupportedSchema(schema: JsonSchemaNode, indent: number): TypeDocu
+@@ -244,7 +244,7 @@ function renderSupportedSchema(schema: JsonSchemaNode, indent: number): TypeDocu
   */
  export function jsonSchemaToTs(schema: unknown, indent = 0): string {
    try {
@@ -29,17 +30,18 @@ diff --git a/packages/core/tool-registry-ptc/src/ts-types.ts b/packages/core/too
    } catch {
      return 'unknown'
 diff --git a/packages/core/tool-registry-ptc/tests/ts-types.spec.ts b/packages/core/tool-registry-ptc/tests/ts-types.spec.ts
+index 5dbfc2bde3..3ad9d60c9a 100644
 --- a/packages/core/tool-registry-ptc/tests/ts-types.spec.ts
 +++ b/packages/core/tool-registry-ptc/tests/ts-types.spec.ts
-@@ -1,6 +1,7 @@
- import { describe, expect, it } from 'vitest'
- import { jsonSchemaToTs, renderToolsSdk } from '@deepseek-ai/dsh-tool-registry-ptc/src/ts-types.ts'
+@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
+ import { jsonSchemaToTs, omitSandboxParameters, renderToolsSdk } from '@deepseek-ai/dsh-tool-registry-ptc/src/ts-types.ts'
+ import { ESCALATION_SCHEMA_FIELDS } from '@deepseek-ai/dsh-sandbox'
  import type { ToolSdkSchema } from '@deepseek-ai/dsh-tool-registry-ptc/src/ts-types.ts'
 +import { assertSupportedJsonSchema } from '@deepseek-ai/dsh-tools/src/json-schema.ts'
  import type { JsonSchemaNode } from '@deepseek-ai/dsh-tools/src/json-schema.ts'
  import { parameterSchemaSpecToJsonSchema } from '@deepseek-ai/dsh-tools'
  
-@@ -61,6 +62,47 @@ describe('jsonSchemaToTs', () => {
+@@ -62,6 +63,47 @@ describe('jsonSchemaToTs', () => {
      ].join('\n'))
    })
  
@@ -88,9 +90,10 @@ diff --git a/packages/core/tool-registry-ptc/tests/ts-types.spec.ts b/packages/c
      const cases: unknown[] = [
        undefined,
 diff --git a/packages/core/tools/src/json-schema.ts b/packages/core/tools/src/json-schema.ts
+index a18ae7635f..368177d111 100644
 --- a/packages/core/tools/src/json-schema.ts
 +++ b/packages/core/tools/src/json-schema.ts
-@@ -84,6 +84,14 @@ const CONSTRAINT_KEYWORDS = new Set([
+@@ -78,6 +78,14 @@ const CONSTRAINT_KEYWORDS = new Set([
    'const',
  ])
  const ANNOTATION_KEYWORDS = new Set(['description', 'title', 'default', 'examples'])
@@ -105,7 +108,7 @@ diff --git a/packages/core/tools/src/json-schema.ts b/packages/core/tools/src/js
  const SCHEMA_TYPES: readonly JsonSchemaType[] = ['object', 'array', 'string', 'number', 'integer', 'boolean', 'null']
  
  /* jscpd:ignore-start -- this realm boundary mirrors the session-owned lossless-JSON intrinsic test */
-@@ -224,7 +232,13 @@ function checkObjectSchemaTail(
+@@ -218,7 +226,13 @@ function checkObjectSchemaTail(
  }
  
  /** Collect every violation for one raw schema tree without using the JavaScript call stack. */
@@ -120,7 +123,7 @@ diff --git a/packages/core/tools/src/json-schema.ts b/packages/core/tools/src/js
    const tasks: SchemaWalkTask[] = [{ kind: 'enter', node: root, path: rootPath }]
    for (let task = tasks.pop(); task !== undefined; task = tasks.pop()) {
      if (task.kind === 'leave') {
-@@ -256,6 +270,7 @@ function checkSchemaNode(root: unknown, rootPath: string, violations: string[],
+@@ -250,6 +264,7 @@ function checkSchemaNode(root: unknown, rootPath: string, violations: string[],
  
      for (const key of Object.keys(node)) {
        if (CONSTRAINT_KEYWORDS.has(key)) continue
@@ -128,7 +131,7 @@ diff --git a/packages/core/tools/src/json-schema.ts b/packages/core/tools/src/js
        if (ANNOTATION_KEYWORDS.has(key)) {
          try {
            if (!isJsonValue(node[key])) violations.push(`${path}.${key} annotation must be lossless JSON data`)
-@@ -388,6 +403,22 @@ export function assertSupportedJsonSchema(schema: unknown): asserts schema is Js
+@@ -382,6 +397,22 @@ export function assertSupportedJsonSchema(schema: unknown): asserts schema is Js
    if (violations.length > 0) throw new JsonSchemaError(violations)
  }
  
@@ -149,5 +152,5 @@ diff --git a/packages/core/tools/src/json-schema.ts b/packages/core/tools/src/js
 +}
 +
  /**
-  * Assert the enforced subset plus the object-root constraint retained by
-  * subagent and workflow structured outputs.
+  * Check that a supported schema requires an object at its root.
+  * @param schema - untrusted caller-supplied schema.

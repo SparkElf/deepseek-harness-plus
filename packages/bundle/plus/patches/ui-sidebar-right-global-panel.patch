@@ -1,19 +1,23 @@
 diff --git a/packages/client/ui-sidebar-right/src/client/shell/RightbarRoot.tsx b/packages/client/ui-sidebar-right/src/client/shell/RightbarRoot.tsx
+index 6eb3001d0e..4d53744074 100644
 --- a/packages/client/ui-sidebar-right/src/client/shell/RightbarRoot.tsx
 +++ b/packages/client/ui-sidebar-right/src/client/shell/RightbarRoot.tsx
-@@ -31,8 +31,12 @@ function SessionView({ view, visible, SessionProvider, renderSlot, mountView, wi
+@@ -41,11 +41,15 @@ function SessionView({ view, visible, SessionProvider, renderSlot, mountView, wi
   * @param props - frame geometry, view targets and the authorized Session renderer.
   * @returns the foreground and retained background Sidebars.
   */
--export function RightbarRoot({ usePanelInfo, useViews, ...props }: RootProps) {
+-export function RightbarRoot({ usePanelInfo, useViews, reportAutoFullscreen, ...props }: RootProps) {
 -  const visible = usePanelInfo(info => info.activePanelId === null)
-+export function RightbarRoot({ useViews, ...props }: RootProps) {
++export function RightbarRoot({ useViews, reportAutoFullscreen, ...props }: RootProps) {
+   const views = useViews(value => value)
 +  // A global main panel (the knowledge base) keeps the right column usable: the
 +  // layout already owns whether the track takes width, so gating the Session
 +  // content on `activePanelId === null` only made the column render empty there.
 +  // Retained views still hide themselves through `view.selected`, so conversation
 +  // behaviour is unchanged.
-   const views = useViews(value => value)
+   // Reported here, not by a seat: the column renders at every frame width, with or without a Session.
+   const autoFullscreen = isAutoFullscreen(props.viewportWidth)
+   useLayoutEffect(() => { reportAutoFullscreen(autoFullscreen) }, [reportAutoFullscreen, autoFullscreen])
 -  return <>{views.map(view => <SessionView key={view.sessionId} {...props} view={view} visible={visible} />)}</>
 +  return <>{views.map(view => <SessionView key={view.sessionId} {...props} view={view} visible />)}</>
  }

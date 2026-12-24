@@ -1,152 +1,3 @@
-diff --git a/packages/subagent/subagent/README.i18n.yaml b/packages/subagent/subagent/README.i18n.yaml
-index a117ad261f..91e13487d9 100644
---- a/packages/subagent/subagent/README.i18n.yaml
-+++ b/packages/subagent/subagent/README.i18n.yaml
-@@ -24,8 +24,8 @@
-   en: 86c982223fab1a3a
-   zh: 3d220d8ed84eab9a
- /deepseek-ai-dsh-subagent/use-this-package/activation-capacity:
--  en: c332bb705379a510
--  zh: 59a12fd0afc74f83
-+  en: 9a1d3f9a95dfa141
-+  zh: c6c15ed117c507c2
- /deepseek-ai-dsh-subagent/use-this-package/local-and-external-children:
-   en: d6eef66bc1d293fe
-   zh: e4754d38212c0b2e
-@@ -33,14 +33,14 @@
-   en: e46a141f9126c45f
-   zh: 15f6011c36baa20c
- /deepseek-ai-dsh-subagent/use-this-package/child-presets:
--  en: 3486c481e0a21ad6
--  zh: e41ad433198c8e90
-+  en: 6b3218c38e74ddc0
-+  zh: 31aba7694481c347
- /deepseek-ai-dsh-subagent/use-this-package/child-model-choices:
--  en: f4dd97ce98cba523
--  zh: 21040f0c0777b605
-+  en: 172b63b82a5cbd9d
-+  zh: e691550d36b0ff6c
- /deepseek-ai-dsh-subagent/use-this-package/messaging-interrupting-and-discovering:
--  en: bf3175c2218a16dd
--  zh: 4be9271efe71ddb7
-+  en: 450fdf94ecd7b4d8
-+  zh: 7f9a96b44d16c7f1
- /deepseek-ai-dsh-subagent/use-this-package/failure-and-recovery:
-   en: c097c297e75f3bd4
-   zh: 0b09f2870ccc6a64
-@@ -60,8 +60,8 @@
-   en: ba22f6dd5f15f405
-   zh: a469c6a4e49adea9
- /deepseek-ai-dsh-subagent/understand-the-implementation/restoring-child-composition:
--  en: a8ae8fec313bbf63
--  zh: b2711228c67b2885
-+  en: ab240aeca78c8d60
-+  zh: 9fefb7cd2291a3f1
- /deepseek-ai-dsh-subagent/understand-the-implementation/ownership-and-invariants:
-   en: 46ecefd726b0c2f1
-   zh: 15c3ee54f2e49add
-diff --git a/packages/subagent/subagent/README.md b/packages/subagent/subagent/README.md
-index 25f353e469..4ae85bf667 100644
---- a/packages/subagent/subagent/README.md
-+++ b/packages/subagent/subagent/README.md
-@@ -52,9 +52,11 @@ The limits section on the **Plugins → Subagent** page edits the Host’s `suba
- 
- Set `maxActiveSubagents` on the host plugin to limit live and materializing children in each subagent tree. It defaults to `8` and accepts positive safe integers. A top-level parent starts a pool shared by its local and external descendants; the root parent consumes no slot. Creation and cold resume reserve before yielding, and disposal returns the slot only after cleanup. A model-selection maintenance restoration reserves none. Instances with pending inbox work and stopping activations remain counted. Sending to a resident child reuses its slot. Delegation depth is a separate policy.
- 
--Consumers read the current limit through `ctx.subagents.maxActiveSubagents`; admission samples the same value before every new or cold-resumed Activation. Raising it admits more children in existing trees; lowering it leaves resident children running and refuses further admissions until usage is below the limit.
-+Consumers read the configured default through `ctx.subagents.maxActiveSubagents`; admission samples the tree's effective limit before every new or cold-resumed Activation. Raising the limit admits more children in existing trees; lowering it leaves resident children running and refuses further admissions until usage is below the limit.
- 
--`ctx.subagents.capacityOf(caller)` returns `{ running, limit }` for the live caller's tree. `running` counts occupied slots, including starting, idle resident, stopping, and external children; it excludes the root and may exceed `limit` after a decrease. Reading capacity reserves no slot.
-+`ctx.subagents.capacityOf(caller)` returns `{ running, limit }` for the live caller's tree, where `limit` is the tree's effective limit. `running` counts occupied slots, including starting, idle resident, stopping, and external children; it excludes the root and may exceed `limit` after a decrease. Reading capacity reserves no slot.
-+
-+`ctx.subagents.setTreeCapacity(rootSessionId, limit)` overrides one tree's limit, keyed by its durable root session id; passing `undefined` revokes the override. The override applies before the root Agent exists and survives cold resume, so a host can bound a known tree without touching any other tree. Trees without an override keep `maxActiveSubagents`. A limit that is not a positive safe integer rejects with `INVALID_CAPACITY`.
- 
- At capacity, creation or cold resume rejects with `ACTIVATION_LIMIT_REACHED` (browser prompts receive `subagent/delivery-unavailable`): wait for a child to finish or continue using the existing agents. Admission does not queue, because a parent waiting for descendants must not wait for its own occupied slot. Slots are process-local and do not constrain cumulative Session history or token usage.
- 
-@@ -73,12 +75,12 @@ The root is always `lead`. A descendant's full name is the slash-separated path
- 
- ### Child presets
- 
--In-process spawn accepts an independent `agentPreset`; fork and external backends reject this option. Without a selection, a local child joins the parent's current preset revision. An explicit id mounts the currently available revision, even when that id matches the parent's. Configure model choices through [`dsh-tool-subagent`](../tool-subagent/README.md#selecting-a-child-preset) and persona and tools in the [preset composition](../../preset/agent-preset-registry/README.md).
-+In-process spawn and fork accept an independent `agentPreset`; external backends reject this option. A fork child keeps the inherited history and applies the selected preset to its forward composition. Without a selection, a local child joins the parent's current preset revision. An explicit id mounts the currently available revision, even when that id matches the parent's. Configure model choices through [`dsh-tool-subagent`](../tool-subagent/README.md#selecting-a-child-preset) and persona and tools in the [preset composition](../../preset/agent-preset-registry/README.md).
- 
- <a id="child-model-choices"></a>
- ### Child model choices
- 
--A local child captures its creator's `agent.model.current()` choice once, then applies configured and requested overrides. Changing provider or model without naming an effort uses the selected model's default effort. Creation requires a complete provider/model choice. The manager captures it before asynchronous preparation and validates explicit model overrides before invoking the backend; a rejected override keeps its `LlmError` name, code, and message. Later creator selections do not change the child.
-+A local child captures its creator's `agent.model.current()` choice once, then applies configured and requested overrides. Changing provider or model without naming an effort uses the selected model's default effort. Creation requires a complete provider/model choice. The manager captures it before asynchronous preparation and validates explicit model overrides before invoking the backend; a rejected override keeps its `LlmError` name, code, and message. A creator's later model switch is copied to every continuable descendant — existing live or cold children and deeper generations — by recording the same provider, model, and explicit effort on each; a new child still inherits the creator's current choice at creation. The latest choice wins: a selection recorded by a child or its own descendant stays until its ancestor switches again, and the copy written by one switch is not fanned out a second time. The tree root must remain live while the switch is copied.
- 
- Before publication or initial input, the manager appends the descriptor and the child's own `model/selection` after any inherited fork history. The initial choice is recorded even when it equals the creator's choice. Subsequent choices use the child's `agent.model`; the descriptor records no model fields. An already prepared step retains its model, while later steps and cold resume use the child's recorded choice.
- 
-@@ -88,7 +90,7 @@ Selecting a cold child's model restores the child for maintenance under its live
- 
- ### Messaging, interrupting, and discovering
- 
--`sendMessage()` lets the live root and resident continuable subagents contact any other root or continuable member in the same tree by Session id. The target receives Steer input at its next step or starts an idle turn. Only the cold target resumes, under the subagent tree root; its creation ancestors stay offline and the message retains its actual sender. `rootOf()` resolves the caller’s live root. Agent interruption requires ancestor authority. Browser prompts and user interrupts address only the child Session; the Gateway checks the corresponding action on that Session before any side effect. Parent or global grants do not imply child access. Prompts require a live subagent tree root; the creator may be offline. User interrupts perform no restoration and accept absent targets as no-ops. They select Queue or Steer and admit image batches through the attachment store; incompatible target models reject images. `listDescendants()` discovers members recursively through parent-owned `subagentCatalog` projections. It preserves catalog order, reads each reachable Session once, skips external leaves, and reports unreadable branches without activating Agents.
-+`sendMessage()` lets the live root and resident continuable subagents contact any other root or continuable member in the same tree by Session id. The target receives Steer input at its next step or starts an idle turn. Only the cold target resumes, under the subagent tree root; its creation ancestors stay offline and the message retains its actual sender. `deliverPrompt()` is the Host continuation path: it accepts queue or steer delivery under a live tree root, preserves the caller’s durable source, and keeps the child’s closing message in its settlement notice. `rootOf()` resolves the caller’s live root. Agent interruption requires ancestor authority. Browser prompts and user interrupts address only the child Session; the Gateway checks the corresponding action on that Session before any side effect. Parent or global grants do not imply child access. Prompts require a live subagent tree root; the creator may be offline. User interrupts perform no restoration and accept absent targets as no-ops. They select Queue or Steer and admit image batches through the attachment store; incompatible target models reject images. `listDescendants()` discovers members recursively through parent-owned `subagentCatalog` projections. It preserves catalog order, reads each reachable Session once, skips external leaves, and reports unreadable branches without activating Agents.
- 
- ### Failure and recovery
- 
-@@ -151,7 +153,7 @@ Successful local creation appends a `subagent/catalog` fact to the parent Sessio
- 
- Cold resume mounts the target's saved preset from its `agentPreset` projection or creation header without reading its creator's current composition. A missing or broken saved preset rejects restoration. The original subagent provider need not remain registered.
- 
--Targets without a saved preset use host composition. Historical descriptors that saved a persona or tool restriction reapply it after preset composition. Persisted permission policies replay from the target's own log. Restoration uses the currently registered preset definition, without preserving an earlier revision across restarts.
-+Targets without a saved preset join the deployment default through the agent factory's composition fallback. Historical descriptors that saved a persona or tool restriction reapply it after preset composition. Persisted permission policies replay from the target's own log. Restoration uses the currently registered preset definition, without preserving an earlier revision across restarts.
- 
- The restored Agent reads its model from the child's `modelSelection` projection: a pending choice takes precedence over the latest request, and adapter-defaulted effort remains implicit. A historical descriptor that saved an initial route supplies it only when the projection has no model. The fold includes inherited fork history, so an older fork can resume with an inherited parent choice rather than its descriptor model. New children record their own initial choice after inherited history. A child with neither a recorded choice nor a complete saved route is rejected before activation; selecting its model makes it resumable. Restoration never consults the current creator or root model.
- 
-diff --git a/packages/subagent/subagent/README.zh.md b/packages/subagent/subagent/README.zh.md
-index 1a1b0b9bc1..74b5d4eb5b 100644
---- a/packages/subagent/subagent/README.zh.md
-+++ b/packages/subagent/subagent/README.zh.md
-@@ -52,9 +52,11 @@ kind: "package-reference"
- 
- 在 Host 插件上设置 `maxActiveSubagents`，限制每棵 subagent 树中在线和正在创建的子级数量。默认值为 `8`，接受正安全整数。顶层父级建立由本地和外部后代共享的池，根父级不占名额。新建和冷恢复在让出执行前预留名额，资源释放完成后才归还。为选模型进行的维护恢复不预留名额。有待处理收件箱内容以及正在停止的 activation 仍计入容量；向驻留子级发送消息复用其名额。委派深度是独立策略。
- 
--调用方通过 `ctx.subagents.maxActiveSubagents` 读取当前上限；每次新建或冷恢复 Activation 前，准入也读取同一个值。调高后已有树可接纳更多子代理；调低后驻留子代理继续运行，使用量降至上限以下前拒绝新接纳。
-+调用方通过 `ctx.subagents.maxActiveSubagents` 读取配置的默认上限；每次新建或冷恢复 Activation 前，准入读取所在树的有效上限。调高上限后已有树可接纳更多子代理；调低后驻留子代理继续运行，使用量降至上限以下前拒绝新接纳。
- 
--`ctx.subagents.capacityOf(caller)` 返回在线调用方所在树的 `{ running, limit }`。`running` 统计已占用名额，包含启动中、空闲驻留、停止中和外部子级；不包含根，且调低上限后可以超过 `limit`。读取容量不会预留名额。
-+`ctx.subagents.capacityOf(caller)` 返回在线调用方所在树的 `{ running, limit }`，其中 `limit` 是该树的有效上限。`running` 统计已占用名额，包含启动中、空闲驻留、停止中和外部子级；不包含根，且调低上限后可以超过 `limit`。读取容量不会预留名额。
-+
-+`ctx.subagents.setTreeCapacity(rootSessionId, limit)` 以树的持久根 session id 为键覆写单棵树的上限；传入 `undefined` 撤回覆写。覆写在根 Agent 存在之前即可生效，并在冷恢复后保留，因此宿主可以只约束一棵已知的树而不影响其他树。没有覆写的树沿用 `maxActiveSubagents`。不是正安全整数的上限以 `INVALID_CAPACITY` 拒绝。
- 
- 容量耗尽时，新建或冷恢复以 `ACTIVATION_LIMIT_REACHED` 拒绝（浏览器消息返回 `subagent/delivery-unavailable`）：等待子代理完成，或继续使用现有代理。接纳不会排队，避免等待后代的父代理又等待自己占用的名额。名额仅存在于当前进程，不限制累计 Session 历史或 token 用量。
- 
-@@ -73,12 +75,12 @@ kind: "package-reference"
- 
- ### 子级 preset
- 
--进程内 spawn 接受独立的 `agentPreset`；fork 与外部后端拒绝此选项。省略选择时，本地子级加入父方当前的 preset 代际。显式 id 挂载当前可用代际，即使该 id 与父方相同。通过 [`dsh-tool-subagent`](../tool-subagent/README.zh.md#selecting-a-child-preset) 配置模型可选项，并在 [preset 组装](../../preset/agent-preset-registry/README.zh.md)中配置 persona 与工具。
-+进程内 spawn 与 fork 接受独立的 `agentPreset`；外部后端拒绝此选项。fork 子级保留继承的历史，并将所选 preset 应用于其向前的组装。省略选择时，本地子级加入父方当前的 preset 代际。显式 id 挂载当前可用代际，即使该 id 与父方相同。通过 [`dsh-tool-subagent`](../tool-subagent/README.zh.md#selecting-a-child-preset) 配置模型可选项，并在 [preset 组装](../../preset/agent-preset-registry/README.zh.md)中配置 persona 与工具。
- 
- <a id="child-model-choices"></a>
- ### 子级模型选择
- 
--本地子级只捕获一次创建者的 `agent.model.current()` 选择，再应用配置和请求中的覆盖值。更改 provider 或 model 但未指定强度时，使用所选模型的默认强度。创建需要完整的 provider/model 选择。管理器在异步准备前捕获该选择，并在调用后端前校验显式模型覆盖；被拒绝的覆盖保留 `LlmError` 的名称、代码与消息。创建者后续切换不改变子级。
-+本地子级只捕获一次创建者的 `agent.model.current()` 选择，再应用配置和请求中的覆盖值。更改 provider 或 model 但未指定强度时，使用所选模型的默认强度。创建需要完整的 provider/model 选择。管理器在异步准备前捕获该选择，并在调用后端前校验显式模型覆盖；被拒绝的覆盖保留 `LlmError` 的名称、代码与消息。创建者之后切换模型时，会把同一 provider、model 与显式强度记录到每个可继续后代——包括已存在的在线或冷子级以及更深层子级；新建子级仍在创建时继承创建者当前的选择。最近一次选择生效：子级或其自身后代记录的选择会保留到其祖先再次切换为止，一次切换写入的副本不会再次向下扩散。复制时 subagent 树根必须保持在线。
- 
- 在发布或接受初始输入前，管理器在任何继承的 fork 历史之后追加 descriptor 和子级自身的 `model/selection`。即使初始选择与创建者相同，也会记录。后续选择使用子级的 `agent.model`；descriptor 不记录模型字段。已经准备的步骤保持原模型，后续步骤和冷恢复使用子级已记录的选择。
- 
-@@ -88,7 +90,7 @@ kind: "package-reference"
- 
- ### 消息、中断与发现
- 
--`sendMessage()` 允许在线根和驻留的可继续子代理，按 Session id 联系同一棵树中的任意其他根或可继续成员。目标在下一步接收 Steer 输入，或在空闲时开始轮次。仅在 subagent 树根下恢复冷目标，其创建祖先保持离线；消息保留实际发送者。`rootOf()` 解析调用方的在线根。Agent 中断要求祖先权限。浏览器提示词和用户中断仅按子 Session 寻址；Gateway 在任何副作用之前检查该 Session 上对应操作的权限。父级或 global 授权不意味着子级访问权。提示词要求 subagent 树根在线；创建者可以离线。用户中断不恢复目标，目标缺席时接受为无操作。提示词选择 Queue 或 Steer，经附件存储接受图片批次；不兼容的目标模型拒绝图片。`listDescendants()` 通过父级拥有的 `subagentCatalog` 投影递归发现成员。它保留目录顺序，每个可达 Session 读取一次，跳过外部叶子，并报告不可读分支而不激活 Agent。
-+`sendMessage()` 允许在线根和驻留的可继续子代理，按 Session id 联系同一棵树中的任意其他根或可继续成员。目标在下一步接收 Steer 输入，或在空闲时开始轮次。仅在 subagent 树根下恢复冷目标，其创建祖先保持离线；消息保留实际发送者。`deliverPrompt()` 是 Host 继续路径：在在线树根下接受 Queue 或 Steer 投递，保留调用方的持久化来源，并在结束通知中保留子级的收尾消息。`rootOf()` 解析调用方的在线根。Agent 中断要求祖先权限。浏览器提示词和用户中断仅按子 Session 寻址；Gateway 在任何副作用之前检查该 Session 上对应操作的权限。父级或 global 授权不意味着子级访问权。提示词要求 subagent 树根在线；创建者可以离线。用户中断不恢复目标，目标缺席时接受为无操作。提示词选择 Queue 或 Steer，经附件存储接受图片批次；不兼容的目标模型拒绝图片。`listDescendants()` 通过父级拥有的 `subagentCatalog` 投影递归发现成员。它保留目录顺序，每个可达 Session 读取一次，跳过外部叶子，并报告不可读分支而不激活 Agent。
- 
- ### 失败与恢复
- 
-@@ -151,7 +153,7 @@ kind: "package-reference"
- 
- 冷恢复从目标的 `agentPreset` 投影或创建 header 读取已保存的 preset 并挂载，不读取创建者当前组装。已保存的 preset 缺失或损坏时拒绝恢复。原始 subagent 提供方不必仍然注册。
- 
--没有保存 preset 的目标使用宿主组装。保存了 persona 或工具限制的历史 descriptor 在 preset 组装后重新应用它们。持久权限策略从目标自身日志回放。恢复使用当前注册的 preset 定义，不跨重启保留旧代际。
-+没有保存 preset 的目标经 agent 工厂的组合回退加入部署默认预设。保存了 persona 或工具限制的历史 descriptor 在 preset 组装后重新应用它们。持久权限策略从目标自身日志回放。恢复使用当前注册的 preset 定义，不跨重启保留旧代际。
- 
- 恢复的 Agent 从子级的 `modelSelection` 投影读取模型：待生效的选择优先于最近请求，适配器补充的默认强度保持隐式。保存了初始路由的历史 descriptor 仅在投影没有模型时提供该路由。折叠包含继承的 fork 历史，因此旧 fork 可能使用继承的父级选择恢复，而非 descriptor 中的模型。新子级在继承历史后记录自身初始选择。既没有已记录选择、也没有完整已保存路由的子级在激活前被拒绝恢复；为其选择模型后即可恢复。恢复不读取创建者或树根的当前模型。
- 
 diff --git a/packages/subagent/subagent/src/catalog.ts b/packages/subagent/subagent/src/catalog.ts
 index 836f725d0a..94a1ff1571 100644
 --- a/packages/subagent/subagent/src/catalog.ts
@@ -289,7 +140,7 @@ index 836f725d0a..94a1ff1571 100644
  }
  
 diff --git a/packages/subagent/subagent/src/error.ts b/packages/subagent/subagent/src/error.ts
-index 3a6ff81213..fb7aaadd25 100644
+index 1f89d9e710..e36f218372 100644
 --- a/packages/subagent/subagent/src/error.ts
 +++ b/packages/subagent/subagent/src/error.ts
 @@ -41,6 +41,8 @@ export type SubagentErrorCode =
@@ -302,18 +153,19 @@ index 3a6ff81213..fb7aaadd25 100644
    | 'INVALID_CWD'
    /** A local child cannot start because the working-directory service is absent. */
 diff --git a/packages/subagent/subagent/src/index.ts b/packages/subagent/subagent/src/index.ts
+index c087e80a46..5549e0e8aa 100644
 --- a/packages/subagent/subagent/src/index.ts
 +++ b/packages/subagent/subagent/src/index.ts
-@@ -38,7 +38,7 @@ import { brandString } from '@deepseek-ai/dsh-brand'
+@@ -14,7 +14,7 @@ import type {} from '@deepseek-ai/dsh-attachment'
+ import { brandString } from '@deepseek-ai/dsh-brand'
  import { scopeTarget } from '@deepseek-ai/dsh-scope'
  import type { Scoped } from '@deepseek-ai/dsh-scope'
- import { assertObjectJsonSchema } from '@deepseek-ai/dsh-tools'
 -import type { ContentBlock, MessageId, ReasoningEffortId } from '@deepseek-ai/dsh-llm'
 +import type { ContentBlock, MessageId, MessageSource, ReasoningEffortId } from '@deepseek-ai/dsh-llm'
  import type { Agent, ModelSelection } from '@deepseek-ai/dsh-agent'
  import type { SessionId } from '@deepseek-ai/dsh-session'
  import { canonicalClientTimeZone } from '@deepseek-ai/dsh-util-time'
-@@ -187,7 +187,7 @@ interface BrowserPromptSource {
+@@ -161,7 +161,7 @@ interface BrowserPromptSource {
  
  /** Host configuration for continuable subagent capacity. */
  export interface Config {
@@ -322,7 +174,7 @@ diff --git a/packages/subagent/subagent/src/index.ts b/packages/subagent/subagen
    maxActiveSubagents: Volatile<number>
    /** Default delegation depth for tools without an explicit limit; defaults to 1. */
    maxDepth: Volatile<number>
-@@ -234,7 +234,7 @@ export class SubagentRuntime extends TypertRemoteService {
+@@ -208,7 +208,7 @@ export class SubagentRuntime extends TypertRemoteService {
      })
    }
  
@@ -331,7 +183,7 @@ diff --git a/packages/subagent/subagent/src/index.ts b/packages/subagent/subagen
    get maxActiveSubagents(): number {
      return this.config.maxActiveSubagents.get()
    }
-@@ -311,12 +311,28 @@ export class SubagentRuntime extends TypertRemoteService {
+@@ -284,12 +284,28 @@ export class SubagentRuntime extends TypertRemoteService {
    /**
     * Observe the shared concurrency capacity of the caller's subagent tree.
     * @param caller - exact live root or resident tree member.
@@ -361,7 +213,7 @@ diff --git a/packages/subagent/subagent/src/index.ts b/packages/subagent/subagen
    /**
     * Report the model-facing names of a live tree member and its direct creator.
     * The root is `lead`; a descendant is the slash-separated path of names from
-@@ -390,6 +406,25 @@ export class SubagentRuntime extends TypertRemoteService {
+@@ -363,6 +379,25 @@ export class SubagentRuntime extends TypertRemoteService {
      return this.requireManager().sendMessage(sender, targetId, content, options)
    }
  
@@ -387,7 +239,7 @@ diff --git a/packages/subagent/subagent/src/index.ts b/packages/subagent/subagen
    /**
     * Interrupt one live child's current execution under a trusted user
     * operation or an exact live ancestor Agent. Fire-and-return: the cancel
-@@ -656,12 +691,18 @@ export class SubagentRuntime extends TypertRemoteService {
+@@ -629,12 +664,18 @@ export class SubagentRuntime extends TypertRemoteService {
  
    /** Reject the first requested capability that the provider lacks. */
    private assertCapabilities(provider: SubagentProvider, request: SubagentStartRequest): void {
@@ -406,11 +258,12 @@ diff --git a/packages/subagent/subagent/src/index.ts b/packages/subagent/subagen
 +    }
      const needs: { when: boolean; cap: keyof SubagentCapabilities }[] = [
        { when: request.agentOptions !== undefined, cap: 'agentOptions' },
-       { when: request.outputSchema !== undefined, cap: 'outputSchema' },
+       { when: request.maxDepth !== undefined, cap: 'depthLimit' },
 diff --git a/packages/subagent/subagent/src/manager.ts b/packages/subagent/subagent/src/manager.ts
+index 3c266404a7..04bcb7d5a4 100644
 --- a/packages/subagent/subagent/src/manager.ts
 +++ b/packages/subagent/subagent/src/manager.ts
-@@ -14,7 +14,7 @@ import { FiberState, type Context } from '@deepseek-ai/cordis'
+@@ -15,7 +15,7 @@ import { FiberState, type Context } from '@deepseek-ai/cordis'
  import type { Agent, AgentHandle, AgentOptions, CreateAgentOptions, ModelSelection } from '@deepseek-ai/dsh-agent'
  import { brandString } from '@deepseek-ai/dsh-brand'
  import { contentHasImage, createUserMessage, errorChain } from '@deepseek-ai/dsh-llm'
@@ -427,7 +280,7 @@ diff --git a/packages/subagent/subagent/src/manager.ts b/packages/subagent/subag
  import type { LifecycleEmitter } from './lifecycle.ts'
  import { ROOT_AGENT_NAME, SiblingNameReservations, agentAddress, joinAgentPath, parentAgentPath } from './names.ts'
  import type { SiblingNameReservation } from './names.ts'
-@@ -141,12 +142,31 @@ function failureMessage(error: unknown): string {
+@@ -138,12 +139,31 @@ function failureMessage(error: unknown): string {
    return error instanceof Error ? error.message : 'unknown teardown failure'
  }
  
@@ -459,7 +312,7 @@ diff --git a/packages/subagent/subagent/src/manager.ts b/packages/subagent/subag
    /** Materializations admitted before drain, tracked through publication or rollback. */
    private readonly materializations = new Set<Materialization>()
    /** Per-child serializer shared by delivery, release, and disposal. */
-@@ -157,13 +177,17 @@ export class SubagentManager {
+@@ -154,13 +174,17 @@ export class SubagentManager {
    private readonly closingRoots = new Set<Agent>()
    /** Sibling names held by creations that have not committed their catalog entry. */
    private readonly names = new SiblingNameReservations()
@@ -478,7 +331,7 @@ diff --git a/packages/subagent/subagent/src/manager.ts b/packages/subagent/subag
     */
    constructor(
      private readonly ctx: Context,
-@@ -179,6 +203,7 @@ export class SubagentManager {
+@@ -176,6 +200,7 @@ export class SubagentManager {
      scope.ctx.on('session/event', (session, event) => {
        const activation = this.resident.get(session.id)
        if (activation?.kind === 'local' && activation.handle.agent.session === session) foldLocalResult(activation, event)
@@ -486,7 +339,7 @@ diff --git a/packages/subagent/subagent/src/manager.ts b/packages/subagent/subag
      }, { global: true })
      installSubagentArchiveAdmission(ctx, (agent) => {
        const activation = this.resident.get(agent.id)
-@@ -403,7 +428,7 @@ export class SubagentManager {
+@@ -411,7 +436,7 @@ export class SubagentManager {
              parent,
              cwd,
              forkAsOf,
@@ -495,7 +348,7 @@ diff --git a/packages/subagent/subagent/src/manager.ts b/packages/subagent/subag
              delegatedPolicies,
              descriptor,
              initialModel,
-@@ -427,7 +452,7 @@ export class SubagentManager {
+@@ -434,7 +459,7 @@ export class SubagentManager {
            ancestry.root,
            () => {
              this.assertAdmitting(parent)
@@ -504,7 +357,7 @@ diff --git a/packages/subagent/subagent/src/manager.ts b/packages/subagent/subag
            },
          )
        })
-@@ -489,7 +514,7 @@ export class SubagentManager {
+@@ -496,7 +521,7 @@ export class SubagentManager {
          this.assertAdmitting(parent)
          signal.throwIfAborted()
          if (reservation !== undefined) {
@@ -513,7 +366,7 @@ diff --git a/packages/subagent/subagent/src/manager.ts b/packages/subagent/subag
          }
          this.accept(activation)
          return this.receipt(activation)
-@@ -710,6 +735,97 @@ export class SubagentManager {
+@@ -717,6 +742,97 @@ export class SubagentManager {
      })
    }
  
@@ -611,7 +464,7 @@ diff --git a/packages/subagent/subagent/src/manager.ts b/packages/subagent/subag
    /** Recheck exact caller identities after asynchronous validation and storage work. */
    private authorizeSelection(
      childId: SessionId, root: Agent, ancestors: readonly SessionId[], authority: SubagentInterruptAuthority,
-@@ -891,7 +1007,7 @@ export class SubagentManager {
+@@ -895,7 +1011,7 @@ export class SubagentManager {
      // Maintenance runs no work, so it does not compete for execution capacity.
      const releaseSlot = inputs.kind === 'local' && inputs.maintenance === true
        ? () => {}
@@ -620,7 +473,7 @@ diff --git a/packages/subagent/subagent/src/manager.ts b/packages/subagent/subag
      return this.materializeTracked(inputs, releaseSlot).catch((error: unknown) => {
        releaseSlot()
        throw error
-@@ -963,18 +1079,46 @@ export class SubagentManager {
+@@ -967,18 +1083,46 @@ export class SubagentManager {
      return this.closingRoots.has(root) ? root : undefined
    }
  
@@ -701,6 +554,7 @@ index 3e142cafff..a2232f4769 100644
  
  /** One current direct-child discovery row materialized from parent facts. */
 diff --git a/packages/subagent/subagent/src/types.ts b/packages/subagent/subagent/src/types.ts
+index 8e78ab34ff..1e5d97043e 100644
 --- a/packages/subagent/subagent/src/types.ts
 +++ b/packages/subagent/subagent/src/types.ts
 @@ -9,7 +9,7 @@
@@ -710,9 +564,9 @@ diff --git a/packages/subagent/subagent/src/types.ts b/packages/subagent/subagen
 -import type { ContentBlock, MessageId } from '@deepseek-ai/dsh-llm'
 +import type { ContentBlock, MessageId, ToolCallId } from '@deepseek-ai/dsh-llm'
  import type { SessionId } from '@deepseek-ai/dsh-session'
- import type { ObjectJsonSchema } from '@deepseek-ai/dsh-tools'
  
-@@ -154,12 +154,25 @@ export interface SubagentStartRequest {
+ /** Current concurrency capacity of one subagent tree; observing it reserves no slots. */
+@@ -156,12 +156,25 @@ export interface SubagentStartRequest {
    readonly cwd?: string
    /**
     * Independent preset id; omission joins the parent's current generation.
@@ -936,7 +790,7 @@ index db6c998846..24074d3760 100644
      const system = JSON.stringify(adapter.requests[0]?.messages.filter(message => message.role === 'system'))
      expect(system).toContain('Historical child persona.')
 diff --git a/packages/subagent/subagent/tests/continuation.spec.ts b/packages/subagent/subagent/tests/continuation.spec.ts
-index bc9118d6d6..8153bba280 100644
+index 0c0abfb870..e2648abd11 100644
 --- a/packages/subagent/subagent/tests/continuation.spec.ts
 +++ b/packages/subagent/subagent/tests/continuation.spec.ts
 @@ -922,7 +922,7 @@ describe('continuable model selection', () => {
@@ -997,15 +851,15 @@ index a5ba49fbf5..8a8fda6f71 100644
      const { ctx, subagents } = await bench({ [PARENT]: { status: 'idle' } })
      const delivery = promptDelivery(ctx)
 diff --git a/packages/subagent/subagent/tests/local-activation.ts b/packages/subagent/subagent/tests/local-activation.ts
-index a27c2a0452..77eec2c00e 100644
+index 6110d78694..c31b7e2632 100644
 --- a/packages/subagent/subagent/tests/local-activation.ts
 +++ b/packages/subagent/subagent/tests/local-activation.ts
 @@ -55,7 +55,7 @@ export function startPreparedActivation(
    const unregister = ctx.get('subagents')!.registerProvider({
      name: provider,
      capabilities: {
--      agentOptions: true, agentPreset: !inheritsParentContext, outputSchema: true, depthLimit: true,
-+      agentOptions: true, agentPreset: true, outputSchema: true, depthLimit: true,
+-      agentOptions: true, agentPreset: !inheritsParentContext, depthLimit: true,
++      agentOptions: true, agentPreset: true, depthLimit: true,
      },
      inheritsParentContext,
      continuable: true,

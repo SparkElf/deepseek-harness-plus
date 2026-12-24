@@ -1,4 +1,5 @@
 diff --git a/packages/storage/storage-json/README.i18n.yaml b/packages/storage/storage-json/README.i18n.yaml
+index db5c6322a5..b6d66928ef 100644
 --- a/packages/storage/storage-json/README.i18n.yaml
 +++ b/packages/storage/storage-json/README.i18n.yaml
 @@ -24,8 +24,8 @@
@@ -13,6 +14,7 @@ diff --git a/packages/storage/storage-json/README.i18n.yaml b/packages/storage/s
    en: b7d222309b3e5438
    zh: 807c7314ee341d94
 diff --git a/packages/storage/storage-json/README.md b/packages/storage/storage-json/README.md
+index e0b5dbc519..b02198d033 100644
 --- a/packages/storage/storage-json/README.md
 +++ b/packages/storage/storage-json/README.md
 @@ -57,7 +57,7 @@ Without a legacy bootstrap, a missing `single` file or `per-record` directory op
@@ -25,6 +27,7 @@ diff --git a/packages/storage/storage-json/README.md b/packages/storage/storage-
  -----
  
 diff --git a/packages/storage/storage-json/README.zh.md b/packages/storage/storage-json/README.zh.md
+index 10e82e27ec..1093247688 100644
 --- a/packages/storage/storage-json/README.zh.md
 +++ b/packages/storage/storage-json/README.zh.md
 @@ -57,7 +57,7 @@ kind: "package-reference"

@@ -1,7 +1,8 @@
 diff --git a/packages/skill/skill-filesystem/src/index.ts b/packages/skill/skill-filesystem/src/index.ts
+index 8311da1ff1..b60dd1d3d8 100644
 --- a/packages/skill/skill-filesystem/src/index.ts
 +++ b/packages/skill/skill-filesystem/src/index.ts
-@@ -43,6 +43,7 @@ import {
+@@ -33,6 +33,7 @@ import {
    type SkillProviderControl,
    type SkillProviderObservation,
    type SkillResourceBase,
@@ -9,7 +10,7 @@ diff --git a/packages/skill/skill-filesystem/src/index.ts b/packages/skill/skill
  } from '@deepseek-ai/dsh-skill'
  import {
    scanSkillRoots,
-@@ -136,6 +137,7 @@ interface SkillText {
+@@ -126,6 +127,7 @@ interface SkillText {
  interface ParsedSkill extends SkillText {
    name: string
    description: string
@@ -17,7 +18,7 @@ diff --git a/packages/skill/skill-filesystem/src/index.ts b/packages/skill/skill
    whenToUse?: string
    invocation: SkillInvocationPolicy
    metadata?: Record<string, unknown>
-@@ -275,6 +277,7 @@ export class FileSystemSkillProvider implements SkillProvider {
+@@ -265,6 +267,7 @@ export class FileSystemSkillProvider implements SkillProvider {
      return {
        name: parsed.name,
        description: parsed.description,
@@ -25,7 +26,7 @@ diff --git a/packages/skill/skill-filesystem/src/index.ts b/packages/skill/skill
        ...parsed.whenToUse !== undefined ? { whenToUse: parsed.whenToUse } : {},
        invocation: parsed.invocation,
        source: candidate.source,
-@@ -939,6 +942,7 @@ function buildSkillCandidate(
+@@ -929,6 +932,7 @@ function buildSkillCandidate(
    return {
      name: parsed.name,
      description: parsed.description,
@@ -33,7 +34,7 @@ diff --git a/packages/skill/skill-filesystem/src/index.ts b/packages/skill/skill
      ...parsed.whenToUse !== undefined ? { whenToUse: parsed.whenToUse } : {},
      invocation: parsed.invocation,
      provider,
-@@ -1013,9 +1017,10 @@ function parseSkillContent(raw: SkillText, path: string, ctx: Context): ParsedSk
+@@ -1003,9 +1007,10 @@ function parseSkillContent(raw: SkillText, path: string, ctx: Context): ParsedSk
    return {
      name,
      description,
@@ -45,7 +46,7 @@ diff --git a/packages/skill/skill-filesystem/src/index.ts b/packages/skill/skill
      path: raw.path,
      content: parsed.body.trim(),
    }
-@@ -1156,10 +1161,50 @@ function frontmatterBoolean(data: Record<string, unknown>, key: string): boolean
+@@ -1146,10 +1151,50 @@ function frontmatterBoolean(data: Record<string, unknown>, key: string): boolean
    throw new TypeError(`frontmatter field "${key}" must be a boolean`)
  }
  
@@ -101,6 +102,7 @@ diff --git a/packages/skill/skill-filesystem/src/index.ts b/packages/skill/skill
 +  return ref.split(/[\\/]/).every(segment => segment.length > 0 && segment !== '.' && segment !== '..')
  }
 diff --git a/packages/skill/skill-filesystem/tests/skill-filesystem.spec.ts b/packages/skill/skill-filesystem/tests/skill-filesystem.spec.ts
+index ac62ac717e..acc244a684 100644
 --- a/packages/skill/skill-filesystem/tests/skill-filesystem.spec.ts
 +++ b/packages/skill/skill-filesystem/tests/skill-filesystem.spec.ts
 @@ -272,6 +272,7 @@ describe('FileSystemSkillProvider', () => {

@@ -1,5 +1,5 @@
 diff --git a/packages/client/ui-session-panel/tests/section-order.client.spec.ts b/packages/client/ui-session-panel/tests/section-order.client.spec.ts
-index cd8e302..5b34aad 100644
+index cd8e3027fe..5b34aad301 100644
 --- a/packages/client/ui-session-panel/tests/section-order.client.spec.ts
 +++ b/packages/client/ui-session-panel/tests/section-order.client.spec.ts
 @@ -52,19 +52,23 @@ const REGISTERED = [entry('environment', 0), entry('changes', 100), entry('subag
@@ -28,7 +28,7 @@ index cd8e302..5b34aad 100644
      expect(ids(sectionSource(contextOf([...REGISTERED]).ctx))).toEqual(['environment', 'subagents', 'changes', 'jobs'])
    })
 diff --git a/packages/client/ui-session-panel/tests/visibility.client.spec.ts b/packages/client/ui-session-panel/tests/visibility.client.spec.ts
-index 29ee583..0a4ebfb 100644
+index 29ee583e7a..0a4ebfb6a7 100644
 --- a/packages/client/ui-session-panel/tests/visibility.client.spec.ts
 +++ b/packages/client/ui-session-panel/tests/visibility.client.spec.ts
 @@ -39,6 +39,7 @@ beforeEach(() => {

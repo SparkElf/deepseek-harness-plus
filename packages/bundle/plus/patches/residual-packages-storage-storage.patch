@@ -1,4 +1,5 @@
 diff --git a/packages/storage/storage/README.i18n.yaml b/packages/storage/storage/README.i18n.yaml
+index b29c397096..b14522ebe9 100644
 --- a/packages/storage/storage/README.i18n.yaml
 +++ b/packages/storage/storage/README.i18n.yaml
 @@ -36,8 +36,8 @@
@@ -13,6 +14,7 @@ diff --git a/packages/storage/storage/README.i18n.yaml b/packages/storage/storag
    en: 506e29aac47a1913
    zh: b71dcbf4080e2c49
 diff --git a/packages/storage/storage/README.md b/packages/storage/storage/README.md
+index aa387869de..02ba25284b 100644
 --- a/packages/storage/storage/README.md
 +++ b/packages/storage/storage/README.md
 @@ -76,7 +76,7 @@ The hub is a pure registration table with two faces, designed so backends and da
@@ -25,6 +27,7 @@ diff --git a/packages/storage/storage/README.md b/packages/storage/storage/READM
  ### Source map
  
 diff --git a/packages/storage/storage/README.zh.md b/packages/storage/storage/README.zh.md
+index f447a208f1..e30ca3bb62 100644
 --- a/packages/storage/storage/README.zh.md
 +++ b/packages/storage/storage/README.zh.md
 @@ -76,7 +76,7 @@ kind: "package-reference"

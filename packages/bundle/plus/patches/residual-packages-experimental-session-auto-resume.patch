@@ -200,7 +200,7 @@ index b55be5f7d6..33c56f0922 100644
  
  </details>
 diff --git a/packages/experimental/session-auto-resume/package.json b/packages/experimental/session-auto-resume/package.json
-index 18755e16c3..82ac0b3393 100644
+index a4d04acad3..7e63e37174 100644
 --- a/packages/experimental/session-auto-resume/package.json
 +++ b/packages/experimental/session-auto-resume/package.json
 @@ -93,10 +93,12 @@
@@ -252,10 +252,10 @@ index 1c66d8e896..ccb362680e 100644
  
  const runs: DomainTableSpec<SessionAutoResumeRunId, RunReport> = {
 diff --git a/packages/experimental/session-auto-resume/src/index.ts b/packages/experimental/session-auto-resume/src/index.ts
-index d67ad369cd..ae94744d8a 100644
+index fcd55da06f..2444a32d17 100644
 --- a/packages/experimental/session-auto-resume/src/index.ts
 +++ b/packages/experimental/session-auto-resume/src/index.ts
-@@ -24,7 +24,9 @@ import type {} from '@deepseek-ai/dsh-agent'
+@@ -15,7 +15,9 @@ import type {} from '@deepseek-ai/dsh-agent'
  import type {} from '@deepseek-ai/dsh-api-session-controller'
  import type { Session, SessionEvent, SessionId } from '@deepseek-ai/dsh-session'
  import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
@@ -265,7 +265,7 @@ index d67ad369cd..ae94744d8a 100644
  import type {} from '@deepseek-ai/dsh-typert-registry'
  import {
    autoResumeDomain, CONTINUATION_TEXT, turnProjection, UNFLUSHED_CODE, wasInterrupted,
-@@ -73,8 +75,14 @@ const policySchema = Schema.union(['resume', 'ask', 'off'] as const)
+@@ -64,8 +66,14 @@ const policySchema = Schema.union(['resume', 'ask', 'off'] as const)
  
  type AutoResumeDomain = Domain<typeof autoResumeDomain>
  
@@ -282,7 +282,7 @@ index d67ad369cd..ae94744d8a 100644
  
  /** Stable failure code of a thrown value, when it carries one. */
  function codeOf(error: unknown): string | undefined {
-@@ -104,6 +112,8 @@ export default class SessionAutoResume extends TypertRemoteService {
+@@ -95,6 +103,8 @@ export default class SessionAutoResume extends TypertRemoteService {
    private readonly listeners = new Set<() => void>()
    /** Resuming Sessions in which a Turn this service did not start has opened. */
    private readonly continued = new Set<SessionId>()
@@ -291,7 +291,7 @@ index d67ad369cd..ae94744d8a 100644
    private readonly runId = brandString<SessionAutoResumeRunId>(`${String(Date.now())}-${Math.random().toString(36).slice(2, 8)}`)
    private readonly startedAt = Date.now()
    /** Unclosed reports of earlier Host runs. */
-@@ -211,13 +221,16 @@ export default class SessionAutoResume extends TypertRemoteService {
+@@ -202,13 +212,16 @@ export default class SessionAutoResume extends TypertRemoteService {
        const item = this.items.get(sessionId)
        if (item?.status !== 'awaiting-decision') continue
        this.items.set(sessionId, { ...item, status: 'queued' })
@@ -310,7 +310,7 @@ index d67ad369cd..ae94744d8a 100644
      }
      this.saveReport()
      this.publish()
-@@ -225,7 +238,6 @@ export default class SessionAutoResume extends TypertRemoteService {
+@@ -216,7 +229,6 @@ export default class SessionAutoResume extends TypertRemoteService {
    }
  
    private observe(session: Session, event: SessionEvent): void {
@@ -318,7 +318,7 @@ index d67ad369cd..ae94744d8a 100644
      if (event.type === 'turn/start') {
        // A Session continued by someone else no longer needs this service.
        const status = this.items.get(session.id)?.status
-@@ -236,7 +248,7 @@ export default class SessionAutoResume extends TypertRemoteService {
+@@ -227,7 +239,7 @@ export default class SessionAutoResume extends TypertRemoteService {
          this.continued.add(session.id)
        }
        // Read when the write runs, which is after startup registered the projection.
@@ -327,7 +327,7 @@ index d67ad369cd..ae94744d8a 100644
      } else if (event.type === 'turn/end') {
        const reason = event.data.reason
        if (reason.kind !== 'aborted' || reason.reason.kind !== 'disposed') this.mark(session.id, () => undefined)
-@@ -254,14 +266,20 @@ export default class SessionAutoResume extends TypertRemoteService {
+@@ -245,14 +257,20 @@ export default class SessionAutoResume extends TypertRemoteService {
    private scan(domain: AutoResumeDomain, previousRun: SessionAutoResumePreviousRun): void {
      const markers = domain.table('running')
      // A Session still running in this process, as after a plugin reload, keeps its marker.
@@ -349,7 +349,7 @@ index d67ad369cd..ae94744d8a 100644
        this.items.set(sessionId, {
          sessionId,
          ...(marker.title === undefined ? {} : { title: marker.title }),
-@@ -289,8 +307,9 @@ export default class SessionAutoResume extends TypertRemoteService {
+@@ -280,8 +298,9 @@ export default class SessionAutoResume extends TypertRemoteService {
      if (this.items.get(sessionId)?.status !== 'queued') return
      this.update(sessionId, { status: 'resuming' })
      try {
@@ -361,7 +361,7 @@ index d67ad369cd..ae94744d8a 100644
          if ('error' in resolved) throw resolved.error
          // Stopping keeps the marker for the next start; a Turn someone else
          // started already continues the Session.
-@@ -334,7 +353,7 @@ export default class SessionAutoResume extends TypertRemoteService {
+@@ -325,7 +344,7 @@ export default class SessionAutoResume extends TypertRemoteService {
        }
      } catch (error) {
        const errorCode = codeOf(error)
@@ -370,7 +370,7 @@ index d67ad369cd..ae94744d8a 100644
          // A marker can outlive its Session; there is nothing to continue or report.
          this.ctx.logger.debug(`session-auto-resume: session "${sessionId}" no longer exists; its marker is forgotten`)
          this.forget(sessionId)
-@@ -352,6 +371,59 @@ export default class SessionAutoResume extends TypertRemoteService {
+@@ -343,6 +362,59 @@ export default class SessionAutoResume extends TypertRemoteService {
        })
      } finally {
        this.continued.delete(sessionId)
@@ -430,7 +430,7 @@ index d67ad369cd..ae94744d8a 100644
      }
    }
  
-@@ -396,6 +468,7 @@ export default class SessionAutoResume extends TypertRemoteService {
+@@ -387,6 +459,7 @@ export default class SessionAutoResume extends TypertRemoteService {
    /** Drop a candidate from the view and its marker from storage. */
    private forget(sessionId: SessionId): void {
      this.items.delete(sessionId)
@@ -438,7 +438,7 @@ index d67ad369cd..ae94744d8a 100644
      this.mark(sessionId, () => undefined)
    }
  
-@@ -411,7 +484,7 @@ export default class SessionAutoResume extends TypertRemoteService {
+@@ -402,7 +475,7 @@ export default class SessionAutoResume extends TypertRemoteService {
        const marker = next(current)
        if (marker === undefined) {
          if (current !== undefined) await table.delete(sessionId)

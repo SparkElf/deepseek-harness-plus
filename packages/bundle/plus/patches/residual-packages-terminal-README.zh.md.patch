@@ -1,5 +1,5 @@
 diff --git a/packages/terminal/README.zh.md b/packages/terminal/README.zh.md
-index 4e3ab8b..4fb4dab 100644
+index 4e3ab8bd67..4fb4dab00f 100644
 --- a/packages/terminal/README.zh.md
 +++ b/packages/terminal/README.zh.md
 @@ -37,7 +37,7 @@ kind: "package-group"

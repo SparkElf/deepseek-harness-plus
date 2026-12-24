@@ -399,6 +399,12 @@
     "@deepseek-ai/dsh-agent-loop-testkit": "workspace:*",
     "playwright": "1.62.1",
     "yaml": "^2.9.0",
-    "@deepseek-ai/dsh-package-manifest": "workspace:*"
+    "@deepseek-ai/dsh-package-manifest": "workspace:*",
+    "@deepseek-ai/cordis-plugin-loader": "workspace:*",
+    "@deepseek-ai/cordis": "workspace:*",
+    "@deepseek-ai/cosmokit": "workspace:*"
+  },
+  "pnpm": {
+    "peerDependencyRules": {}
   }
 }

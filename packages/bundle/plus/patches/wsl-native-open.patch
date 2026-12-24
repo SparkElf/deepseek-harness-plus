@@ -1,7 +1,8 @@
 diff --git a/packages/host/open-in-app/src/icons.ts b/packages/host/open-in-app/src/icons.ts
+index 393b99afc9..5c2e87e5da 100644
 --- a/packages/host/open-in-app/src/icons.ts
 +++ b/packages/host/open-in-app/src/icons.ts
-@@ -99,6 +99,41 @@ const EXTRACT_ICON_PS1 = [
+@@ -94,6 +94,41 @@ const EXTRACT_ICON_PS1 = [
    '',
  ].join('\n')
  
@@ -43,7 +44,7 @@ diff --git a/packages/host/open-in-app/src/icons.ts b/packages/host/open-in-app/
  /** Extract one Windows executable's associated icon as a 32px PNG. */
  async function extractExecutableIconPng(
    executablePath: string, timeoutMs: number, internals: ResolvedInternals,
-@@ -108,8 +143,12 @@ async function extractExecutableIconPng(
+@@ -103,8 +138,12 @@ async function extractExecutableIconPng(
      const script = join(workDir, 'extract-icon.ps1')
      const outPng = join(workDir, 'icon.png')
      await writeFile(script, EXTRACT_ICON_PS1, 'utf8')
@@ -57,7 +58,7 @@ diff --git a/packages/host/open-in-app/src/icons.ts b/packages/host/open-in-app/
      ], timeoutMs, internals)
      if (ran === null) return null
      try {
-@@ -149,6 +188,13 @@ export async function extractAppIcon(
+@@ -144,6 +183,13 @@ export async function extractAppIcon(
  ): Promise<OpenInAppIcon | null> {
    const completed = resolveInternals(internals)
    if (completed.platform === 'linux') {
@@ -72,9 +73,10 @@ diff --git a/packages/host/open-in-app/src/icons.ts b/packages/host/open-in-app/
      return desktopId === undefined ? null : extractLinuxIcon(desktopId, completed)
    }
 diff --git a/packages/host/open-in-app/src/resolver.ts b/packages/host/open-in-app/src/resolver.ts
+index 26084ad2d8..6c475e9f73 100644
 --- a/packages/host/open-in-app/src/resolver.ts
 +++ b/packages/host/open-in-app/src/resolver.ts
-@@ -14,10 +14,11 @@
+@@ -6,10 +6,11 @@
  
  import { spawn } from 'node:child_process'
  import { readdir, readFile, stat } from 'node:fs/promises'
@@ -88,7 +90,7 @@ diff --git a/packages/host/open-in-app/src/resolver.ts b/packages/host/open-in-a
  } from '@deepseek-ai/dsh-native-command'
  import { scrubbedParentEnv } from '@deepseek-ai/dsh-subprocess'
  import {
-@@ -103,6 +104,8 @@ export const launchDetachedApp: OpenInAppLauncher = (command, args, options) =>
+@@ -95,6 +96,8 @@ export const launchDetachedApp: OpenInAppLauncher = (command, args, options) =>
  /** Injectable platform facts for deterministic tests. */
  export interface OpenInAppInternals {
    platform?: NodeJS.Platform
@@ -97,7 +99,7 @@ diff --git a/packages/host/open-in-app/src/resolver.ts b/packages/host/open-in-a
    /** SSH launch fact from the inherited process layer, independent of `.env` values. */
    ssh?: boolean
    /** Bundle-directory roots replacing `/Applications` and `~/Applications`. */
-@@ -120,6 +123,7 @@ export interface OpenInAppInternals {
+@@ -112,6 +115,7 @@ export interface OpenInAppInternals {
  /** Platform facts after the one explicit defaulting step at each public entry. */
  export interface ResolvedInternals {
    platform: NodeJS.Platform
@@ -105,7 +107,7 @@ diff --git a/packages/host/open-in-app/src/resolver.ts b/packages/host/open-in-a
    ssh: boolean
    applicationRoots: readonly string[]
    env: Readonly<Record<string, string | undefined>>
-@@ -145,6 +149,7 @@ export function resolveInternals(internals: OpenInAppInternals): ResolvedInterna
+@@ -137,6 +141,7 @@ export function resolveInternals(internals: OpenInAppInternals): ResolvedInterna
    }
    return {
      platform: internals.platform ?? osPlatform(),
@@ -113,7 +115,7 @@ diff --git a/packages/host/open-in-app/src/resolver.ts b/packages/host/open-in-a
      ssh: internals.ssh ?? false,
      applicationRoots: internals.applicationRoots ?? ['/Applications', join(home, 'Applications')],
      env: internals.env ?? process.env,
-@@ -458,6 +463,14 @@ export function specFor(app: OpenInAppApp, platform: NodeJS.Platform): OpenInApp
+@@ -450,6 +455,14 @@ export function specFor(app: OpenInAppApp, platform: NodeJS.Platform): OpenInApp
      : undefined
  }
  
@@ -128,7 +130,7 @@ diff --git a/packages/host/open-in-app/src/resolver.ts b/packages/host/open-in-a
  /** Icon source for a resolved executable: Windows extracts from the binary itself. */
  function executableIcon(path: string, internals: ResolvedInternals): OpenInAppIconSource | undefined {
    return internals.platform === 'win32' ? { kind: 'executable', path } : undefined
-@@ -509,10 +522,29 @@ async function locate(
+@@ -501,10 +514,29 @@ async function locate(
        }
      }
      case 'cli': {
@@ -163,6 +165,7 @@ diff --git a/packages/host/open-in-app/src/resolver.ts b/packages/host/open-in-a
        return found === null
          ? null
 diff --git a/packages/util/native-command/src/index.ts b/packages/util/native-command/src/index.ts
+index 0aa0125dac..3890e4451b 100644
 --- a/packages/util/native-command/src/index.ts
 +++ b/packages/util/native-command/src/index.ts
 @@ -8,6 +8,7 @@ export { isWsl } from './host-environment.ts'
@@ -174,9 +177,10 @@ diff --git a/packages/util/native-command/src/index.ts b/packages/util/native-co
    nativeFileManager,
    revealNativePath,
 diff --git a/packages/util/native-command/src/path-opener.ts b/packages/util/native-command/src/path-opener.ts
+index 6adad460f2..7756912940 100644
 --- a/packages/util/native-command/src/path-opener.ts
 +++ b/packages/util/native-command/src/path-opener.ts
-@@ -144,8 +144,55 @@ async function runExplorer(args: readonly string[], signal: AbortSignal, run: Pa
+@@ -127,8 +127,55 @@ async function runExplorer(args: readonly string[], signal: AbortSignal, run: Pa
   * @param signal - caller lifetime; abort terminates the command.
   * @param run - shell-free command runner.
   */
@@ -233,7 +237,7 @@ diff --git a/packages/util/native-command/src/path-opener.ts b/packages/util/nat
  }
  
  /** Translate a WSL path before handing it to the Windows desktop. */
-@@ -194,6 +241,25 @@ async function openNativePathWithIntent(
+@@ -177,6 +224,25 @@ async function openNativePathWithIntent(
    throw new Error(`native path opener is unsupported on ${platform}`)
  }
  

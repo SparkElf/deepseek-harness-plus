@@ -277,7 +277,7 @@ index 913415efa3..d877f57b47 100644
        Portal={Portal}
      />
 diff --git a/packages/client/ui-subagent/src/client/index.ts b/packages/client/ui-subagent/src/client/index.ts
-index 7042358da3..5734a23c1b 100644
+index 564c37e43b..591d1e2e19 100644
 --- a/packages/client/ui-subagent/src/client/index.ts
 +++ b/packages/client/ui-subagent/src/client/index.ts
 @@ -169,6 +169,9 @@ export function apply(ctx: ClientContext): void {

@@ -1,4 +1,5 @@
 diff --git a/packages/document/tool-document/README.md b/packages/document/tool-document/README.md
+index 1d6bfaa345..823f9f741d 100644
 --- a/packages/document/tool-document/README.md
 +++ b/packages/document/tool-document/README.md
 @@ -25,9 +25,9 @@ After an Office skill loads, the model gains three tools. `document_render` retu
@@ -23,6 +24,7 @@ diff --git a/packages/document/tool-document/README.md b/packages/document/tool-
  | `maxImagePixels` | `8388608` | Maximum pixels of each image |
  | `maxImageDimension` | `8192` | Maximum width and height of each image |
 diff --git a/packages/document/tool-document/README.zh.md b/packages/document/tool-document/README.zh.md
+index 78a0dcb112..941ecbaa89 100644
 --- a/packages/document/tool-document/README.zh.md
 +++ b/packages/document/tool-document/README.zh.md
 @@ -25,9 +25,9 @@ kind: "package-reference"
@@ -47,8 +49,22 @@ diff --git a/packages/document/tool-document/README.zh.md b/packages/document/to
  | `maxImagePixels` | `8388608` | 每张图片的最大像素数 |
  | `maxImageDimension` | `8192` | 每张图片的最大宽度和高度 |
 diff --git a/packages/document/tool-document/src/index.ts b/packages/document/tool-document/src/index.ts
+index a69f109a31..d925b8a40a 100644
 --- a/packages/document/tool-document/src/index.ts
 +++ b/packages/document/tool-document/src/index.ts
+@@ -89,12 +89,6 @@ const IMAGE_SCHEMA = {
+ const MISSING_FONTS_SCHEMA = { type: 'array', required: true, items: { type: 'string' } } as const
+ const RENDERERS = ['libreoffice', 'poppler'] as const satisfies readonly DocumentRenderer[]
+ const DOCUMENT_TOOL_NAMES: readonly string[] = ['document_render', 'document_convert', 'document_recalculate']
+-/**
+- * Tool names whose declaration in a Session's request header adds the tools for a resumed or forked Agent. The
+- * `office_*` names are the earlier names of these tools, so Sessions recorded before the rename get the tools too.
+- */
+-const DECLARED_TOOL_NAMES: readonly string[] = [...DOCUMENT_TOOL_NAMES, 'office_render', 'office_convert', 'office_recalculate']
+-
+ const RENDER_PARAMETERS = {
+   input: { type: 'string', required: true, description: 'Path to doc, docx, odt, xls, xlsx, ods, ppt, pptx, odp, or pdf; not modified.' },
+   pages: {
 @@ -156,30 +150,12 @@ function fileOutput<const Operation extends 'convert' | 'recalculate', const For
   * @param config - validated activation skills and render bounds.
   */
@@ -94,9 +110,10 @@ diff --git a/packages/document/tool-document/src/index.ts b/packages/document/to
  
  /**
 diff --git a/packages/document/tool-document/tests/activation.spec.ts b/packages/document/tool-document/tests/activation.spec.ts
+index f18e362a0f..a120a7d92c 100644
 --- a/packages/document/tool-document/tests/activation.spec.ts
 +++ b/packages/document/tool-document/tests/activation.spec.ts
-@@ -4,24 +4,21 @@ import { randomUUID } from 'node:crypto'
+@@ -4,13 +4,13 @@ import { randomUUID } from 'node:crypto'
  import { mkdtemp, rm } from 'node:fs/promises'
  import { tmpdir } from 'node:os'
  import { join } from 'node:path'
@@ -113,10 +130,7 @@ diff --git a/packages/document/tool-document/tests/activation.spec.ts b/packages
  import * as JsonlPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
  import SkillRegistry from '@deepseek-ai/dsh-skill'
  import * as ToolSkill from '@deepseek-ai/dsh-tool-skill'
--import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
--import { projectToolSchema } from '@deepseek-ai/dsh-tools'
- import { ToolStep } from '@deepseek-ai/dsh-tools/pipeline'
- import * as ToolDocument from '../src/index.ts'
+@@ -21,7 +21,6 @@ import * as ToolDocument from '../src/index.ts'
  
  const NAMES = ['document_convert', 'document_recalculate', 'document_render']
  const SKILLS = ['office']
@@ -124,8 +138,19 @@ diff --git a/packages/document/tool-document/tests/activation.spec.ts b/packages
  
  function response(name?: string, args: object = {}): StreamChunk[] {
    if (name === undefined) return [
-@@ -108,155 +101,49 @@ async function callable(ctx: Context, agent: Agent): Promise<string[]> {
-   return NAMES.filter(name => assembly.tools.some(tool => tool.name === name) || new RegExp(`^ {2}${name}: `, 'mu').test(sdk)).sort()
+@@ -92,10 +91,6 @@ async function turn(agent: Agent, text = 'Continue'): Promise<void> {
+   await agent.whenIdle()
+ }
+ 
+-function names(request: GenerateOptions | undefined): string[] {
+-  return request?.tools?.map(tool => tool.name).filter(name => NAMES.includes(name)) ?? []
+-}
+-
+ /** Office tools the Agent currently sees, as native declarations or PTC bindings. */
+ function admitted(ctx: Context, agent: Agent): string[] {
+   return ctx.tools.getAll(agent).map(tool => tool.name).filter(name => NAMES.includes(name)).sort()
+@@ -107,155 +102,49 @@ async function callable(ctx: Context, agent: Agent): Promise<string[]> {
+   return stepToolNames(assembly).filter(name => NAMES.includes(name))
  }
  
 -describe('Office skill admission', () => {
@@ -203,22 +228,15 @@ diff --git a/packages/document/tool-document/tests/activation.spec.ts b/packages
 -    get.mockRestore()
 -    expect(admitted(ctx, agent)).toEqual([])
 -    expect(admitted(ctx, other)).toEqual([])
-+    expect(admitted(ctx, other)).toEqual(NAMES)
-   })
- 
+-  })
+-
 -  it.each(['other', 'office-docx'])('does not activate for user invocation of the unlisted skill %s', async (name) => {
 -    const { ctx, agent } = await harness([response()])
 -    await turn(agent, `/${name}`)
-+  it('admits tools for agents that exist when the plugin loads', async () => {
-+    const ctx = new Context()
-+    const cwd = await mkdtemp(join(tmpdir(), 'office-resident-'))
-+    onTestFinished(async () => { await ctx.fiber.dispose(); await rm(cwd, { recursive: true, force: true }) })
-+    await mountAgentLoopTestDependencies(ctx, { workingDirectory: true, tools: { mode: 'native' } })
-+    const loop = await mountAgentLoopTestHarness(ctx)
-+    const agent = await loop.create(brandString<SessionId>(`office-pre-${randomUUID()}`), { provider: 'fixture', model: 'fixture' }, { cwd })
-     expect(admitted(ctx, agent)).toEqual([])
--  })
--
+-    expect(admitted(ctx, agent)).toEqual([])
++    expect(admitted(ctx, other)).toEqual(NAMES)
+   })
+ 
 -  it('returns UNKNOWN_TOOL before activation with or without a model step', async () => {
 -    const { ctx, agent } = await harness()
 -    const toolStep = ToolStep.capture(ctx.tools, agent)
@@ -237,7 +255,14 @@ diff --git a/packages/document/tool-document/tests/activation.spec.ts b/packages
 -      config: { provider: 'fixture', model: 'fixture' },
 -      tools: ctx.tools.getAll().filter(tool => tool.name === name).map(tool => projectToolSchema(tool, true)),
 -    } })
--    expect(admitted(ctx, agent)).toEqual([])
++  it('admits tools for agents that exist when the plugin loads', async () => {
++    const ctx = new Context()
++    const cwd = await mkdtemp(join(tmpdir(), 'office-resident-'))
++    onTestFinished(async () => { await ctx.fiber.dispose(); await rm(cwd, { recursive: true, force: true }) })
++    await mountAgentLoopTestDependencies(ctx, { workingDirectory: true, tools: { mode: 'native' } })
++    const loop = await mountAgentLoopTestHarness(ctx)
++    const agent = await loop.create(brandString<SessionId>(`office-pre-${randomUUID()}`), { provider: 'fixture', model: 'fixture' }, { cwd })
+     expect(admitted(ctx, agent)).toEqual([])
 -    await agentEvents(ctx, agent).serial('agent/created', { source: 'resume' })
 +    await ctx.plugin(ToolDocument)
      expect(admitted(ctx, agent)).toEqual(NAMES)
@@ -303,50 +328,3 @@ diff --git a/packages/document/tool-document/tests/activation.spec.ts b/packages
      await turn(first.agent)
      const sessionId = first.agent.session.id
      const seed = first.agent.session.snapshotEvents()
-@@ -265,44 +152,9 @@ describe('Office skill admission', () => {
- 
-     const next = await harness([response(), response()], { root, ptc })
-     const resumed = (await next.ctx.agents.resume({ resumeSessionId: sessionId })).agent
--    expect(await callable(next.ctx, resumed)).toEqual(ptc ? [] : NAMES)
--    await turn(resumed)
-+    expect(await callable(next.ctx, resumed)).toEqual(NAMES)
-     const forked = await next.ctx.agents.create({ sessionId: brandString<SessionId>('office-fork'), seed,
-       inheritedEventCount: SessionLogOffset(seed.length), meta: { isSeeded: true, parentSession: sessionId } })
--    expect(forked.agent.session.requestHeader()?.tools).toEqual(first.agent.session.requestHeader()?.tools)
--    expect(await callable(next.ctx, forked.agent)).toEqual(ptc ? [] : NAMES)
--    await turn(forked.agent)
--    expect(next.adapter.requests.map(names)).toEqual(ptc ? [[], []] : [NAMES, NAMES])
--  })
--
--  it('keeps the header after replacing conversation history with a summary', async () => {
--    const { ctx, agent, fiber } = await harness([response(), response()])
--    await turn(agent, '/office')
--    await turn(agent)
--    const header = agent.session.requestHeader()
--    const users = agent.session.snapshotEvents().filter(event => event.type === 'user/message')
--    const start = users[0]!
--    agent.session.append('user/message', createUserMessage({ content: [{ type: 'text', text: 'Summary' }], source: { kind: 'user' } }), {
--      surfaceOp: { op: 'replace', startSeq: start.seq, endSeq: start.seq },
--      sourceEventSeqs: [start.seq],
--    })
--    expect(agent.session.requestHeader()).toBe(header)
--    // Reload the plugin so that only the retained header can restore the tools.
--    await fiber.dispose()
--    await ctx.plugin(ToolDocument)
--    expect(admitted(ctx, agent)).toEqual(NAMES)
--  })
--
--  it('loses a pre-header activation when the plugin reloads and activates again on the next skill load', async () => {
--    const { ctx, agent, fiber } = await harness([response()])
--    await turn(agent, '/office')
--    expect(admitted(ctx, agent)).toEqual(NAMES)
--    expect(agent.session.requestHeader()?.tools?.map(tool => tool.name).filter(name => NAMES.includes(name))).toEqual([])
--    await fiber.dispose()
--    expect(admitted(ctx, agent)).toEqual([])
--    await ctx.plugin(ToolDocument)
--    expect(admitted(ctx, agent)).toEqual([])
--    await executeToolFixture(ctx, { name: 'skill', arguments: { name: 'office' }, agent, callId: brandString<ToolCallId>('reload'), signal })
--    expect(admitted(ctx, agent)).toEqual(NAMES)
-+    expect(await callable(next.ctx, forked.agent)).toEqual(NAMES)
-   })
- })

@@ -1,18 +1,5 @@
-diff --git a/packages/boot/app-boot/README.i18n.yaml b/packages/boot/app-boot/README.i18n.yaml
---- a/packages/boot/app-boot/README.i18n.yaml
-+++ b/packages/boot/app-boot/README.i18n.yaml
-@@ -33,8 +33,8 @@
-   en: c4a301652b851ce9
-   zh: 784871e19cd9db0a
- /deepseek-ai-dsh-app-boot/use-this-package/reading-plugin-display-metadata:
--  en: 91d80c444ac0cfe5
--  zh: e7db496043528ffb
-+  en: d9eb71a449e3b00e
-+  zh: b570a9e4206d7150
- /deepseek-ai-dsh-app-boot/use-this-package/startup-and-reload-failures:
-   en: 53a9bfee48468abe
-   zh: 34d36ae0e46d8e49
 diff --git a/packages/boot/app-boot/README.md b/packages/boot/app-boot/README.md
+index dd10b81455..108f97b389 100644
 --- a/packages/boot/app-boot/README.md
 +++ b/packages/boot/app-boot/README.md
 @@ -88,7 +88,7 @@ The projector preserves native omission behavior by checking literal defaults ag
@@ -25,6 +12,7 @@ diff --git a/packages/boot/app-boot/README.md b/packages/boot/app-boot/README.md
  The profile templates, installation-owned profile tuples, and retired bundle list that app-boot applies live in [`@deepseek-ai/dsh-official-bundles`](../../util/official-bundles/README.md), together with the installation's default, optional, and on-demand bundle lists.
  
 diff --git a/packages/boot/app-boot/README.zh.md b/packages/boot/app-boot/README.zh.md
+index d2bd4026f5..eca2d4fd69 100644
 --- a/packages/boot/app-boot/README.zh.md
 +++ b/packages/boot/app-boot/README.zh.md
 @@ -88,7 +88,7 @@ profile 导入插件前，DSH 会将其声明的 DSH 版本要求与 `getDshRunt
@@ -37,13 +25,17 @@ diff --git a/packages/boot/app-boot/README.zh.md b/packages/boot/app-boot/README
  app-boot 应用的 profile 模板、安装方拥有的 profile 组合包元组和已退役组合包列表位于 [`@deepseek-ai/dsh-official-bundles`](../../util/official-bundles/README.zh.md)，安装方的默认、可选和按需组合包列表也在该包中。
  
 diff --git a/packages/boot/app-boot/tests/profile.spec.ts b/packages/boot/app-boot/tests/profile.spec.ts
+index 084c7347b0..c2760a6ee0 100644
 --- a/packages/boot/app-boot/tests/profile.spec.ts
 +++ b/packages/boot/app-boot/tests/profile.spec.ts
-@@ -399,6 +399,7 @@ describe('loadProfile', () => {
+@@ -449,7 +449,9 @@ describe('loadProfile', () => {
  
    it.each([
      '@deepseek-ai/dsh-experimental-schedule-bundle', '@deepseek-ai/dsh-experimental-agent-team-profile',
-+    '@deepseek-ai/dsh-experimental-agent-team-web-profile', '@deepseek-ai/dsh-personalized-recommendations',
-     '@deepseek-ai/dsh-deepseek-chat-import',
+-    '@deepseek-ai/dsh-experimental-ralph-bundle', '@deepseek-ai/dsh-deepseek-chat-import',
++    '@deepseek-ai/dsh-experimental-ralph-bundle', '@deepseek-ai/dsh-experimental-agent-team-web-profile',
++    '@deepseek-ai/dsh-personalized-recommendations',
++    '@deepseek-ai/dsh-deepseek-chat-import',
    ])('removes retired %s and keeps the rest of an application-owned manifest', (retired) => {
      const anchor = stageInstallation({
+       '@deepseek-ai/dsh-base': { patch: '[]\n' },

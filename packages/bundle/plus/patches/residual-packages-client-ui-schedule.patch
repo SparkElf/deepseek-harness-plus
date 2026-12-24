@@ -1,26 +1,5 @@
-diff --git a/packages/client/ui-schedule/README.i18n.yaml b/packages/client/ui-schedule/README.i18n.yaml
---- a/packages/client/ui-schedule/README.i18n.yaml
-+++ b/packages/client/ui-schedule/README.i18n.yaml
-@@ -9,14 +9,14 @@
-   en: 862120984d5392eb
-   zh: eb3e5d5a802da592
- /deepseek-ai-dsh-client-ui-schedule/summary:
--  en: 9a690c99b0562de5
--  zh: 77a7464316afb3ed
-+  en: 1a8e94267f55ca35
-+  zh: eac318032cc670a8
- /deepseek-ai-dsh-client-ui-schedule/table-of-contents:
-   en: d152484eb41ac6b4
-   zh: 405b30feaf48c087
- /deepseek-ai-dsh-client-ui-schedule/use-this-package:
--  en: dcae1793d89a2976
--  zh: 9c66f7f4a1120023
-+  en: 04c18ed52feb6324
-+  zh: cf7249a06205de48
- /deepseek-ai-dsh-client-ui-schedule/use-this-package/time-zone-data-source:
-   en: 4005b800e930f581
-   zh: ccb9318dad7f7e8f
 diff --git a/packages/client/ui-schedule/README.md b/packages/client/ui-schedule/README.md
+index 1bf3ba8c2c..cb00a1d4f6 100644
 --- a/packages/client/ui-schedule/README.md
 +++ b/packages/client/ui-schedule/README.md
 @@ -9,7 +9,7 @@ English | [中文](README.zh.md)
@@ -42,6 +21,7 @@ diff --git a/packages/client/ui-schedule/README.md b/packages/client/ui-schedule
  ### Time-zone data source
  
 diff --git a/packages/client/ui-schedule/README.zh.md b/packages/client/ui-schedule/README.zh.md
+index 54e4cc480b..9bd115997d 100644
 --- a/packages/client/ui-schedule/README.zh.md
 +++ b/packages/client/ui-schedule/README.zh.md
 @@ -9,7 +9,7 @@ kind: "package-reference"
@@ -63,6 +43,7 @@ diff --git a/packages/client/ui-schedule/README.zh.md b/packages/client/ui-sched
  ### 时区数据来源
  
 diff --git a/packages/client/ui-schedule/src/client/SessionScheduleMark.module.css b/packages/client/ui-schedule/src/client/SessionScheduleMark.module.css
+index 2fabf00d2d..a6ada3fa55 100644
 --- a/packages/client/ui-schedule/src/client/SessionScheduleMark.module.css
 +++ b/packages/client/ui-schedule/src/client/SessionScheduleMark.module.css
 @@ -1,5 +1,7 @@
@@ -75,6 +56,7 @@ diff --git a/packages/client/ui-schedule/src/client/SessionScheduleMark.module.c
    flex: none;
    display: inline-flex;
 diff --git a/packages/client/ui-schedule/src/client/SessionScheduleMark.tsx b/packages/client/ui-schedule/src/client/SessionScheduleMark.tsx
+index d4a4cc5fbd..c2626e1418 100644
 --- a/packages/client/ui-schedule/src/client/SessionScheduleMark.tsx
 +++ b/packages/client/ui-schedule/src/client/SessionScheduleMark.tsx
 @@ -1,6 +1,8 @@
@@ -88,13 +70,14 @@ diff --git a/packages/client/ui-schedule/src/client/SessionScheduleMark.tsx b/pa
   * The row offers that cell to this seat only while its own primary state is
   * idle, so an approval request, a new message, or live activity keeps the
 diff --git a/packages/client/ui-schedule/src/client/TaskEditorFields.tsx b/packages/client/ui-schedule/src/client/TaskEditorFields.tsx
+index f4242783df..c0df98c961 100644
 --- a/packages/client/ui-schedule/src/client/TaskEditorFields.tsx
 +++ b/packages/client/ui-schedule/src/client/TaskEditorFields.tsx
-@@ -117,6 +117,7 @@ export function draftTarget(draft: TaskEditorDraft, original?: ScheduleCatalogEn
-   const create = {
-     ...(draft.cwd === '' ? {} : { cwd: draft.cwd }),
-     ...((previous?.cwd ?? '') === draft.cwd && previous?.agentPreset !== undefined ? { agentPreset: previous.agentPreset } : {}),
-+    ...((previous?.cwd ?? '') === draft.cwd && previous?.agentId !== undefined ? { agentId: previous.agentId } : {}),
+@@ -147,6 +147,7 @@ export function draftTarget(draft: TaskEditorDraft, original?: ScheduleCatalogEn
+     ...(draft.workspaceId === '' ? {} : { workspaceId: draft.workspaceId as WorkspaceId }),
+     ...(draft.workspaceId === '' && previous?.cwd !== undefined ? { cwd: previous.cwd } : {}),
+     ...(unchanged && previous?.agentPreset !== undefined ? { agentPreset: previous.agentPreset } : {}),
++    ...(unchanged && previous?.agentId !== undefined ? { agentId: previous.agentId } : {}),
    }
    return { kind: draft.target, create }
  }

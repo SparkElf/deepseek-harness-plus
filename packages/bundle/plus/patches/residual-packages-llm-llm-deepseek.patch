@@ -1,18 +1,5 @@
-diff --git a/packages/llm/llm-deepseek/README.i18n.yaml b/packages/llm/llm-deepseek/README.i18n.yaml
---- a/packages/llm/llm-deepseek/README.i18n.yaml
-+++ b/packages/llm/llm-deepseek/README.i18n.yaml
-@@ -30,8 +30,8 @@
-   en: e5f0437561aec485
-   zh: 48780fd6d66a71fb
- /deepseek-ai-dsh-llm-deepseek/use-this-package/streaming-with-thinking-and-images:
--  en: baab62ea4b39b382
--  zh: d00aca9dde9383bb
-+  en: 97bc8f60c6a59704
-+  zh: be03f38d155311e7
- /deepseek-ai-dsh-llm-deepseek/use-this-package/dynamic-configuration:
-   en: 49290fc5647136b4
-   zh: 96fa9ce0f9e83c13
 diff --git a/packages/llm/llm-deepseek/README.md b/packages/llm/llm-deepseek/README.md
+index 94384564f1..bf67adc95a 100644
 --- a/packages/llm/llm-deepseek/README.md
 +++ b/packages/llm/llm-deepseek/README.md
 @@ -108,7 +108,7 @@ Cached ids are scoped by endpoint and credential, refreshed before expiry, inval
@@ -25,6 +12,7 @@ diff --git a/packages/llm/llm-deepseek/README.md b/packages/llm/llm-deepseek/REA
  ### Dynamic configuration
  
 diff --git a/packages/llm/llm-deepseek/README.zh.md b/packages/llm/llm-deepseek/README.zh.md
+index 651c2e90bf..41d05b16f5 100644
 --- a/packages/llm/llm-deepseek/README.zh.md
 +++ b/packages/llm/llm-deepseek/README.zh.md
 @@ -108,7 +108,7 @@ Messages 和 Files 通过 `x-dsh-auth-token` 发送 DSH 账号 token，不加 Be
@@ -37,9 +25,10 @@ diff --git a/packages/llm/llm-deepseek/README.zh.md b/packages/llm/llm-deepseek/
  ### 动态配置
  
 diff --git a/packages/llm/llm-deepseek/src/adapter.ts b/packages/llm/llm-deepseek/src/adapter.ts
+index e616ee699b..17d10831b9 100644
 --- a/packages/llm/llm-deepseek/src/adapter.ts
 +++ b/packages/llm/llm-deepseek/src/adapter.ts
-@@ -68,6 +68,10 @@ export class DeepSeekAdapter<C extends Connection = Connection> extends LlmAdapt
+@@ -74,6 +74,10 @@ export class DeepSeekAdapter<C extends Connection = Connection> extends LlmAdapt
    }
  
    private async * generate(options: GenerateOptions<string>, connection: C): AsyncGenerator<StreamChunk> {
@@ -51,6 +40,7 @@ diff --git a/packages/llm/llm-deepseek/src/adapter.ts b/packages/llm/llm-deepsee
      const signal = options.signal === undefined ? consumer.signal : AbortSignal.any([consumer.signal, options.signal])
      using watchdog = idleWatchdog(signal, connection.streamIdleTimeoutMs, 'MESSAGES_IDLE')
 diff --git a/packages/llm/llm-deepseek/src/host.ts b/packages/llm/llm-deepseek/src/host.ts
+index dfbdf5ce01..85e80afc39 100644
 --- a/packages/llm/llm-deepseek/src/host.ts
 +++ b/packages/llm/llm-deepseek/src/host.ts
 @@ -52,6 +52,7 @@ export function registerDeepSeekProvider<C extends DeepSeekConnectionOptions>(
@@ -75,6 +65,7 @@ diff --git a/packages/llm/llm-deepseek/src/host.ts b/packages/llm/llm-deepseek/s
        const route = `${provider}/${model}`
        if (omittedRoutes.has(route)) return
 diff --git a/packages/llm/llm-deepseek/src/types.ts b/packages/llm/llm-deepseek/src/types.ts
+index 5718121bca..ba61f0741c 100644
 --- a/packages/llm/llm-deepseek/src/types.ts
 +++ b/packages/llm/llm-deepseek/src/types.ts
 @@ -112,6 +112,8 @@ export interface DeepSeekRequestAuth {
@@ -88,6 +79,7 @@ diff --git a/packages/llm/llm-deepseek/src/types.ts b/packages/llm/llm-deepseek/
    /** Report an extension acceptance failure after HTTP 2xx; the request continues. */
 diff --git a/packages/llm/llm-deepseek/tests/response-format.spec.ts b/packages/llm/llm-deepseek/tests/response-format.spec.ts
 new file mode 100644
+index 0000000000..4c651b81ab
 --- /dev/null
 +++ b/packages/llm/llm-deepseek/tests/response-format.spec.ts
 @@ -0,0 +1,36 @@

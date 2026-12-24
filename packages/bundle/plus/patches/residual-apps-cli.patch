@@ -1,5 +1,5 @@
 diff --git a/apps/cli/README.i18n.yaml b/apps/cli/README.i18n.yaml
-index d415a12..2c880e3 100644
+index d415a12e51..2c880e39aa 100644
 --- a/apps/cli/README.i18n.yaml
 +++ b/apps/cli/README.i18n.yaml
 @@ -15,8 +15,8 @@
@@ -14,9 +14,10 @@ index d415a12..2c880e3 100644
    en: c8f1ae2b3a9a1850
    zh: 924081b10f6bdc99
 diff --git a/apps/cli/README.md b/apps/cli/README.md
+index e53b59505f..8c4bd17f1e 100644
 --- a/apps/cli/README.md
 +++ b/apps/cli/README.md
-@@ -52,7 +52,7 @@ The [CLI behavior reference](reference/README.md) owns exact layer precedence, f
+@@ -42,7 +42,7 @@ The [CLI behavior reference](reference/README.md) owns exact layer precedence, f
  
  ## Optional overlays
  
@@ -26,9 +27,10 @@ diff --git a/apps/cli/README.md b/apps/cli/README.md
  ## Installed payload
  
 diff --git a/apps/cli/README.zh.md b/apps/cli/README.zh.md
+index 0c18921050..baa4eba907 100644
 --- a/apps/cli/README.zh.md
 +++ b/apps/cli/README.zh.md
-@@ -52,7 +52,7 @@ profile 目录包含一个 `package.json`，其中记录树外插件依赖，以
+@@ -42,7 +42,7 @@ profile 目录包含一个 `package.json`（记录树外插件依赖，以及 pr
  
  ## 可选覆盖层
  
@@ -39,6 +41,7 @@ diff --git a/apps/cli/README.zh.md b/apps/cli/README.zh.md
  
 diff --git a/apps/cli/config/examples/cordis/cordis.yml b/apps/cli/config/examples/cordis/cordis.yml
 new file mode 100644
+index 0000000000..4724aa69fb
 --- /dev/null
 +++ b/apps/cli/config/examples/cordis/cordis.yml
 @@ -0,0 +1,19 @@
@@ -63,6 +66,7 @@ new file mode 100644
 +      name: '@deepseek-ai/dsh-tool-cordis'
 diff --git a/apps/cli/config/examples/schedule/cordis.yml b/apps/cli/config/examples/schedule/cordis.yml
 new file mode 100644
+index 0000000000..04fe85214d
 --- /dev/null
 +++ b/apps/cli/config/examples/schedule/cordis.yml
 @@ -0,0 +1,12 @@
@@ -79,6 +83,7 @@ new file mode 100644
 +- id: ui-schedule
 +  disabled: false
 diff --git a/apps/cli/reference/README.i18n.yaml b/apps/cli/reference/README.i18n.yaml
+index c917d08e40..84c09f0314 100644
 --- a/apps/cli/reference/README.i18n.yaml
 +++ b/apps/cli/reference/README.i18n.yaml
 @@ -21,8 +21,8 @@
@@ -93,9 +98,10 @@ diff --git a/apps/cli/reference/README.i18n.yaml b/apps/cli/reference/README.i18
    en: b56e6aef856ca24d
    zh: 298c9c3d7b53b0c9
 diff --git a/apps/cli/reference/README.md b/apps/cli/reference/README.md
+index 3eb319ceca..e406f2deeb 100644
 --- a/apps/cli/reference/README.md
 +++ b/apps/cli/reference/README.md
-@@ -111,7 +111,7 @@ Git-hosted plugins that ship sources build during install through their `prepare
+@@ -102,7 +102,7 @@ Git-hosted plugins that ship sources build during install through their `prepare
  
  `dsh web` uses the profile shorthand. Launcher flags are parsed first; the remaining flags belong to the web app, whose ordinary bundle provider parses them. `--host` and `--port` override the composed listener values, and `--tls-cert`/`--tls-key` set the listener's `tls` pair. The host must name one concrete local address, not a wildcard (`--host 0.0.0.0` exits with a usage error); `hostname -i` may list several, so pass one. Repeatable `--trusted-host` values are collected in `ctx.webStartup.trustedHosts`; a deployment expression may add its own authorities. `--no-open` disables the default-browser handoff for this invocation. The client-plugin HMR receiver is always mounted and stays idle until `pnpm run dev:web` rebuilds client bundles; that command builds once, starts this same launcher, and keeps client bundles rebuilt, or with `--no-serve` runs only the watchers beside a `dsh web` started elsewhere.
  
@@ -105,9 +111,10 @@ diff --git a/apps/cli/reference/README.md b/apps/cli/reference/README.md
  `--tls-cert <file>` and `--tls-key <file>` make the listener serve HTTPS in place of plain HTTP. They are one setting: both or neither, and each names a file resolved against the process working directory. The certificate file holds the full chain, including intermediates; the key file holds an unencrypted PEM private key. A missing, unreadable, empty, or invalid pair fails startup, which never falls back to HTTP, and a replacement pair takes effect only after a listener reload or a process restart because the carrier reads the files once and nothing obtains, renews, or watches certificates. HTTPS also grants no trust: the browser must trust the certificate and open an authority its names cover, Connection still authenticates each request and checks Host/Origin, and the session cookie is `Secure` because the receiving listener serves HTTPS. The default port stays 3080, and `--public-url` remains an independent advertisement.
  
 diff --git a/apps/cli/reference/README.zh.md b/apps/cli/reference/README.zh.md
+index 4b95e9486c..6e69782ad3 100644
 --- a/apps/cli/reference/README.zh.md
 +++ b/apps/cli/reference/README.zh.md
-@@ -111,7 +111,7 @@ dsh --profile tui
+@@ -102,7 +102,7 @@ dsh --profile tui
  
  `dsh web` 使用 profile 简写。启动器先解析自身的 flag，其余 flag 属于 web 应用，由组合包中的普通提供方解析。`--host` 与 `--port` 覆盖组合的监听器取值，`--tls-cert`/`--tls-key` 则设置监听器的 `tls` 证书对。host 必须指名一个具体的本机地址，不能是通配地址（`--host 0.0.0.0` 会以用法错误退出）；`hostname -i` 可能列出多个，请只传一个。可重复的 `--trusted-host` 值会收集到 `ctx.webStartup.trustedHosts`；部署表达式可以添加自己的 authority。`--no-open` 只对本次调用关闭默认浏览器交接。客户端插件 HMR（热模块替换）接收器始终挂载，在 `pnpm run dev:web` 重建客户端 bundle 之前保持空闲；该命令先构建一次，再启动这同一个启动器并持续重建客户端 bundle，加 `--no-serve` 则只运行 watcher、配合别处启动的 `dsh web`。
  
@@ -118,6 +125,7 @@ diff --git a/apps/cli/reference/README.zh.md b/apps/cli/reference/README.zh.md
  
 diff --git a/apps/cli/tests/profiles/sdk/fixtures/subagent-dsh-sdk-release-on-job-output.ts b/apps/cli/tests/profiles/sdk/fixtures/subagent-dsh-sdk-release-on-job-output.ts
 new file mode 100644
+index 0000000000..554f62dcb1
 --- /dev/null
 +++ b/apps/cli/tests/profiles/sdk/fixtures/subagent-dsh-sdk-release-on-job-output.ts
 @@ -0,0 +1,21 @@

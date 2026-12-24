@@ -1,4 +1,5 @@
 diff --git a/packages/util/file-operations/src/index.ts b/packages/util/file-operations/src/index.ts
+index d9ad570be2..805183b811 100644
 --- a/packages/util/file-operations/src/index.ts
 +++ b/packages/util/file-operations/src/index.ts
 @@ -255,6 +255,11 @@ export async function fileOperation(
@@ -59,6 +60,7 @@ diff --git a/packages/util/file-operations/src/index.ts b/packages/util/file-ope
        })
        const operation = existing === null ? 'create' : 'update'
 diff --git a/packages/util/file-operations/tests/file-operations.spec.ts b/packages/util/file-operations/tests/file-operations.spec.ts
+index 0266bb94c7..f94f1eb527 100644
 --- a/packages/util/file-operations/tests/file-operations.spec.ts
 +++ b/packages/util/file-operations/tests/file-operations.spec.ts
 @@ -48,6 +48,27 @@ describe('fileOperation', () => {

@@ -27,7 +27,7 @@
       "path": "../session-projection"
     },
     {
-      "path": "../../compaction/compaction"
+      "path": "../../compaction/compaction/tsconfig.host.json"
     }
   ]
 }

@@ -1,4 +1,5 @@
 diff --git a/packages/client/ui-action-cards/src/client/SettingsRow.module.css b/packages/client/ui-action-cards/src/client/SettingsRow.module.css
+index 3e5b049256..a372470b45 100644
 --- a/packages/client/ui-action-cards/src/client/SettingsRow.module.css
 +++ b/packages/client/ui-action-cards/src/client/SettingsRow.module.css
 @@ -29,3 +29,11 @@

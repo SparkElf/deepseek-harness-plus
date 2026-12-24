@@ -1,24 +1,5 @@
-diff --git a/packages/experimental/liveshare/README.i18n.yaml b/packages/experimental/liveshare/README.i18n.yaml
-index 426701c..7bebc8c 100644
---- a/packages/experimental/liveshare/README.i18n.yaml
-+++ b/packages/experimental/liveshare/README.i18n.yaml
-@@ -24,11 +24,11 @@
-   en: 34cb99a56d9c5c9f
-   zh: 9e06fb1a28fd06c3
- /deepseek-ai-dsh-experimental-liveshare/use-this-package/owner-configuration:
--  en: 42b24e06e416eb1d
--  zh: 45f7e2003eb3ae2f
-+  en: c9089a38be678a56
-+  zh: 36fd41b1015ae438
- /deepseek-ai-dsh-experimental-liveshare/use-this-package/sign-in-and-manage-shares:
--  en: a489236c575b8bf5
--  zh: 3d480efd5226bea3
-+  en: 00318eb12d2561d9
-+  zh: f4ed0722a70aef83
- /deepseek-ai-dsh-experimental-liveshare/use-this-package/session-tiers:
-   en: d6f4d5bd39ae6604
-   zh: 7915d53ab1f096bc
 diff --git a/packages/experimental/liveshare/README.md b/packages/experimental/liveshare/README.md
+index 80f0c5a241..03c081b47e 100644
 --- a/packages/experimental/liveshare/README.md
 +++ b/packages/experimental/liveshare/README.md
 @@ -67,7 +67,7 @@ Either route takes effect only on a recomposition. With the profile's HMR row en
@@ -40,6 +21,7 @@ diff --git a/packages/experimental/liveshare/README.md b/packages/experimental/l
  ### Session tiers
  
 diff --git a/packages/experimental/liveshare/README.zh.md b/packages/experimental/liveshare/README.zh.md
+index 3392c138dd..58a55728eb 100644
 --- a/packages/experimental/liveshare/README.zh.md
 +++ b/packages/experimental/liveshare/README.zh.md
 @@ -67,7 +67,7 @@ profile 也可以改为选中组合包：在 `$DSH_HOME/profiles/<profile>/packa
@@ -61,6 +43,7 @@ diff --git a/packages/experimental/liveshare/README.zh.md b/packages/experimenta
  ### 会话档位
  
 diff --git a/packages/experimental/liveshare/package.json b/packages/experimental/liveshare/package.json
+index ed54fab5df..764db93b5d 100644
 --- a/packages/experimental/liveshare/package.json
 +++ b/packages/experimental/liveshare/package.json
 @@ -76,7 +76,9 @@
@@ -74,8 +57,8 @@ diff --git a/packages/experimental/liveshare/package.json b/packages/experimenta
    },
    "devDependencies": {
      "@deepseek-ai/dsh-session": "workspace:*",
-@@ -154,6 +156,7 @@
-     "@deepseek-ai/dsh-tool-fs": "workspace:*",
+@@ -156,6 +158,7 @@
+     "@deepseek-ai/dsh-tool-web": "workspace:*",
      "@deepseek-ai/dsh-tools": "workspace:*",
      "@deepseek-ai/dsh-typert-registry": "workspace:*",
 +    "@deepseek-ai/dsh-util-text-search": "workspace:*",
@@ -83,11 +66,13 @@ diff --git a/packages/experimental/liveshare/package.json b/packages/experimenta
      "@deepseek-ai/dsh-workspace": "workspace:*",
      "mdast-util-from-markdown": "^2.1.0",
 diff --git a/packages/experimental/liveshare/src/client/ShareAction.module.css b/packages/experimental/liveshare/src/client/ShareAction.module.css
+index b15d7c3da2..55b0b2ff14 100644
 --- a/packages/experimental/liveshare/src/client/ShareAction.module.css
 +++ b/packages/experimental/liveshare/src/client/ShareAction.module.css
-@@ -1,14 +1,13 @@
+@@ -1,14 +1,14 @@
  .trigger {
    display: inline-flex;
++  display: none;
    align-items: center;
 -  gap: 4px;
 +  gap: 5px;
@@ -106,7 +91,7 @@ diff --git a/packages/experimental/liveshare/src/client/ShareAction.module.css b
    font: inherit;
    font-size: 12px;
    cursor: pointer;
-@@ -17,5 +16,6 @@
+@@ -17,5 +17,6 @@
  @media (hover: hover) {
    .trigger:hover {
      background: var(--dsw-alias-bg-layer-2);
@@ -114,9 +99,10 @@ diff --git a/packages/experimental/liveshare/src/client/ShareAction.module.css b
    }
  }
 diff --git a/packages/experimental/liveshare/src/client/ShareAction.tsx b/packages/experimental/liveshare/src/client/ShareAction.tsx
+index 1088ceb1ac..c54c1d6185 100644
 --- a/packages/experimental/liveshare/src/client/ShareAction.tsx
 +++ b/packages/experimental/liveshare/src/client/ShareAction.tsx
-@@ -1,7 +1,7 @@
+@@ -1,13 +1,15 @@
  /** Session-header action that opens the Liveshare owner-side share dialog. */
  
  import { useCallback, useEffect, useState, type ReactNode } from 'react'
@@ -125,7 +111,33 @@ diff --git a/packages/experimental/liveshare/src/client/ShareAction.tsx b/packag
  import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
  import type { SessionId } from '@deepseek-ai/dsh-session/types'
  import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
-@@ -73,10 +73,11 @@ export function LiveshareShareAction({ sessionId, useSessions, shares, t }: Live
+ import type {} from '@deepseek-ai/dsh-client-ui-session/client'
+ import { LiveshareManageSharesDialog } from './ManageSharesDialog.tsx'
+-import { openManagedSession, rememberManagedShare, takeManagedShare } from './share-navigation.ts'
++import {
++  openManagedSession, rememberManagedShare, subscribeShareDialogRequests, takeManagedShare, takeShareDialogRequest,
++} from './share-navigation.ts'
+ import { LiveshareShareDialog } from './ShareDialog.tsx'
+ import type { NS } from './locales.ts'
+ import type { OwnerShares } from './owner-shares.ts'
+@@ -38,6 +40,16 @@ export function LiveshareShareAction({ sessionId, useSessions, shares, t }: Live
+     if (takeManagedShare(sessionId)) setView('share')
+   }, [sessionId])
+ 
++  useEffect(() => {
++    const openRequested = (): void => {
++      if (!takeShareDialogRequest(sessionId)) return
++      setManagedShare(undefined)
++      setView('share')
++    }
++    openRequested()
++    return subscribeShareDialogRequests(openRequested)
++  }, [sessionId])
++
+   useEffect(() => {
+     if (view === 'closed' || defaultRelay !== '') return
+     let cancelled = false
+@@ -73,10 +85,11 @@ export function LiveshareShareAction({ sessionId, useSessions, shares, t }: Live
          type="button"
          className={css.trigger}
          aria-label={t('header.action')}
@@ -139,6 +151,7 @@ diff --git a/packages/experimental/liveshare/src/client/ShareAction.tsx b/packag
        {view === 'share' && (
          <LiveshareShareDialog
 diff --git a/packages/experimental/liveshare/src/client/ShareCreateForm.tsx b/packages/experimental/liveshare/src/client/ShareCreateForm.tsx
+index 33801adcb8..d521f50075 100644
 --- a/packages/experimental/liveshare/src/client/ShareCreateForm.tsx
 +++ b/packages/experimental/liveshare/src/client/ShareCreateForm.tsx
 @@ -14,6 +14,7 @@ import type { OwnerShares } from './owner-shares.ts'
@@ -283,6 +296,7 @@ diff --git a/packages/experimental/liveshare/src/client/ShareCreateForm.tsx b/pa
          <span className={css.rowLabel}>{t('dialog.expiry')}</span>
          <span className={css.description}>{t('dialog.expiry.never')}</span>
 diff --git a/packages/experimental/liveshare/src/client/ShareDialog.module.css b/packages/experimental/liveshare/src/client/ShareDialog.module.css
+index 3703eb41ea..0c135bb59e 100644
 --- a/packages/experimental/liveshare/src/client/ShareDialog.module.css
 +++ b/packages/experimental/liveshare/src/client/ShareDialog.module.css
 @@ -37,7 +37,7 @@
@@ -463,6 +477,7 @@ diff --git a/packages/experimental/liveshare/src/client/ShareDialog.module.css b
 +.inviteActive { color: var(--dsw-alias-state-success-primary); }
 +.inviteEnded { color: var(--dsw-alias-label-tertiary); }
 diff --git a/packages/experimental/liveshare/src/client/ShareDialog.tsx b/packages/experimental/liveshare/src/client/ShareDialog.tsx
+index ec98d4a586..b3e834f0dd 100644
 --- a/packages/experimental/liveshare/src/client/ShareDialog.tsx
 +++ b/packages/experimental/liveshare/src/client/ShareDialog.tsx
 @@ -1,6 +1,9 @@
@@ -831,6 +846,7 @@ diff --git a/packages/experimental/liveshare/src/client/ShareDialog.tsx b/packag
                </>}
            </footer>
 diff --git a/packages/experimental/liveshare/src/client/ShareEditPanel.tsx b/packages/experimental/liveshare/src/client/ShareEditPanel.tsx
+index f2e66e9674..13c63168fa 100644
 --- a/packages/experimental/liveshare/src/client/ShareEditPanel.tsx
 +++ b/packages/experimental/liveshare/src/client/ShareEditPanel.tsx
 @@ -451,21 +451,23 @@ export function ShareEditPanel({ visible, edit, t }: ShareEditPanelProps): React
@@ -872,8 +888,37 @@ diff --git a/packages/experimental/liveshare/src/client/ShareEditPanel.tsx b/pac
          <div className={css.row}>
            <span className={css.rowLabel}>{t('dialog.expiry')}</span>
            <span className={css.description}>
+@@ -479,27 +481,6 @@ export function ShareEditPanel({ visible, edit, t }: ShareEditPanelProps): React
+             </Button>
+           )}
+         </div>
+-        <div className={css.field}>
+-          <span className={css.label}>{t('dialog.linkSharing')}</span>
+-          {edit.access === undefined ? (
+-            <p className={css.description}>{t('dialog.accessUnavailable')}</p>
+-          ) : (
+-            <>
+-              <p className={css.description}>
+-                {t(edit.access.mode === 'selected' ? 'dialog.mode.selected' : 'dialog.mode.open')}
+-              </p>
+-              {edit.access.mode !== 'selected' ? null : (
+-                <>
+-                  <p className={css.description}>{t('dialog.selectedCount', { count: edit.access.selectedCount })}</p>
+-                  <p className={css.testWarn}>{t('dialog.selectedRetired')}</p>
+-                </>
+-              )}
+-              {edit.access.deploymentCount > 0
+-                ? <p className={css.testWarn}>{t('dialog.deploymentAccess', { count: edit.access.deploymentCount })}</p>
+-                : null}
+-            </>
+-          )}
+-        </div>
+         {edit.saveNotice === '' ? null : <span className={css.testOk}>{edit.saveNotice}</span>}
+         {edit.saveError === '' ? null : <span className={css.testFail} role="alert">{edit.saveError}</span>}
+       </div>
 diff --git a/packages/experimental/liveshare/src/client/ShareInvitePanel.tsx b/packages/experimental/liveshare/src/client/ShareInvitePanel.tsx
 new file mode 100644
+index 0000000000..e79efe590f
 --- /dev/null
 +++ b/packages/experimental/liveshare/src/client/ShareInvitePanel.tsx
 @@ -0,0 +1,186 @@
@@ -1065,6 +1110,7 @@ new file mode 100644
 +}
 diff --git a/packages/experimental/liveshare/src/client/ShareMemberPicker.tsx b/packages/experimental/liveshare/src/client/ShareMemberPicker.tsx
 new file mode 100644
+index 0000000000..7873a1be0c
 --- /dev/null
 +++ b/packages/experimental/liveshare/src/client/ShareMemberPicker.tsx
 @@ -0,0 +1,221 @@
@@ -1290,6 +1336,7 @@ new file mode 100644
 +  )
 +}
 diff --git a/packages/experimental/liveshare/src/client/SharePermissionFields.tsx b/packages/experimental/liveshare/src/client/SharePermissionFields.tsx
+index 0d8b9f13f5..1357a20a87 100644
 --- a/packages/experimental/liveshare/src/client/SharePermissionFields.tsx
 +++ b/packages/experimental/liveshare/src/client/SharePermissionFields.tsx
 @@ -6,7 +6,7 @@
@@ -1334,6 +1381,7 @@ diff --git a/packages/experimental/liveshare/src/client/SharePermissionFields.ts
        <div className={css.permissionBlock}>
          {offered.length === 0
 diff --git a/packages/experimental/liveshare/src/client/locales.ts b/packages/experimental/liveshare/src/client/locales.ts
+index ae011b11b4..5025d6dc79 100644
 --- a/packages/experimental/liveshare/src/client/locales.ts
 +++ b/packages/experimental/liveshare/src/client/locales.ts
 @@ -16,10 +16,34 @@ export const zh = {
@@ -1753,8 +1801,8 @@ diff --git a/packages/experimental/liveshare/src/client/locales.ts b/packages/ex
    'dialog.permissionFailed': 'Die Berechtigungsprüfung wurde nicht abgeschlossen (der Host nannte keinen Grund).',
    'dialog.outgoing': 'Von mir geteilt',
 @@ -1446,8 +1596,32 @@ export const ru: Record<keyof typeof zh, string> = {
-   'dialog.ptcSandboxWarning': 'Внимание: песочница PTC в LiveShare пока неполная — зритель может читать или записывать файлы за пределами общего рабочего пространства через run_code. Делитесь только с доверенными людьми.',
-   'dialog.allowsFork': 'Разрешить зрителям ответвлять сеанс',
+   'dialog.ptcSandboxWarning': 'Внимание: песочница PTC в LiveShare пока реализована не полностью — зритель может читать или записывать файлы за пределами общего рабочего пространства через run_code. Делитесь только с доверенными людьми.',
+   'dialog.allowsFork': 'Разрешить зрителям ответвлять сессию',
    'dialog.allowsForkHint': 'Ответвлённые сессии сохраняют те же разрешения, что и исходная сессия.',
 +  'dialog.members': 'Share members',
 +  'dialog.membersHint': 'Invite specific members of this deployment; none means link sharing.',
@@ -1779,20 +1827,20 @@ diff --git a/packages/experimental/liveshare/src/client/locales.ts b/packages/ex
 +  'dialog.invites.reinvite': 'Re-invite',
 +  'dialog.invites.revokeFailed': 'Could not revoke. Try again.',
 +  'dialog.invites.reinviteFailed': 'Could not re-invite. Try again.',
-   'dialog.sessionMode.notGranted': 'Этот Harness не вернул разрешение сеанса: более старая версия владельца должна быть обновлена, прежде чем общий доступ сможет его нести.',
+   'dialog.sessionMode.notGranted': 'Этот Harness не вернул разрешения сессии: устаревшую версию на стороне владельца нужно обновить, прежде чем общий доступ сможет применять эти разрешения.',
    'dialog.permissions': 'Разрешения общего доступа',
 +  'dialog.permissions.about': 'Подробнее',
    'dialog.permissions.save': 'Сохранить изменения',
    'dialog.permissions.saving': 'Сохранение…',
    'dialog.permissions.saved': 'Разрешения общего доступа и конечные точки плагинов сохранены.',
 @@ -1475,6 +1649,7 @@ export const ru: Record<keyof typeof zh, string> = {
-   'dialog.selectedRetired': 'Этот общий доступ сохраняет старую область «определённые коллеги»; новые общие доступы предлагают только два режима выше.',
-   'dialog.description': 'Создать ссылку Liveshare только для чтения для {title}',
+   'dialog.selectedRetired': 'Этот общий доступ сохраняет прежнюю область доступа «Определённые коллеги»; для нового общего доступа можно выбрать только один из двух режимов выше.',
+   'dialog.description': 'Создайте ссылку Liveshare только для чтения: {title}',
    'dialog.relay': 'Адрес сервиса общего доступа',
 +  'dialog.relaySave': 'Сохранить адрес',
  
  
-   'dialog.relaySaved': 'Сохранено. Новые общие доступы используют этот адрес.',
+   'dialog.relaySaved': 'Сохранено. Для нового общего доступа будет использоваться этот адрес.',
 @@ -1492,7 +1667,7 @@ export const ru: Record<keyof typeof zh, string> = {
    'dialog.identity.relayChanged': 'Текущий вход относится к другому адресу Relay. Войдите снова по этому адресу.',
    'dialog.identity.unknown': 'Состояние входа сейчас недоступно. Повторите попытку позже; до входа общий доступ не создаётся.',
@@ -1800,9 +1848,9 @@ diff --git a/packages/experimental/liveshare/src/client/locales.ts b/packages/ex
 -  'dialog.identity.verify': 'Войти',
 +  'dialog.identity.verify': 'Подтвердите личность, чтобы создать общий доступ',
    'dialog.identity.reverify': 'Войти снова',
-   'dialog.identity.verifyBlocked': 'Сохраните адрес и подтвердите, что он отвечает, прежде чем войти.',
-   'dialog.identity.loginOpening': 'Начинаем вход…',
-@@ -1534,12 +1709,12 @@ export const ru: Record<keyof typeof zh, string> = {
+   'dialog.identity.verifyBlocked': 'Сохраните адрес и убедитесь, что он отвечает, прежде чем войти.',
+   'dialog.identity.loginOpening': 'Запуск входа…',
+@@ -1534,7 +1709,7 @@ export const ru: Record<keyof typeof zh, string> = {
  
  
  
@@ -1811,12 +1859,6 @@ diff --git a/packages/experimental/liveshare/src/client/locales.ts b/packages/ex
  
    'dialog.connectivityChecking': 'Проверка, отвечает ли адрес сервиса общего доступа…',
  
-   'dialog.permissionChecking': 'Проверка, может ли этот хост публиковать общий доступ по этому адресу…',
--  'dialog.permissionOk': 'Вход выполнен; этот хост может публиковать общий доступ.',
-+  'dialog.permissionOk': 'Этот хост может публиковать общий доступ.',
-   'dialog.permissionPending': 'Прежде чем создать общий доступ, нужно проверить этот адрес.',
-   'dialog.permissionFailed': 'Проверка разрешения не завершилась (хост не указал причину).',
-   'dialog.outgoing': 'Открыто мной',
 @@ -1684,8 +1859,32 @@ export const pt: Record<keyof typeof zh, string> = {
    'dialog.ptcSandboxWarning': 'Aviso: a sandbox PTC do LiveShare ainda nao esta completa - um espectador pode ler ou gravar arquivos fora do espaco compartilhado por meio de run_code. Compartilhe apenas com pessoas de confianca.',
    'dialog.allowsFork': 'Permitir que os espectadores criem uma ramificação da sessão',
@@ -1883,6 +1925,7 @@ diff --git a/packages/experimental/liveshare/src/client/locales.ts b/packages/ex
    'dialog.permissionFailed': 'A verificação de permissão não foi concluída (o host não informou o motivo).',
    'dialog.outgoing': 'Compartilhados por mim',
 diff --git a/packages/experimental/liveshare/src/client/owner-shares.ts b/packages/experimental/liveshare/src/client/owner-shares.ts
+index c882a26eab..be2bc9420d 100644
 --- a/packages/experimental/liveshare/src/client/owner-shares.ts
 +++ b/packages/experimental/liveshare/src/client/owner-shares.ts
 @@ -13,11 +13,13 @@ import type {
@@ -1948,9 +1991,10 @@ diff --git a/packages/experimental/liveshare/src/client/owner-shares.ts b/packag
 +  updateAccess(request: UpdateShareAccessRequest): Promise<RemoteResult<{ shareId: string; accessMode: 'open' | 'selected'; allowedSubjectIds: readonly string[] }>>
  }
 diff --git a/packages/experimental/liveshare/src/endpoint-classification.ts b/packages/experimental/liveshare/src/endpoint-classification.ts
+index 4428287267..d4441205ae 100644
 --- a/packages/experimental/liveshare/src/endpoint-classification.ts
 +++ b/packages/experimental/liveshare/src/endpoint-classification.ts
-@@ -92,6 +92,7 @@ export const VIEWER_ENDPOINT_CLASSES = {
+@@ -83,6 +83,7 @@ export const VIEWER_ENDPOINT_CLASSES = {
  
    // ── reader-fork ─────────────────────────────────────────────────────────────
    'session/fork': 'reader-fork', // the owner allowsFork switch decides the source and the reader’s own forks
@@ -1958,7 +2002,7 @@ diff --git a/packages/experimental/liveshare/src/endpoint-classification.ts b/pa
  
    // ── reader-child-rename ─────────────────────────────────────────────────────────────
    'session/rename': 'reader-child-rename', // the reader renames only its own visible child, never the source
-@@ -281,6 +282,11 @@ export const VIEWER_ENDPOINT_CLASSES = {
+@@ -277,6 +278,11 @@ export const VIEWER_ENDPOINT_CLASSES = {
    'liveshareShares/testPublish': 'owner-only',
    'liveshareShares/testRelay': 'owner-only',
    'liveshareShares/updatePermissions': 'owner-only',
@@ -1972,6 +2016,7 @@ diff --git a/packages/experimental/liveshare/src/endpoint-classification.ts b/pa
  /**
 diff --git a/packages/experimental/liveshare/src/host/fork-import.ts b/packages/experimental/liveshare/src/host/fork-import.ts
 new file mode 100644
+index 0000000000..117577780c
 --- /dev/null
 +++ b/packages/experimental/liveshare/src/host/fork-import.ts
 @@ -0,0 +1,173 @@
@@ -2149,9 +2194,10 @@ new file mode 100644
 +  }
 +}
 diff --git a/packages/experimental/liveshare/src/host/fork-registry.ts b/packages/experimental/liveshare/src/host/fork-registry.ts
+index 8f73f497e4..c15af5bcc2 100644
 --- a/packages/experimental/liveshare/src/host/fork-registry.ts
 +++ b/packages/experimental/liveshare/src/host/fork-registry.ts
-@@ -17,7 +17,7 @@
+@@ -7,7 +7,7 @@
  import { mkdirSync, readFileSync } from 'node:fs'
  import { dirname } from 'node:path'
  import { withFileLock, writeFileAtomic } from '@deepseek-ai/dsh-atomic-write'
@@ -2160,7 +2206,7 @@ diff --git a/packages/experimental/liveshare/src/host/fork-registry.ts b/package
  
  /** Trusted creator identity of one child session. */
  export interface ForkCreator {
-@@ -39,6 +39,19 @@ export interface ForkRecord {
+@@ -29,6 +29,19 @@ export interface ForkRecord {
    readonly createdAt: string
    /** Set when the source share stopped, expired, or was revoked; the child is kept, not deleted. */
    readonly revokedAt?: string
@@ -2180,7 +2226,7 @@ diff --git a/packages/experimental/liveshare/src/host/fork-registry.ts b/package
  }
  
  /** Why one child session may not run a prompt. */
-@@ -486,6 +499,14 @@ function isForkRecord(value: unknown): value is ForkRecord {
+@@ -476,6 +489,14 @@ function isForkRecord(value: unknown): value is ForkRecord {
      && isForkCreator(record.creator)
      && typeof record.createdAt === 'string'
      && (record.revokedAt === undefined || typeof record.revokedAt === 'string')
@@ -2197,6 +2243,7 @@ diff --git a/packages/experimental/liveshare/src/host/fork-registry.ts b/package
  /**
 diff --git a/packages/experimental/liveshare/src/host/fork-seed.ts b/packages/experimental/liveshare/src/host/fork-seed.ts
 new file mode 100644
+index 0000000000..c2480454a8
 --- /dev/null
 +++ b/packages/experimental/liveshare/src/host/fork-seed.ts
 @@ -0,0 +1,135 @@
@@ -2336,6 +2383,7 @@ new file mode 100644
 +  }
 +}
 diff --git a/packages/experimental/liveshare/src/host/owner-share-operations.ts b/packages/experimental/liveshare/src/host/owner-share-operations.ts
+index b9470caed0..f427db7e98 100644
 --- a/packages/experimental/liveshare/src/host/owner-share-operations.ts
 +++ b/packages/experimental/liveshare/src/host/owner-share-operations.ts
 @@ -23,6 +23,7 @@ import type {
@@ -2530,6 +2578,7 @@ diff --git a/packages/experimental/liveshare/src/host/owner-share-operations.ts 
    return operations
  }
 diff --git a/packages/experimental/liveshare/src/host/share-host.ts b/packages/experimental/liveshare/src/host/share-host.ts
+index dfd369bb03..04a875236c 100644
 --- a/packages/experimental/liveshare/src/host/share-host.ts
 +++ b/packages/experimental/liveshare/src/host/share-host.ts
 @@ -20,6 +20,8 @@ import { createTunnelSupervision } from './tunnel-supervision.ts'
@@ -2547,9 +2596,9 @@ diff --git a/packages/experimental/liveshare/src/host/share-host.ts b/packages/e
  import { readViewerAsset } from './viewer-assets.ts'
 +import { sharedToolProfile } from './shared-tools.ts'
  import { createViewerImageReader } from './viewer-image.ts'
+ import { createViewerUploadSink } from './viewer-upload.ts'
  import type { ForkShareState } from './fork-policy.ts'
- import type { ForkToolExecution } from './fork-tool-guard.ts'
-@@ -419,6 +422,27 @@ export async function apply(ctx: Context, config: Config): Promise<() => Promise
+@@ -420,6 +423,27 @@ export async function apply(ctx: Context, config: Config): Promise<() => Promise
      },
    })
  
@@ -2577,7 +2626,7 @@ diff --git a/packages/experimental/liveshare/src/host/share-host.ts b/packages/e
    const viewerRead: ViewerReadService = createViewerReadService({
      connection,
      ...(gateway === undefined ? {} : { gateway }),
-@@ -508,12 +532,16 @@ export async function apply(ctx: Context, config: Config): Promise<() => Promise
+@@ -496,12 +520,16 @@ export async function apply(ctx: Context, config: Config): Promise<() => Promise
      if (record.revokedAt !== undefined) {
        throw new Error(`fork ${childSessionId} came from a share that is no longer active`)
      }
@@ -2600,7 +2649,7 @@ diff --git a/packages/experimental/liveshare/src/host/share-host.ts b/packages/e
      if (dispose === undefined) {
        throw new Error(`fork ${childSessionId} could not be given read-only limits`)
      }
-@@ -543,20 +571,24 @@ export async function apply(ctx: Context, config: Config): Promise<() => Promise
+@@ -531,20 +559,24 @@ export async function apply(ctx: Context, config: Config): Promise<() => Promise
      const decision = await next()
      if (decision.kind !== 'enter') return decision
      const child = forks.find(agent.session.id)
@@ -2627,7 +2676,7 @@ diff --git a/packages/experimental/liveshare/src/host/share-host.ts b/packages/e
      if (requests.some(origin => !externalTargetAllowed(agent.session.id, origin))) return { kind: 'reject' }
      noteViewerTurn(String(agent.session.id), turn, requests.length > 0)
      return decision
-@@ -655,7 +687,21 @@ export async function apply(ctx: Context, config: Config): Promise<() => Promise
+@@ -643,7 +675,21 @@ export async function apply(ctx: Context, config: Config): Promise<() => Promise
      cancelChildTurns: (shareId, viewer) => { sourceAccess.cancelChildTurns(shareId, viewer) },
      reconcileSourceAccess: (sessionId) => { sourceAccess.reconcileSessionAccess(sessionId) },
    })
@@ -2651,6 +2700,7 @@ diff --git a/packages/experimental/liveshare/src/host/share-host.ts b/packages/e
      connection,
      relayFetch: relayTransport.fetch,
 diff --git a/packages/experimental/liveshare/src/host/share-operations.ts b/packages/experimental/liveshare/src/host/share-operations.ts
+index 2bd666c0e6..6126162042 100644
 --- a/packages/experimental/liveshare/src/host/share-operations.ts
 +++ b/packages/experimental/liveshare/src/host/share-operations.ts
 @@ -12,11 +12,15 @@ import type {
@@ -2726,6 +2776,7 @@ diff --git a/packages/experimental/liveshare/src/host/share-operations.ts b/pack
 +  importFork(request: ImportForkRequest): Promise<ImportForkValue>
  }
 diff --git a/packages/experimental/liveshare/src/host/share-remote.ts b/packages/experimental/liveshare/src/host/share-remote.ts
+index 8859c5a52f..06b710d790 100644
 --- a/packages/experimental/liveshare/src/host/share-remote.ts
 +++ b/packages/experimental/liveshare/src/host/share-remote.ts
 @@ -12,11 +12,15 @@ import type {
@@ -2812,9 +2863,10 @@ diff --git a/packages/experimental/liveshare/src/host/share-remote.ts b/packages
 +  }
  }
 diff --git a/packages/experimental/liveshare/src/host/viewer-access-policy.ts b/packages/experimental/liveshare/src/host/viewer-access-policy.ts
+index c890f67009..0b56642644 100644
 --- a/packages/experimental/liveshare/src/host/viewer-access-policy.ts
 +++ b/packages/experimental/liveshare/src/host/viewer-access-policy.ts
-@@ -184,7 +184,7 @@ const VIEWER_SESSION_READ_ROLE: RemoteAccessRole<'session'> = {
+@@ -173,7 +173,7 @@ const VIEWER_SESSION_READ_ROLE: RemoteAccessRole<'session'> = {
  const VIEWER_FORK_ROLE: RemoteAccessRole<'session'> = {
    name: 'liveshare:viewer-fork',
    resource: 'session',
@@ -2823,7 +2875,7 @@ diff --git a/packages/experimental/liveshare/src/host/viewer-access-policy.ts b/
  }
  
  /** Prompting and stopping the shared Session. */
-@@ -456,7 +456,7 @@ function explainReaderRefusal(facts: ViewerAccessFacts, request: RemoteAccessReq
+@@ -445,7 +445,7 @@ function explainReaderRefusal(facts: ViewerAccessFacts, request: RemoteAccessReq
    if ('refusal' in serving) return serving.refusal
    for (const resource of request.resources) {
      if (resource.kind !== 'session' || serving.share.sessionIds.includes(resource.id)) continue
@@ -2833,9 +2885,10 @@ diff --git a/packages/experimental/liveshare/src/host/viewer-access-policy.ts b/
        return foreignWriteRefusal(facts, viewer, resource.id)
      }
 diff --git a/packages/experimental/liveshare/src/host/viewer-dispatch.ts b/packages/experimental/liveshare/src/host/viewer-dispatch.ts
+index 061b31c48f..54089a8779 100644
 --- a/packages/experimental/liveshare/src/host/viewer-dispatch.ts
 +++ b/packages/experimental/liveshare/src/host/viewer-dispatch.ts
-@@ -372,6 +372,8 @@ export function createViewerDispatch(input: ViewerDispatchDeps): ViewerDispatch
+@@ -551,6 +551,8 @@ export function createViewerDispatch(input: ViewerDispatchDeps): ViewerDispatch
      // Forking is decided here as well as by the policy: fork identity, replay, and the committed
      // boundary need state a synchronous policy does not read.
      if (endpoint === 'session/fork') return fork().answerFork(shareId, target, body, actor, signal)
@@ -2845,6 +2898,7 @@ diff --git a/packages/experimental/liveshare/src/host/viewer-dispatch.ts b/packa
        // A request naming one of the share's own source Sessions is decided by the source path whatever the
        // mode, so its refusal names the share's rule rather than the fork registry's "not a fork of a share".
 diff --git a/packages/experimental/liveshare/src/host/viewer-fork.ts b/packages/experimental/liveshare/src/host/viewer-fork.ts
+index f4782c9b8d..1c950c7743 100644
 --- a/packages/experimental/liveshare/src/host/viewer-fork.ts
 +++ b/packages/experimental/liveshare/src/host/viewer-fork.ts
 @@ -53,6 +53,26 @@ export interface ViewerFork {
@@ -2874,7 +2928,7 @@ diff --git a/packages/experimental/liveshare/src/host/viewer-fork.ts b/packages/
    /**
     * Activate one cold child through the composition, then decide again.
     * @param childSessionId - Child to prepare.
-@@ -299,6 +319,56 @@ export function createViewerFork(input: ViewerForkDeps): ViewerFork {
+@@ -292,6 +312,56 @@ export function createViewerFork(input: ViewerForkDeps): ViewerFork {
      }
    }
  
@@ -2931,7 +2985,7 @@ diff --git a/packages/experimental/liveshare/src/host/viewer-fork.ts b/packages/
  
    /**
   * Stable key for one fork attempt, so a retry lands on the same boundary instead of a new child.
-@@ -586,6 +656,7 @@ export function createViewerFork(input: ViewerForkDeps): ViewerFork {
+@@ -554,6 +624,7 @@ export function createViewerFork(input: ViewerForkDeps): ViewerFork {
  
    return {
      answerFork,
@@ -2940,6 +2994,7 @@ diff --git a/packages/experimental/liveshare/src/host/viewer-fork.ts b/packages/
      annotateSessionList: (answer, shareId, actor) => annotateSessionList(answer, shareId, actor, deps.forks),
      lineageFor: (shareId, sessionId, actor) => forkLineageFor(shareId, sessionId, actor, deps.forks),
 diff --git a/packages/experimental/liveshare/src/share-api-types.ts b/packages/experimental/liveshare/src/share-api-types.ts
+index e34cd7407b..485993087f 100644
 --- a/packages/experimental/liveshare/src/share-api-types.ts
 +++ b/packages/experimental/liveshare/src/share-api-types.ts
 @@ -98,6 +98,102 @@ export interface ViewerPluginPolicy {
@@ -3056,6 +3111,7 @@ diff --git a/packages/experimental/liveshare/src/share-api-types.ts b/packages/e
    }
  }
 diff --git a/packages/experimental/liveshare/tsconfig.client.json b/packages/experimental/liveshare/tsconfig.client.json
+index d12493ab15..b2f4923e85 100644
 --- a/packages/experimental/liveshare/tsconfig.client.json
 +++ b/packages/experimental/liveshare/tsconfig.client.json
 @@ -16,8 +16,10 @@

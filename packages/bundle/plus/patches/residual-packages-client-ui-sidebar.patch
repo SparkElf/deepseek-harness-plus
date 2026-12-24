@@ -1,7 +1,8 @@
 diff --git a/packages/client/ui-sidebar/src/client/SidebarRoot.tsx b/packages/client/ui-sidebar/src/client/SidebarRoot.tsx
+index 9d1e143634..14b1de284f 100644
 --- a/packages/client/ui-sidebar/src/client/SidebarRoot.tsx
 +++ b/packages/client/ui-sidebar/src/client/SidebarRoot.tsx
-@@ -77,6 +77,7 @@ function PanelRow({
+@@ -63,6 +63,7 @@ function PanelRow({
            aria-label={label}
            aria-describedby={trailing}
            aria-current={active ? 'page' : undefined}
@@ -9,7 +10,7 @@ diff --git a/packages/client/ui-sidebar/src/client/SidebarRoot.tsx b/packages/cl
            onClick={() => {
              const entry = officialEntry(id)
              if (entry !== undefined) trackEntryClick({ menu_name: entry, position: 'sidebar' })
-@@ -144,6 +145,17 @@ function PanelMoreMenu({ wide, label, entries, onOpen, onPinnedChange, trackEntr
+@@ -130,6 +131,17 @@ function PanelMoreMenu({ wide, label, entries, onOpen, onPinnedChange, trackEntr
   * @param props - composed slot props (runtime share + injected callbacks, contract/slots.ts).
   * @returns the sidebar element tree.
   */
@@ -27,7 +28,7 @@ diff --git a/packages/client/ui-sidebar/src/client/SidebarRoot.tsx b/packages/cl
  export function SidebarRoot({
    collapsed,
    width,
-@@ -172,6 +184,7 @@ export function SidebarRoot({
+@@ -158,6 +170,7 @@ export function SidebarRoot({
    const newShortcut = useShortcuts(rows => rows.find(row => row.id === 'session.new'))
    // A page whose access snapshot excludes starting a Session offers no New Session affordance.
    const canStartSession = useRemoteAccess('session/create')
@@ -35,7 +36,7 @@ diff --git a/packages/client/ui-sidebar/src/client/SidebarRoot.tsx b/packages/cl
    const toggleLabel = collapsed ? t('toggle.open') : t('toggle.collapse')
    // Wide content stays mounted while the collapse animates (fading via
    // .collapsed .wide), unmounts at settle, and remounts right away on expand.
-@@ -336,6 +349,21 @@ export function SidebarRoot({
+@@ -322,6 +335,21 @@ export function SidebarRoot({
                </span>
              </span>
            )
@@ -57,7 +58,7 @@ diff --git a/packages/client/ui-sidebar/src/client/SidebarRoot.tsx b/packages/cl
            return darwinDesktop || !canStartSession
              ? <span className={clsx(css.brand, css.wide)}>{identity}</span>
              : (
-@@ -367,6 +395,7 @@ export function SidebarRoot({
+@@ -353,6 +381,7 @@ export function SidebarRoot({
                    className={css.newSession}
                    aria-label={t('session.new.label')}
                    aria-keyshortcuts={newShortcut?.aria}
@@ -66,6 +67,7 @@ diff --git a/packages/client/ui-sidebar/src/client/SidebarRoot.tsx b/packages/cl
                  >
                    <span className={css.newSessionLabelMask}><span className={css.newSessionContent}>
 diff --git a/packages/client/ui-sidebar/src/client/locales.ts b/packages/client/ui-sidebar/src/client/locales.ts
+index b2af2d5e59..35474f96b2 100644
 --- a/packages/client/ui-sidebar/src/client/locales.ts
 +++ b/packages/client/ui-sidebar/src/client/locales.ts
 @@ -12,6 +12,7 @@ export const zh = {
@@ -131,6 +133,7 @@ diff --git a/packages/client/ui-sidebar/src/client/locales.ts b/packages/client/
 +  'brand.openPortal': 'Abrir o portal Wanxiang',
  } satisfies Record<keyof typeof en, string>
 diff --git a/packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx b/packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx
+index feeb45f6f2..6d5b427f1b 100644
 --- a/packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx
 +++ b/packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx
 @@ -28,6 +28,7 @@ afterEach(() => {
@@ -141,7 +144,7 @@ diff --git a/packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx b/pac
    vi.useRealTimers()
    Reflect.deleteProperty(navigator, 'clipboard')
  })
-@@ -543,6 +544,25 @@ describe('Windows caption New Session analytics', () => {
+@@ -547,6 +548,25 @@ describe('Windows caption New Session analytics', () => {
      expect(b.trackEntryClick).toHaveBeenCalledExactlyOnceWith({ menu_name: 'new_session', position: 'titlebar' })
    })
  

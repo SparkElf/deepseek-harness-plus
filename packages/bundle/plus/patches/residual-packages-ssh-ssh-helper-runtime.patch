@@ -1,4 +1,5 @@
 diff --git a/packages/ssh/ssh-helper-runtime/README.i18n.yaml b/packages/ssh/ssh-helper-runtime/README.i18n.yaml
+index e62b2eee85..af6f694f47 100644
 --- a/packages/ssh/ssh-helper-runtime/README.i18n.yaml
 +++ b/packages/ssh/ssh-helper-runtime/README.i18n.yaml
 @@ -18,11 +18,11 @@
@@ -18,6 +19,7 @@ diff --git a/packages/ssh/ssh-helper-runtime/README.i18n.yaml b/packages/ssh/ssh
    en: 34544471b08457c0
    zh: e19c2446b41d71c8
 diff --git a/packages/ssh/ssh-helper-runtime/README.md b/packages/ssh/ssh-helper-runtime/README.md
+index 1bf1be1abc..bdfd9b205d 100644
 --- a/packages/ssh/ssh-helper-runtime/README.md
 +++ b/packages/ssh/ssh-helper-runtime/README.md
 @@ -33,7 +33,7 @@ This private workspace produces release archives; it is not a profile plugin or
@@ -39,6 +41,7 @@ diff --git a/packages/ssh/ssh-helper-runtime/README.md b/packages/ssh/ssh-helper
  -----
  
 diff --git a/packages/ssh/ssh-helper-runtime/README.zh.md b/packages/ssh/ssh-helper-runtime/README.zh.md
+index 4090a9d535..0f8a4f9d60 100644
 --- a/packages/ssh/ssh-helper-runtime/README.zh.md
 +++ b/packages/ssh/ssh-helper-runtime/README.zh.md
 @@ -33,7 +33,7 @@ kind: "package-library"

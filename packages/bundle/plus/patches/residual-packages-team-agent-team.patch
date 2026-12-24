@@ -1,5 +1,5 @@
 diff --git a/packages/team/agent-team/README.i18n.yaml b/packages/team/agent-team/README.i18n.yaml
-index 16810b5..1cbfdb9 100644
+index 16810b5bf9..1cbfdb9b24 100644
 --- a/packages/team/agent-team/README.i18n.yaml
 +++ b/packages/team/agent-team/README.i18n.yaml
 @@ -15,8 +15,8 @@
@@ -25,6 +25,7 @@ index 16810b5..1cbfdb9 100644
    en: 313ca4b520d4c2d1
    zh: 4c0dc305fd488229
 diff --git a/packages/team/agent-team/README.md b/packages/team/agent-team/README.md
+index b06a7ce8c6..4447ebcabd 100644
 --- a/packages/team/agent-team/README.md
 +++ b/packages/team/agent-team/README.md
 @@ -27,7 +27,7 @@ English | [中文](README.zh.md)
@@ -46,6 +47,7 @@ diff --git a/packages/team/agent-team/README.md b/packages/team/agent-team/READM
  The [Web UI](../../client/ui-agent-team/README.md) displays tasks only. Ordinary subagent navigation owns the member list; task owner labels display the owner's full name, or its Session id when the owner has no name.
  
 diff --git a/packages/team/agent-team/README.zh.md b/packages/team/agent-team/README.zh.md
+index 08aa2f9202..ed787b859b 100644
 --- a/packages/team/agent-team/README.zh.md
 +++ b/packages/team/agent-team/README.zh.md
 @@ -27,7 +27,7 @@ kind: "package-reference"

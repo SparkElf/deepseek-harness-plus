@@ -1,7 +1,8 @@
 diff --git a/packages/util/atomic-write/src/index.ts b/packages/util/atomic-write/src/index.ts
+index 712ff89ad2..07c35ab8f2 100644
 --- a/packages/util/atomic-write/src/index.ts
 +++ b/packages/util/atomic-write/src/index.ts
-@@ -12,6 +12,7 @@
+@@ -6,6 +6,7 @@
   */
  
  import { createHash, randomBytes } from 'node:crypto'
@@ -9,7 +10,7 @@ diff --git a/packages/util/atomic-write/src/index.ts b/packages/util/atomic-writ
  import { lstat, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
  import { dirname } from 'node:path'
  import { setTimeout as wait } from 'node:timers/promises'
-@@ -120,13 +121,39 @@ function holderExited(record: string): boolean {
+@@ -114,13 +115,39 @@ function holderExited(record: string): boolean {
    if (pid === process.pid) return false
    try {
      process.kill(pid, 0)

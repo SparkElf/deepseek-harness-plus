@@ -1,5 +1,6 @@
 diff --git a/packages/client/ui-settings-general/src/client/DesktopWanxiangRow.module.css b/packages/client/ui-settings-general/src/client/DesktopWanxiangRow.module.css
 new file mode 100644
+index 0000000000..d0fc073b49
 --- /dev/null
 +++ b/packages/client/ui-settings-general/src/client/DesktopWanxiangRow.module.css
 @@ -0,0 +1,64 @@
@@ -69,6 +70,7 @@ new file mode 100644
 +}
 diff --git a/packages/client/ui-settings-general/src/client/DesktopWanxiangRow.tsx b/packages/client/ui-settings-general/src/client/DesktopWanxiangRow.tsx
 new file mode 100644
+index 0000000000..b8975cd2f0
 --- /dev/null
 +++ b/packages/client/ui-settings-general/src/client/DesktopWanxiangRow.tsx
 @@ -0,0 +1,98 @@
@@ -171,9 +173,10 @@ new file mode 100644
 +  </div>
 +}
 diff --git a/packages/client/ui-settings-general/src/client/SettingsRoot.tsx b/packages/client/ui-settings-general/src/client/SettingsRoot.tsx
+index 18cd55e3de..f9591e6152 100644
 --- a/packages/client/ui-settings-general/src/client/SettingsRoot.tsx
 +++ b/packages/client/ui-settings-general/src/client/SettingsRoot.tsx
-@@ -74,7 +74,7 @@ function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect
+@@ -64,7 +64,7 @@ function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect
    return (
      <div className={css.overlay} role="presentation">
        <div className={css.mask} aria-hidden="true" onClick={onClose} />
@@ -182,7 +185,7 @@ diff --git a/packages/client/ui-settings-general/src/client/SettingsRoot.tsx b/p
          {/* The four seats stay direct children of the panel and take their
              places from its grid: title and header share the first row, the
              navigation and the active section the second. */}
-@@ -88,6 +88,7 @@ function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect
+@@ -78,6 +78,7 @@ function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect
                  type="button"
                  className={clsx(css.navCell, row.id === active && css.active)}
                  aria-current={row.id === active ? 'true' : undefined}
@@ -191,9 +194,10 @@ diff --git a/packages/client/ui-settings-general/src/client/SettingsRoot.tsx b/p
                  onFocus={(event) => { event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }}
                  onClick={() => { onSelect(row.id) }}
 diff --git a/packages/client/ui-settings-general/src/client/index.ts b/packages/client/ui-settings-general/src/client/index.ts
+index 86a389ff94..2b9b168814 100644
 --- a/packages/client/ui-settings-general/src/client/index.ts
 +++ b/packages/client/ui-settings-general/src/client/index.ts
-@@ -36,9 +36,10 @@ import { compareGroupOrder } from './group-order.ts'
+@@ -31,9 +31,10 @@ import { compareGroupOrder } from './group-order.ts'
  import { createSettingsShellStore } from './shell-store.ts'
  import { SettingsRoot } from './SettingsRoot.tsx'
  import { DesktopUpdateBadge } from './DesktopUpdateIndicator.tsx'
@@ -205,7 +209,7 @@ diff --git a/packages/client/ui-settings-general/src/client/index.ts b/packages/
  import { DesktopUpdateSource } from './desktop-update-source.ts'
  import { CloseLabel, HeaderContent, TriggerContent } from './chrome.tsx'
  import { GeneralSection, type GeneralSectionInjected } from './GeneralSection.tsx'
-@@ -119,7 +120,7 @@ export function apply(ctx: ClientContext): void {
+@@ -114,7 +115,7 @@ export function apply(ctx: ClientContext): void {
    }, CurrentVersionRow))
    ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-settings-general: dictionaries')
    const connection = ctx.get('connection') as ConnectionHandle
@@ -214,7 +218,7 @@ diff --git a/packages/client/ui-settings-general/src/client/index.ts b/packages/
    const desktopUpdate = new DesktopUpdateSource(carrier?.protocolVersion === 1 ? carrier.updates : undefined)
    ctx.effect(() => () => { desktopUpdate.dispose() }, 'ui-settings-general: desktop update carrier')
    const channelBridge = carrier?.protocolVersion === 1 ? carrier.updates?.channels : undefined
-@@ -138,6 +139,18 @@ export function apply(ctx: ClientContext): void {
+@@ -133,6 +134,18 @@ export function apply(ctx: ClientContext): void {
      }, DesktopChannelToast))
    }
  
@@ -234,6 +238,7 @@ diff --git a/packages/client/ui-settings-general/src/client/index.ts b/packages/
      name: 'sidebar.toggle.badge', locale: NS,
      inject: () => ({ hooks: { desktopUpdate: desktopUpdate.store, connectionState: connection.state } }),
 diff --git a/packages/client/ui-settings-general/src/client/locales.ts b/packages/client/ui-settings-general/src/client/locales.ts
+index 22c1167663..b9d648ecf3 100644
 --- a/packages/client/ui-settings-general/src/client/locales.ts
 +++ b/packages/client/ui-settings-general/src/client/locales.ts
 @@ -2,6 +2,20 @@
@@ -257,7 +262,7 @@ diff --git a/packages/client/ui-settings-general/src/client/locales.ts b/package
    'desktop.channel.title': '更新渠道',
    'desktop.channel.description': '正式版适合日常使用；开发版可提前体验新功能，但可能不稳定。',
    'desktop.channel.stable': '正式版',
-@@ -85,6 +99,20 @@ export type SettingsKey = keyof typeof zh
+@@ -84,6 +98,20 @@ export type SettingsKey = keyof typeof zh
  
  /** English dictionary, checked complete against the zh key set. */
  export const en = {
@@ -278,7 +283,7 @@ diff --git a/packages/client/ui-settings-general/src/client/locales.ts b/package
    'desktop.channel.title': 'Update channel',
    'desktop.channel.description': 'Stable is suitable for everyday use. Development offers early access to new features but may be unstable.',
    'desktop.channel.stable': 'Stable',
-@@ -165,6 +193,20 @@ export const en = {
+@@ -163,6 +191,20 @@ export const en = {
  
  /** Japanese copy, checked against the English keys. */
  export const ja = {
@@ -299,7 +304,7 @@ diff --git a/packages/client/ui-settings-general/src/client/locales.ts b/package
    'desktop.channel.title': '更新チャンネル',
    'desktop.channel.description': '安定版は日常的な使用に適しています。開発版では新機能をいち早く試せますが、不安定な場合があります。',
    'desktop.channel.stable': '安定版',
-@@ -245,6 +287,20 @@ export const ja = {
+@@ -242,6 +284,20 @@ export const ja = {
  
  /** Spanish dictionary, checked against the English keys. */
  export const es = {
@@ -320,7 +325,7 @@ diff --git a/packages/client/ui-settings-general/src/client/locales.ts b/package
    'desktop.channel.title': 'Canal de actualizaciones',
    'desktop.channel.description': 'Estable es adecuado para el uso diario. Desarrollo permite probar nuevas funciones antes, pero puede ser inestable.',
    'desktop.channel.stable': 'Estable',
-@@ -325,6 +381,20 @@ export const es = {
+@@ -321,6 +377,20 @@ export const es = {
  
  /** French dictionary, checked against the English keys. */
  export const fr = {
@@ -341,7 +346,7 @@ diff --git a/packages/client/ui-settings-general/src/client/locales.ts b/package
    'desktop.channel.title': 'Canal de mise à jour',
    'desktop.channel.description': 'Stable convient à un usage quotidien. Développement permet de découvrir les nouveautés en avance, mais peut être instable.',
    'desktop.channel.stable': 'Stable',
-@@ -405,6 +475,20 @@ export const fr = {
+@@ -400,6 +470,20 @@ export const fr = {
  
  /** German dictionary, checked against the English keys. */
  export const de = {
@@ -362,7 +367,7 @@ diff --git a/packages/client/ui-settings-general/src/client/locales.ts b/package
    'desktop.channel.title': 'Update-Kanal',
    'desktop.channel.description': 'Stabil eignet sich für den Alltag. Entwicklung bietet frühzeitigen Zugang zu neuen Funktionen, kann aber instabil sein.',
    'desktop.channel.stable': 'Stabil',
-@@ -485,6 +569,20 @@ export const de = {
+@@ -479,6 +563,20 @@ export const de = {
  
  /** Russian dictionary, checked against the English keys. */
  export const ru = {
@@ -383,7 +388,7 @@ diff --git a/packages/client/ui-settings-general/src/client/locales.ts b/package
    'desktop.channel.title': 'Канал обновлений',
    'desktop.channel.description': 'Стабильный канал подходит для повседневного использования. Канал разработки позволяет раньше попробовать новые функции, но может быть нестабильным.',
    'desktop.channel.stable': 'Стабильный',
-@@ -565,6 +663,20 @@ export const ru = {
+@@ -558,6 +656,20 @@ export const ru = {
  
  /** Portuguese dictionary, checked against the English keys. */
  export const pt = {
@@ -405,9 +410,10 @@ diff --git a/packages/client/ui-settings-general/src/client/locales.ts b/package
    'desktop.channel.description': 'Estável é adequado para o uso diário. Desenvolvimento oferece acesso antecipado a novos recursos, mas pode ser instável.',
    'desktop.channel.stable': 'Estável',
 diff --git a/packages/client/ui-settings-general/src/types.ts b/packages/client/ui-settings-general/src/types.ts
+index b2b42f1b2a..d1b935f577 100644
 --- a/packages/client/ui-settings-general/src/types.ts
 +++ b/packages/client/ui-settings-general/src/types.ts
-@@ -74,3 +74,33 @@ export interface DesktopChannelBridge {
+@@ -73,3 +73,33 @@ export interface DesktopChannelBridge {
     */
    subscribe(listener: (state: DesktopChannelState) => void): () => void
  }
@@ -443,6 +449,7 @@ diff --git a/packages/client/ui-settings-general/src/types.ts b/packages/client/
 +}
 diff --git a/packages/client/ui-settings-general/tests/desktop-wanxiang-row.client.spec.tsx b/packages/client/ui-settings-general/tests/desktop-wanxiang-row.client.spec.tsx
 new file mode 100644
+index 0000000000..4a15ec8042
 --- /dev/null
 +++ b/packages/client/ui-settings-general/tests/desktop-wanxiang-row.client.spec.tsx
 @@ -0,0 +1,50 @@

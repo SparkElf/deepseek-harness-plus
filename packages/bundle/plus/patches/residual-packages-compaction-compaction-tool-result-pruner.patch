@@ -1,42 +1,5 @@
-diff --git a/packages/compaction/compaction-tool-result-pruner/README.i18n.yaml b/packages/compaction/compaction-tool-result-pruner/README.i18n.yaml
---- a/packages/compaction/compaction-tool-result-pruner/README.i18n.yaml
-+++ b/packages/compaction/compaction-tool-result-pruner/README.i18n.yaml
-@@ -27,8 +27,11 @@
-   en: 9a357040ff261f6e
-   zh: 7434bb64ca9bd094
- /deepseek-ai-dsh-compaction-tool-result-pruner/use-this-package/when-trimming-runs:
--  en: d72e0074faebe148
--  zh: dfb484a385a7ebbf
-+  en: 8ecf35480de2a589
-+  zh: fca63a5adbc5414b
-+/deepseek-ai-dsh-compaction-tool-result-pruner/use-this-package/deep-shadow-of-old-results:
-+  en: 7fe33d42003da0b2
-+  zh: 5291e8c472084473
- /deepseek-ai-dsh-compaction-tool-result-pruner/understand-the-implementation:
-   en: 57aaa53880042873
-   zh: 667f54624411c37d
-@@ -39,8 +42,8 @@
-   en: 9813749e4f016897
-   zh: f2b2b5d6e5e8977a
- /deepseek-ai-dsh-compaction-tool-result-pruner/understand-the-implementation/source-map:
--  en: 4544e91902960a0e
--  zh: 0b07cb7e3d96267b
-+  en: f1a6a316f1373886
-+  zh: 4a1a118d42666bd1
- /deepseek-ai-dsh-compaction-tool-result-pruner/further-exploration:
-   en: 3253e154e7610bbd
-   zh: ba28c7411fd5c8bb
-@@ -53,6 +56,9 @@
- /deepseek-ai-dsh-compaction-tool-result-pruner/model-experience/pruned-tool-result/what-the-model-sees:
-   en: 8514b5a6586bd65d
-   zh: 2a0648bea6cb81b6
-+/deepseek-ai-dsh-compaction-tool-result-pruner/model-experience/pruned-tool-result/what-the-model-sees/deep-shadowed-tool-result:
-+  en: 04e8112e0f5991b3
-+  zh: 821aa92fc885e8bd
- /deepseek-ai-dsh-compaction-tool-result-pruner/model-experience/pruned-tool-result/token-effect:
-   en: 1b11d405468e8d5d
-   zh: 06dc9aef281c776d
 diff --git a/packages/compaction/compaction-tool-result-pruner/README.md b/packages/compaction/compaction-tool-result-pruner/README.md
+index a29937b812..566c0f3254 100644
 --- a/packages/compaction/compaction-tool-result-pruner/README.md
 +++ b/packages/compaction/compaction-tool-result-pruner/README.md
 @@ -59,6 +59,10 @@ Character counts are Unicode code points, so slicing never splits an emoji pair,
@@ -73,8 +36,9 @@ diff --git a/packages/compaction/compaction-tool-result-pruner/README.md b/packa
 +
  #### Token effect
  
- Each rewritten tool result has at most `thresholdChars` text code points. Pruning itself makes no model call; compaction-basic skips summarization when the remeasured request falls below pressure, otherwise the summarizer reads the pruned surface.
+ Each rewritten tool result has at most `thresholdChars` text code points. Pruning itself makes no model call; compaction-basic skips summarization when the remeasured request falls below pressure, otherwise the summarizer reads the pruned surface. A summary request that does not fit its model is resent with results cut again under compaction-basic's smaller `summaryToolResultLimits`, in that request only.
 diff --git a/packages/compaction/compaction-tool-result-pruner/README.zh.md b/packages/compaction/compaction-tool-result-pruner/README.zh.md
+index ddd19483f4..8823608f51 100644
 --- a/packages/compaction/compaction-tool-result-pruner/README.zh.md
 +++ b/packages/compaction/compaction-tool-result-pruner/README.zh.md
 @@ -59,6 +59,10 @@ kind: "package-reference"
@@ -111,8 +75,9 @@ diff --git a/packages/compaction/compaction-tool-result-pruner/README.zh.md b/pa
 +
  #### Token 影响
  
- 每个已改写工具结果最多包含 `thresholdChars` 个文本码点。剪枝本身不会发起模型调用；重新测量的请求低于压力阈值时，compaction-basic 会跳过摘要，否则摘要器会读取已剪枝的表层。
+ 每个已改写工具结果最多包含 `thresholdChars` 个文本码点。剪枝本身不会发起模型调用；重新测量的请求低于压力阈值时，compaction-basic 会跳过摘要，否则摘要器会读取已剪枝的表层。摘要请求在其模型上放不下时，会按 compaction-basic 更小的 `summaryToolResultLimits` 再次截短结果后重发，只改这一次请求。
 diff --git a/packages/compaction/compaction-tool-result-pruner/src/config.ts b/packages/compaction/compaction-tool-result-pruner/src/config.ts
+index 3a2a376ea3..514ae3f0a5 100644
 --- a/packages/compaction/compaction-tool-result-pruner/src/config.ts
 +++ b/packages/compaction/compaction-tool-result-pruner/src/config.ts
 @@ -6,6 +6,9 @@ import type { ResolvedConfig, ToolResultPruneConfig } from './types.ts'
@@ -126,6 +91,7 @@ diff --git a/packages/compaction/compaction-tool-result-pruner/src/config.ts b/p
  export const DEFAULTS: ResolvedConfig = deepFreeze({
    thresholdChars: 8192,
 diff --git a/packages/compaction/compaction-tool-result-pruner/src/index.ts b/packages/compaction/compaction-tool-result-pruner/src/index.ts
+index 2257b635da..56cc5f0b0b 100644
 --- a/packages/compaction/compaction-tool-result-pruner/src/index.ts
 +++ b/packages/compaction/compaction-tool-result-pruner/src/index.ts
 @@ -13,7 +13,7 @@ import type { Session, SessionEvent, SessionSeq, ToolResultMessage } from '@deep
@@ -146,7 +112,7 @@ diff --git a/packages/compaction/compaction-tool-result-pruner/src/index.ts b/pa
  export type {
    PrunedEntry,
    PruneResult,
-@@ -180,6 +180,64 @@ export class ToolResultPruner extends Service {
+@@ -186,6 +186,64 @@ export class ToolResultPruner extends Service {
      }
      return { pruned, charsRemoved }
    }
@@ -212,6 +178,7 @@ diff --git a/packages/compaction/compaction-tool-result-pruner/src/index.ts b/pa
  
  export default ToolResultPruner
 diff --git a/packages/compaction/compaction-tool-result-pruner/tests/tool-result-pruner.spec.ts b/packages/compaction/compaction-tool-result-pruner/tests/tool-result-pruner.spec.ts
+index 41786ddc92..6dee8c5a64 100644
 --- a/packages/compaction/compaction-tool-result-pruner/tests/tool-result-pruner.spec.ts
 +++ b/packages/compaction/compaction-tool-result-pruner/tests/tool-result-pruner.spec.ts
 @@ -18,6 +18,7 @@ import ToolResultPruner, {
@@ -222,7 +189,7 @@ diff --git a/packages/compaction/compaction-tool-result-pruner/tests/tool-result
    resolveConfig,
  } from '@deepseek-ai/dsh-compaction-tool-result-pruner'
  import type { ToolResultPruneConfig } from '@deepseek-ai/dsh-compaction-tool-result-pruner'
-@@ -292,3 +293,60 @@ describe('ToolResultPruner session transaction', () => {
+@@ -304,3 +305,60 @@ describe('ToolResultPruner session transaction', () => {
      expect(replay.surface.replaceGeneration).toBe(session.surface.replaceGeneration)
    })
  })

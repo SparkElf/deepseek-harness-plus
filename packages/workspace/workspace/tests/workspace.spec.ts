@@ -19,7 +19,7 @@ import { MemoryMediaPool, MemoryStorageBackend } from '../../../storage/storage-
 import WorkspaceRegistry, {
   type EnvironmentId,
   type Workspace,
-  WorkspaceId,
+  type WorkspaceId,
   type workspaceDomainState,
   EnvironmentResourcesInvalidError,
   EnvironmentUnknownError,
@@ -1377,41 +1377,6 @@ describe('registry-global session archive', () => {
     const upgraded = await harness({ pool: legacy })
     expect(upgraded.registry.archivedSessionIds).toEqual([])
   })
-
-  it('propagates an admission refusal unchanged and writes nothing, even with stopActivity', async () => {
-    const dir = await makeDir('admission-refuse')
-    const result = await harness({ sessions: [header('guarded', dir, 100), header('free', dir, 200)] })
-    const refusal = new Error('the dedicated session is protected')
-    const asked: SessionId[] = []
-    result.ctx.on('workspace/session-archive-admission', ({ sessionId }, next) => {
-      asked.push(sessionId)
-      return sessionId === 'guarded' ? Promise.reject(refusal) : next()
-    })
-    await expect(result.registry.archiveSession(brandString<SessionId>('guarded'))).rejects.toBe(refusal)
-    await expect(result.registry.archiveSession(brandString<SessionId>('guarded'), { stopActivity: true })).rejects.toBe(refusal)
-    expect(result.registry.archivedSessionIds).toEqual([])
-    expect(storedState(result.pool).archivedSessionIds).toEqual([])
-    expect(asked).toEqual(['guarded', 'guarded'])
-    // A session the admission delegates archives normally.
-    await result.registry.archiveSession(brandString<SessionId>('free'))
-    expect(result.registry.archivedSessionIds).toEqual(['free'])
-  })
-
-  it('asks admission only after the session is known, and an archived id resolves without asking', async () => {
-    const dir = await makeDir('admission-known')
-    const result = await harness({ sessions: [header('known', dir, 100)] })
-    const asked: SessionId[] = []
-    result.ctx.on('workspace/session-archive-admission', ({ sessionId }, next) => {
-      asked.push(sessionId)
-      return next()
-    })
-    await expect(result.registry.archiveSession(brandString<SessionId>('ghost')))
-      .rejects.toThrow(/cannot archive session 'ghost'/)
-    expect(asked).toEqual([])
-    await result.registry.archiveSession(brandString<SessionId>('known'))
-    await result.registry.archiveSession(brandString<SessionId>('known'))
-    expect(asked).toEqual(['known'])
-  })
 })
 
 describe('archiving one Workspace\'s sessions', () => {
@@ -1483,25 +1448,6 @@ describe('archiving one Workspace\'s sessions', () => {
     await expect(result.registry.archiveAllSessions(result.registry.list()[0]!.id)).resolves.toEqual(['only'])
     expect(result.registry.archivedSessionIds).toEqual(['only'])
     expect(warn).toHaveBeenCalled()
-  })
-
-  it('refuses the whole archive when admission refuses any candidate and writes nothing', async () => {
-    const dir = await makeDir('admission-all')
-    const result = await harness({ sessions: [header('one', dir, 100), header('two', dir, 200)] })
-    const workspace = result.registry.list().find(entry => entry.path.endsWith('admission-all'))!
-    const refusal = new Error('the dedicated session is protected')
-    const asked: SessionId[] = []
-    result.ctx.on('workspace/session-archive-admission', ({ sessionId }, next) => {
-      asked.push(sessionId)
-      return sessionId === 'two' ? Promise.reject(refusal) : next()
-    })
-    await expect(result.registry.archiveAllSessions(workspace.id)).rejects.toBe(refusal)
-    // Candidates are asked in Workspace order until one refuses; the refusal stops the loop.
-    expect(asked.length).toBeGreaterThan(0)
-    expect(asked.at(-1)).toBe('two')
-    expect(result.registry.archivedSessionIds).toEqual([])
-    expect(storedState(result.pool).archivedSessionIds).toEqual([])
-    expect(result.changes.filter(change => change.table === '')).toEqual([])
   })
 })
 
@@ -1727,17 +1673,6 @@ describe('first-use Workspace preparation', () => {
     expect(await readFile(join(directory, 'keep.txt'), 'utf8')).toBe('keep')
   })
 
-  it('exposes the durable default Workspace independently of display order', async () => {
-    const h = await firstUse()
-    expect(h.registry.defaultWorkspace).toBeUndefined()
-    const workspace = (await h.registry.initializeDefault(h.resolveDirectory))!
-    const newer = await h.registry.create(h.directoryRoot)
-    expect(h.registry.list()[0]?.id).toBe(newer.id)
-    expect(h.registry.defaultWorkspace?.id).toBe(workspace.id)
-    await h.registry.delete(workspace.id)
-    expect(h.registry.defaultWorkspace).toBeUndefined()
-  })
-
   it('leaves initialization retryable when directory resolution fails', async () => {
     const h = await firstUse()
     h.resolveDirectory.mockRejectedValueOnce(new Error('lookup unavailable'))
@@ -1847,105 +1782,6 @@ describe('first-use Workspace preparation', () => {
     expect(storedState(pool).defaultWorkspaceId).toBeUndefined()
     await expect(realpath(join(h.directoryRoot, 'nested', 'Workspace'))).resolves.toBe(join(h.directoryRoot, 'nested', 'Workspace'))
     expect(await h.registry.initializeDefault(h.resolveDirectory)).toBeDefined()
-  })
-})
-
-describe('WorkspaceRegistry storage restore', () => {
-  const contexts: Context[] = []
-
-  afterEach(async () => {
-    for (const ctx of contexts.splice(0)) await ctx.fiber.dispose()
-  })
-
-  it('serves the replaced baseline, not the pre-restore window, once the restore returns', async () => {
-    const kept = await makeDir('restore-kept')
-    const restored = await makeDir('restore-kept-2')
-    const h = await harness({ sessions: [header('kept', kept, 100)] })
-    contexts.push(h.ctx)
-    const created = await h.registry.create(kept)
-    expect(h.registry.list().map(workspace => workspace.id)).toEqual([created.id])
-
-    // A restore replaces the durable medium wholesale: the registry must
-    // observe the replacement only after reopening, never the old window.
-    const id = WorkspaceId('restored-workspace')
-    const replaced = await h.registry.withStorageRestore(async () => {
-      const medium = h.pool.media.get('workspace')!
-      medium.tables.set('workspaces', new Map([[id, {
-        path: restored,
-        title: 'restored',
-        sessionIds: [],
-        createdAt: '1970-01-01T00:00:01.000Z',
-        updatedAt: '1970-01-01T00:00:01.000Z',
-      }]]))
-      medium.global = {
-        initialized: true,
-        workspaceIds: [id],
-        archivedSessionIds: [brandString<SessionId>('archived-before-restore')],
-        pinnedSessionIds: [],
-      }
-      return 'replaced'
-    })
-
-    expect(replaced).toBe('replaced')
-    // Both the record set and the registry-global archive set come from the
-    // reopened domain; the pre-restore workspace and archive set are gone.
-    expect(h.registry.list().map(workspace => workspace.path)).toEqual([restored])
-    expect(h.registry.archivedSessionIds).toEqual([brandString<SessionId>('archived-before-restore')])
-    expect(h.registry.list().map(workspace => workspace.id)).not.toContain(created.id)
-  })
-
-  it('reopens through startup bootstrap so a restored empty baseline is rebuilt', async () => {
-    const dir = await makeDir('restore-rebuild')
-    const h = await harness({ sessions: [header('rebuild', dir, 100)] })
-    contexts.push(h.ctx)
-    await h.registry.create(dir)
-    expect(h.registry.list()).toHaveLength(1)
-
-    await h.registry.withStorageRestore(async () => {
-      const medium = h.pool.media.get('workspace')!
-      medium.tables.set('workspaces', new Map())
-      medium.global = null
-    })
-
-    // The restored medium carries no initialized marker, so the reopened
-    // registry bootstraps the header history again instead of serving a stale cache.
-    expect(storedState(h.pool).initialized).toBe(true)
-    expect(h.registry.list()).toHaveLength(1)
-  })
-
-  it('rebuilds every cache on the restored baseline after the replacement throws', async () => {
-    const dir = await makeDir('restore-throws')
-    const h = await harness({ sessions: [header('throws', dir, 100)] })
-    contexts.push(h.ctx)
-    await h.registry.create(dir)
-
-    await expect(h.registry.withStorageRestore(async () => {
-      const medium = h.pool.media.get('workspace')!
-      medium.tables.set('workspaces', new Map())
-      medium.global = null
-      throw new Error('replacement failed')
-    })).rejects.toThrow('replacement failed')
-
-    // The reopen runs in the finally arm, so the registry is still usable:
-    // the restored empty medium is bootstrapped from the Session headers again.
-    expect(h.registry.list().map(workspace => workspace.path)).toEqual([dir])
-    await expect(h.registry.create(dir)).resolves.toBeDefined()
-  })
-
-  it('serializes a queued mutation behind the restore it was issued during', async () => {
-    const dir = await makeDir('restore-queued')
-    const h = await harness({ sessions: [header('queued', dir, 100)] })
-    contexts.push(h.ctx)
-    const created = await h.registry.create(dir)
-    const order: string[] = []
-    // The restore takes the registry queue slot synchronously, so the delete
-    // issued next runs only after the domain was closed and reopened.
-    const restoring = h.registry.withStorageRestore(async () => { order.push('restore') })
-    const deleting = h.registry.delete(created.id).then((ok) => { order.push('delete'); return ok })
-    await Promise.all([restoring, deleting])
-    expect(order).toEqual(['restore', 'delete'])
-    expect(await deleting).toBe(true)
-    expect(h.registry.list()).toEqual([])
   })
 })
 

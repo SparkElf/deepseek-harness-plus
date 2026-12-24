@@ -1,4 +1,5 @@
 diff --git a/packages/sandbox/sandbox-windows-acl/README.i18n.yaml b/packages/sandbox/sandbox-windows-acl/README.i18n.yaml
+index 94a3e37675..7aed8df46c 100644
 --- a/packages/sandbox/sandbox-windows-acl/README.i18n.yaml
 +++ b/packages/sandbox/sandbox-windows-acl/README.i18n.yaml
 @@ -27,8 +27,8 @@
@@ -13,6 +14,7 @@ diff --git a/packages/sandbox/sandbox-windows-acl/README.i18n.yaml b/packages/sa
    en: c2cde86c85c2c619
    zh: a29a114e591f9d3f
 diff --git a/packages/sandbox/sandbox-windows-acl/README.md b/packages/sandbox/sandbox-windows-acl/README.md
+index 732ca20a35..ae8bd9671f 100644
 --- a/packages/sandbox/sandbox-windows-acl/README.md
 +++ b/packages/sandbox/sandbox-windows-acl/README.md
 @@ -79,7 +79,7 @@ A denial this backend cannot explain is diagnosed by the `diagnose-windows-sandb
@@ -25,6 +27,7 @@ diff --git a/packages/sandbox/sandbox-windows-acl/README.md b/packages/sandbox/s
  Inspection visits the requested object and each ancestor through the filesystem root. Each ACL observation's `path` identifies the inspected object; the classification's `details.packageObjects` lists objects carrying package allow ACEs without establishing the cause of the original failure. Each package removal is verified per object by comparing the recorded own ACEs with the re-read DACL, so a deny that shares the removed allow's SID remains visible in the verification details.
  
 diff --git a/packages/sandbox/sandbox-windows-acl/README.zh.md b/packages/sandbox/sandbox-windows-acl/README.zh.md
+index ad9de70659..962c5e5f4c 100644
 --- a/packages/sandbox/sandbox-windows-acl/README.zh.md
 +++ b/packages/sandbox/sandbox-windows-acl/README.zh.md
 @@ -81,7 +81,7 @@ rmSync(tempDir, { recursive: true, force: true })

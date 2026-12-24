@@ -1,6 +1,6 @@
 diff --git a/apps/desktop/branding/plus/brand.json b/apps/desktop/branding/plus/brand.json
 new file mode 100644
-index 0000000..cb3d9aa
+index 0000000000..cb3d9aa787
 --- /dev/null
 +++ b/apps/desktop/branding/plus/brand.json
 @@ -0,0 +1,71 @@
@@ -2901,7 +2901,7 @@ HcmV?d00001
 
 diff --git a/apps/desktop/branding/plus/src/icon.svg b/apps/desktop/branding/plus/src/icon.svg
 new file mode 100644
-index 0000000..bcc6b85
+index 0000000000..bcc6b859ac
 --- /dev/null
 +++ b/apps/desktop/branding/plus/src/icon.svg
 @@ -0,0 +1,10 @@
@@ -2917,7 +2917,7 @@ index 0000000..bcc6b85
 +</svg>
 diff --git a/apps/desktop/branding/plus/src/installer-brand-dark.svg b/apps/desktop/branding/plus/src/installer-brand-dark.svg
 new file mode 100644
-index 0000000..e547eaa
+index 0000000000..e547eaaa64
 --- /dev/null
 +++ b/apps/desktop/branding/plus/src/installer-brand-dark.svg
 @@ -0,0 +1,15 @@
@@ -2938,7 +2938,7 @@ index 0000000..e547eaa
 +</svg>
 diff --git a/apps/desktop/branding/plus/src/installer-brand.svg b/apps/desktop/branding/plus/src/installer-brand.svg
 new file mode 100644
-index 0000000..fab33c1
+index 0000000000..fab33c15fb
 --- /dev/null
 +++ b/apps/desktop/branding/plus/src/installer-brand.svg
 @@ -0,0 +1,15 @@
@@ -2959,7 +2959,7 @@ index 0000000..fab33c1
 +</svg>
 diff --git a/apps/desktop/branding/plus/src/tray.svg b/apps/desktop/branding/plus/src/tray.svg
 new file mode 100644
-index 0000000..0b62c4d
+index 0000000000..0b62c4d5ba
 --- /dev/null
 +++ b/apps/desktop/branding/plus/src/tray.svg
 @@ -0,0 +1,10 @@
@@ -2975,7 +2975,7 @@ index 0000000..0b62c4d
 +</svg>
 diff --git a/apps/desktop/branding/plus/src/uninstaller-sidebar.svg b/apps/desktop/branding/plus/src/uninstaller-sidebar.svg
 new file mode 100644
-index 0000000..755b669
+index 0000000000..755b669105
 --- /dev/null
 +++ b/apps/desktop/branding/plus/src/uninstaller-sidebar.svg
 @@ -0,0 +1,14 @@
@@ -2995,7 +2995,7 @@ index 0000000..755b669
 +</svg>
 diff --git a/apps/desktop/branding/plus/src/welcome-brand.svg b/apps/desktop/branding/plus/src/welcome-brand.svg
 new file mode 100644
-index 0000000..e5b5512
+index 0000000000..e5b5512229
 --- /dev/null
 +++ b/apps/desktop/branding/plus/src/welcome-brand.svg
 @@ -0,0 +1,17 @@

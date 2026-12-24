@@ -1,5 +1,6 @@
 diff --git a/packages/web/web-search-perplexity/README.i18n.yaml b/packages/web/web-search-perplexity/README.i18n.yaml
 new file mode 100644
+index 0000000000..8b43a7d75a
 --- /dev/null
 +++ b/packages/web/web-search-perplexity/README.i18n.yaml
 @@ -0,0 +1,82 @@
@@ -87,6 +88,7 @@ new file mode 100644
 +  zh: ab991807ddf2f470
 diff --git a/packages/web/web-search-perplexity/README.md b/packages/web/web-search-perplexity/README.md
 new file mode 100644
+index 0000000000..cc4142e7e8
 --- /dev/null
 +++ b/packages/web/web-search-perplexity/README.md
 @@ -0,0 +1,166 @@
@@ -258,6 +260,7 @@ new file mode 100644
 +</details>
 diff --git a/packages/web/web-search-perplexity/README.zh.md b/packages/web/web-search-perplexity/README.zh.md
 new file mode 100644
+index 0000000000..e5738e506b
 --- /dev/null
 +++ b/packages/web/web-search-perplexity/README.zh.md
 @@ -0,0 +1,167 @@
@@ -430,6 +433,7 @@ new file mode 100644
 +</details>
 diff --git a/packages/web/web-search-perplexity/locale/de.json b/packages/web/web-search-perplexity/locale/de.json
 new file mode 100644
+index 0000000000..7735849278
 --- /dev/null
 +++ b/packages/web/web-search-perplexity/locale/de.json
 @@ -0,0 +1,6 @@
@@ -441,6 +445,7 @@ new file mode 100644
 +}
 diff --git a/packages/web/web-search-perplexity/locale/en.json b/packages/web/web-search-perplexity/locale/en.json
 new file mode 100644
+index 0000000000..301fb63b6e
 --- /dev/null
 +++ b/packages/web/web-search-perplexity/locale/en.json
 @@ -0,0 +1,6 @@
@@ -452,6 +457,7 @@ new file mode 100644
 +}
 diff --git a/packages/web/web-search-perplexity/locale/es.json b/packages/web/web-search-perplexity/locale/es.json
 new file mode 100644
+index 0000000000..8169d399bb
 --- /dev/null
 +++ b/packages/web/web-search-perplexity/locale/es.json
 @@ -0,0 +1,6 @@
@@ -463,6 +469,7 @@ new file mode 100644
 +}
 diff --git a/packages/web/web-search-perplexity/locale/fr.json b/packages/web/web-search-perplexity/locale/fr.json
 new file mode 100644
+index 0000000000..23a2bf569e
 --- /dev/null
 +++ b/packages/web/web-search-perplexity/locale/fr.json
 @@ -0,0 +1,6 @@
@@ -474,6 +481,7 @@ new file mode 100644
 +}
 diff --git a/packages/web/web-search-perplexity/locale/ja.json b/packages/web/web-search-perplexity/locale/ja.json
 new file mode 100644
+index 0000000000..6708e427ff
 --- /dev/null
 +++ b/packages/web/web-search-perplexity/locale/ja.json
 @@ -0,0 +1,6 @@
@@ -485,6 +493,7 @@ new file mode 100644
 +}
 diff --git a/packages/web/web-search-perplexity/locale/pt.json b/packages/web/web-search-perplexity/locale/pt.json
 new file mode 100644
+index 0000000000..eef7d7dde0
 --- /dev/null
 +++ b/packages/web/web-search-perplexity/locale/pt.json
 @@ -0,0 +1,6 @@
@@ -496,6 +505,7 @@ new file mode 100644
 +}
 diff --git a/packages/web/web-search-perplexity/locale/ru.json b/packages/web/web-search-perplexity/locale/ru.json
 new file mode 100644
+index 0000000000..0b52e8814a
 --- /dev/null
 +++ b/packages/web/web-search-perplexity/locale/ru.json
 @@ -0,0 +1,6 @@
@@ -507,6 +517,7 @@ new file mode 100644
 +}
 diff --git a/packages/web/web-search-perplexity/locale/zh.json b/packages/web/web-search-perplexity/locale/zh.json
 new file mode 100644
+index 0000000000..f0b6173c63
 --- /dev/null
 +++ b/packages/web/web-search-perplexity/locale/zh.json
 @@ -0,0 +1,6 @@
@@ -518,6 +529,7 @@ new file mode 100644
 +}
 diff --git a/packages/web/web-search-perplexity/package.json b/packages/web/web-search-perplexity/package.json
 new file mode 100644
+index 0000000000..5424554d90
 --- /dev/null
 +++ b/packages/web/web-search-perplexity/package.json
 @@ -0,0 +1,48 @@
@@ -571,6 +583,7 @@ new file mode 100644
 +}
 diff --git a/packages/web/web-search-perplexity/src/index.ts b/packages/web/web-search-perplexity/src/index.ts
 new file mode 100644
+index 0000000000..5584658093
 --- /dev/null
 +++ b/packages/web/web-search-perplexity/src/index.ts
 @@ -0,0 +1,62 @@
@@ -638,6 +651,7 @@ new file mode 100644
 +}
 diff --git a/packages/web/web-search-perplexity/src/provider.ts b/packages/web/web-search-perplexity/src/provider.ts
 new file mode 100644
+index 0000000000..284174aec3
 --- /dev/null
 +++ b/packages/web/web-search-perplexity/src/provider.ts
 @@ -0,0 +1,167 @@
@@ -810,6 +824,7 @@ new file mode 100644
 +/* jscpd:ignore-end */
 diff --git a/packages/web/web-search-perplexity/src/types.ts b/packages/web/web-search-perplexity/src/types.ts
 new file mode 100644
+index 0000000000..822c5db379
 --- /dev/null
 +++ b/packages/web/web-search-perplexity/src/types.ts
 @@ -0,0 +1,35 @@
@@ -850,6 +865,7 @@ new file mode 100644
 +}
 diff --git a/packages/web/web-search-perplexity/tests/egress.spec.ts b/packages/web/web-search-perplexity/tests/egress.spec.ts
 new file mode 100644
+index 0000000000..542cb1db48
 --- /dev/null
 +++ b/packages/web/web-search-perplexity/tests/egress.spec.ts
 @@ -0,0 +1,40 @@
@@ -895,6 +911,7 @@ new file mode 100644
 +})
 diff --git a/packages/web/web-search-perplexity/tests/perplexity.e2e.ts b/packages/web/web-search-perplexity/tests/perplexity.e2e.ts
 new file mode 100644
+index 0000000000..ccbae206d3
 --- /dev/null
 +++ b/packages/web/web-search-perplexity/tests/perplexity.e2e.ts
 @@ -0,0 +1,23 @@
@@ -923,6 +940,7 @@ new file mode 100644
 +})
 diff --git a/packages/web/web-search-perplexity/tests/perplexity.spec.ts b/packages/web/web-search-perplexity/tests/perplexity.spec.ts
 new file mode 100644
+index 0000000000..4090524771
 --- /dev/null
 +++ b/packages/web/web-search-perplexity/tests/perplexity.spec.ts
 @@ -0,0 +1,243 @@
@@ -1171,6 +1189,7 @@ new file mode 100644
 +})
 diff --git a/packages/web/web-search-perplexity/tsconfig.json b/packages/web/web-search-perplexity/tsconfig.json
 new file mode 100644
+index 0000000000..bcab1fb0c8
 --- /dev/null
 +++ b/packages/web/web-search-perplexity/tsconfig.json
 @@ -0,0 +1,30 @@

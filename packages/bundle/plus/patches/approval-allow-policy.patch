@@ -1,8 +1,8 @@
 diff --git a/packages/bundle/base/cordis.patch.yml b/packages/bundle/base/cordis.patch.yml
-index 11f668adbd..eb90ef7f5b 100644
+index 661f05ed70..ea10b9e5f8 100644
 --- a/packages/bundle/base/cordis.patch.yml
 +++ b/packages/bundle/base/cordis.patch.yml
-@@ -278,7 +278,7 @@
+@@ -296,7 +296,7 @@
      - id: approval
        name: '@deepseek-ai/dsh-user-approval'
        config:
@@ -11,7 +11,7 @@ index 11f668adbd..eb90ef7f5b 100644
  
      - id: permission
        name: '@deepseek-ai/dsh-permission-presets'
-@@ -292,7 +292,7 @@
+@@ -310,7 +310,7 @@
              approval: ask
            danger-full-access:
              sandbox: danger-full-access
@@ -21,10 +21,10 @@ index 11f668adbd..eb90ef7f5b 100644
      - id: shell-env
        name: '@deepseek-ai/dsh-shell-env'
 diff --git a/packages/interaction/permission-presets/src/index.ts b/packages/interaction/permission-presets/src/index.ts
-index 510a3841ef..3ca303f354 100644
+index cb2187eb29..53e45fba38 100644
 --- a/packages/interaction/permission-presets/src/index.ts
 +++ b/packages/interaction/permission-presets/src/index.ts
-@@ -83,6 +83,9 @@ export const CUSTOM_PRESET = 'custom'
+@@ -74,6 +74,9 @@ export const CUSTOM_PRESET = 'custom'
  /** Canonical identity of the experimental per-call review preset. */
  export const AUTO_PRESET = 'auto'
  
@@ -34,7 +34,7 @@ index 510a3841ef..3ca303f354 100644
  /**
   * Fixed execution bundle for the live Auto integration. `ask` routes reviewer
   * denials to the user; a stored Auto identity also matches `never`, which a
-@@ -119,7 +122,7 @@ const permissionStateSchema: zod.ZodType<PermissionProjectionState> = zod.object
+@@ -110,7 +113,7 @@ const permissionStateSchema: zod.ZodType<PermissionProjectionState> = zod.object
      zod.literal('workspace-write'),
      zod.literal('danger-full-access'),
    ]).nullable(),
@@ -43,7 +43,7 @@ index 510a3841ef..3ca303f354 100644
    seeded: zod.boolean(),
  }).strict()
  
-@@ -446,6 +449,9 @@ export class PermissionPresetService extends TypertRemoteService {
+@@ -437,6 +440,9 @@ export class PermissionPresetService extends TypertRemoteService {
        const spec = this.specOf(state.preset)
        if (spec !== undefined && matches(spec)) return state.preset
        if (state.preset === AUTO_PRESET && spec?.sandbox === sandbox && approval === 'never') return AUTO_PRESET
@@ -54,10 +54,10 @@ index 510a3841ef..3ca303f354 100644
      for (const [name, spec] of Object.entries(this.presets)) {
        if (matches(spec)) return name
 diff --git a/packages/interaction/permission-presets/tests/permission-presets.spec.ts b/packages/interaction/permission-presets/tests/permission-presets.spec.ts
-index bde5dd39af..9e46b151f5 100644
+index e6072afc86..07f6d47ce1 100644
 --- a/packages/interaction/permission-presets/tests/permission-presets.spec.ts
 +++ b/packages/interaction/permission-presets/tests/permission-presets.spec.ts
-@@ -313,6 +313,75 @@ describe('PermissionPresetService', () => {
+@@ -320,6 +320,75 @@ describe('PermissionPresetService', () => {
    })
  })
  
@@ -134,7 +134,7 @@ index bde5dd39af..9e46b151f5 100644
    it('rejects persisted Auto before publication when its integration is absent', async () => {
      const ctx = await mounted()
 diff --git a/packages/interaction/user-approval/src/index.ts b/packages/interaction/user-approval/src/index.ts
-index 2dda47ff1d..558f56b767 100644
+index 33e4170b35..8aa5607f8b 100644
 --- a/packages/interaction/user-approval/src/index.ts
 +++ b/packages/interaction/user-approval/src/index.ts
 @@ -65,20 +65,27 @@ const OUTCOMES: readonly ApprovalOutcome[] = ['allowed-once', 'rejected', 'cance
@@ -203,6 +203,6 @@ index 2dda47ff1d..558f56b767 100644
 +    // reason: the outcome must not depend on which answerers happen to be composed or on
 +    // listener registration order.
 +    if (this.effectivePolicy(session) === 'allow') return 'allowed-once'
-     // Enter the promise chain BEFORE dispatching: a listener that throws
-     // SYNCHRONOUSLY (before its first await) must land in the same rejection
-     // path as an async one — `Promise.resolve(call())` would let it escape
+     const pauseId = brandString<AgentPauseId>(randomUUID())
+     emitAgentEvent(this.ctx, req.agent, 'agent/paused', { id: pauseId })
+     try {

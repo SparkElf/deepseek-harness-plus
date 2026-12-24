@@ -1,5 +1,6 @@
 diff --git a/packages/e2b/README.i18n.yaml b/packages/e2b/README.i18n.yaml
 new file mode 100644
+index 0000000000..39c14a11c6
 --- /dev/null
 +++ b/packages/e2b/README.i18n.yaml
 @@ -0,0 +1,25 @@

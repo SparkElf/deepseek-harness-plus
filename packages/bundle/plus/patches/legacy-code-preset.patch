@@ -1,4 +1,5 @@
 diff --git a/packages/api/session-controller/src/agent.ts b/packages/api/session-controller/src/agent.ts
+index bf764c7273..c1e4dbaa01 100644
 --- a/packages/api/session-controller/src/agent.ts
 +++ b/packages/api/session-controller/src/agent.ts
 @@ -14,6 +14,9 @@ import { SessionQueryError, type SessionObservation } from '@deepseek-ai/dsh-ses
@@ -147,6 +148,7 @@ diff --git a/packages/api/session-controller/src/agent.ts b/packages/api/session
        setup: composition.setup,
      })).agent
 diff --git a/packages/api/session-controller/tests/agent.host.spec.ts b/packages/api/session-controller/tests/agent.host.spec.ts
+index 18c3571050..d2f224940a 100644
 --- a/packages/api/session-controller/tests/agent.host.spec.ts
 +++ b/packages/api/session-controller/tests/agent.host.spec.ts
 @@ -13,6 +13,7 @@ import SessionStore from '@deepseek-ai/dsh-session-store'
@@ -217,9 +219,10 @@ diff --git a/packages/api/session-controller/tests/agent.host.spec.ts b/packages
 +  })
  })
 diff --git a/packages/client/ui-agent-preset/src/client/AgentPresetLabel.tsx b/packages/client/ui-agent-preset/src/client/AgentPresetLabel.tsx
+index 5a50bef3fe..708373cce3 100644
 --- a/packages/client/ui-agent-preset/src/client/AgentPresetLabel.tsx
 +++ b/packages/client/ui-agent-preset/src/client/AgentPresetLabel.tsx
-@@ -22,6 +22,8 @@ import type { AgentPresetSettingsState } from './settings-store.ts'
+@@ -16,6 +16,8 @@ import type { AgentPresetSettingsState } from './settings-store.ts'
  import { presetDisplayText } from './locales.ts'
  import css from './AgentPresetLabel.module.css'
  
@@ -228,10 +231,10 @@ diff --git a/packages/client/ui-agent-preset/src/client/AgentPresetLabel.tsx b/p
  /** Registration-side business face for the header label. */
  export interface AgentPresetLabelInjected {
    hooks: {
-@@ -64,10 +66,11 @@ export function AgentPresetLabel({
- 
-   const option = options.find(entry => entry.id === preset)
-   const text = option === undefined ? undefined : presetDisplayText(option, t)
+@@ -78,10 +80,11 @@ export function AgentPresetLabel({
+   } else if (rosterFailed && sessionLabel?.preset === preset && sessionLabel.source !== null) {
+     text = presetDisplayText(sessionLabel.source, t)
+   }
 +  const name = text?.name ?? (preset === LEGACY_PTC_PRESET ? t('presetPtcName') : preset)
    return (
      <span className={css.label} title={text?.description ?? t('headerHint')}>
@@ -242,9 +245,10 @@ diff --git a/packages/client/ui-agent-preset/src/client/AgentPresetLabel.tsx b/p
    )
  }
 diff --git a/packages/client/ui-agent-preset/tests/components.client.spec.tsx b/packages/client/ui-agent-preset/tests/components.client.spec.tsx
+index b4de203e52..36b86d8d39 100644
 --- a/packages/client/ui-agent-preset/tests/components.client.spec.tsx
 +++ b/packages/client/ui-agent-preset/tests/components.client.spec.tsx
-@@ -59,6 +59,7 @@ function renderSeat(
+@@ -60,6 +60,7 @@ function renderSeat(
    session?: { id: string; retainInfo: SessionRetainInfo | undefined },
    enabled = true,
    responsive: ResponsiveHookOptions = {},
@@ -252,7 +256,7 @@ diff --git a/packages/client/ui-agent-preset/tests/components.client.spec.tsx b/
  ) {
    const store = createSnapshotStore<AgentPresetSeatState>({ ...SEAT_READY, ...state })
    const developerTools = createSnapshotStore(enabled)
-@@ -80,9 +81,10 @@ function renderSeat(
+@@ -81,9 +82,10 @@ function renderSeat(
        ? useSessionRetainInfo
        : <Selected,>(selector: (value: SessionRetainInfo | undefined) => Selected) => selector(session.retainInfo),
      t: translate,
@@ -264,7 +268,7 @@ diff --git a/packages/client/ui-agent-preset/tests/components.client.spec.tsx b/
  }
  
  /** One Session summary as the composer chip and the header label read it. */
-@@ -257,6 +259,17 @@ describe('the new-session chip', () => {
+@@ -259,6 +261,17 @@ describe('the new-session chip', () => {
      expect(screen.getByText('mine')).toBeTruthy()
    })
  
@@ -282,7 +286,7 @@ diff --git a/packages/client/ui-agent-preset/tests/components.client.spec.tsx b/
    it('closes the picker immediately when developer tools turn off without changing the staged preset', () => {
      const actions = renderSeat()
      fireEvent.click(screen.getByRole('button'))
-@@ -680,6 +693,12 @@ describe('the session-header label', () => {
+@@ -682,6 +695,12 @@ describe('the session-header label', () => {
      expect(screen.getByTitle(en.headerHint).textContent).toBe('mine')
    })
  

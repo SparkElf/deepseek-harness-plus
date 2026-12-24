@@ -1,5 +1,6 @@
 diff --git a/packages/e2b/e2b/README.i18n.yaml b/packages/e2b/e2b/README.i18n.yaml
 new file mode 100644
+index 0000000000..ca65974821
 --- /dev/null
 +++ b/packages/e2b/e2b/README.i18n.yaml
 @@ -0,0 +1,64 @@
@@ -69,6 +70,7 @@ new file mode 100644
 +  zh: 699b9bd3f1852296
 diff --git a/packages/e2b/e2b/README.md b/packages/e2b/e2b/README.md
 new file mode 100644
+index 0000000000..08ee73f830
 --- /dev/null
 +++ b/packages/e2b/e2b/README.md
 @@ -0,0 +1,145 @@
@@ -219,6 +221,7 @@ new file mode 100644
 +</details>
 diff --git a/packages/e2b/e2b/README.zh.md b/packages/e2b/e2b/README.zh.md
 new file mode 100644
+index 0000000000..a874be904d
 --- /dev/null
 +++ b/packages/e2b/e2b/README.zh.md
 @@ -0,0 +1,146 @@
@@ -370,6 +373,7 @@ new file mode 100644
 +</details>
 diff --git a/packages/e2b/e2b/locale/de.json b/packages/e2b/e2b/locale/de.json
 new file mode 100644
+index 0000000000..6217e6377f
 --- /dev/null
 +++ b/packages/e2b/e2b/locale/de.json
 @@ -0,0 +1,6 @@
@@ -381,6 +385,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/e2b/locale/en.json b/packages/e2b/e2b/locale/en.json
 new file mode 100644
+index 0000000000..e8eaa07be5
 --- /dev/null
 +++ b/packages/e2b/e2b/locale/en.json
 @@ -0,0 +1,6 @@
@@ -392,6 +397,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/e2b/locale/es.json b/packages/e2b/e2b/locale/es.json
 new file mode 100644
+index 0000000000..6f56015032
 --- /dev/null
 +++ b/packages/e2b/e2b/locale/es.json
 @@ -0,0 +1,6 @@
@@ -403,6 +409,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/e2b/locale/fr.json b/packages/e2b/e2b/locale/fr.json
 new file mode 100644
+index 0000000000..2221938469
 --- /dev/null
 +++ b/packages/e2b/e2b/locale/fr.json
 @@ -0,0 +1,6 @@
@@ -414,6 +421,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/e2b/locale/ja.json b/packages/e2b/e2b/locale/ja.json
 new file mode 100644
+index 0000000000..d0b5096d72
 --- /dev/null
 +++ b/packages/e2b/e2b/locale/ja.json
 @@ -0,0 +1,6 @@
@@ -425,6 +433,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/e2b/locale/pt.json b/packages/e2b/e2b/locale/pt.json
 new file mode 100644
+index 0000000000..97f5a6ceb4
 --- /dev/null
 +++ b/packages/e2b/e2b/locale/pt.json
 @@ -0,0 +1,6 @@
@@ -436,6 +445,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/e2b/locale/ru.json b/packages/e2b/e2b/locale/ru.json
 new file mode 100644
+index 0000000000..de0c89ad53
 --- /dev/null
 +++ b/packages/e2b/e2b/locale/ru.json
 @@ -0,0 +1,6 @@
@@ -447,6 +457,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/e2b/locale/zh.json b/packages/e2b/e2b/locale/zh.json
 new file mode 100644
+index 0000000000..408bb60f95
 --- /dev/null
 +++ b/packages/e2b/e2b/locale/zh.json
 @@ -0,0 +1,6 @@
@@ -458,6 +469,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/e2b/package.json b/packages/e2b/e2b/package.json
 new file mode 100644
+index 0000000000..75ed90ea0e
 --- /dev/null
 +++ b/packages/e2b/e2b/package.json
 @@ -0,0 +1,62 @@
@@ -525,6 +537,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/e2b/src/api-url.ts b/packages/e2b/e2b/src/api-url.ts
 new file mode 100644
+index 0000000000..6d113ea581
 --- /dev/null
 +++ b/packages/e2b/e2b/src/api-url.ts
 @@ -0,0 +1,26 @@
@@ -556,6 +569,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/e2b/src/index.ts b/packages/e2b/e2b/src/index.ts
 new file mode 100644
+index 0000000000..4333fdc431
 --- /dev/null
 +++ b/packages/e2b/e2b/src/index.ts
 @@ -0,0 +1,191 @@
@@ -752,6 +766,7 @@ new file mode 100644
 +export default E2BRuntime
 diff --git a/packages/e2b/e2b/tests/composition.e2e.ts b/packages/e2b/e2b/tests/composition.e2e.ts
 new file mode 100644
+index 0000000000..01b418a48d
 --- /dev/null
 +++ b/packages/e2b/e2b/tests/composition.e2e.ts
 @@ -0,0 +1,189 @@
@@ -946,6 +961,7 @@ new file mode 100644
 +})
 diff --git a/packages/e2b/e2b/tests/e2b.spec.ts b/packages/e2b/e2b/tests/e2b.spec.ts
 new file mode 100644
+index 0000000000..e1007dfbef
 --- /dev/null
 +++ b/packages/e2b/e2b/tests/e2b.spec.ts
 @@ -0,0 +1,238 @@
@@ -1189,6 +1205,7 @@ new file mode 100644
 +})
 diff --git a/packages/e2b/e2b/tests/egress.spec.ts b/packages/e2b/e2b/tests/egress.spec.ts
 new file mode 100644
+index 0000000000..0bbaca9aa7
 --- /dev/null
 +++ b/packages/e2b/e2b/tests/egress.spec.ts
 @@ -0,0 +1,75 @@
@@ -1269,6 +1286,7 @@ new file mode 100644
 +})
 diff --git a/packages/e2b/e2b/tests/fixtures/composition/bin.ts b/packages/e2b/e2b/tests/fixtures/composition/bin.ts
 new file mode 100644
+index 0000000000..7542072854
 --- /dev/null
 +++ b/packages/e2b/e2b/tests/fixtures/composition/bin.ts
 @@ -0,0 +1,205 @@
@@ -1479,6 +1497,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/e2b/tests/fixtures/composition/cordis.yml b/packages/e2b/e2b/tests/fixtures/composition/cordis.yml
 new file mode 100644
+index 0000000000..6177630e25
 --- /dev/null
 +++ b/packages/e2b/e2b/tests/fixtures/composition/cordis.yml
 @@ -0,0 +1,60 @@
@@ -1544,6 +1563,7 @@ new file mode 100644
 +        killGraceMs: 500
 diff --git a/packages/e2b/e2b/tests/fixtures/composition/fixture-lsp.mjs b/packages/e2b/e2b/tests/fixtures/composition/fixture-lsp.mjs
 new file mode 100644
+index 0000000000..dc4f7bb219
 --- /dev/null
 +++ b/packages/e2b/e2b/tests/fixtures/composition/fixture-lsp.mjs
 @@ -0,0 +1,85 @@
@@ -1634,6 +1654,7 @@ new file mode 100644
 +})
 diff --git a/packages/e2b/e2b/tsconfig.json b/packages/e2b/e2b/tsconfig.json
 new file mode 100644
+index 0000000000..49a7dbb012
 --- /dev/null
 +++ b/packages/e2b/e2b/tsconfig.json
 @@ -0,0 +1,30 @@

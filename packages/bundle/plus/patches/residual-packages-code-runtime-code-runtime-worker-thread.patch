@@ -1,5 +1,6 @@
 diff --git a/packages/code-runtime/code-runtime-worker-thread/README.i18n.yaml b/packages/code-runtime/code-runtime-worker-thread/README.i18n.yaml
 new file mode 100644
+index 0000000000..26195c9ed6
 --- /dev/null
 +++ b/packages/code-runtime/code-runtime-worker-thread/README.i18n.yaml
 @@ -0,0 +1,70 @@
@@ -75,6 +76,7 @@ new file mode 100644
 +  zh: 3bb0c20c93f16f98
 diff --git a/packages/code-runtime/code-runtime-worker-thread/README.md b/packages/code-runtime/code-runtime-worker-thread/README.md
 new file mode 100644
+index 0000000000..55b59274a0
 --- /dev/null
 +++ b/packages/code-runtime/code-runtime-worker-thread/README.md
 @@ -0,0 +1,156 @@
@@ -236,6 +238,7 @@ new file mode 100644
 +</details>
 diff --git a/packages/code-runtime/code-runtime-worker-thread/README.zh.md b/packages/code-runtime/code-runtime-worker-thread/README.zh.md
 new file mode 100644
+index 0000000000..1de44d5547
 --- /dev/null
 +++ b/packages/code-runtime/code-runtime-worker-thread/README.zh.md
 @@ -0,0 +1,157 @@
@@ -398,6 +401,7 @@ new file mode 100644
 +</details>
 diff --git a/packages/code-runtime/code-runtime-worker-thread/locale/de.json b/packages/code-runtime/code-runtime-worker-thread/locale/de.json
 new file mode 100644
+index 0000000000..8a78bd1410
 --- /dev/null
 +++ b/packages/code-runtime/code-runtime-worker-thread/locale/de.json
 @@ -0,0 +1,6 @@
@@ -409,6 +413,7 @@ new file mode 100644
 +}
 diff --git a/packages/code-runtime/code-runtime-worker-thread/locale/en.json b/packages/code-runtime/code-runtime-worker-thread/locale/en.json
 new file mode 100644
+index 0000000000..b5f8a1c1b9
 --- /dev/null
 +++ b/packages/code-runtime/code-runtime-worker-thread/locale/en.json
 @@ -0,0 +1,6 @@
@@ -420,6 +425,7 @@ new file mode 100644
 +}
 diff --git a/packages/code-runtime/code-runtime-worker-thread/locale/es.json b/packages/code-runtime/code-runtime-worker-thread/locale/es.json
 new file mode 100644
+index 0000000000..5e65f88d1a
 --- /dev/null
 +++ b/packages/code-runtime/code-runtime-worker-thread/locale/es.json
 @@ -0,0 +1,6 @@
@@ -431,6 +437,7 @@ new file mode 100644
 +}
 diff --git a/packages/code-runtime/code-runtime-worker-thread/locale/fr.json b/packages/code-runtime/code-runtime-worker-thread/locale/fr.json
 new file mode 100644
+index 0000000000..8ea357f9b4
 --- /dev/null
 +++ b/packages/code-runtime/code-runtime-worker-thread/locale/fr.json
 @@ -0,0 +1,6 @@
@@ -442,6 +449,7 @@ new file mode 100644
 +}
 diff --git a/packages/code-runtime/code-runtime-worker-thread/locale/ja.json b/packages/code-runtime/code-runtime-worker-thread/locale/ja.json
 new file mode 100644
+index 0000000000..5941b0892f
 --- /dev/null
 +++ b/packages/code-runtime/code-runtime-worker-thread/locale/ja.json
 @@ -0,0 +1,6 @@
@@ -453,6 +461,7 @@ new file mode 100644
 +}
 diff --git a/packages/code-runtime/code-runtime-worker-thread/locale/pt.json b/packages/code-runtime/code-runtime-worker-thread/locale/pt.json
 new file mode 100644
+index 0000000000..53c9a7ab9b
 --- /dev/null
 +++ b/packages/code-runtime/code-runtime-worker-thread/locale/pt.json
 @@ -0,0 +1,6 @@
@@ -464,6 +473,7 @@ new file mode 100644
 +}
 diff --git a/packages/code-runtime/code-runtime-worker-thread/locale/ru.json b/packages/code-runtime/code-runtime-worker-thread/locale/ru.json
 new file mode 100644
+index 0000000000..3b114cc3d5
 --- /dev/null
 +++ b/packages/code-runtime/code-runtime-worker-thread/locale/ru.json
 @@ -0,0 +1,6 @@
@@ -475,6 +485,7 @@ new file mode 100644
 +}
 diff --git a/packages/code-runtime/code-runtime-worker-thread/locale/zh.json b/packages/code-runtime/code-runtime-worker-thread/locale/zh.json
 new file mode 100644
+index 0000000000..1cffbc15ef
 --- /dev/null
 +++ b/packages/code-runtime/code-runtime-worker-thread/locale/zh.json
 @@ -0,0 +1,6 @@
@@ -486,6 +497,7 @@ new file mode 100644
 +}
 diff --git a/packages/code-runtime/code-runtime-worker-thread/package.json b/packages/code-runtime/code-runtime-worker-thread/package.json
 new file mode 100644
+index 0000000000..4b4e50828b
 --- /dev/null
 +++ b/packages/code-runtime/code-runtime-worker-thread/package.json
 @@ -0,0 +1,54 @@
@@ -545,6 +557,7 @@ new file mode 100644
 +}
 diff --git a/packages/code-runtime/code-runtime-worker-thread/src/bootstrap.ts b/packages/code-runtime/code-runtime-worker-thread/src/bootstrap.ts
 new file mode 100644
+index 0000000000..45116d3a13
 --- /dev/null
 +++ b/packages/code-runtime/code-runtime-worker-thread/src/bootstrap.ts
 @@ -0,0 +1,424 @@
@@ -974,6 +987,7 @@ new file mode 100644
 +}
 diff --git a/packages/code-runtime/code-runtime-worker-thread/src/index.ts b/packages/code-runtime/code-runtime-worker-thread/src/index.ts
 new file mode 100644
+index 0000000000..449c1045ab
 --- /dev/null
 +++ b/packages/code-runtime/code-runtime-worker-thread/src/index.ts
 @@ -0,0 +1,561 @@
@@ -1540,6 +1554,7 @@ new file mode 100644
 +export default WorkerThreadCodeRuntime
 diff --git a/packages/code-runtime/code-runtime-worker-thread/src/output-json.ts b/packages/code-runtime/code-runtime-worker-thread/src/output-json.ts
 new file mode 100644
+index 0000000000..57ca4ff7f8
 --- /dev/null
 +++ b/packages/code-runtime/code-runtime-worker-thread/src/output-json.ts
 @@ -0,0 +1,179 @@
@@ -1724,6 +1739,7 @@ new file mode 100644
 +}
 diff --git a/packages/code-runtime/code-runtime-worker-thread/src/protocol.ts b/packages/code-runtime/code-runtime-worker-thread/src/protocol.ts
 new file mode 100644
+index 0000000000..6d714cba9b
 --- /dev/null
 +++ b/packages/code-runtime/code-runtime-worker-thread/src/protocol.ts
 @@ -0,0 +1,68 @@
@@ -1797,6 +1813,7 @@ new file mode 100644
 +  | { type: 'reply'; id: number; ok: false; message: string }
 diff --git a/packages/code-runtime/code-runtime-worker-thread/src/worker-json.ts b/packages/code-runtime/code-runtime-worker-thread/src/worker-json.ts
 new file mode 100644
+index 0000000000..40dcc2e1e8
 --- /dev/null
 +++ b/packages/code-runtime/code-runtime-worker-thread/src/worker-json.ts
 @@ -0,0 +1,420 @@
@@ -2222,6 +2239,7 @@ new file mode 100644
 +/* jscpd:ignore-end */
 diff --git a/packages/code-runtime/code-runtime-worker-thread/src/worker.ts b/packages/code-runtime/code-runtime-worker-thread/src/worker.ts
 new file mode 100644
+index 0000000000..9e822087cb
 --- /dev/null
 +++ b/packages/code-runtime/code-runtime-worker-thread/src/worker.ts
 @@ -0,0 +1,14 @@
@@ -2241,6 +2259,7 @@ new file mode 100644
 +void runWorkerMain(parentPort, workerData as WorkerBootData, { stdout: process.stdout, stderr: process.stderr })
 diff --git a/packages/code-runtime/code-runtime-worker-thread/tests/bootstrap.spec.ts b/packages/code-runtime/code-runtime-worker-thread/tests/bootstrap.spec.ts
 new file mode 100644
+index 0000000000..a7966d7417
 --- /dev/null
 +++ b/packages/code-runtime/code-runtime-worker-thread/tests/bootstrap.spec.ts
 @@ -0,0 +1,444 @@
@@ -2690,6 +2709,7 @@ new file mode 100644
 +})
 diff --git a/packages/code-runtime/code-runtime-worker-thread/tests/budget.spec.ts b/packages/code-runtime/code-runtime-worker-thread/tests/budget.spec.ts
 new file mode 100644
+index 0000000000..32b48c69c2
 --- /dev/null
 +++ b/packages/code-runtime/code-runtime-worker-thread/tests/budget.spec.ts
 @@ -0,0 +1,95 @@
@@ -2790,6 +2810,7 @@ new file mode 100644
 +})
 diff --git a/packages/code-runtime/code-runtime-worker-thread/tests/built-lib.e2e.ts b/packages/code-runtime/code-runtime-worker-thread/tests/built-lib.e2e.ts
 new file mode 100644
+index 0000000000..0e050ac677
 --- /dev/null
 +++ b/packages/code-runtime/code-runtime-worker-thread/tests/built-lib.e2e.ts
 @@ -0,0 +1,57 @@
@@ -2852,6 +2873,7 @@ new file mode 100644
 +})
 diff --git a/packages/code-runtime/code-runtime-worker-thread/tests/output-json.spec.ts b/packages/code-runtime/code-runtime-worker-thread/tests/output-json.spec.ts
 new file mode 100644
+index 0000000000..9d3bc4d5ef
 --- /dev/null
 +++ b/packages/code-runtime/code-runtime-worker-thread/tests/output-json.spec.ts
 @@ -0,0 +1,109 @@
@@ -2966,6 +2988,7 @@ new file mode 100644
 +})
 diff --git a/packages/code-runtime/code-runtime-worker-thread/tests/runtime.spec.ts b/packages/code-runtime/code-runtime-worker-thread/tests/runtime.spec.ts
 new file mode 100644
+index 0000000000..c8ba707151
 --- /dev/null
 +++ b/packages/code-runtime/code-runtime-worker-thread/tests/runtime.spec.ts
 @@ -0,0 +1,902 @@
@@ -3873,6 +3896,7 @@ new file mode 100644
 +})
 diff --git a/packages/code-runtime/code-runtime-worker-thread/tests/source-worker.compat.spec.ts b/packages/code-runtime/code-runtime-worker-thread/tests/source-worker.compat.spec.ts
 new file mode 100644
+index 0000000000..6ef2775114
 --- /dev/null
 +++ b/packages/code-runtime/code-runtime-worker-thread/tests/source-worker.compat.spec.ts
 @@ -0,0 +1,39 @@
@@ -3917,6 +3941,7 @@ new file mode 100644
 +})
 diff --git a/packages/code-runtime/code-runtime-worker-thread/tests/worker-json.spec.ts b/packages/code-runtime/code-runtime-worker-thread/tests/worker-json.spec.ts
 new file mode 100644
+index 0000000000..8617074cd2
 --- /dev/null
 +++ b/packages/code-runtime/code-runtime-worker-thread/tests/worker-json.spec.ts
 @@ -0,0 +1,257 @@
@@ -4179,6 +4204,7 @@ new file mode 100644
 +})
 diff --git a/packages/code-runtime/code-runtime-worker-thread/tsconfig.json b/packages/code-runtime/code-runtime-worker-thread/tsconfig.json
 new file mode 100644
+index 0000000000..2bbaf44da7
 --- /dev/null
 +++ b/packages/code-runtime/code-runtime-worker-thread/tsconfig.json
 @@ -0,0 +1,30 @@
@@ -4214,6 +4240,7 @@ new file mode 100644
 +}
 diff --git a/packages/code-runtime/code-runtime-worker-thread/tsdown.config.ts b/packages/code-runtime/code-runtime-worker-thread/tsdown.config.ts
 new file mode 100644
+index 0000000000..6fee724195
 --- /dev/null
 +++ b/packages/code-runtime/code-runtime-worker-thread/tsdown.config.ts
 @@ -0,0 +1,29 @@

@@ -1,4 +1,5 @@
 diff --git a/packages/skill/skill/README.i18n.yaml b/packages/skill/skill/README.i18n.yaml
+index 2a4084a9e2..2f6fe62742 100644
 --- a/packages/skill/skill/README.i18n.yaml
 +++ b/packages/skill/skill/README.i18n.yaml
 @@ -27,8 +27,8 @@
@@ -13,6 +14,7 @@ diff --git a/packages/skill/skill/README.i18n.yaml b/packages/skill/skill/README
    en: 89be1dad151abb04
    zh: 9a1915c4d55bb9d2
 diff --git a/packages/skill/skill/README.md b/packages/skill/skill/README.md
+index c22bc42a55..054ee21b93 100644
 --- a/packages/skill/skill/README.md
 +++ b/packages/skill/skill/README.md
 @@ -65,7 +65,7 @@ An invocation policy on every skill decides which surfaces may advertise and loa
@@ -25,6 +27,7 @@ diff --git a/packages/skill/skill/README.md b/packages/skill/skill/README.md
  -----
  
 diff --git a/packages/skill/skill/README.zh.md b/packages/skill/skill/README.zh.md
+index d9a523293d..d7dfc8e6e1 100644
 --- a/packages/skill/skill/README.zh.md
 +++ b/packages/skill/skill/README.zh.md
 @@ -65,7 +65,7 @@ kind: "package-reference"
@@ -37,6 +40,7 @@ diff --git a/packages/skill/skill/README.zh.md b/packages/skill/skill/README.zh.
  -----
  
 diff --git a/packages/skill/skill/package.json b/packages/skill/skill/package.json
+index 45391a9e87..bcab645954 100644
 --- a/packages/skill/skill/package.json
 +++ b/packages/skill/skill/package.json
 @@ -45,6 +45,7 @@
@@ -48,67 +52,8 @@ diff --git a/packages/skill/skill/package.json b/packages/skill/skill/package.js
 +    "@deepseek-ai/dsh-session": "workspace:*"
    }
  }
-diff --git a/packages/skill/skill/src/index.ts b/packages/skill/skill/src/index.ts
---- a/packages/skill/skill/src/index.ts
-+++ b/packages/skill/skill/src/index.ts
-@@ -12,6 +12,7 @@
- 
- import { Context, Service } from '@deepseek-ai/cordis'
- import type {} from '@deepseek-ai/dsh-llm'
-+import type {} from '@deepseek-ai/dsh-session/types'
- import { errorMessage } from '@deepseek-ai/dsh-error'
- import { SkillError } from './error.ts'
- import { assertNever } from '@deepseek-ai/dsh-util-values'
-@@ -61,6 +62,48 @@ export interface SkillInvocationPolicy {
-   readonly userInvocable: boolean
- }
- 
-+/**
-+ * One reference-bound tool group from a skill's frontmatter `sections`
-+ * declaration. Reading the reference file unlocks the named tool groups;
-+ * a group named here does not unlock on skill load.
-+ */
-+export interface SkillSection {
-+  /** Skill-relative reference path, such as `references/graph.md`. */
-+  readonly ref: string
-+  /** Tool group names the reference read unlocks. */
-+  readonly tools: readonly string[]
-+}
-+
-+declare module '@deepseek-ai/dsh-session/types' {
-+  interface SessionEventMap {
-+    /**
-+     * One successful skill load, on either path: the model-facing `skill`
-+     * loader tool or a user-explicit invocation. The disclosure coordinator
-+     * unlocks the skill's declared tool groups from this record, and a
-+     * resumed session replays it. The user path's injected message keeps its
-+     * own `skill-invocation` source for transcript presentation.
-+     */
-+    'skill/invocation': {
-+      /** Loaded skill name. */
-+      name: string
-+      /** Which entry loaded the skill: the loader tool or a user gesture. */
-+      via: 'tool' | 'user'
-+    }
-+    /**
-+     * One successful read of a skill reference file through the `skill`
-+     * loader's `ref` parameter. The disclosure coordinator unlocks the
-+     * groups bound to this skill-and-reference pair, and a resumed session
-+     * replays it.
-+     */
-+    'skill/reference-read': {
-+      /** Skill whose reference was read. */
-+      name: string
-+      /** Skill-relative reference path that was read. */
-+      ref: string
-+    }
-+  }
-+}
-+
- /** Invocation-neutral skill metadata returned by `ctx.skills.list()`. */
- export interface SkillSummary {
-   /** Absolute instruction file path when supplied by the provider; absent for virtual skills. */
 diff --git a/packages/skill/skill/tsconfig.json b/packages/skill/skill/tsconfig.json
+index 1857995ebc..50dd5c98fb 100644
 --- a/packages/skill/skill/tsconfig.json
 +++ b/packages/skill/skill/tsconfig.json
 @@ -20,6 +20,9 @@

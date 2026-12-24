@@ -1,5 +1,5 @@
 diff --git a/packages/web/web/README.i18n.yaml b/packages/web/web/README.i18n.yaml
-index 816d2a2..e1e30a2 100644
+index 816d2a2bb1..e1e30a2619 100644
 --- a/packages/web/web/README.i18n.yaml
 +++ b/packages/web/web/README.i18n.yaml
 @@ -30,8 +30,8 @@
@@ -41,7 +41,7 @@ index 816d2a2..e1e30a2 100644
 +  en: cc0eeb278ab7a2f6
 +  zh: f8579d27bcd5e08c
 diff --git a/packages/web/web/README.md b/packages/web/web/README.md
-index 6813b01..ecb1088 100644
+index 6813b01004..ecb10888e1 100644
 --- a/packages/web/web/README.md
 +++ b/packages/web/web/README.md
 @@ -98,6 +98,8 @@ if (response.ok) {
@@ -80,7 +80,7 @@ index 6813b01..ecb1088 100644
  
  </details>
 diff --git a/packages/web/web/README.zh.md b/packages/web/web/README.zh.md
-index 45e1823..729c0bd 100644
+index 45e18232f8..729c0bdd67 100644
 --- a/packages/web/web/README.zh.md
 +++ b/packages/web/web/README.zh.md
 @@ -98,6 +98,8 @@ if (response.ok) {
@@ -119,6 +119,7 @@ index 45e1823..729c0bd 100644
  
  </details>
 diff --git a/packages/web/web/src/index.ts b/packages/web/web/src/index.ts
+index 2a645bb344..187eae46fe 100644
 --- a/packages/web/web/src/index.ts
 +++ b/packages/web/web/src/index.ts
 @@ -147,6 +147,29 @@ export class WebRuntime extends TypertRemoteService {
@@ -152,6 +153,7 @@ diff --git a/packages/web/web/src/index.ts b/packages/web/web/src/index.ts
      if (store.has(provider.id)) {
        throw new WebError(`a web provider with id "${provider.id}" is already registered`, 'WEB_DUPLICATE_PROVIDER')
 diff --git a/packages/web/web/tests/web.spec.ts b/packages/web/web/tests/web.spec.ts
+index 34340461c1..9bbb5ee93b 100644
 --- a/packages/web/web/tests/web.spec.ts
 +++ b/packages/web/web/tests/web.spec.ts
 @@ -141,6 +141,44 @@ describe('WebRuntime provider listing', () => {

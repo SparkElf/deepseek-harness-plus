@@ -1,88 +1,53 @@
-diff --git a/packages/experimental/client-ui-connectors/src/client/ConnectorPage.tsx b/packages/experimental/client-ui-connectors/src/client/ConnectorPage.tsx
---- a/packages/experimental/client-ui-connectors/src/client/ConnectorPage.tsx
-+++ b/packages/experimental/client-ui-connectors/src/client/ConnectorPage.tsx
-@@ -57,18 +58,20 @@ export function ConnectorPage({ connector, icon, status, version, language, t, i
- }): ReactNode {
-   const { id, packageName } = connector
-   const title = t(`${id}.title`)
--  const [english, chinese] = PREVIEWS[id]
-+  const preview = PREVIEWS[id]
-+  // A connector on its own release cycle pins the version Install offers.
-+  const installVersion = connector.installVersion ?? version
-   const installConnector = useCallback((): void => {
-     /* v8 ignore next -- the install button renders only once the connector declares a version */
--    if (version === undefined) return
--    install({ spec: `${packageName}@${version}`, title, version })
--  }, [install, packageName, title, version])
-+    if (installVersion === undefined) return
-+    install({ spec: `${packageName}@${installVersion}`, title, version: installVersion })
-+  }, [install, packageName, title, installVersion])
-   const open = useCallback((): void => { openPackage(packageName) }, [openPackage, packageName])
-   return (
-     <div data-connector-page={id}>
-       <div className={css.pageHead}>
-         <span className={css.icon} aria-hidden="true"><img src={icon} width={36} height={36} alt="" /></span>
--        {status === 'missing' && version !== undefined
-+        {status === 'missing' && installVersion !== undefined
-           ? (
-             <Button variant="outline" size="sm" aria-label={t('installTitle', { name: title })} onClick={installConnector}>
-               {t('install')}
-diff --git a/packages/experimental/client-ui-connectors/src/client/ConnectorsTab.tsx b/packages/experimental/client-ui-connectors/src/client/ConnectorsTab.tsx
---- a/packages/experimental/client-ui-connectors/src/client/ConnectorsTab.tsx
-+++ b/packages/experimental/client-ui-connectors/src/client/ConnectorsTab.tsx
-@@ -9,11 +9,14 @@ import type { InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, Translate
- import type { PluginTabProps } from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
- import { assertNever } from '@deepseek-ai/dsh-util-values'
- import dingtalk from './assets/dingtalk.svg'
-+import dataops from './assets/dataops.svg'
- import feishu from './assets/feishu.svg'
- import linear from './assets/linear.svg'
-+import mobileBridge from './assets/mobile-bridge.svg'
- import notion from './assets/notion.svg'
- import tencentDocs from './assets/tencent-docs.svg'
- import tencentMeeting from './assets/tencent-meeting.svg'
-+import wechat from './assets/wechat.svg'
- import wecom from './assets/wecom.svg'
- import { ConnectorPage } from './ConnectorPage.tsx'
- import { CONNECTORS, type Connector, type ConnectorId } from './connectors.ts'
-@@ -25,7 +28,7 @@ import css from './ConnectorsTab.module.css'
- /** Each connector's brand icon, the same file its bundle declares. */
- const ICONS: Readonly<Record<ConnectorId, string>> = {
-   'feishu': feishu, 'wecom': wecom, 'dingtalk': dingtalk, 'tencent-meeting': tencentMeeting, 'notion': notion,
--  'tencent-docs': tencentDocs, 'linear': linear,
-+  'tencent-docs': tencentDocs, 'linear': linear, 'dataops': dataops, 'mobile-bridge': mobileBridge, 'wechat': wechat,
- }
+diff --git a/packages/experimental/client-ui-connectors/src/client/ConnectorDetail.tsx b/packages/experimental/client-ui-connectors/src/client/ConnectorDetail.tsx
+index d31d550129..8476a08886 100644
+--- a/packages/experimental/client-ui-connectors/src/client/ConnectorDetail.tsx
++++ b/packages/experimental/client-ui-connectors/src/client/ConnectorDetail.tsx
+@@ -30,9 +30,10 @@ import type { CustomServersView } from './CustomServersSection.tsx'
  
  /**
-@@ -136,12 +139,14 @@ function ConnectorRow({ connector, status, busy, version, t, install, openPackag
-   const title = t(`${id}.title`)
-   const installed = status === 'installed' || status === 'enabled'
-   const listed = status !== undefined
+  * Each connector's feature preview in English and in Chinese, copied from its bundle, whose detail document shows the
+- * Chinese one in Chinese and the English one in every other language.
++ * Chinese one in Chinese and the English one in every other language. A connector whose bundle ships no preview art
++ * (the Plus connectors) has no entry and its page omits the preview.
+  */
+-const PREVIEWS: Readonly<Record<ConnectorId, readonly [english: string, chinese: string]>> = {
++const PREVIEWS: Readonly<Partial<Record<ConnectorId, readonly [english: string, chinese: string]>>> = {
+   'feishu': [feishuPreview, feishuPreviewZh],
+   'wecom': [wecomPreview, wecomPreviewZh],
+   'dingtalk': [dingtalkPreview, dingtalkPreviewZh],
+@@ -85,7 +86,9 @@ export function ConnectorDetail(props: ConnectorDetailProps): ReactNode {
+   if (connector === undefined) return null
+ 
+   const title = t(`${connector.id}.title`)
+-  const [englishPreview, chinesePreview] = PREVIEWS[connector.id]
++  const preview = PREVIEWS[connector.id]
 +  // A connector on its own release cycle pins the version Install offers.
 +  const installVersion = connector.installVersion ?? version
-   const onToggle = useCallback((enabled: boolean): void => { setEnabled(packageName, enabled) }, [packageName, setEnabled])
-   const installConnector = useCallback((): void => {
-     /* v8 ignore next -- the install button renders only once the connector declares a version */
--    if (version === undefined) return
--    install({ spec: `${packageName}@${version}`, title, version })
--  }, [install, packageName, title, version])
-+    if (installVersion === undefined) return
-+    install({ spec: `${packageName}@${installVersion}`, title, version: installVersion })
-+  }, [install, packageName, title, installVersion])
    return (
-     <li className={listed ? `${css.row} ${css.link}` : css.row} data-connector={id}>
-       <span className={css.icon} aria-hidden="true"><img src={ICONS[id]} width={36} height={36} alt="" /></span>
-@@ -164,7 +169,7 @@ function ConnectorRow({ connector, status, busy, version, t, install, openPackag
-               onChange={onToggle} />
-           )
-           : null}
--        {status === 'missing' && version !== undefined
-+        {status === 'missing' && installVersion !== undefined
-           ? (
-             <Button variant="outline" size="sm" aria-label={t('installTitle', { name: title })}
-               onClick={installConnector}>
+     <section data-connectors data-connector-detail={connector.id}>
+       {renderFactorySlot('plugins.detail.shell', {
+@@ -97,14 +100,14 @@ export function ConnectorDetail(props: ConnectorDetailProps): ReactNode {
+           message: feedback.message, actionLabel: t('retry'), onAction: feedback.onRetry,
+           retryBusy: feedback.retryBusy, retryFailed: feedback.retryFailed,
+         },
+-        primaryAction: version === undefined ? undefined : {
++        primaryAction: installVersion === undefined ? undefined : {
+           label: t('install'),
+           ariaLabel: t('installTitle', { name: title }),
+           icon: 'install',
+-          onClick: () => { install({ spec: `${connector.packageName}@${version}`, title, version }) },
++          onClick: () => { install({ spec: `${connector.packageName}@${installVersion}`, title, version: installVersion }) },
+         },
+-        preview: {
+-          src: language === 'zh' ? chinesePreview : englishPreview,
++        preview: preview === undefined ? undefined : {
++          src: language === 'zh' ? preview[1] : preview[0],
+           alt: t('previewTitle', { name: title }),
+         },
+       })}
 diff --git a/packages/experimental/client-ui-connectors/src/client/assets/dataops.svg b/packages/experimental/client-ui-connectors/src/client/assets/dataops.svg
 new file mode 100644
+index 0000000000..d7bc92b464
 --- /dev/null
 +++ b/packages/experimental/client-ui-connectors/src/client/assets/dataops.svg
 @@ -0,0 +1,25 @@
@@ -114,6 +79,7 @@ new file mode 100644
 \ No newline at end of file
 diff --git a/packages/experimental/client-ui-connectors/src/client/assets/mobile-bridge.svg b/packages/experimental/client-ui-connectors/src/client/assets/mobile-bridge.svg
 new file mode 100644
+index 0000000000..91d0d82c84
 --- /dev/null
 +++ b/packages/experimental/client-ui-connectors/src/client/assets/mobile-bridge.svg
 @@ -0,0 +1,9 @@
@@ -128,6 +94,7 @@ new file mode 100644
 +</svg>
 diff --git a/packages/experimental/client-ui-connectors/src/client/assets/wechat.svg b/packages/experimental/client-ui-connectors/src/client/assets/wechat.svg
 new file mode 100644
+index 0000000000..35eb1a1b06
 --- /dev/null
 +++ b/packages/experimental/client-ui-connectors/src/client/assets/wechat.svg
 @@ -0,0 +1,11 @@
@@ -142,7 +109,34 @@ new file mode 100644
 +    <circle cx="24.6" cy="19.4" r="1" fill="#11151C"/>
 +  </g>
 +</svg>
+diff --git a/packages/experimental/client-ui-connectors/src/client/connector-icons.ts b/packages/experimental/client-ui-connectors/src/client/connector-icons.ts
+index 7dc3c4a657..62107348c6 100644
+--- a/packages/experimental/client-ui-connectors/src/client/connector-icons.ts
++++ b/packages/experimental/client-ui-connectors/src/client/connector-icons.ts
+@@ -1,10 +1,13 @@
+ /** Brand icons for the official connectors, matching each bundle's declared icon asset. */
++import dataops from './assets/dataops.svg'
+ import dingtalk from './assets/dingtalk.svg'
+ import feishu from './assets/feishu.svg'
+ import linear from './assets/linear.svg'
++import mobileBridge from './assets/mobile-bridge.svg'
+ import notion from './assets/notion.svg'
+ import tencentDocs from './assets/tencent-docs.svg'
+ import tencentMeeting from './assets/tencent-meeting.svg'
++import wechat from './assets/wechat.svg'
+ import wecom from './assets/wecom.svg'
+ import type { ConnectorId } from './connectors.ts'
+ 
+@@ -17,4 +20,7 @@ export const CONNECTOR_ICONS: Readonly<Record<ConnectorId, string>> = {
+   'notion': notion,
+   'tencent-docs': tencentDocs,
+   'linear': linear,
++  'dataops': dataops,
++  'mobile-bridge': mobileBridge,
++  'wechat': wechat,
+ }
 diff --git a/packages/experimental/client-ui-connectors/src/client/connectors.ts b/packages/experimental/client-ui-connectors/src/client/connectors.ts
+index a8bd4905b0..662b4f25e7 100644
 --- a/packages/experimental/client-ui-connectors/src/client/connectors.ts
 +++ b/packages/experimental/client-ui-connectors/src/client/connectors.ts
 @@ -1,7 +1,7 @@
@@ -172,6 +166,7 @@ diff --git a/packages/experimental/client-ui-connectors/src/client/connectors.ts
 +  { id: 'wechat', packageName: '@sparkelf/dsh-wechat', installVersion: '0.1.0' },
  ]
 diff --git a/packages/experimental/client-ui-connectors/src/client/locales.ts b/packages/experimental/client-ui-connectors/src/client/locales.ts
+index 8e1ee10fb5..0309100e28 100644
 --- a/packages/experimental/client-ui-connectors/src/client/locales.ts
 +++ b/packages/experimental/client-ui-connectors/src/client/locales.ts
 @@ -27,6 +27,12 @@ export const zh = {
@@ -187,7 +182,7 @@ diff --git a/packages/experimental/client-ui-connectors/src/client/locales.ts b/
    close: '关闭',
    'custom.title': '自定义 MCP 服务器',
    'custom.add': '添加 MCP 服务器',
-@@ -165,6 +171,12 @@ export const en: Record<ConnectorsLocaleKey, string> = {
+@@ -171,6 +177,12 @@ export const en: Record<ConnectorsLocaleKey, string> = {
    'tencent-docs.description': 'Use the Tencent Docs content you can access in conversations.',
    'linear.title': 'Linear',
    'linear.description': 'Use Linear issues, projects, and comments in conversations.',
@@ -200,7 +195,7 @@ diff --git a/packages/experimental/client-ui-connectors/src/client/locales.ts b/
    close: 'Close',
    'custom.title': 'Custom MCP servers',
    'custom.add': 'Add MCP server',
-@@ -300,6 +312,12 @@ export const ja: Record<ConnectorsLocaleKey, string> = {
+@@ -312,6 +324,12 @@ export const ja: Record<ConnectorsLocaleKey, string> = {
    'tencent-docs.description': '会話の中で、アクセス権のある Tencent Docs のコンテンツを使用します。',
    'linear.title': 'Linear',
    'linear.description': '会話の中で Linear の Issue、プロジェクト、コメントを使用します。',
@@ -213,7 +208,7 @@ diff --git a/packages/experimental/client-ui-connectors/src/client/locales.ts b/
    close: '閉じる',
    'custom.title': 'カスタム MCP サーバー',
    'custom.add': 'MCP サーバーを追加',
-@@ -435,6 +453,12 @@ export const es: Record<ConnectorsLocaleKey, string> = {
+@@ -453,6 +471,12 @@ export const es: Record<ConnectorsLocaleKey, string> = {
    'tencent-docs.description': 'Use en las conversaciones el contenido de Tencent Docs al que tiene acceso.',
    'linear.title': 'Linear',
    'linear.description': 'Use incidencias, proyectos y comentarios de Linear en las conversaciones.',
@@ -226,7 +221,7 @@ diff --git a/packages/experimental/client-ui-connectors/src/client/locales.ts b/
    close: 'Cerrar',
    'custom.title': 'Servidores MCP personalizados',
    'custom.add': 'Agregar servidor MCP',
-@@ -570,6 +594,12 @@ export const fr: Record<ConnectorsLocaleKey, string> = {
+@@ -594,6 +618,12 @@ export const fr: Record<ConnectorsLocaleKey, string> = {
    'tencent-docs.description': 'Utilisez dans les conversations le contenu Tencent Docs auquel vous avez accès.',
    'linear.title': 'Linear',
    'linear.description': 'Utilisez les tickets, les projets et les commentaires de Linear dans les conversations.',
@@ -239,7 +234,7 @@ diff --git a/packages/experimental/client-ui-connectors/src/client/locales.ts b/
    close: 'Fermer',
    'custom.title': 'Serveurs MCP personnalisés',
    'custom.add': 'Ajouter un serveur MCP',
-@@ -705,6 +735,12 @@ export const de: Record<ConnectorsLocaleKey, string> = {
+@@ -735,6 +765,12 @@ export const de: Record<ConnectorsLocaleKey, string> = {
    'tencent-docs.description': 'Verwenden Sie Tencent Docs-Inhalte, auf die Sie Zugriff haben, in Unterhaltungen.',
    'linear.title': 'Linear',
    'linear.description': 'Verwenden Sie Issues, Projekte und Kommentare von Linear in Unterhaltungen.',
@@ -252,10 +247,10 @@ diff --git a/packages/experimental/client-ui-connectors/src/client/locales.ts b/
    close: 'Schließen',
    'custom.title': 'Benutzerdefinierte MCP-Server',
    'custom.add': 'MCP-Server hinzufügen',
-@@ -840,6 +876,12 @@ export const ru: Record<ConnectorsLocaleKey, string> = {
-   'tencent-docs.description': 'Используйте в беседах доступный вам контент Tencent Docs.',
+@@ -876,6 +912,12 @@ export const ru: Record<ConnectorsLocaleKey, string> = {
+   'tencent-docs.description': 'Используйте в диалогах доступный вам контент Tencent Docs.',
    'linear.title': 'Linear',
-   'linear.description': 'Используйте задачи, проекты и комментарии Linear в беседах.',
+   'linear.description': 'Используйте задачи, проекты и комментарии Linear в диалогах.',
 +  'dataops.title': 'Wanxiang',
 +  'dataops.description': 'Используйте инструменты и данные Wanxiang (DataOps) в беседах.',
 +  'mobile-bridge.title': 'Mobile Bridge',
@@ -265,7 +260,7 @@ diff --git a/packages/experimental/client-ui-connectors/src/client/locales.ts b/
    close: 'Закрыть',
    'custom.title': 'Пользовательские MCP-серверы',
    'custom.add': 'Добавить MCP-сервер',
-@@ -975,6 +1017,12 @@ export const pt: Record<ConnectorsLocaleKey, string> = {
+@@ -1017,6 +1059,12 @@ export const pt: Record<ConnectorsLocaleKey, string> = {
    'tencent-docs.description': 'Use nas conversas o conteúdo do Tencent Docs ao qual você tem acesso.',
    'linear.title': 'Linear',
    'linear.description': 'Use issues, projetos e comentários do Linear nas conversas.',
@@ -279,6 +274,7 @@ diff --git a/packages/experimental/client-ui-connectors/src/client/locales.ts b/
    'custom.title': 'Servidores MCP personalizados',
    'custom.add': 'Adicionar servidor MCP',
 diff --git a/packages/experimental/client-ui-connectors/src/css-modules.d.ts b/packages/experimental/client-ui-connectors/src/css-modules.d.ts
+index 24a27bda3f..4fcc7ec07b 100644
 --- a/packages/experimental/client-ui-connectors/src/css-modules.d.ts
 +++ b/packages/experimental/client-ui-connectors/src/css-modules.d.ts
 @@ -2,3 +2,13 @@ declare module '*.module.css' {
@@ -296,6 +292,7 @@ diff --git a/packages/experimental/client-ui-connectors/src/css-modules.d.ts b/p
 +  export default src
 +}
 diff --git a/packages/experimental/client-ui-connectors/tests/connectors-store.client.spec.ts b/packages/experimental/client-ui-connectors/tests/connectors-store.client.spec.ts
+index c00f993d7b..1ec75bc8e8 100644
 --- a/packages/experimental/client-ui-connectors/tests/connectors-store.client.spec.ts
 +++ b/packages/experimental/client-ui-connectors/tests/connectors-store.client.spec.ts
 @@ -52,7 +52,8 @@ it('reads each connector as missing, installed, or on, once, and only after the
@@ -309,80 +306,28 @@ diff --git a/packages/experimental/client-ui-connectors/tests/connectors-store.c
    expect(listBundles).toHaveBeenCalledExactlyOnceWith({ names: Object.keys(expected) })
    expect(face.hooks.connectors.getSnapshot().connectors).toEqual(expected)
 diff --git a/packages/experimental/client-ui-connectors/tests/connectors-tab.client.spec.tsx b/packages/experimental/client-ui-connectors/tests/connectors-tab.client.spec.tsx
+index 810b8ada55..0f67d9641f 100644
 --- a/packages/experimental/client-ui-connectors/tests/connectors-tab.client.spec.tsx
 +++ b/packages/experimental/client-ui-connectors/tests/connectors-tab.client.spec.tsx
-@@ -42,8 +42,12 @@ function renderTab(state: TabState, version: string | undefined, language = 'en'
-   function PluginsPage(): ReactNode {
-     const [page, setPage] = useState<string>()
-     return (
--      <ConnectorsTab {...props} page={page} openPage={(key) => { actions.openPage(key); setPage(key) }}
--        closePage={() => { actions.closePage(); setPage(undefined) }} />
-+      <>
-+        {/* The Plugins page draws the back row above a tab's own page; the harness stands in for it. */}
-+        {page === undefined ? null : <button type="button" onClick={() => { actions.closePage(); setPage(undefined) }}>back</button>}
-+        <ConnectorsTab {...props} page={page} openPage={(key) => { actions.openPage(key); setPage(key) }}
-+          closePage={() => { actions.closePage(); setPage(undefined) }} />
-+      </>
-     )
-   }
-   render(<PluginsPage />)
-@@ -68,12 +72,12 @@ it('lists every official connector with its brand icon before its state is known
-   // The actions share the first heading's row.
-   expect(screen.getByRole('heading', { name: en.official }).parentElement?.querySelector('[data-actions-slot]')).not.toBeNull()
-   expect([...document.querySelectorAll('[data-connector]')].map(item => item.getAttribute('data-connector')))
--    .toEqual(['feishu', 'wecom', 'dingtalk', 'tencent-meeting', 'notion', 'tencent-docs', 'linear'])
-+    .toEqual(['feishu', 'wecom', 'dingtalk', 'tencent-meeting', 'notion', 'tencent-docs', 'linear', 'dataops', 'mobile-bridge', 'wechat'])
-   expect(within(row('feishu')).getByText(en['feishu.title'])).toBeTruthy()
-   expect(within(row('tencent-docs')).getByText(en['tencent-docs.description'])).toBeTruthy()
-   const icons = [...document.querySelectorAll('[data-connector] img')].map(icon => icon.getAttribute('src'))
--  expect(icons).toHaveLength(7)
--  expect(new Set(icons).size).toBe(7)
-+  expect(icons).toHaveLength(10)
-+  expect(new Set(icons).size).toBe(10)
-   expect(document.querySelector('[data-connector] button')).toBeNull()
-   expect(screen.queryByRole('switch')).toBeNull()
+@@ -113,6 +113,21 @@ it('renders an uninstalled official connector through the plugins.detail.shell f
+   expect(actions.install).toHaveBeenCalledExactlyOnceWith({ spec: '@deepseek-ai/dsh-linear@1.2.3', title: 'Linear', version: '1.2.3' })
  })
-@@ -88,9 +92,33 @@ it('installs a missing connector at the running release from its row, and opens
-   expect(within(row('linear')).queryByRole('switch')).toBeNull()
-   expect(actions.openPage).not.toHaveBeenCalled()
-   expect(within(row('notion')).getByRole('button', { name: 'Open Notion' }).textContent).toBe(en['notion.title'])
-+  // The missing connector's row opens its own page, whose Install repeats the row's action; Back returns to the lists.
-+  fireEvent.click(within(row('linear')).getByRole('button', { name: 'Open Linear' }))
-+  expect(actions.openPage).toHaveBeenCalledExactlyOnceWith('connector:linear')
-+  const detail = ownPage('linear')
-+  expect(within(detail).getByRole('button', { name: 'Install Linear' })).toBeTruthy()
-+  fireEvent.click(screen.getByRole('button', { name: 'back' }))
-+  expect(actions.closePage).toHaveBeenCalledOnce()
-+  expect(document.querySelector('[data-connector-page]')).toBeNull()
-+  // An installed connector's name leads straight to its plugin page, where its account is connected.
-   fireEvent.click(within(row('tencent-docs')).getByRole('button', { name: 'Open Tencent Docs' }))
-   expect(actions.openPackage).toHaveBeenCalledExactlyOnceWith('@deepseek-ai/dsh-tencent-docs')
--  expect(within(row('tencent-docs')).getAllByRole('button')).toHaveLength(1)
-+})
-+
-+it('installs a connector on its own release cycle at its pinned version, not the running DSH version', () => {
-+  const { actions } = renderTab({ status: 'ready', connectors: { '@sparkelf/dsh-dataops-managed': 'missing' } }, '1.2.3')
-+  fireEvent.click(within(row('dataops')).getByRole('button', { name: 'Install Wanxiang' }))
+ 
++it('installs a connector on its own release cycle at its pinned version and omits the preview art it does not ship', () => {
++  const { actions } = renderDetail('official:dataops', { status: 'ready', connectors: { '@sparkelf/dsh-dataops-managed': 'missing' } }, '1.2.3')
++  expect(screen.getByRole('heading', { name: en['dataops.title'] })).toBeTruthy()
++  expect(screen.queryByRole('img')).toBeNull()
++  fireEvent.click(screen.getByRole('button', { name: 'Install Wanxiang' }))
 +  expect(actions.install).toHaveBeenCalledExactlyOnceWith({ spec: '@sparkelf/dsh-dataops-managed@0.4.13', title: 'Wanxiang', version: '0.4.13' })
 +})
 +
-+it('installs Mobile Bridge at its pinned version and opens its page from the row', () => {
-+  const { actions } = renderTab({ status: 'ready', connectors: { '@sparkelf/dsh-mobile-bridge': 'missing' } }, '1.2.3')
-+  fireEvent.click(within(row('mobile-bridge')).getByRole('button', { name: 'Install Mobile Bridge' }))
++it('installs Mobile Bridge at its pinned version rather than the running DSH version', () => {
++  const { actions } = renderDetail('official:mobile-bridge', { status: 'ready', connectors: { '@sparkelf/dsh-mobile-bridge': 'missing' } }, '9.9.9')
++  expect(screen.queryByRole('img')).toBeNull()
++  fireEvent.click(screen.getByRole('button', { name: 'Install Mobile Bridge' }))
 +  expect(actions.install).toHaveBeenCalledExactlyOnceWith({ spec: '@sparkelf/dsh-mobile-bridge@0.2.25', title: 'Mobile Bridge', version: '0.2.25' })
-+  fireEvent.click(within(row('mobile-bridge')).getByRole('button', { name: 'Open Mobile Bridge' }))
-+  expect(actions.openPage).toHaveBeenCalledExactlyOnceWith('connector:mobile-bridge')
-+  const detail = ownPage('mobile-bridge')
-+  expect(within(detail).getByRole('heading', { name: en['mobile-bridge.title'] })).toBeTruthy()
- })
- 
- it('opens a page of its own for a connector the profile does not hold, with its icon, state, description, preview, and Install, and leads to the connector\'s page once it is installed', () => {
-@@ -182,7 +210,7 @@ it('opens a custom server’s page as a page of its own on the Plugins page, sho
-   expect(document.querySelector('[data-actions-slot]')).toBeNull()
-   expect(document.querySelector('[data-connectors] [data-custom-servers-slot="server"]')).not.toBeNull()
-   // The Plugins page draws the way back; the tab adds no button of its own.
--  expect(screen.getAllByRole('button')).toHaveLength(1)
-+  expect(screen.getAllByRole('button')).toHaveLength(2)
-   fireEvent.click(screen.getByRole('button', { name: 'done' }))
-   expect(actions.closePage).toHaveBeenCalledOnce()
-   expect(screen.getByRole('heading', { name: en.official })).toBeTruthy()
++})
++
+ it('shows a connector\'s Chinese preview in Chinese and its English preview in every other language', () => {
+   const { setLanguage } = renderDetail('official:feishu', { status: 'ready', connectors: { '@deepseek-ai/dsh-feishu': 'missing' } }, '1.2.3', 'ja')
+   const preview = screen.getByRole('img', { name: 'Preview of Feishu' })

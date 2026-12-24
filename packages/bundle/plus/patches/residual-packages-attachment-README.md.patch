@@ -1,4 +1,5 @@
 diff --git a/packages/attachment/README.md b/packages/attachment/README.md
+index 924482b790..4e25836b1d 100644
 --- a/packages/attachment/README.md
 +++ b/packages/attachment/README.md
 @@ -37,7 +37,7 @@ These two packages provide durable image attachments; each README describes what

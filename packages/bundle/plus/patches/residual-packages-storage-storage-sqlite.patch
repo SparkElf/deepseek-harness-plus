@@ -1,4 +1,5 @@
 diff --git a/packages/storage/storage-sqlite/README.i18n.yaml b/packages/storage/storage-sqlite/README.i18n.yaml
+index 93ade0cb10..afd1d6fa83 100644
 --- a/packages/storage/storage-sqlite/README.i18n.yaml
 +++ b/packages/storage/storage-sqlite/README.i18n.yaml
 @@ -24,8 +24,8 @@
@@ -13,6 +14,7 @@ diff --git a/packages/storage/storage-sqlite/README.i18n.yaml b/packages/storage
    en: 8f003bbcea33bf50
    zh: c79bf8f71d345070
 diff --git a/packages/storage/storage-sqlite/README.md b/packages/storage/storage-sqlite/README.md
+index 681d635539..27aefbd19a 100644
 --- a/packages/storage/storage-sqlite/README.md
 +++ b/packages/storage/storage-sqlite/README.md
 @@ -56,7 +56,7 @@ Two fields: the database path and the journal mode. `:memory:` opens an in-proce
@@ -25,6 +27,7 @@ diff --git a/packages/storage/storage-sqlite/README.md b/packages/storage/storag
  -----
  
 diff --git a/packages/storage/storage-sqlite/README.zh.md b/packages/storage/storage-sqlite/README.zh.md
+index 37a7de38ae..fde2cb54c1 100644
 --- a/packages/storage/storage-sqlite/README.zh.md
 +++ b/packages/storage/storage-sqlite/README.zh.md
 @@ -56,7 +56,7 @@ kind: "package-reference"

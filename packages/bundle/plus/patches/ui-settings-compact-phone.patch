@@ -1,7 +1,8 @@
 diff --git a/packages/client/ui-settings-general/src/client/SettingsRoot.module.css b/packages/client/ui-settings-general/src/client/SettingsRoot.module.css
+index 00badc7b07..79b4e99635 100644
 --- a/packages/client/ui-settings-general/src/client/SettingsRoot.module.css
 +++ b/packages/client/ui-settings-general/src/client/SettingsRoot.module.css
-@@ -340,6 +340,66 @@
+@@ -339,6 +339,66 @@
    }
  }
  
