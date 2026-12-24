@@ -535,14 +535,14 @@ index 0000000000..67704ce3d6
 +}
 diff --git a/packages/e2b/subprocess-e2b/package.json b/packages/e2b/subprocess-e2b/package.json
 new file mode 100644
-index 0000000000..603c1f9b56
+index 0000000000..3f6fb157af
 --- /dev/null
 +++ b/packages/e2b/subprocess-e2b/package.json
 @@ -0,0 +1,49 @@
 +{
 +  "name": "@deepseek-ai/dsh-subprocess-e2b",
 +  "description": "E2B subprocess implementation for DeepSeek Harness",
-+  "version": "0.3.0-rc.2",
++  "version": "0.4.0-alpha.1",
 +  "publishConfig": {
 +    "access": "public"
 +  },

@@ -1053,10 +1053,10 @@ index 2070a07518..a603235bf5 100644
  if (windows && !values.unsigned) await verifyWindowsCode(dirname(executable))
 diff --git a/apps/desktop/scripts/stage-plus-feed.ts b/apps/desktop/scripts/stage-plus-feed.ts
 new file mode 100644
-index 0000000000..eac885147c
+index 0000000000..f372c961dc
 --- /dev/null
 +++ b/apps/desktop/scripts/stage-plus-feed.ts
-@@ -0,0 +1,207 @@
+@@ -0,0 +1,208 @@
 +/** Stage one packaged Plus release into a static-hosting feed directory with verified checksums. */
 +
 +import { createHash } from 'node:crypto'
@@ -1082,6 +1082,7 @@ index 0000000000..eac885147c
 +  'mac-arm64': { platform: 'darwin', arch: 'arm64', os: 'mac' },
 +  'mac-x64': { platform: 'darwin', arch: 'x64', os: 'mac' },
 +  'win-x64': { platform: 'win32', arch: 'x64', os: 'win' },
++  'win-arm64': { platform: 'win32', arch: 'arm64', os: 'win' },
 +  'linux-x64': { platform: 'linux', arch: 'x64', os: 'linux' },
 +} as const satisfies Record<DesktopPackageTargetName, {
 +  readonly platform: NodeJS.Platform

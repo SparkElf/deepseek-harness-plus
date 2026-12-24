@@ -469,14 +469,14 @@ index 0000000000..408bb60f95
 +}
 diff --git a/packages/e2b/e2b/package.json b/packages/e2b/e2b/package.json
 new file mode 100644
-index 0000000000..75ed90ea0e
+index 0000000000..9ce8030661
 --- /dev/null
 +++ b/packages/e2b/e2b/package.json
 @@ -0,0 +1,62 @@
 +{
 +  "name": "@deepseek-ai/dsh-e2b",
 +  "description": "Shared E2B sandbox lifecycle for DeepSeek Harness provider adapters",
-+  "version": "0.3.0-rc.2",
++  "version": "0.4.0-alpha.1",
 +  "publishConfig": {
 +    "access": "public"
 +  },
@@ -766,10 +766,10 @@ index 0000000000..4333fdc431
 +export default E2BRuntime
 diff --git a/packages/e2b/e2b/tests/composition.e2e.ts b/packages/e2b/e2b/tests/composition.e2e.ts
 new file mode 100644
-index 0000000000..01b418a48d
+index 0000000000..36d0f0af7d
 --- /dev/null
 +++ b/packages/e2b/e2b/tests/composition.e2e.ts
-@@ -0,0 +1,189 @@
+@@ -0,0 +1,190 @@
 +import { access } from 'node:fs/promises'
 +import { join, posix } from 'node:path'
 +import { fileURLToPath } from 'node:url'
@@ -869,6 +869,7 @@ index 0000000000..01b418a48d
 +        followup() {},
 +        steer() {},
 +        inject() {},
++        wake() {},
 +        cancel() {},
 +        runMaintenance: task => task(new AbortController().signal),
 +        whenIdle: () => Promise.resolve(),
@@ -1286,15 +1287,15 @@ index 0000000000..0bbaca9aa7
 +})
 diff --git a/packages/e2b/e2b/tests/fixtures/composition/bin.ts b/packages/e2b/e2b/tests/fixtures/composition/bin.ts
 new file mode 100644
-index 0000000000..7542072854
+index 0000000000..934240a32f
 --- /dev/null
 +++ b/packages/e2b/e2b/tests/fixtures/composition/bin.ts
-@@ -0,0 +1,205 @@
+@@ -0,0 +1,206 @@
 +import { readFile } from 'node:fs/promises'
 +import { resolve } from 'node:path'
 +import { boot } from '@deepseek-ai/dsh-app-boot'
 +import { type Agent } from '@deepseek-ai/dsh-agent'
-+import { createUnpublishedSession, MemorySessionDataService, unsupportedInbox, unsupportedModel } from '@deepseek-ai/dsh-agent-loop-testkit'
++import { createUnpublishedSession, MemorySessionDataService, registerTestAgent, unsupportedInbox, unsupportedModel } from '@deepseek-ai/dsh-agent-loop-testkit'
 +import type { SessionId } from '@deepseek-ai/dsh-session'
 +import { brandString } from '@deepseek-ai/dsh-brand'
 +import type {} from '@deepseek-ai/dsh-fs-e2b'
@@ -1322,11 +1323,12 @@ index 0000000000..7542072854
 +  followup() {},
 +  steer() {},
 +  inject() {},
++  wake() {},
 +  cancel() {},
 +  runMaintenance: task => task(new AbortController().signal),
 +  whenIdle: () => Promise.resolve(),
 +}
-+const unregisterOwner = ctx.agents.register(owner)
++const unregisterOwner = await registerTestAgent(ctx, owner)
 +let terminalId: Awaited<ReturnType<typeof ctx.terminals.spawn>>['sessionId'] | undefined
 +try {
 +  const sandbox = await ctx.e2b.getSandbox()

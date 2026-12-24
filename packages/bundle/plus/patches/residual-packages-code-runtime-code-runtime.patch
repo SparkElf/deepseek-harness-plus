@@ -376,14 +376,14 @@ index 0000000000..e3c5d16262
 +</details>
 diff --git a/packages/code-runtime/code-runtime/package.json b/packages/code-runtime/code-runtime/package.json
 new file mode 100644
-index 0000000000..0f372b30f2
+index 0000000000..252507f82a
 --- /dev/null
 +++ b/packages/code-runtime/code-runtime/package.json
 @@ -0,0 +1,38 @@
 +{
 +  "name": "@deepseek-ai/dsh-code-runtime",
 +  "description": "Abstract code-execution seam (ctx.codeRuntime) for the DeepSeek Harness",
-+  "version": "0.3.0-rc.2",
++  "version": "0.4.0-alpha.1",
 +  "publishConfig": {
 +    "access": "public"
 +  },

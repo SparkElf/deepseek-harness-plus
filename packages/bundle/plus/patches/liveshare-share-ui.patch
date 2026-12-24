@@ -2016,10 +2016,10 @@ index 4428287267..d4441205ae 100644
  /**
 diff --git a/packages/experimental/liveshare/src/host/fork-import.ts b/packages/experimental/liveshare/src/host/fork-import.ts
 new file mode 100644
-index 0000000000..117577780c
+index 0000000000..8663cc8896
 --- /dev/null
 +++ b/packages/experimental/liveshare/src/host/fork-import.ts
-@@ -0,0 +1,173 @@
+@@ -0,0 +1,195 @@
 +/**
 + * Importing a fork seed into this host's own workspace as a seeded child Session.
 + *
@@ -2036,8 +2036,9 @@ index 0000000000..117577780c
 +import { installModelSelection, type AgentOptions, type CreateAgentOptions } from '@deepseek-ai/dsh-agent'
 +import { brandString } from '@deepseek-ai/dsh-brand'
 +import type { ReasoningEffortId } from '@deepseek-ai/dsh-llm'
-+import { SessionLogOffset } from '@deepseek-ai/dsh-session'
-+import type { SessionEvent, SessionId } from '@deepseek-ai/dsh-session/types'
++import { SessionLogOffset, buildSessionHeader } from '@deepseek-ai/dsh-session'
++import type { SessionEvent, SessionHeader, SessionId } from '@deepseek-ai/dsh-session/types'
++import type { SessionData } from '@deepseek-ai/dsh-session-data'
 +import type { Workspace } from '@deepseek-ai/dsh-workspace/types'
 +import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
 +import type { ImportForkRequest, ImportForkValue } from '../share-api-types.ts'
@@ -2067,11 +2068,25 @@ index 0000000000..117577780c
 +/** The workspace registry an import places the child into. */
 +interface ImportWorkspaceRegistry {
 +  list(): readonly Workspace[]
++  environments: {
++    mainDirectory(environmentId: string): string
++  }
++}
++
++/** The Session data service an imported seeded child is created through. */
++interface ImportSessionDataService {
++  create(header: SessionHeader, options?: {
++    readonly seed?: readonly SessionEvent[]
++    readonly inheritedEventCount?: SessionLogOffset
++  }): Promise<SessionData>
 +}
 +
 +/** The agent registry an import creates the child through. */
 +interface ImportAgentRegistry {
-+  create(options: CreateAgentOptions): Promise<{ readonly agent: { readonly id: SessionId } }>
++  createFromData(data: SessionData, options: {
++    readonly agentOptions?: AgentOptions
++    readonly setup?: CreateAgentOptions['setup']
++  }): Promise<{ readonly agent: { readonly id: SessionId } }>
 +}
 +
 +/**
@@ -2103,13 +2118,20 @@ index 0000000000..117577780c
 +    const registry = ctx.get('workspaceRegistry') as ImportWorkspaceRegistry | undefined
 +    // The member's default workspace is the first the registry holds; a host with none cannot place a
 +    // child, so the import refuses rather than creating a Session the member's workspace never lists.
-+    const workspace = registry?.list()[0]
++    if (registry === undefined) {
++      throw new RemoteError('liveshareShares/fork-import-unavailable', 'this host has no workspace to import a fork into', {})
++    }
++    const workspace = registry.list()[0]
 +    if (workspace === undefined) {
 +      throw new RemoteError('liveshareShares/fork-import-unavailable', 'this host has no workspace to import a fork into', {})
 +    }
 +    const agents = ctx.get('agents') as ImportAgentRegistry | undefined
 +    if (agents === undefined) {
 +      throw new RemoteError('liveshareShares/fork-import-unavailable', 'this host mounts no agent registry', {})
++    }
++    const sessionData = ctx.get('sessionData') as ImportSessionDataService | undefined
++    if (sessionData === undefined) {
++      throw new RemoteError('liveshareShares/fork-import-unavailable', 'this host mounts no Session data service', {})
 +    }
 +    const childId = brandString<SessionId>(`session-${randomUUID()}`)
 +    const composition = await composeDefaultAgent(ctx)
@@ -2133,18 +2155,18 @@ index 0000000000..117577780c
 +      imported: { sessionMode: request.sessionMode },
 +    })
 +    try {
-+      await agents.create({
-+        sessionId: childId,
++      const data = await sessionData.create(buildSessionHeader(childId, {
++        cwd: registry.environments.mainDirectory(workspace.defaultEnvironmentId),
++        isSeeded: true,
++        // The source lives on another host; recording it as the parent keeps the branch lineage
++        // durable without requiring a local parent log the seed is stored by copy instead.
++        parentSession: brandString<SessionId>(request.sourceSessionId),
++        ...(composition.agentPreset === undefined ? {} : { agentPreset: composition.agentPreset }),
++      }), {
 +        seed: request.events as readonly SessionEvent[],
 +        inheritedEventCount: SessionLogOffset(request.boundary + 1),
-+        meta: {
-+          cwd: workspace.path,
-+          isSeeded: true,
-+          // The source lives on another host; recording it as the parent keeps the branch lineage
-+          // durable without requiring a local parent log the seed is stored by copy instead.
-+          parentSession: brandString<SessionId>(request.sourceSessionId),
-+          ...(composition.agentPreset === undefined ? {} : { agentPreset: composition.agentPreset }),
-+        },
++      })
++      await agents.createFromData(data, {
 +        ...(agentOptions === undefined ? {} : { agentOptions }),
 +        setup: composition.setup,
 +      })

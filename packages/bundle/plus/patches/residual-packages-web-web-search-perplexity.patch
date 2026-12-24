@@ -529,14 +529,14 @@ index 0000000000..f0b6173c63
 +}
 diff --git a/packages/web/web-search-perplexity/package.json b/packages/web/web-search-perplexity/package.json
 new file mode 100644
-index 0000000000..5424554d90
+index 0000000000..47fb6ee62a
 --- /dev/null
 +++ b/packages/web/web-search-perplexity/package.json
 @@ -0,0 +1,48 @@
 +{
 +  "name": "@deepseek-ai/dsh-web-search-perplexity",
 +  "description": "Perplexity-backed search provider for the DeepSeek Harness web capability seam (ctx.web)",
-+  "version": "0.3.0-rc.2",
++  "version": "0.4.0-alpha.1",
 +  "publishConfig": {
 +    "access": "public"
 +  },

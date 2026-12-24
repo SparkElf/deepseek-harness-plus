@@ -497,14 +497,14 @@ index 0000000000..1cffbc15ef
 +}
 diff --git a/packages/code-runtime/code-runtime-worker-thread/package.json b/packages/code-runtime/code-runtime-worker-thread/package.json
 new file mode 100644
-index 0000000000..4b4e50828b
+index 0000000000..bd387fdced
 --- /dev/null
 +++ b/packages/code-runtime/code-runtime-worker-thread/package.json
 @@ -0,0 +1,54 @@
 +{
 +  "name": "@deepseek-ai/dsh-code-runtime-worker-thread",
 +  "description": "Worker-thread implementation of the DeepSeek Harness code-execution seam",
-+  "version": "0.3.0-rc.2",
++  "version": "0.4.0-alpha.1",
 +  "publishConfig": {
 +    "access": "public"
 +  },

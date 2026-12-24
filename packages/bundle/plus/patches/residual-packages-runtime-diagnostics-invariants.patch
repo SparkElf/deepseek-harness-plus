@@ -505,14 +505,14 @@ index 0000000000..18a4763993
 +}
 diff --git a/packages/runtime-diagnostics/invariants/package.json b/packages/runtime-diagnostics/invariants/package.json
 new file mode 100644
-index 0000000000..9169c00f24
+index 0000000000..70882a845a
 --- /dev/null
 +++ b/packages/runtime-diagnostics/invariants/package.json
 @@ -0,0 +1,43 @@
 +{
 +  "name": "@deepseek-ai/dsh-invariants",
 +  "description": "Registry service for package-owned DeepSeek Harness runtime invariants",
-+  "version": "0.3.0-rc.2",
++  "version": "0.4.0-alpha.1",
 +  "publishConfig": {
 +    "access": "public"
 +  },

@@ -3070,6 +3070,36 @@
               "@deepseek-ai/dsh-client-connection"
             ]
           }
+        },
+        {
+          "id": "client-connection-rpc-etag",
+          "dsh": ">=0.4.0-alpha.1",
+          "file": "./patches/client-connection-rpc-etag.patch",
+          "retireWhen": "官方 client connection 原生提供会话 RPC ETag/304 重验证后退役",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/connection/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-connection"
+            ]
+          }
+        },
+        {
+          "id": "client-ui-chat-session-stats-trimmed",
+          "dsh": ">=0.4.0-alpha.1",
+          "file": "./patches/client-ui-chat-session-stats-trimmed.patch",
+          "retireWhen": "官方 client-ui-chat 测试接受 sessionStats.trimmedTurns 后退役",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "packages/client/ui-chat/"
+            ],
+            "packages": [
+              "@deepseek-ai/dsh-client-ui-chat"
+            ]
+          }
         }
       ]
     },

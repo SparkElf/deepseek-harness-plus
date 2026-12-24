@@ -178,7 +178,7 @@ index f7a3608b77..d3216fb276 100644
      expect(fold([
        at(2_000, 'step/start', { turn: 1, step: 1 }),
 diff --git a/packages/session/session-stats/tsconfig.json b/packages/session/session-stats/tsconfig.json
-index 84a5ca5832..230ef8a70e 100644
+index 84a5ca5832..475001c716 100644
 --- a/packages/session/session-stats/tsconfig.json
 +++ b/packages/session/session-stats/tsconfig.json
 @@ -25,6 +25,9 @@
@@ -187,7 +187,7 @@ index 84a5ca5832..230ef8a70e 100644
        "path": "../session-projection"
 +    },
 +    {
-+      "path": "../../compaction/compaction"
++      "path": "../../compaction/compaction/tsconfig.host.json"
      }
    ]
  }
