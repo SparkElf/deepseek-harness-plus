@@ -3498,7 +3498,7 @@ importers:
         specifier: ^0.1.2
         version: 0.1.2(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-client-ui-plugin-manager@0.4.0-alpha.1(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-error@0.4.0-alpha.1(@deepseek-ai/cordis@vendor+cordis)))(@deepseek-ai/dsh-home-paths@0.4.0-alpha.1(@deepseek-ai/cordis@vendor+cordis))(@deepseek-ai/dsh-settings@0.4.0-alpha.1(97aed847121d2b46f5fea2a21a397fd1))(@deepseek-ai/dsh-tools@0.4.0-alpha.1(a7141b5be4427be91d81981ee0f35c26))(react@19.3.1)
       dsh-sql-workbench:
-        specifier: npm:@sparkelf/dsh-sql-workbench@^0.6.2
+        specifier: npm:@sparkelf/dsh-sql-workbench@0.6.2
         version: '@sparkelf/dsh-sql-workbench@0.6.2(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-agent@packages+core+agent)(@deepseek-ai/dsh-llm@packages+llm+llm)(@deepseek-ai/dsh-tools@0.4.0-alpha.1(a7141b5be4427be91d81981ee0f35c26))(@types/node@22.20.1)(@types/react@19.3.2)(immer@10.2.0)(react@19.3.1)(use-sync-external-store@1.6.0(react@19.3.1))'
       dsh-video-preview:
         specifier: ^0.1.4
