@@ -1,4 +1,5 @@
 diff --git a/packages/session/session-persistence-jsonl/src/catalog-migration.ts b/packages/session/session-persistence-jsonl/src/catalog-migration.ts
+index f0aefc057f..bbd77139a9 100644
 --- a/packages/session/session-persistence-jsonl/src/catalog-migration.ts
 +++ b/packages/session/session-persistence-jsonl/src/catalog-migration.ts
 @@ -64,7 +64,7 @@ export async function prepareCatalogFacts(
@@ -11,6 +12,7 @@ diff --git a/packages/session/session-persistence-jsonl/src/catalog-migration.ts
      }
      let fact: SessionFormatJsonObject
 diff --git a/packages/session/session-persistence-jsonl/src/format.ts b/packages/session/session-persistence-jsonl/src/format.ts
+index 4082a26f49..593b282c4f 100644
 --- a/packages/session/session-persistence-jsonl/src/format.ts
 +++ b/packages/session/session-persistence-jsonl/src/format.ts
 @@ -92,10 +92,11 @@ interface HeaderLine {

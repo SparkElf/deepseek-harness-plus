@@ -1,20 +1,5 @@
-diff --git a/packages/host/authentication-token/README.i18n.yaml b/packages/host/authentication-token/README.i18n.yaml
-index d763809abb..41e5ad1b3e 100644
---- a/packages/host/authentication-token/README.i18n.yaml
-+++ b/packages/host/authentication-token/README.i18n.yaml
-@@ -15,8 +15,8 @@
-   en: d6b16c6ee63096f7
-   zh: 796673cbda8f8324
- /deepseek-ai-dsh-host-authentication-token/use-this-package:
--  en: 8bde8aabffc4ac47
--  zh: 6e9e27a9b3abd26d
-+  en: fc0cb16894a92530
-+  zh: b63e0f8c2f6a7ba2
- /deepseek-ai-dsh-host-authentication-token/browser-logouts:
-   en: 04848579f79583a4
-   zh: 6f59ae9d2efa012d
 diff --git a/packages/host/authentication-token/README.md b/packages/host/authentication-token/README.md
-index e396eed570..683e1131fb 100644
+index 05b6f6f8c0..6a9dfbc72d 100644
 --- a/packages/host/authentication-token/README.md
 +++ b/packages/host/authentication-token/README.md
 @@ -34,6 +34,7 @@ Mount this function plugin beside Connection and Credentials. It also injects `c
@@ -35,7 +20,7 @@ index e396eed570..683e1131fb 100644
  -----
  
 diff --git a/packages/host/authentication-token/README.zh.md b/packages/host/authentication-token/README.zh.md
-index c72bcf5822..ad17820674 100644
+index 6e8b6d8df3..3758f3cc6b 100644
 --- a/packages/host/authentication-token/README.zh.md
 +++ b/packages/host/authentication-token/README.zh.md
 @@ -34,6 +34,7 @@ kind: "package-reference"
@@ -220,7 +205,7 @@ index 08babeabca..b2deb5a08b 100644
  
    /**
 diff --git a/packages/host/authentication-token/src/index.ts b/packages/host/authentication-token/src/index.ts
-index 26e16e24ab..cbfad394d1 100644
+index 602ed74973..75d33ffea4 100644
 --- a/packages/host/authentication-token/src/index.ts
 +++ b/packages/host/authentication-token/src/index.ts
 @@ -7,7 +7,7 @@ import type { LogoutFailure, LogoutMode } from '@deepseek-ai/dsh-device-hub/type

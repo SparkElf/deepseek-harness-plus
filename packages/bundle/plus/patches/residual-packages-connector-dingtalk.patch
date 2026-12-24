@@ -1,5 +1,6 @@
 diff --git a/packages/connector/dingtalk/skills/dingtalk/icon.svg b/packages/connector/dingtalk/skills/dingtalk/icon.svg
 new file mode 100644
+index 0000000000..e16c80920a
 --- /dev/null
 +++ b/packages/connector/dingtalk/skills/dingtalk/icon.svg
 @@ -0,0 +1 @@

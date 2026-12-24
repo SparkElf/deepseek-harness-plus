@@ -1,5 +1,5 @@
 diff --git a/packages/terminal/README.md b/packages/terminal/README.md
-index 430573c..a142dc2 100644
+index 430573c877..a142dc2950 100644
 --- a/packages/terminal/README.md
 +++ b/packages/terminal/README.md
 @@ -37,7 +37,7 @@ This group contains one session service and one shell backend. Each child README

@@ -1,5 +1,5 @@
 diff --git a/packages/bundle/README.md b/packages/bundle/README.md
-index ec8e2ff..cfb2329 100644
+index ec8e2ff544..cfb23292d4 100644
 --- a/packages/bundle/README.md
 +++ b/packages/bundle/README.md
 @@ -29,6 +29,7 @@ This group maps the installable patch layers used by `dsh --profile`. Each packa

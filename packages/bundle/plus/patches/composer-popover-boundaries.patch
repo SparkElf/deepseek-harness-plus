@@ -1,4 +1,5 @@
 diff --git a/apps/web/tests/access-confirmation.e2e.ts b/apps/web/tests/access-confirmation.e2e.ts
+index bb9b3d2065..450a69d2bc 100644
 --- a/apps/web/tests/access-confirmation.e2e.ts
 +++ b/apps/web/tests/access-confirmation.e2e.ts
 @@ -151,6 +151,12 @@ describe('web e2e: experimental Auto and Full access confirmation', () => {
@@ -15,6 +16,7 @@ diff --git a/apps/web/tests/access-confirmation.e2e.ts b/apps/web/tests/access-c
      const dialog = page.getByRole('dialog', { name: '确认启用完全权限？' })
      await dialog.waitFor({ timeout: 10_000 })
 diff --git a/apps/web/tests/default-model.e2e.ts b/apps/web/tests/default-model.e2e.ts
+index 3478aa2950..cb72239e6e 100644
 --- a/apps/web/tests/default-model.e2e.ts
 +++ b/apps/web/tests/default-model.e2e.ts
 @@ -490,6 +490,13 @@ describe('web e2e: the composer model switch is the default for later sessions',
@@ -32,9 +34,10 @@ diff --git a/apps/web/tests/default-model.e2e.ts b/apps/web/tests/default-model.
      const composerBounds = await page.locator('[data-composer-card]').first().boundingBox()
      expect(modelMenuBounds!.width).toBeLessThan(composerBounds!.width)
 diff --git a/packages/client/ui-model-selection/src/client/ModelSelect.tsx b/packages/client/ui-model-selection/src/client/ModelSelect.tsx
+index 520c8d911f..927e45322b 100644
 --- a/packages/client/ui-model-selection/src/client/ModelSelect.tsx
 +++ b/packages/client/ui-model-selection/src/client/ModelSelect.tsx
-@@ -101,11 +101,19 @@ export function ModelSelect(
+@@ -80,11 +80,19 @@ export function ModelSelect(
    const lastActionRef = useRef<'load' | 'select'>('load')
    const [toast, setToast] = useState<{ seq: number; text: string } | null>(null)
    const toastSeq = useRef(0)
@@ -54,7 +57,7 @@ diff --git a/packages/client/ui-model-selection/src/client/ModelSelect.tsx b/pac
    const itemRefs = useRef<(HTMLButtonElement | null)[]>([])
    const id = useId()
    const anchorStyle: CSSProperties & Record<'--dsh-model-anchor', string> = {
-@@ -555,7 +563,9 @@ export function ModelSelect(
+@@ -525,7 +533,9 @@ export function ModelSelect(
            tabIndex={pane.kind === 'detail' ? -1 : undefined}
            id={`${id}-menu`}
            className={clsx(css.menu, (pane.kind === 'root' || pane.kind === 'detail') && css.settingsMenu)}

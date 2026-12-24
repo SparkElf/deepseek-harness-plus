@@ -1,4 +1,5 @@
 diff --git a/packages/client/ui-sidebar-right/src/client/locales.ts b/packages/client/ui-sidebar-right/src/client/locales.ts
+index df356e11ec..7c107c9de7 100644
 --- a/packages/client/ui-sidebar-right/src/client/locales.ts
 +++ b/packages/client/ui-sidebar-right/src/client/locales.ts
 @@ -8,9 +8,6 @@
@@ -82,9 +83,10 @@ diff --git a/packages/client/ui-sidebar-right/src/client/locales.ts b/packages/c
    'command.refresh': 'Atualizar página atual',
    'command.noRefresh': 'Esta página não pode ser atualizada',
 diff --git a/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.tsx b/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.tsx
+index a1575e152e..fe20266a53 100644
 --- a/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.tsx
 +++ b/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.tsx
-@@ -151,6 +151,8 @@ interface PanelProps {
+@@ -134,6 +134,8 @@ interface PanelProps {
    readonly fullscreen: boolean
    readonly autoFullscreen: boolean
    readonly active: boolean
@@ -93,7 +95,7 @@ diff --git a/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.tsx 
    readonly retainTab: RightbarSeatProps['retainTab']
    /** Receives the kit's room-rule readings for the service's `split`. */
    readonly reportRoom: (fits: ReadonlyMap<PaneId, HalvesFit>) => void
-@@ -314,8 +316,7 @@ function PanelChrome({ sessionId, fullscreen, actions, t, shortcuts, toggleFulls
+@@ -297,8 +299,7 @@ function PanelChrome({ sessionId, fullscreen, actions, t, shortcuts, toggleFulls
   * anchored to the frame's right edge and slid off it while collapsed.
   */
  function SidebarPanel(panel: PanelProps & { width: number; panelRef: RefObject<HTMLDivElement | null> }): ReactNode {
@@ -103,21 +105,21 @@ diff --git a/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.tsx 
    const types = panel.useTabTypes(value => value)
    const flash = panel.useFlash(value => value)
    // Each request plays at most once, and only on screen: the request current
-@@ -396,7 +397,7 @@ function SidebarPanel(panel: PanelProps & { width: number; panelRef: RefObject<H
+@@ -381,7 +382,7 @@ function SidebarPanel(panel: PanelProps & { width: number; panelRef: RefObject<H
  export function RightbarSeat({
-   sessionId, width, viewportWidth, canShow, useStore, actions, t, renderSlot, syncPresentation, measureRoom, reportAutoFullscreen,
+   sessionId, width, viewportWidth, canShow, useStore, actions, t, renderSlot, syncPresentation, measureRoom,
    openTab, closeTab, useContextMenu, useContextMenuTarget, useTabTypes, useTabNavigation, occurrence, retainTab,
 -  active, useShortcuts, splitPane, toggleFullscreen, useFlash,
 +  active, useShortcuts, splitPane, toggleFullscreen, useFlash, usePanelInfo,
  }: RightbarSeatProps): ReactNode {
    const { getTriggerProps } = useContextMenu()
    const getTabTriggerProps: PanelProps['getTabTriggerProps'] = (tab, paneId, handlers) =>
-@@ -405,8 +406,14 @@ export function RightbarSeat({
+@@ -390,8 +391,14 @@ export function RightbarSeat({
    const tabMenuOpen = useContextMenuTarget(target => target?.kind === 'tab' && target.value.sessionId === sessionId)
    const shortcuts = useShortcuts(entries => entries)
    const surface = useStore(state => state.bySession[sessionId])
 -  const shown = active && surface !== undefined && surface.layout.expanded
-   const autoFullscreen = viewportWidth < 768
+   const autoFullscreen = isAutoFullscreen(viewportWidth)
 +  // A global main panel (skills, knowledge, plugins) owns the narrow viewport:
 +  // the auto-fullscreen guide yields to it as a pure presentation derivation,
 +  // recording no collapse, so closing the panel restores the guide. Manual
@@ -128,7 +130,7 @@ diff --git a/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.tsx 
    const fullscreen = autoFullscreen || surface?.layout.mode === 'fullscreen'
    const panelRef = useRef<HTMLDivElement | null>(null)
    // A reading never re-renders anything: the service applies it when it splits.
-@@ -467,7 +474,7 @@ export function RightbarSeat({
+@@ -451,7 +458,7 @@ export function RightbarSeat({
    const panel: PanelProps = {
      sessionId, actions, t, renderSlot, surface, openTab, closeTab, getTabTriggerProps, tabMenuOpen, useTabTypes, useTabNavigation,
      useStore, useFlash, occurrence,
@@ -137,50 +139,28 @@ diff --git a/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.tsx 
    }
    return <SidebarPanel {...panel} width={width} panelRef={panelRef} />
  }
-diff --git a/packages/client/ui-sidebar-right/tests/seat.client.spec.tsx b/packages/client/ui-sidebar-right/tests/seat.client.spec.tsx
---- a/packages/client/ui-sidebar-right/tests/seat.client.spec.tsx
-+++ b/packages/client/ui-sidebar-right/tests/seat.client.spec.tsx
-@@ -781,6 +781,35 @@ describe('RightbarSeat presentation', () => {
-   })
- })
- 
-+describe('RightbarSeat narrow global-panel yield', () => {
-+  it('yields the auto-fullscreen guide to a global main panel on a narrow frame and restores it on return', async () => {
-+    const h = await mountSeat(390, false)
-+    h.open('retained.txt')
-+    const panel = element(h.view.container, '[data-sidebar-right-panel]')
-+    expect(panel.hasAttribute('data-sidebar-right-open')).toBe(true)
-+    expect(h.frame.openRightbar).toHaveBeenLastCalledWith(false, true)
-+    const retained = h.layout()
-+    act(() => { h.runtime.panelInfo.set({ activePanelId: 'other-panel' as MainPanelId }) })
-+    // The guide stands down so the global panel owns the narrow viewport; the
-+    // recorded expansion is untouched, so returning restores the guide.
-+    expect(h.frame.closeRightbar).toHaveBeenCalled()
-+    expect(panel.hasAttribute('data-sidebar-right-open')).toBe(false)
-+    expect(h.layout()).toBe(retained)
-+    act(() => { h.runtime.panelInfo.set({ activePanelId: null }) })
-+    expect(panel.hasAttribute('data-sidebar-right-open')).toBe(true)
-+    expect(h.layout()).toBe(retained)
-+  })
-+
-+  it('keeps the desktop right column shown beside a global main panel', async () => {
-+    const h = await mountSeat(1440, true)
-+    h.open('retained.txt')
-+    const panel = element(h.view.container, '[data-sidebar-right-panel]')
-+    act(() => { h.runtime.panelInfo.set({ activePanelId: 'other-panel' as MainPanelId }) })
-+    expect(panel.hasAttribute('data-sidebar-right-open')).toBe(true)
-+    expect(h.frame.openRightbar).toHaveBeenLastCalledWith(true, false)
-+  })
-+})
-+
- describe('RightbarSeat fullscreen entry', () => {
-   it('retains the previous report until its transform finishes, then leaves the track in place on exit', async () => {
-     const h = await mountSeat()
 diff --git a/packages/client/ui-sidebar-right/tests/apply.client.spec.ts b/packages/client/ui-sidebar-right/tests/apply.client.spec.ts
-index 0cde326..03307a2 100644
+index 10e58275bd..79626504c1 100644
 --- a/packages/client/ui-sidebar-right/tests/apply.client.spec.ts
 +++ b/packages/client/ui-sidebar-right/tests/apply.client.spec.ts
-@@ -156,13 +156,15 @@ describe('ui-sidebar-right apply', () => {
+@@ -11,7 +11,7 @@
+ import { describe, expect, it, onTestFinished, vi } from 'vitest'
+ import { Context } from '@deepseek-ai/cordis'
+ import { MenuRegistry } from '@deepseek-ai/dsh-client-ui-context-menu/src/client/registry.ts'
+-import { IconCloseOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
++import { IconCloseOutlineRegular, IconPanelLeftOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+ import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+ import type { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
+ import type { ILayout, MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
+@@ -143,6 +143,7 @@ describe('ui-sidebar-right apply', () => {
+     // The guide body binds the dictionary for its More card; the chip title draws no product copy.
+     expect(registered.map(entry => [entry.name, entry.key, entry.locale, entry.component])).toEqual([
+       ['contextMenu.icon', 'sidebar.close', undefined, IconCloseOutlineRegular],
++      ['contextMenu.icon', 'sidebar.expand', undefined, IconPanelLeftOutlineRegular],
+       ['contextMenu.content', 'tab', undefined, TabMenuContent],
+       ['rightbar', undefined, undefined, RightbarRoot],
+       ['rightbar.session', undefined, 'sidebarRight', RightbarSeat],
+@@ -160,13 +161,15 @@ describe('ui-sidebar-right apply', () => {
      expect(seat('conversation.session.header.corner').store).toBe(seat('rightbar.session').store)
    })
  
@@ -198,7 +178,7 @@ index 0cde326..03307a2 100644
      layout.panelInfo.set({ activePanelId: null })
      expect(ctx.sidebarRight.mounted.getSnapshot()).toBe(SESSION)
      current.set({ key: undefined })
-@@ -222,8 +224,13 @@ describe('ui-sidebar-right apply', () => {
+@@ -311,8 +314,13 @@ describe('ui-sidebar-right apply', () => {
      injected.toggleFullscreen()
      expect(layoutOf()?.expanded).toBe(false)
      expect(layoutOf()?.mode).toBe('push')
@@ -213,7 +193,12 @@ index 0cde326..03307a2 100644
      expect(() => { ctx.sidebarRight.toggleExpanded() }).toThrow('no session surface is mounted')
    })
  
-@@ -351,7 +358,7 @@ describe('ui-sidebar-right apply', () => {
+@@ -436,11 +444,11 @@ describe('ui-sidebar-right apply', () => {
+     expect(dictionaries.size).toBe(0)
+     await ctx.plugin({ inject: [...inject], apply }).await()
+     expect(ctx.sidebarRightTabs.get('guide')?.id).toBe(GUIDE_ID)
+-    expect(registered).toHaveLength(7)
++    expect(registered).toHaveLength(8)
    })
  })
  
@@ -222,7 +207,7 @@ index 0cde326..03307a2 100644
    const h = await boot()
    onTestFinished(async () => { await h.ctx.fiber.dispose() })
    vi.stubGlobal('document', { activeElement: null, querySelectorAll: () => [] })
-@@ -376,31 +383,28 @@ it('closes captured pane tabs and rechecks tabs moved or closed while their menu
+@@ -465,31 +473,28 @@ it('closes captured pane tabs and rechecks tabs moved or closed while their menu
    extended.select('plugin.guide/inspect')
    expect(run).toHaveBeenCalledOnce()
    remove()
@@ -272,3 +257,43 @@ index 0cde326..03307a2 100644
 +  expect(h.menus.resolve(target).source.getSnapshot()).toEqual([])
    instance.clearPersisted()
  })
+diff --git a/packages/client/ui-sidebar-right/tests/seat.client.spec.tsx b/packages/client/ui-sidebar-right/tests/seat.client.spec.tsx
+index 5daae9ee1d..d608c5fad8 100644
+--- a/packages/client/ui-sidebar-right/tests/seat.client.spec.tsx
++++ b/packages/client/ui-sidebar-right/tests/seat.client.spec.tsx
+@@ -833,6 +833,35 @@ describe('RightbarSeat presentation', () => {
+   })
+ })
+ 
++describe('RightbarSeat narrow global-panel yield', () => {
++  it('yields the auto-fullscreen guide to a global main panel on a narrow frame and restores it on return', async () => {
++    const h = await mountSeat(390, false)
++    h.open('retained.txt')
++    const panel = element(h.view.container, '[data-sidebar-right-panel]')
++    expect(panel.hasAttribute('data-sidebar-right-open')).toBe(true)
++    expect(h.frame.openRightbar).toHaveBeenLastCalledWith(false, true)
++    const retained = h.layout()
++    act(() => { h.runtime.panelInfo.set({ activePanelId: 'other-panel' as MainPanelId }) })
++    // The guide stands down so the global panel owns the narrow viewport; the
++    // recorded expansion is untouched, so returning restores the guide.
++    expect(h.frame.closeRightbar).toHaveBeenCalled()
++    expect(panel.hasAttribute('data-sidebar-right-open')).toBe(false)
++    expect(h.layout()).toBe(retained)
++    act(() => { h.runtime.panelInfo.set({ activePanelId: null }) })
++    expect(panel.hasAttribute('data-sidebar-right-open')).toBe(true)
++    expect(h.layout()).toBe(retained)
++  })
++
++  it('keeps the desktop right column shown beside a global main panel', async () => {
++    const h = await mountSeat(1440, true)
++    h.open('retained.txt')
++    const panel = element(h.view.container, '[data-sidebar-right-panel]')
++    act(() => { h.runtime.panelInfo.set({ activePanelId: 'other-panel' as MainPanelId }) })
++    expect(panel.hasAttribute('data-sidebar-right-open')).toBe(true)
++    expect(h.frame.openRightbar).toHaveBeenLastCalledWith(true, false)
++  })
++})
++
+ describe('RightbarSeat fullscreen entry', () => {
+   it('retains the previous report until its transform finishes, then leaves the track in place on exit', async () => {
+     const h = await mountSeat()

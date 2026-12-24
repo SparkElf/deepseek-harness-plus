@@ -1,10 +1,10 @@
 diff --git a/packages/README.md b/packages/README.md
-index ca65857..7b2ee76 100644
+index a905e20d4d..fc88ae54c4 100644
 --- a/packages/README.md
 +++ b/packages/README.md
-@@ -58,6 +58,10 @@ Every package lives in exactly one group; new packages join existing groups, and
+@@ -57,6 +57,10 @@ Every package lives in exactly one group; new packages join existing groups, and
+ | [`jobs/`](jobs/README.md) | Generic background-job runtime and model-facing job control tools |
  | [`experimental/`](experimental/README.md) | Capabilities under evaluation; [status and support policy](experimental/README.md#status) |
- | [`workflow/`](workflow/README.md) | Workflow seam, PTC process engine, and the model-facing `workflow` tool |
  | [`web/`](web/README.md) | Web capability family: seam, search/fetch providers, model-facing web tools |
 +| [`code-runtime/`](code-runtime/README.md) | Code-execution capability family: runtime seam and sandboxed worker-thread provider |
 +| [`e2b/`](e2b/README.md) | E2B remote-sandbox family: sandbox runtime plus filesystem and subprocess adapters |
@@ -13,7 +13,7 @@ index ca65857..7b2ee76 100644
  | [`document/`](document/README.md) | Shared Host Office rendering, conversion, and recalculation, the Office tools, and Kit engine resolution |
  | [`attachment/`](attachment/README.md) | Durable attachment identity, validation, local content-addressed storage |
  | [`spill/`](spill/README.md) | Spill capability family: storage seam, local impl, tool-result spill policy |
-@@ -106,7 +110,7 @@ Generate the peer dependency graph on demand with `pnpm run gen-module-graph` (p
+@@ -105,7 +109,7 @@ Generate the peer dependency graph on demand with `pnpm run gen-module-graph` (p
  <a id="package-readme-contracts"></a>
  ## Package README contracts
  

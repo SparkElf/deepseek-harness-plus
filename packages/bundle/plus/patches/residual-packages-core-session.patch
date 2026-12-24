@@ -1,7 +1,8 @@
 diff --git a/packages/core/session/src/known-event-types.ts b/packages/core/session/src/known-event-types.ts
+index a627f76007..7781ac869c 100644
 --- a/packages/core/session/src/known-event-types.ts
 +++ b/packages/core/session/src/known-event-types.ts
-@@ -58,6 +58,8 @@ export const KNOWN_SESSION_EVENT_TYPES: ReadonlySet<string> = new Set([
+@@ -59,6 +59,8 @@ export const KNOWN_SESSION_EVENT_TYPES: ReadonlySet<string> = new Set([
    'session/end-seed',
    'session/title',
    'session/title-llm-request',
@@ -11,9 +12,10 @@ diff --git a/packages/core/session/src/known-event-types.ts b/packages/core/sess
    'step/start',
    'subagent/catalog',
 diff --git a/packages/core/session/src/types.ts b/packages/core/session/src/types.ts
+index a269c9e65a..309102f605 100644
 --- a/packages/core/session/src/types.ts
 +++ b/packages/core/session/src/types.ts
-@@ -144,6 +144,12 @@ export interface SessionHeader {
+@@ -145,6 +145,12 @@ export interface SessionHeader {
     * would replay history the model can no longer act on.
     */
    readonly agentPreset?: string
@@ -26,7 +28,7 @@ diff --git a/packages/core/session/src/types.ts b/packages/core/session/src/type
  }
  
  /**
-@@ -167,6 +173,7 @@ export interface SessionHeaderMeta {
+@@ -168,6 +174,7 @@ export interface SessionHeaderMeta {
    readonly origin?: SessionOrigin
    readonly delegationDepth?: number
    readonly agentPreset?: string
@@ -35,6 +37,7 @@ diff --git a/packages/core/session/src/types.ts b/packages/core/session/src/type
  
  /**
 diff --git a/packages/core/session/src/validation.ts b/packages/core/session/src/validation.ts
+index 36b9fe0d39..1b64ab0a78 100644
 --- a/packages/core/session/src/validation.ts
 +++ b/packages/core/session/src/validation.ts
 @@ -55,6 +55,9 @@ function validateSessionHeader(id: SessionId, input: unknown): SessionHeader {

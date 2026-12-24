@@ -1,20 +1,5 @@
-diff --git a/packages/session-query/session-query/README.i18n.yaml b/packages/session-query/session-query/README.i18n.yaml
-index d62a1c73a0..6ca2398bc1 100644
---- a/packages/session-query/session-query/README.i18n.yaml
-+++ b/packages/session-query/session-query/README.i18n.yaml
-@@ -36,8 +36,8 @@
-   en: affc9ee353e6cbbd
-   zh: f96c7409f2af99d7
- /deepseek-ai-dsh-session-query/understand-the-implementation/source-map:
--  en: c3e235ca11691994
--  zh: 3d580260514309ce
-+  en: 58021e3278e1412c
-+  zh: c04c32b27cb56b20
- /deepseek-ai-dsh-session-query/understand-the-implementation/corpus-resolution:
-   en: 3254f25af5734621
-   zh: 3f8e8e0bbb83095e
 diff --git a/packages/session-query/session-query/README.md b/packages/session-query/session-query/README.md
-index c9699f5a3c..75b889f443 100644
+index 1619ca2e85..92f3c18001 100644
 --- a/packages/session-query/session-query/README.md
 +++ b/packages/session-query/session-query/README.md
 @@ -99,7 +99,7 @@ The decision history lives in the [unified service decision](../../../.agents/no
@@ -27,7 +12,7 @@ index c9699f5a3c..75b889f443 100644
  | [`src/sources.ts`](src/sources.ts) | Immutable-header compatibility check |
  
 diff --git a/packages/session-query/session-query/README.zh.md b/packages/session-query/session-query/README.zh.md
-index d795fc8de2..a872b5f926 100644
+index 43dd289455..a356de57fb 100644
 --- a/packages/session-query/session-query/README.zh.md
 +++ b/packages/session-query/session-query/README.zh.md
 @@ -99,7 +99,7 @@ kind: "package-reference"

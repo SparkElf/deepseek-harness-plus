@@ -1,5 +1,6 @@
 diff --git a/packages/runtime-diagnostics/invariants/README.i18n.yaml b/packages/runtime-diagnostics/invariants/README.i18n.yaml
 new file mode 100644
+index 0000000000..3e290ce06d
 --- /dev/null
 +++ b/packages/runtime-diagnostics/invariants/README.i18n.yaml
 @@ -0,0 +1,61 @@
@@ -66,6 +67,7 @@ new file mode 100644
 +  zh: 3bb0c20c93f16f98
 diff --git a/packages/runtime-diagnostics/invariants/README.md b/packages/runtime-diagnostics/invariants/README.md
 new file mode 100644
+index 0000000000..d17914ed03
 --- /dev/null
 +++ b/packages/runtime-diagnostics/invariants/README.md
 @@ -0,0 +1,165 @@
@@ -236,6 +238,7 @@ new file mode 100644
 +</details>
 diff --git a/packages/runtime-diagnostics/invariants/README.zh.md b/packages/runtime-diagnostics/invariants/README.zh.md
 new file mode 100644
+index 0000000000..52dd4c3de1
 --- /dev/null
 +++ b/packages/runtime-diagnostics/invariants/README.zh.md
 @@ -0,0 +1,165 @@
@@ -406,6 +409,7 @@ new file mode 100644
 +</details>
 diff --git a/packages/runtime-diagnostics/invariants/locale/de.json b/packages/runtime-diagnostics/invariants/locale/de.json
 new file mode 100644
+index 0000000000..e585351aa0
 --- /dev/null
 +++ b/packages/runtime-diagnostics/invariants/locale/de.json
 @@ -0,0 +1,6 @@
@@ -417,6 +421,7 @@ new file mode 100644
 +}
 diff --git a/packages/runtime-diagnostics/invariants/locale/en.json b/packages/runtime-diagnostics/invariants/locale/en.json
 new file mode 100644
+index 0000000000..ca6f47c138
 --- /dev/null
 +++ b/packages/runtime-diagnostics/invariants/locale/en.json
 @@ -0,0 +1,6 @@
@@ -428,6 +433,7 @@ new file mode 100644
 +}
 diff --git a/packages/runtime-diagnostics/invariants/locale/es.json b/packages/runtime-diagnostics/invariants/locale/es.json
 new file mode 100644
+index 0000000000..d30be0f671
 --- /dev/null
 +++ b/packages/runtime-diagnostics/invariants/locale/es.json
 @@ -0,0 +1,6 @@
@@ -439,6 +445,7 @@ new file mode 100644
 +}
 diff --git a/packages/runtime-diagnostics/invariants/locale/fr.json b/packages/runtime-diagnostics/invariants/locale/fr.json
 new file mode 100644
+index 0000000000..6ffeffa275
 --- /dev/null
 +++ b/packages/runtime-diagnostics/invariants/locale/fr.json
 @@ -0,0 +1,6 @@
@@ -450,6 +457,7 @@ new file mode 100644
 +}
 diff --git a/packages/runtime-diagnostics/invariants/locale/ja.json b/packages/runtime-diagnostics/invariants/locale/ja.json
 new file mode 100644
+index 0000000000..07d87de6e4
 --- /dev/null
 +++ b/packages/runtime-diagnostics/invariants/locale/ja.json
 @@ -0,0 +1,6 @@
@@ -461,6 +469,7 @@ new file mode 100644
 +}
 diff --git a/packages/runtime-diagnostics/invariants/locale/pt.json b/packages/runtime-diagnostics/invariants/locale/pt.json
 new file mode 100644
+index 0000000000..6be219c4ce
 --- /dev/null
 +++ b/packages/runtime-diagnostics/invariants/locale/pt.json
 @@ -0,0 +1,6 @@
@@ -472,6 +481,7 @@ new file mode 100644
 +}
 diff --git a/packages/runtime-diagnostics/invariants/locale/ru.json b/packages/runtime-diagnostics/invariants/locale/ru.json
 new file mode 100644
+index 0000000000..08bd508020
 --- /dev/null
 +++ b/packages/runtime-diagnostics/invariants/locale/ru.json
 @@ -0,0 +1,6 @@
@@ -483,6 +493,7 @@ new file mode 100644
 +}
 diff --git a/packages/runtime-diagnostics/invariants/locale/zh.json b/packages/runtime-diagnostics/invariants/locale/zh.json
 new file mode 100644
+index 0000000000..18a4763993
 --- /dev/null
 +++ b/packages/runtime-diagnostics/invariants/locale/zh.json
 @@ -0,0 +1,6 @@
@@ -494,13 +505,14 @@ new file mode 100644
 +}
 diff --git a/packages/runtime-diagnostics/invariants/package.json b/packages/runtime-diagnostics/invariants/package.json
 new file mode 100644
+index 0000000000..70882a845a
 --- /dev/null
 +++ b/packages/runtime-diagnostics/invariants/package.json
 @@ -0,0 +1,43 @@
 +{
 +  "name": "@deepseek-ai/dsh-invariants",
 +  "description": "Registry service for package-owned DeepSeek Harness runtime invariants",
-+  "version": "0.3.0-rc.2",
++  "version": "0.4.0-alpha.1",
 +  "publishConfig": {
 +    "access": "public"
 +  },
@@ -542,6 +554,7 @@ new file mode 100644
 +}
 diff --git a/packages/runtime-diagnostics/invariants/src/index.ts b/packages/runtime-diagnostics/invariants/src/index.ts
 new file mode 100644
+index 0000000000..5d96664f3a
 --- /dev/null
 +++ b/packages/runtime-diagnostics/invariants/src/index.ts
 @@ -0,0 +1,200 @@
@@ -747,6 +760,7 @@ new file mode 100644
 +export default InvariantRegistry
 diff --git a/packages/runtime-diagnostics/invariants/tests/service.spec.ts b/packages/runtime-diagnostics/invariants/tests/service.spec.ts
 new file mode 100644
+index 0000000000..7677531d86
 --- /dev/null
 +++ b/packages/runtime-diagnostics/invariants/tests/service.spec.ts
 @@ -0,0 +1,310 @@
@@ -1062,6 +1076,7 @@ new file mode 100644
 +})
 diff --git a/packages/runtime-diagnostics/invariants/tsconfig.json b/packages/runtime-diagnostics/invariants/tsconfig.json
 new file mode 100644
+index 0000000000..f0063ae28d
 --- /dev/null
 +++ b/packages/runtime-diagnostics/invariants/tsconfig.json
 @@ -0,0 +1,21 @@

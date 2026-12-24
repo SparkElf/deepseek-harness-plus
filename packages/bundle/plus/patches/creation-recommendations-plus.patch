@@ -1,7 +1,8 @@
 diff --git a/packages/extensions/creation-recommendations/src/skill.ts b/packages/extensions/creation-recommendations/src/skill.ts
+index ae27555e63..ce2997a76f 100644
 --- a/packages/extensions/creation-recommendations/src/skill.ts
 +++ b/packages/extensions/creation-recommendations/src/skill.ts
-@@ -15,7 +15,7 @@ export function registerCreationSkill(ctx: Context): void {
+@@ -14,7 +14,7 @@ export function registerCreationSkill(ctx: Context): void {
      provider: 'dsh-personalized-pages', source: 'bundled', rank: BUNDLED_SKILL_RANK, locator: null,
      invocation: { modelInvocable: true, userInvocable: false },
    }
@@ -11,8 +12,8 @@ diff --git a/packages/extensions/creation-recommendations/src/skill.ts b/package
        encoding: 'utf8', signal: options.signal,
      })
 @@ -28,5 +28,19 @@ export function registerCreationSkill(ctx: Context): void {
-         // The policy points the user to Plugins, which has no entry for a hidden bundle.
-         + JSON.stringify(bundles.filter(bundle => bundle.official && !HIDDEN_BUNDLES.has(bundle.name)).map(bundleCatalogEntry)),
+       ...summary,
+       content: `${instructions}\n## Existing capabilities to check against this page plan\n\n${JSON.stringify(catalog)}`,
      }
 -  }))
 +  })

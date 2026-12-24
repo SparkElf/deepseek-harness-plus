@@ -1,8 +1,9 @@
 diff --git a/packages/preset/agent-preset/skills/dsh-doc/references/packages.md b/packages/preset/agent-preset/skills/dsh-doc/references/packages.md
+index a6c9816f62..36d8d807e4 100644
 --- a/packages/preset/agent-preset/skills/dsh-doc/references/packages.md
 +++ b/packages/preset/agent-preset/skills/dsh-doc/references/packages.md
 @@ -148,6 +148,12 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
- | `@deepseek-ai/dsh-client-ui-workflow-run` | no | Durable workflow-run Conversation Node and nested member disclosure for dsh web |
+ | `@deepseek-ai/dsh-client-ui-user-questions` | no | Web ask_user_question composer takeover and plan-review presentation UI |
  | `@deepseek-ai/dsh-client-ui-workspace` | no | Workspace picker plugin: one WorkspacePicker registered into the sidebar and empty-state workspace slots |
  
 +## code-runtime
@@ -14,7 +15,7 @@ diff --git a/packages/preset/agent-preset/skills/dsh-doc/references/packages.md 
  ## compaction
  
  | Package | Config | Description |
-@@ -226,6 +232,14 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
+@@ -232,6 +238,14 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
  | `@deepseek-ai/dsh-office-kit` | yes | Shared Office rendering, conversion, and recalculation with bounded queues and caching |
  | `@deepseek-ai/dsh-tool-document` | yes | Model-facing Office tools for rendering, converting, and recalculating documents |
  
@@ -29,8 +30,8 @@ diff --git a/packages/preset/agent-preset/skills/dsh-doc/references/packages.md 
  ## experimental
  
  | Package | Config | Description |
-@@ -258,6 +272,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
- | `@deepseek-ai/dsh-experimental-client-ui-forge` | yes | Session panel entries for a Session's change requests, with a worktree option for new Sessions and its Host Remote |
+@@ -260,6 +274,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
+ | `@deepseek-ai/dsh-experimental-client-ui-forge` | yes | Session panel entries for a Session's change requests and local changes, the review page, and their Host Remote |
  | `@deepseek-ai/dsh-experimental-client-ui-stats` | no | Per-turn and per-step context, timing, cache, and tool-cost table contributed as an experimental conversation View |
  | `@deepseek-ai/dsh-experimental-client-ui-voice-input` | no | Record speech and insert editable text into the conversation draft |
 +| `@deepseek-ai/dsh-experimental-code-runtime-python` | yes | CPython subprocess implementation of the DeepSeek Harness code-execution seam |
@@ -70,12 +71,12 @@ diff --git a/packages/preset/agent-preset/skills/dsh-doc/references/packages.md 
  ## sandbox
  
  | Package | Config | Description |
-@@ -605,6 +639,8 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
+@@ -607,6 +641,8 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
  | `@deepseek-ai/dsh-web-deepseek-api` | yes | DeepSeek Search and Fetch API providers for the DeepSeek Harness web capability seam (ctx.web) |
  | `@deepseek-ai/dsh-web-fetch-http` | yes | Anonymous HTTP(S) fetch provider for the DeepSeek Harness web capability seam (ctx.web) |
  | `@deepseek-ai/dsh-web-search-deepseek` | yes | DeepSeek-backed search provider (native web_search via the Anthropic-compatible API) for the DeepSeek Harness web capability seam (ctx.web) |
 +| `@deepseek-ai/dsh-web-search-exa` | yes | Exa-backed search provider for the DeepSeek Harness web capability seam (ctx.web) |
 +| `@deepseek-ai/dsh-web-search-perplexity` | yes | Perplexity-backed search provider for the DeepSeek Harness web capability seam (ctx.web) |
  
- ## workflow
+ ## workspace
  

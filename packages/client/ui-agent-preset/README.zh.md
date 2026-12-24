@@ -53,7 +53,7 @@ kind: "package-reference"
 <details>
 <summary>实现细节 — 点击展开</summary>
 
-`agentPresets/list` 提供列表并标记当前默认值，`agentPresets/read` 为查看器提供一条声明的 YAML；默认值的修改写入 `agent-preset-registry` settings 命名空间。选择器、空白会话同步和只读会话标签使用记录的 preset 标识；会话没有记录时，输入框的选择器用 `agentPresets/composed` 读取它的 Agent 当前装配的 preset，`agentPresetSelectable` 投影为 true 且 `sessionListMetadata` 记录了已开始的轮次时，显示输入框的选择器而不显示标签。这两个值在会话第一个 `turn/start` 的同一帧里变化，所以新会话从新会话选择器直接到标签，不显示输入框的选择器。连接重置和设置更新会刷新列表。
+`agentPresets/list` 提供列表并标记当前默认值，`agentPresets/read` 为查看器提供一条声明的 YAML；默认值的修改写入 `agent-preset-registry` settings 命名空间。选择器、空白会话同步和只读会话标签使用记录的 preset 标识；会话没有记录时，输入框的选择器用 `agentPresets/composed` 读取它的 Agent 当前装配的 preset，`agentPresetSelectable` 投影为 true 且 `sessionListMetadata` 记录了已开始的轮次时，显示输入框的选择器而不显示标签。这两个值在会话第一个 `turn/start` 的同一帧里变化，所以新会话从新会话选择器直接到标签，不显示输入框的选择器。连接重置和设置更新会刷新列表。列表无法读取时，会话标签通过 `agentPresets/label` 读取已记录 preset 的显示元数据；内置 preset 保留本地化名称，具名覆盖保留自己的名称。
 
 hero chip 声明 `agentPreset.seat.item.avatar` child slot（list、root、inline；owner `{ presetId }`），在每个菜单条目名称/描述列左侧渲染。占据者标记它拥有的条目——bot-agent 为其 preset 绘制 bot 头像——未拥有的条目不渲染头像盒，保持纯文本行。roster 本身不携带头像元数据。
 

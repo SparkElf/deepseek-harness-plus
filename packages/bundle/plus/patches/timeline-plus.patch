@@ -1,7 +1,8 @@
 diff --git a/packages/experimental/timeline/src/config.ts b/packages/experimental/timeline/src/config.ts
+index 7d383f7e0e..96d5e8ed27 100644
 --- a/packages/experimental/timeline/src/config.ts
 +++ b/packages/experimental/timeline/src/config.ts
-@@ -130,8 +130,10 @@ export const Config: Schema<Partial<Config>, PluginConfig> = Schema.object({
+@@ -128,8 +128,10 @@ export const Config: Schema<Partial<Config>, PluginConfig> = Schema.object({
      .default(24)
      .description('Agent iterations without a successful task update before a task-tree reminder.')
      .volatile(),
@@ -15,6 +16,7 @@ diff --git a/packages/experimental/timeline/src/config.ts b/packages/experimenta
    timeoutMs: Schema.number().min(1).max(600000).step(1).default(120000),
    maxResponseBytes: Schema.number().min(1).max(1048576).step(1).default(65536),
 diff --git a/packages/experimental/timeline/src/tools.ts b/packages/experimental/timeline/src/tools.ts
+index 07d851c4cb..b06e72564f 100644
 --- a/packages/experimental/timeline/src/tools.ts
 +++ b/packages/experimental/timeline/src/tools.ts
 @@ -6,6 +6,9 @@ import { z } from 'zod'

@@ -6,7 +6,7 @@ The unified activation API manages local conversations and external executions. 
 
 ## Capabilities and activation requests
 
-Every backend uses startActivation. Capability flags validate request options; the `continuable` declaration selects local Agent creation, while `start` selects one external execution. The model-facing tool uses parent delivery. Workflow and code mode consumers can await caller results without injecting another parent message. Historical children with unavailable descriptors remain discoverable as `mode: 'unknown'` without granting continuation capabilities; the [package README](../../packages/subagent/subagent/README.md) defines catalog persistence.
+Every backend uses startActivation. Capability flags validate request options; the `continuable` declaration selects local Agent creation, while `start` selects one external execution. The model-facing tool uses parent delivery. Callers choosing `delivery: 'caller'` can await results without injecting another parent message. Historical children with unavailable descriptors remain discoverable as `mode: 'unknown'` without granting continuation capabilities; the [package README](../../packages/subagent/subagent/README.md) defines catalog persistence.
 
 Optional Host-chosen `cwd` selects the child's initial directory; a relative path resolves against the parent's current directory. Omitting it captures that directory at admission. The model-facing delegation tools pass no directory. Local child Sessions retain the parent's original project, and cold resume retains their logged directory state.
 
@@ -31,7 +31,6 @@ interface SubagentCapabilities {
   readonly agentOptions: boolean
   /** Supports selecting a preset independently of the parent's composition. */
   readonly agentPreset: boolean
-  readonly outputSchema: boolean
   readonly depthLimit: boolean
 }
 ```
@@ -86,7 +85,11 @@ interface SubagentActivation {
  * shares these task options and defines its own label and cancellation policy.
  */
 interface SubagentStartRequest {
-  /** Initial child directory; relative paths resolve against the parent's current directory. Omitted inherits that directory at start. */
+  /**
+   * Initial child directory; relative paths resolve against the parent's current directory. Omitted inherits that
+   * directory at start. A local child that starts on its parent's execution host starts in its parent's directory:
+   * a `cwd` whose normalized path differs from that directory fails the start with `EXEC_HOST_CWD_UNSUPPORTED`.
+   */
   readonly cwd?: string
   /**
    * Independent preset id; omission joins the parent's current generation.
@@ -95,6 +98,11 @@ interface SubagentStartRequest {
    * selected preset to the child's forward composition.
    */
   readonly agentPreset?: string
+  /**
+   * Independent Agent (bot) binding; omission inherits the parent's binding.
+   * Requires a provider with `capabilities.agentPreset`.
+   */
+  readonly agentId?: string
   /** Optional short display label persisted with a session-backed child. */
   readonly label?: string
   /**
@@ -128,12 +136,6 @@ interface SubagentStartRequest {
    */
   readonly agentOptions?: AgentOptions
   /**
-   * Object-rooted JSON Schema within `assertObjectJsonSchema`'s enforced subset. Start rejects
-   * unsupported schemas or providers without the capability. Data must be plain host-realm JSON;
-   * a successful child returns the matching value as {@link SubagentResult.structured}.
-   */
-  readonly outputSchema?: ObjectJsonSchema
-  /**
    * Optional absolute delegation-depth cap for the child being started: its
    * computed depth must be less than or equal to this non-negative safe
    * integer. Requires {@link SubagentCapabilities.depthLimit}; rejected at
@@ -157,7 +159,7 @@ Spawn alone supports an independent `agentPreset`; omission and fork inherit the
 
 Local child models use the Agent's `modelSelection` projection. Creation records a complete initial choice after inherited history and before publication; later model changes never rewrite the descriptor. The descriptor records identity fields; historical composition fields remain readable. See the [child model rules](../../packages/subagent/subagent/README.md#child-model-choices).
 
-A local child has a durable Session and at most one live activation. The manager reserves identity and capacity, forks the parent's conversation into the child when the provider inherits parent context, and owns input admission, cold resume, and child-first disposal. The activation result settles after resource release and completion notification. Disposal reports cleanup failure separately without replacing a captured result. Structured capture closes input for that activation; a later cold resume does not inherit the output schema.
+A local child has a durable Session and at most one live activation. The manager reserves identity and capacity, forks the parent's conversation into the child when the provider inherits parent context, and owns input admission, cold resume, and child-first disposal. The activation result settles after resource release and completion notification. Disposal reports cleanup failure separately without replacing a captured result.
 
 ## Agent names
 
@@ -175,7 +177,7 @@ interface SubagentMemberNames {
 
 ## Messages, interruption, and model selection
 
-`sendMessage` requires the exact live sender and a target Session id in the same root tree. Root and continuable members can message across branches; admission revalidates the sender and root. Running targets receive Steer; only an absent target cold-resumes, while its creation ancestors may remain offline. External executions reject follow-ups. Local and external executions report final text, structured output, diagnostics, and status to their direct creator only while it is online; caller delivery suppresses those notices. `drainDescendants` awaits whole-tree teardown; an activation receipt’s `dispose()` releases only that execution.
+`sendMessage` requires the exact live sender and a target Session id in the same root tree. Root and continuable members can message across branches; admission revalidates the sender and root. Running targets receive Steer; only an absent target cold-resumes, while its creation ancestors may remain offline. External executions reject follow-ups. Local and external executions report final text, diagnostics, and status to their direct creator only while it is online; caller delivery suppresses those notices. `drainDescendants` awaits whole-tree teardown; an activation receipt’s `dispose()` releases only that execution.
 
 `selectModel` uses the target child’s Session id and user or exact-live-ancestor authority. Selection and image admission share the child lock. An absent child is restored for maintenance under its live root: it takes no capacity slot, publishes no lifecycle events, runs no task, and produces no completion notice. The remote `selectModelByUser` operation checks target Session authorization and leaves user defaults unchanged. The [model-selection rules](../../packages/subagent/subagent/README.md#child-model-choices) define creation, step timing, and compatibility.
 
@@ -250,7 +252,7 @@ interface SubagentSelectModelReceipt {
 
 ## Durable enumeration
 
-The parent-owned `subagentCatalog` projection lists all local children and parent-delivery external children. Caller-delivery external executions leave membership and result collection to their caller; local workflow children remain discoverable after completion. External entries carry `mode: 'external'` and cannot open a child Session or accept follow-ups. Catalog entries record membership at creation without execution status. `list_agents` exposes the root and reachable continuable descendants with `running` or `inactive` activity; see the [control tool](../../packages/subagent/tool-subagent-control/README.md#list_agents).
+The parent-owned `subagentCatalog` projection lists all local children and parent-delivery external children. Caller-delivery external executions leave membership and result collection to their caller; local children remain discoverable after completion. External entries carry `mode: 'external'` and cannot open a child Session or accept follow-ups. Catalog entries record membership at creation without execution status. `list_agents` exposes the root and reachable continuable descendants with `running` or `inactive` activity; see the [control tool](../../packages/subagent/tool-subagent-control/README.md#list_agents).
 
 ## Results and backend handles
 
@@ -268,15 +270,6 @@ interface SubagentResult {
    * assistant text stream, or `[]` when the child produced neither.
    */
   readonly output: readonly ContentBlock[]
-  /**
-   * The structured result after a requested `outputSchema` was successfully
-   * satisfied. Requesting a schema does not guarantee presence: a provider can
-   * end with `stopReason: 'error'` when the child fails or finishes without a
-   * valid capture. The structured value is validated against the requested
-   * output schema by the provider; `unknown` here because the seam is
-   * schema-agnostic.
-   */
-  readonly structured?: unknown
   /**
    * Provider-authored, non-assistant detail about why a non-`completed`
    * result ended, such as a failure or a user stop. Providers keep this text
@@ -396,7 +389,7 @@ interface SubagentProvider {
 
 The model-facing `list_agents` adapter reports current activity as `running` or `inactive`. These values do not describe task completion or guarantee that `send_message` will succeed.
 
-Direct-child entries are available as `observation.projections?.values.subagentCatalog` through `ctx.sessionQuery.observeSession(parentSessionId, { signal })`; callers release the observation with `using`. Entries follow parent event order without reading child logs or enumerating the Session corpus. Query failures propagate; a missing catalog projection means discovery is unavailable. Browser rows derive membership from the shared projection store and add activity from Session status; the control stream pushes complete catalog updates. `listDescendants()` recursively reads those catalogs and derives `hasChildren` from each child catalog. [The parent-catalog Agent Note](../../.agents/notes/implemented/architecture/2026-09-01-parent-owned-subagent-catalog.md) owns creation, fork isolation, ordering, and persistence costs.
+Direct-child entries are available as `observation.projections?.values.subagentCatalog` through `ctx.sessionQuery.observeSession(parentSessionId, { signal })`; callers release the observation with `using`. Entries follow parent event order without reading child logs or enumerating the Session corpus. Query failures propagate; a missing catalog projection means discovery is unavailable. Browser rows derive membership from the shared projection store and add activity from Session status; the control stream pushes complete catalog updates. `listDescendants()` recursively reads those catalogs and derives `hasChildren` from each child catalog. The [subagent package README](../../packages/subagent/subagent/README.md#understand-the-implementation) documents catalog creation, fork isolation, ordering, and projection caching.
 
 `SubagentRuntime.listDescendants(rootSessionId)` recursively calls the same catalog reader in stable pre-order, preserving each parent's event order. External entries are leaves without local Sessions. One-shot and unknown-mode entries remain traversal nodes; unknown modes produce `unsupported` diagnostics. An unreadable child catalog produces `corrupt` or `unavailable` and stops only that branch. Root read failures, missing services or projections, and cancellation reject the listing. Each reachable catalog is observed once and released before the next read; repeated ids and cycles are skipped. Sessions absent from reachable catalogs are not discovered, including ordinary Session forks and any subagents below those forks. Each row carries its catalog parent, root-relative depth, and, when every link from the root is named, its full name as `path`:
 
@@ -487,23 +480,9 @@ rootOf(caller: Agent): Agent
 /**
  * Observe the shared concurrency capacity of the caller's subagent tree.
  * @param caller - exact live root or resident tree member.
- * @returns occupied slots and the tree's effective limit (its override, else the
- * configured default); this observation reserves no capacity.
+ * @returns occupied slots and the current limit; this observation reserves no capacity.
  */
 capacityOf(caller: Agent): SubagentCapacity
-
-/**
- * Set or revoke the concurrency limit of one subagent tree, keyed by its durable
- * root session id. The override applies before the root Agent exists and survives
- * cold resume; trees without one keep {@link maxActiveSubagents}. Lowering it below
- * the occupied count leaves resident children running and refuses further
- * admissions, exactly like a configured-default decrease.
- * @param rootSessionId - durable session id of the subagent tree root.
- * @param limit - positive safe integer override, or undefined to revoke it.
- * @throws {SubagentError} INVALID_CAPACITY for a limit that is not a positive safe integer;
- * CONTINUATION_UNAVAILABLE when the agents service is absent.
- */
-setTreeCapacity(rootSessionId: SessionId, limit: number | undefined): void
 
 /**
  * Report the model-facing names of a live tree member and its direct creator.
@@ -554,19 +533,6 @@ async waitForTreeWork(root: Agent): Promise<boolean>
  * @throws when the target is outside the tree, cannot resume, or rejects input.
  */
 async sendMessage( sender: Agent, targetId: SessionId, content: ContentBlock[], options: SubagentSendMessageOptions, ): Promise<MessageId>
-
-/**
- * Deliver one Host-owned message to a continuable child Session, restoring a
- * cold child under its live subagent tree root. The message carries no Agent
- * attribution and the child's settlement notice keeps its closing message.
- * Callers must authorize the target Session and resolve the tree root Agent
- * before calling.
- * @param childId - durable continuable child Session id.
- * @param content - model-visible prompt blocks.
- * @param options - inbox delivery, durable source attribution, and cancellation before acceptance.
- * @returns the accepted durable message id.
- */
-deliverPrompt( childId: SessionId, content: ContentBlock[], options: { readonly delivery: 'queue' | 'steer'; readonly source: MessageSource; readonly signal: AbortSignal }, ): Promise<MessageId>
 
 /**
  * Interrupt one live child's current execution under a trusted user
@@ -692,7 +658,7 @@ registerProvider(provider: SubagentProvider): () => void
 getProvider(name: string): SubagentProvider | undefined
 ```
 
-Types: [Agent](core.md) · [ContentBlock](llm-streaming.md) · [MessageId](llm-streaming.md) · [MessageSource](llm-streaming.md) · [ModelSelection](core.md) · [SessionId](core.md)
+Types: [Agent](core.md) · [ContentBlock](llm-streaming.md) · [MessageId](llm-streaming.md) · [ModelSelection](core.md) · [SessionId](core.md)
 
 Source: [`packages/subagent/subagent/src/index.ts`](../../packages/subagent/subagent/src/index.ts)
 
@@ -720,27 +686,6 @@ A published child settled. Scope-filtered dispatch uses the same subagent tree-r
 Types: [Scoped](scope.md)
 
 Source: [`packages/subagent/subagent/src/index.ts`](../../packages/subagent/subagent/src/index.ts)
-
-<a id="subagentpreset-proposal--waterfall"></a>
-
-#### `subagent/preset-proposal` — waterfall
-
-Propose a child preset for a delegation that named none (neither the model nor the deployment configured one). `next()` returns the current proposal, `undefined` to inherit the parent's composition; a listener returns a preset id to select it, or calls `next()` to abstain. Only emitted when the selected provider supports the `agentPreset` capability.
-
-```ts cordis-catalog
-/**
- * Propose a child preset for a delegation that named none (neither the model
- * nor the deployment configured one). `next()` returns the current proposal,
- * `undefined` to inherit the parent's composition; a listener returns a preset
- * id to select it, or calls `next()` to abstain. Only emitted when the selected
- * provider supports the `agentPreset` capability.
- * @param request - the delegation's task text.
- * @mode waterfall
- */
-'subagent/preset-proposal'(request: SubagentPresetProposalRequest, next: () => Promise<string | undefined>): Promise<string | undefined>
-```
-
-Source: [`packages/subagent/tool-subagent/src/index.ts`](../../packages/subagent/tool-subagent/src/index.ts)
 
 <a id="subagentprovider-added--emit"></a>
 

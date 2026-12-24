@@ -1,4 +1,5 @@
 diff --git a/apps/web/package.json b/apps/web/package.json
+index 89ae5d3695..67711198cb 100644
 --- a/apps/web/package.json
 +++ b/apps/web/package.json
 @@ -23,6 +23,8 @@
@@ -32,6 +33,7 @@ diff --git a/apps/web/package.json b/apps/web/package.json
      "vitest": "^4.1.11",
 diff --git a/apps/web/scripts/verify-legacy-bundle.ts b/apps/web/scripts/verify-legacy-bundle.ts
 new file mode 100644
+index 0000000000..8fc2c952b2
 --- /dev/null
 +++ b/apps/web/scripts/verify-legacy-bundle.ts
 @@ -0,0 +1,128 @@
@@ -165,6 +167,7 @@ new file mode 100644
 +console.info(`verify-legacy-bundle: PASS (${scripts.length} scripts, ${legacyChunks} legacy chunks, chrome60 syntax clean, preview excluded)`)
 diff --git a/apps/web/src/legacy-polyfills.js b/apps/web/src/legacy-polyfills.js
 new file mode 100644
+index 0000000000..14d2ff3ae4
 --- /dev/null
 +++ b/apps/web/src/legacy-polyfills.js
 @@ -0,0 +1,11 @@
@@ -179,22 +182,8 @@ new file mode 100644
 +if (typeof globalThis.ResizeObserver === 'undefined') {
 +  globalThis.ResizeObserver = ResizeObserver
 +}
-diff --git a/apps/web/tests/README.i18n.yaml b/apps/web/tests/README.i18n.yaml
-index 4d30cc8..5f83bc1 100644
---- a/apps/web/tests/README.i18n.yaml
-+++ b/apps/web/tests/README.i18n.yaml
-@@ -3,8 +3,8 @@
- # After editing either side, bring the other along and re-record with:
- #   pnpm run verify-translation-pairing --write apps/web/tests/README.md
- /apps-web-browser-e2e:
--  en: 74fecede0502990d
--  zh: c7dc0d2590979c15
-+  en: 038dbdda36d94cea
-+  zh: 601c6c3c2d177aec
- /apps-web-browser-e2e/completion-observations:
-   en: 8c139966983959cc
-   zh: 54f09f9b7ac84cda
 diff --git a/apps/web/tests/README.md b/apps/web/tests/README.md
+index 755e7597d2..cc89755b44 100644
 --- a/apps/web/tests/README.md
 +++ b/apps/web/tests/README.md
 @@ -10,7 +10,7 @@ After installing workspace dependencies, install the browsers and their system d
@@ -207,6 +196,7 @@ diff --git a/apps/web/tests/README.md b/apps/web/tests/README.md
  Ordinary scenarios begin with no registered Workspace or Session and a durable marker recording a removed default Workspace, so explicit folder-selection scenarios retain control of their cwd. `launchWebScaffold({ firstUse: true })` leaves initialization eligible for startup scenarios.
  
 diff --git a/apps/web/tests/README.zh.md b/apps/web/tests/README.zh.md
+index 88b908a4cf..45b1849d3b 100644
 --- a/apps/web/tests/README.zh.md
 +++ b/apps/web/tests/README.zh.md
 @@ -10,7 +10,7 @@
@@ -220,6 +210,7 @@ diff --git a/apps/web/tests/README.zh.md b/apps/web/tests/README.zh.md
  
 diff --git a/apps/web/vite.config.legacy.ts b/apps/web/vite.config.legacy.ts
 new file mode 100644
+index 0000000000..d1e7744685
 --- /dev/null
 +++ b/apps/web/vite.config.legacy.ts
 @@ -0,0 +1,63 @@

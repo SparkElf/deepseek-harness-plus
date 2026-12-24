@@ -1,5 +1,6 @@
 diff --git a/packages/e2b/fs-e2b/README.i18n.yaml b/packages/e2b/fs-e2b/README.i18n.yaml
 new file mode 100644
+index 0000000000..b839a8db58
 --- /dev/null
 +++ b/packages/e2b/fs-e2b/README.i18n.yaml
 @@ -0,0 +1,67 @@
@@ -72,6 +73,7 @@ new file mode 100644
 +  zh: 3bb0c20c93f16f98
 diff --git a/packages/e2b/fs-e2b/README.md b/packages/e2b/fs-e2b/README.md
 new file mode 100644
+index 0000000000..5a6106fb0a
 --- /dev/null
 +++ b/packages/e2b/fs-e2b/README.md
 @@ -0,0 +1,138 @@
@@ -215,6 +217,7 @@ new file mode 100644
 +</details>
 diff --git a/packages/e2b/fs-e2b/README.zh.md b/packages/e2b/fs-e2b/README.zh.md
 new file mode 100644
+index 0000000000..0d2d796d69
 --- /dev/null
 +++ b/packages/e2b/fs-e2b/README.zh.md
 @@ -0,0 +1,138 @@
@@ -358,6 +361,7 @@ new file mode 100644
 +</details>
 diff --git a/packages/e2b/fs-e2b/locale/de.json b/packages/e2b/fs-e2b/locale/de.json
 new file mode 100644
+index 0000000000..96d0dd70d6
 --- /dev/null
 +++ b/packages/e2b/fs-e2b/locale/de.json
 @@ -0,0 +1,6 @@
@@ -369,6 +373,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/fs-e2b/locale/en.json b/packages/e2b/fs-e2b/locale/en.json
 new file mode 100644
+index 0000000000..f11a6f70a5
 --- /dev/null
 +++ b/packages/e2b/fs-e2b/locale/en.json
 @@ -0,0 +1,6 @@
@@ -380,6 +385,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/fs-e2b/locale/es.json b/packages/e2b/fs-e2b/locale/es.json
 new file mode 100644
+index 0000000000..09b8f1fef6
 --- /dev/null
 +++ b/packages/e2b/fs-e2b/locale/es.json
 @@ -0,0 +1,6 @@
@@ -391,6 +397,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/fs-e2b/locale/fr.json b/packages/e2b/fs-e2b/locale/fr.json
 new file mode 100644
+index 0000000000..515275dc55
 --- /dev/null
 +++ b/packages/e2b/fs-e2b/locale/fr.json
 @@ -0,0 +1,6 @@
@@ -402,6 +409,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/fs-e2b/locale/ja.json b/packages/e2b/fs-e2b/locale/ja.json
 new file mode 100644
+index 0000000000..54cc0573ad
 --- /dev/null
 +++ b/packages/e2b/fs-e2b/locale/ja.json
 @@ -0,0 +1,6 @@
@@ -413,6 +421,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/fs-e2b/locale/pt.json b/packages/e2b/fs-e2b/locale/pt.json
 new file mode 100644
+index 0000000000..80080b1910
 --- /dev/null
 +++ b/packages/e2b/fs-e2b/locale/pt.json
 @@ -0,0 +1,6 @@
@@ -424,6 +433,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/fs-e2b/locale/ru.json b/packages/e2b/fs-e2b/locale/ru.json
 new file mode 100644
+index 0000000000..b89715be29
 --- /dev/null
 +++ b/packages/e2b/fs-e2b/locale/ru.json
 @@ -0,0 +1,6 @@
@@ -435,6 +445,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/fs-e2b/locale/zh.json b/packages/e2b/fs-e2b/locale/zh.json
 new file mode 100644
+index 0000000000..654e88b00a
 --- /dev/null
 +++ b/packages/e2b/fs-e2b/locale/zh.json
 @@ -0,0 +1,6 @@
@@ -446,13 +457,14 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/fs-e2b/package.json b/packages/e2b/fs-e2b/package.json
 new file mode 100644
+index 0000000000..da4864c5f5
 --- /dev/null
 +++ b/packages/e2b/fs-e2b/package.json
 @@ -0,0 +1,47 @@
 +{
 +  "name": "@deepseek-ai/dsh-fs-e2b",
 +  "description": "E2B filesystem implementation for DeepSeek Harness",
-+  "version": "0.3.0-rc.2",
++  "version": "0.4.0-alpha.1",
 +  "publishConfig": {
 +    "access": "public"
 +  },
@@ -498,6 +510,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/fs-e2b/src/index.ts b/packages/e2b/fs-e2b/src/index.ts
 new file mode 100644
+index 0000000000..6b1ef27ddf
 --- /dev/null
 +++ b/packages/e2b/fs-e2b/src/index.ts
 @@ -0,0 +1,761 @@
@@ -1264,6 +1277,7 @@ new file mode 100644
 +export default E2BFileSystem
 diff --git a/packages/e2b/fs-e2b/tests/filesystem.spec.ts b/packages/e2b/fs-e2b/tests/filesystem.spec.ts
 new file mode 100644
+index 0000000000..09b0a8e26b
 --- /dev/null
 +++ b/packages/e2b/fs-e2b/tests/filesystem.spec.ts
 @@ -0,0 +1,851 @@
@@ -2120,6 +2134,7 @@ new file mode 100644
 +})
 diff --git a/packages/e2b/fs-e2b/tsconfig.json b/packages/e2b/fs-e2b/tsconfig.json
 new file mode 100644
+index 0000000000..d561b14607
 --- /dev/null
 +++ b/packages/e2b/fs-e2b/tsconfig.json
 @@ -0,0 +1,25 @@

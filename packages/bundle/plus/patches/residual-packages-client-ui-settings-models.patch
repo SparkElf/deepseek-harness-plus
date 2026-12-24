@@ -1,4 +1,5 @@
 diff --git a/packages/client/ui-settings-models/src/client/ModelsSection.module.css b/packages/client/ui-settings-models/src/client/ModelsSection.module.css
+index 6186edaa47..f4192473ad 100644
 --- a/packages/client/ui-settings-models/src/client/ModelsSection.module.css
 +++ b/packages/client/ui-settings-models/src/client/ModelsSection.module.css
 @@ -482,6 +482,31 @@
@@ -34,9 +35,10 @@ diff --git a/packages/client/ui-settings-models/src/client/ModelsSection.module.
     beneath it; the switch hugs its labels rather than spanning the card. */
  .addModes {
 diff --git a/packages/client/ui-settings-models/src/client/ProviderEditor.tsx b/packages/client/ui-settings-models/src/client/ProviderEditor.tsx
+index db895545a2..602e19a48e 100644
 --- a/packages/client/ui-settings-models/src/client/ProviderEditor.tsx
 +++ b/packages/client/ui-settings-models/src/client/ProviderEditor.tsx
-@@ -66,6 +66,9 @@ interface SaveFailure {
+@@ -45,6 +45,9 @@ interface SaveFailure {
  
  
  
@@ -46,7 +48,7 @@ diff --git a/packages/client/ui-settings-models/src/client/ProviderEditor.tsx b/
  /** Props of {@link ProviderEditor}. */
  export interface ProviderEditorProps {
    /** Provider route id. */
-@@ -243,6 +246,10 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
+@@ -222,6 +225,10 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
    const root = useMemo(() => schema.rehydrate(namespace.schema), [namespace.schema, schema])
    const node = useMemo(() => schema.nodeAtPath(root, settingsPath), [root, schema, settingsPath])
    const fallback = schema.getPath(namespace.value, settingsPath)
@@ -57,7 +59,7 @@ diff --git a/packages/client/ui-settings-models/src/client/ProviderEditor.tsx b/
    const disabled = props.readOnly || busy
    const adapterNs = props.adapterNs ?? namespace.ns
    const layout = layoutOf(adapterNs)
-@@ -260,6 +267,11 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
+@@ -239,6 +246,11 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
      const value = schema.getPath(source, [key])
      return typeof value === 'string' && value.trim().length > 0 ? value : undefined
    }
@@ -69,7 +71,7 @@ diff --git a/packages/client/ui-settings-models/src/client/ProviderEditor.tsx b/
    const setField = (key: string, next: string | undefined): void => {
      // A value of nothing but whitespace is cleared, not stored: `stringAt`
      // already reports it as absent, so the field would otherwise render empty
-@@ -320,7 +332,9 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
+@@ -299,7 +311,9 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
      : undefined
    const shownKeyFailure = credentialRequiredFailure ?? keyFailure
    const keyRequirementQuiet = protocolKeyMissing && !refused.keyMissing
@@ -80,7 +82,7 @@ diff --git a/packages/client/ui-settings-models/src/client/ProviderEditor.tsx b/
    const probeBaseURL = stringAt(draft, 'baseURL') ?? stringAt(fallback, 'baseURL')
    const probe = {
      settingsNs: adapterNs,
-@@ -652,7 +666,15 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
+@@ -631,7 +645,15 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
                          value={probeApi ?? ''}
                          aria-label={t('customApi')}
                          disabled={disabled}
@@ -97,7 +99,7 @@ diff --git a/packages/client/ui-settings-models/src/client/ProviderEditor.tsx b/
                        >
                          {/* A profile naming no protocol — hand-written into
                              cordis.patch.yml with no model to need one — selects
-@@ -661,6 +683,24 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
+@@ -640,6 +662,24 @@ export function ProviderEditor(props: ProviderEditorProps): ReactNode {
                              reader announces it either way, and an empty one is
                              announced as a choice with no identity. */}
                          {probeApi === undefined ? <option value="">{t('customApiUnset')}</option> : null}
@@ -123,9 +125,10 @@ diff --git a/packages/client/ui-settings-models/src/client/ProviderEditor.tsx b/
                        </select>
                      </div>
 diff --git a/packages/client/ui-settings-models/src/client/locales.ts b/packages/client/ui-settings-models/src/client/locales.ts
+index 994560689b..8a1354a43d 100644
 --- a/packages/client/ui-settings-models/src/client/locales.ts
 +++ b/packages/client/ui-settings-models/src/client/locales.ts
-@@ -157,6 +157,7 @@ export const en = {
+@@ -176,6 +176,7 @@ export const en = {
    protocolOpenAiResponses: 'OpenAI Responses',
    protocolAnthropicMessages: 'Anthropic Messages',
    protocolGemini: 'Gemini API',
@@ -133,7 +136,7 @@ diff --git a/packages/client/ui-settings-models/src/client/locales.ts b/packages
    customNeedsBaseUrl: 'A custom provider needs a base URL.',
    customBaseUrlInvalid: 'Enter a valid HTTP or HTTPS URL.',
    customNeedsModels: 'A custom provider needs at least one model.',
-@@ -338,7 +339,8 @@ export const zh: { [Key in keyof typeof en]: string } = {
+@@ -376,7 +377,8 @@ export const zh: { [Key in keyof typeof en]: string } = {
    protocolOpenAiResponses: 'OpenAI Responses',
    protocolAnthropicMessages: 'Anthropic Messages',
    protocolGemini: 'Gemini API',
@@ -143,7 +146,7 @@ diff --git a/packages/client/ui-settings-models/src/client/locales.ts b/packages
    customBaseUrlInvalid: '请输入有效的 HTTP 或 HTTPS 地址。',
    customNeedsModels: '自定义模型 API 至少需要一个模型。',
    customBaseUrlPlaceholder: 'https://gateway.example/v1',
-@@ -516,6 +518,7 @@ export const ja = {
+@@ -573,6 +575,7 @@ export const ja = {
    'protocolOpenAiResponses': 'OpenAI Responses',
    'protocolAnthropicMessages': 'Anthropic Messages',
    'protocolGemini': 'Gemini API',
@@ -151,7 +154,7 @@ diff --git a/packages/client/ui-settings-models/src/client/locales.ts b/packages
    'customNeedsBaseUrl': 'カスタムプロバイダーにはベースURLが必要です。',
    'customBaseUrlInvalid': '有効なHTTPまたはHTTPSのURLを入力してください。',
    'customNeedsModels': 'カスタムプロバイダーには少なくとも1つのモデルが必要です。',
-@@ -694,6 +697,7 @@ export const es = {
+@@ -770,6 +773,7 @@ export const es = {
    protocolOpenAiResponses: 'Respuestas de OpenAI',
    protocolAnthropicMessages: 'Mensajes antrópicos',
    protocolGemini: 'Gemini API',
@@ -159,7 +162,7 @@ diff --git a/packages/client/ui-settings-models/src/client/locales.ts b/packages
    customNeedsBaseUrl: 'Un proveedor personalizado necesita una URL base.',
    customBaseUrlInvalid: 'Ingrese una URL HTTP o HTTPS válida.',
    customNeedsModels: 'Un proveedor personalizado necesita al menos un modelo.',
-@@ -872,6 +876,7 @@ export const fr = {
+@@ -967,6 +971,7 @@ export const fr = {
    protocolOpenAiResponses: 'Réponses OpenAI',
    protocolAnthropicMessages: 'Messages anthropiques',
    protocolGemini: 'Gemini API',
@@ -167,7 +170,7 @@ diff --git a/packages/client/ui-settings-models/src/client/locales.ts b/packages
    customNeedsBaseUrl: "Un fournisseur personnalisé a besoin d'une URL de base.",
    customBaseUrlInvalid: 'Saisissez une URL HTTP ou HTTPS valide.',
    customNeedsModels: "Un fournisseur personnalisé a besoin d'au moins un modèle.",
-@@ -1050,6 +1055,7 @@ export const de = {
+@@ -1164,6 +1169,7 @@ export const de = {
    protocolOpenAiResponses: 'OpenAI-Antworten',
    protocolAnthropicMessages: 'Anthropische Botschaften',
    protocolGemini: 'Gemini API',
@@ -175,15 +178,15 @@ diff --git a/packages/client/ui-settings-models/src/client/locales.ts b/packages
    customNeedsBaseUrl: 'Ein benutzerdefinierter Anbieter benötigt eine Basis-URL.',
    customBaseUrlInvalid: 'Geben Sie eine gültige HTTP- oder HTTPS-URL ein.',
    customNeedsModels: 'Ein benutzerdefinierter Anbieter benötigt mindestens ein Modell.',
-@@ -1228,6 +1234,7 @@ export const ru = {
-   protocolOpenAiResponses: 'Ответы OpenAI',
-   protocolAnthropicMessages: 'Антропные сообщения',
+@@ -1361,6 +1367,7 @@ export const ru = {
+   protocolOpenAiResponses: 'OpenAI Responses',
+   protocolAnthropicMessages: 'Anthropic Messages',
    protocolGemini: 'Gemini API',
 +  omitReasoningInputStatus: 'Режим совместимости со шлюзом',
-   customNeedsBaseUrl: 'Пользовательскому поставщику нужен базовый URL-адрес.',
+   customNeedsBaseUrl: 'Пользовательскому провайдеру нужен базовый URL.',
    customBaseUrlInvalid: 'Введите действительный URL-адрес HTTP или HTTPS.',
-   customNeedsModels: 'Пользовательскому поставщику нужна хотя бы одна модель.',
-@@ -1406,6 +1413,7 @@ export const pt = {
+   customNeedsModels: 'Пользовательскому провайдеру нужна хотя бы одна модель.',
+@@ -1558,6 +1565,7 @@ export const pt = {
    protocolOpenAiResponses: 'Respostas OpenAI',
    protocolAnthropicMessages: 'Mensagens Antrópicas',
    protocolGemini: 'Gemini API',

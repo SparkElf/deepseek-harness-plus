@@ -102,7 +102,7 @@ Handle 返回前，外部 caller 无法 append。因此 `append`、`flush` 与 `
 
 ### Follow 与 Agent promotion
 
-`session.follow` 通过 read path 打开历史、恢复 Session 与 projections、发出 opening snapshot，然后启动 Agent promotion。Agent resume 使用 write open，因此会在 Agent 接收新一轮对话前等待 publication。历史可见与写入就绪成为两个明确时间点，同时不引入 unpublished append state。
+`session.follow` 通过 read path 打开历史、恢复 Session 与 projections，在调用方请求激活时先用单独 retain 的 Observation 启动 Agent promotion，再交付 opening snapshot。Agent resume 使用 write open，因此会在 Agent 接收新一轮对话前等待 publication。历史可见与写入就绪成为两个明确时间点，同时不引入 unpublished append state。
 
 ## 问题与方案对照
 
@@ -168,4 +168,4 @@ Backend 仍存在一个更广泛的既有 lifecycle 缺口：dispose 不拥有�
 - **让第一个 caller signal 取消共享工作**——使后续 caller 依赖无关的 cancellation timing。
 - **Source drift 后重跑 migration**——可能替换已经展示给 reader 的历史，也会让一次逻辑 operation 重复处理同一大文件。
 - **Read handle 永远停留在 primed memory**——无法观察后续 append，并偏离普通 persistence refresh 行为。
-- [Session 构造消费 Session 数据](../../archived/architecture/2026-12-04-session-construction-over-data.md)拥有消费该 event state 的数据到 Session 边界。
+- [会话构造](../../../../packages/core/session-store/README.zh.md)拥有消费该 event state 的数据到 Session 边界。

@@ -1,4 +1,5 @@
 diff --git a/packages/attachment/attachment/README.i18n.yaml b/packages/attachment/attachment/README.i18n.yaml
+index 6499dbb687..9e66683243 100644
 --- a/packages/attachment/attachment/README.i18n.yaml
 +++ b/packages/attachment/attachment/README.i18n.yaml
 @@ -45,8 +45,8 @@
@@ -13,6 +14,7 @@ diff --git a/packages/attachment/attachment/README.i18n.yaml b/packages/attachme
    en: 3a9fc2cc8896a2db
    zh: 256ffa52315cb597
 diff --git a/packages/attachment/attachment/README.md b/packages/attachment/attachment/README.md
+index d25da84710..d63e70f999 100644
 --- a/packages/attachment/attachment/README.md
 +++ b/packages/attachment/attachment/README.md
 @@ -97,7 +97,7 @@ For the full service contract and payload types, read the subsystem reference; f
@@ -25,6 +27,7 @@ diff --git a/packages/attachment/attachment/README.md b/packages/attachment/atta
  -----
  
 diff --git a/packages/attachment/attachment/README.zh.md b/packages/attachment/attachment/README.zh.md
+index aa5e7a8332..a836e14203 100644
 --- a/packages/attachment/attachment/README.zh.md
 +++ b/packages/attachment/attachment/README.zh.md
 @@ -97,7 +97,7 @@ kind: "package-reference"

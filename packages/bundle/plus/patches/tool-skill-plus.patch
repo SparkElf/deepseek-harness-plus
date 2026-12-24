@@ -1,31 +1,5 @@
-diff --git a/packages/skill/tool-skill/README.i18n.yaml b/packages/skill/tool-skill/README.i18n.yaml
---- a/packages/skill/tool-skill/README.i18n.yaml
-+++ b/packages/skill/tool-skill/README.i18n.yaml
-@@ -21,14 +21,17 @@
-   en: b7d33bd969826ee3
-   zh: 4e155a0f14b41541
- /deepseek-ai-dsh-tool-skill/use-this-package/mount-and-configure:
--  en: 9b2f63b1d598c82e
--  zh: fcb0884df7976cea
-+  en: 49549e10216c3f5d
-+  zh: 062ccfe9c7139430
- /deepseek-ai-dsh-tool-skill/use-this-package/what-the-model-gets:
--  en: b7635bf2c90eb972
--  zh: 2088a32dc1f0ade0
-+  en: 7bc9632c08ae46e5
-+  zh: a6f938605899e87d
- /deepseek-ai-dsh-tool-skill/use-this-package/observable-success-and-failures:
--  en: a943cfead31cd26a
--  zh: 33fa031b58626977
-+  en: 81517ee07d7a28dc
-+  zh: b4a2bca5fa98a56a
-+/deepseek-ai-dsh-tool-skill/use-this-package/durable-skill-records:
-+  en: 59233bbabfa82209
-+  zh: 14b7fcc6f8c18826
- /deepseek-ai-dsh-tool-skill/understand-the-implementation:
-   en: 1aa627255c35178f
-   zh: 44d8633ea56765d3
 diff --git a/packages/skill/tool-skill/README.md b/packages/skill/tool-skill/README.md
+index c8b2d64a33..9e1bec768e 100644
 --- a/packages/skill/tool-skill/README.md
 +++ b/packages/skill/tool-skill/README.md
 @@ -47,19 +47,24 @@ Load the plugin together with the skill registry and at least one provider. The
@@ -55,6 +29,16 @@ diff --git a/packages/skill/tool-skill/README.md b/packages/skill/tool-skill/REA
  
  -----
  
+@@ -174,7 +179,8 @@ Prefix-stable while the tool definition and visibility are unchanged. Shadowing,
+ 
+ #### What the model sees
+ 
+-A successful call uses the result template and the provider-managed, directory, URL, or opaque resource guidance below. While the model can switch hosts, the first line of the directory guidance ends with `on host "<host>"`, and the result value's `resourceBase.host` holds that host name.
++A successful call uses the result template and the provider-managed, directory, URL, or opaque resource guidance below. While the model can switch hosts, the first line of the directory guidance ends with `on host "<host>"`, and the result value's `resourceBase.host` holds that host name. A successful `ref` call returns the reference file's text verbatim, without the skill wrapper.
++
+ 
+ ##### Skill result template
+ 
 @@ -263,7 +269,8 @@ These limits define when the catalog or the loader is a poor fit. They are curre
  
  - **The catalog omits `whenToUse`, source, and provider metadata** — routing is based only on name and a capped description; `whenToUse` remains provider metadata and is not rendered by the loaded wrapper either.
@@ -66,6 +50,7 @@ diff --git a/packages/skill/tool-skill/README.md b/packages/skill/tool-skill/REA
  - **Catalog replacement is whole-list** — one changed name or description appends every visible summary; this keeps stale-name retirement explicit but costs tokens proportional to the catalog.
  - **The catalog follows the registration, not the tool the model can call** — an Agent whose scope restricts `skill`, or registers a different `skill`, still receives this plugin's catalog, so its summaries can point at a tool the Agent cannot call or that another plugin answers.
 diff --git a/packages/skill/tool-skill/README.zh.md b/packages/skill/tool-skill/README.zh.md
+index 6d600af216..48d8c72189 100644
 --- a/packages/skill/tool-skill/README.zh.md
 +++ b/packages/skill/tool-skill/README.zh.md
 @@ -47,19 +47,24 @@ skill 发现、目录更新与显式 skill 调用均使用 Session 的当前工
@@ -95,6 +80,16 @@ diff --git a/packages/skill/tool-skill/README.zh.md b/packages/skill/tool-skill/
  
  -----
  
+@@ -174,7 +179,8 @@ A user may also invoke a skill directly; its <skill_content> block then appears
+ 
+ #### 模型看到什么
+ 
+-成功调用使用下方结果模板，以及提供方管理的资源指引、目录资源指引、URL 资源指引或不透明资源指引。模型可以切换宿主时，目录资源指引的第一行以 `on host "<host>"` 结尾，结果值的 `resourceBase.host` 保存该宿主名称。
++成功调用使用下方结果模板，以及提供方管理的资源指引、目录资源指引、URL 资源指引或不透明资源指引。模型可以切换宿主时，目录资源指引的第一行以 `on host "<host>"` 结尾，结果值的 `resourceBase.host` 保存该宿主名称。成功的 `ref` 调用逐字返回 reference 文件文本，不带技能包装层。
++
+ 
+ ##### Skill 结果模板
+ 
 @@ -263,7 +269,8 @@ Load referenced resources only as needed.
  
  - **目录省略 `whenToUse`、来源和提供方元数据**——路由只基于名称和有长度上限的描述；`whenToUse` 仍是提供方元数据，加载后的包装层也不渲染它。
@@ -106,6 +101,7 @@ diff --git a/packages/skill/tool-skill/README.zh.md b/packages/skill/tool-skill/
  - **目录替换采用全量列表**——一个名称或描述发生变化，就会追加所有可见摘要；这样能显式停用陈旧名称，但 token 成本与目录大小成正比。
  - **目录跟随注册项，而不是模型能调用的工具**——作用域限制了 `skill` 或注册了另一个 `skill` 的 Agent 仍会收到本插件的目录，因此目录中的摘要可能指向该 Agent 无法调用的工具，或指向由另一个插件响应的工具。
 diff --git a/packages/skill/tool-skill/tests/tool-skill.spec.ts b/packages/skill/tool-skill/tests/tool-skill.spec.ts
+index d0ff351b2b..eda3c599e6 100644
 --- a/packages/skill/tool-skill/tests/tool-skill.spec.ts
 +++ b/packages/skill/tool-skill/tests/tool-skill.spec.ts
 @@ -3,7 +3,7 @@ import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
@@ -117,7 +113,7 @@ diff --git a/packages/skill/tool-skill/tests/tool-skill.spec.ts b/packages/skill
  import { join } from 'node:path'
  import { tmpdir } from 'node:os'
  import { Context } from '@deepseek-ai/cordis'
-@@ -1089,7 +1089,7 @@ describe('dsh-tool-skill', () => {
+@@ -1132,7 +1132,7 @@ describe('dsh-tool-skill', () => {
        callId: brandString<ToolCallId>('c1'),
        name: 'skill',
        arguments: { name: 'project-skill' },
@@ -126,7 +122,7 @@ diff --git a/packages/skill/tool-skill/tests/tool-skill.spec.ts b/packages/skill
      })
  
      expect(result.isError).toBe(false)
-@@ -1118,6 +1118,137 @@ describe('dsh-tool-skill', () => {
+@@ -1161,6 +1161,137 @@ describe('dsh-tool-skill', () => {
      expect(block.text).not.toContain('# Skill:')
    })
  
@@ -264,7 +260,7 @@ diff --git a/packages/skill/tool-skill/tests/tool-skill.spec.ts b/packages/skill
    it('renders provider-managed resource hints for non-local skills', async () => {
      const home = await tempDir('tool-resource-hints')
      const ctx = await setup(home)
-@@ -1221,6 +1352,48 @@ describe('dsh-tool-skill', () => {
+@@ -1265,6 +1396,48 @@ describe('dsh-tool-skill', () => {
      expect(unknownBlock.text).toContain('skill "missing" is unknown or no longer available')
    })
  

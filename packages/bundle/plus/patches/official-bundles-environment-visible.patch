@@ -1,5 +1,5 @@
 diff --git a/packages/util/official-bundles/src/plugin-manager.ts b/packages/util/official-bundles/src/plugin-manager.ts
-index eba57e0..76af5ff 100644
+index 525b170250..83ea85e003 100644
 --- a/packages/util/official-bundles/src/plugin-manager.ts
 +++ b/packages/util/official-bundles/src/plugin-manager.ts
 @@ -18,9 +18,9 @@ export const PROTECTED_PLUGINS: ReadonlySet<string> = new Set([
@@ -15,3 +15,11 @@ index eba57e0..76af5ff 100644
   */
  export const HIDDEN_BUNDLES: ReadonlySet<string> = new Set([
    '@deepseek-ai/dsh-base',
+@@ -33,7 +33,6 @@ export const HIDDEN_BUNDLES: ReadonlySet<string> = new Set([
+   '@deepseek-ai/dsh-sdk-minimal',
+   '@deepseek-ai/dsh-cua-mcp',
+   '@deepseek-ai/dsh-experimental-tool-worktree',
+-  '@deepseek-ai/dsh-client-ui-exec-host',
+ ])
+ 
+ /** Bundles whose plugin manager cards and details require the Desktop renderer. */

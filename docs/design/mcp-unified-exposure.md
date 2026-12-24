@@ -43,7 +43,7 @@ English | [中文](mcp-unified-exposure.zh.md)
 
 | Fact | Evidence |
 |---|---|
-| **cua-mcp: one MCP connection projected to one DSH Agent**; the low-level Server class (the SDK keeps it precisely for dynamic tool lists); dispose releases the Agent + session authorization; consent forwards to the client via elicitation; escalation fields are omitted in projection + calls rejected outright (enforced at execution) | packages/experimental/cua-mcp/src/server.ts:1-60 (CuaMcpServerOptions/CuaMcpServer/MCP_SERVER_NAME/ESCALATION_FIELDS); README.md (stdio, standalone profile bundle, the connecting harness owns the model) |
+| **cua-mcp: one MCP connection projected to one DSH Agent**; the low-level Server class (the SDK keeps it precisely for dynamic tool lists); dispose releases the Agent + session authorization; consent forwards to the client via elicitation; escalation fields are omitted in projection + calls rejected outright (enforced at execution) | packages/computer-use/cua-mcp/src/server.ts:1-60 (CuaMcpServerOptions/CuaMcpServer/MCP_SERVER_NAME/ESCALATION_FIELDS); README.md (stdio, standalone profile bundle, the connecting harness owns the model) |
 | MCP SDK dependency: @modelcontextprotocol/server 2.2.0 | cua-mcp/package.json:78 |
 | ACP server: automation-only, exposes fresh harness agents (create/list/resume/close sessions, permission prompts, cancel) — the existing protocol surface for agent-level external automation | packages/acp/README.md (group summary) |
 | connection.authentication: the AuthenticationProvider registration surface (the relayAuthenticator precedent) | packages/client/connection/src/authentication.ts; mobile-bridge/src/index.ts:199-210, :934-940 |
@@ -244,7 +244,7 @@ In-repository source reading (/root/projects/deepseek-harness-plus, master plus2
 - packages/core/tools/src/index.ts:148-166 (systemPrompt.tools assembly + DisclosureCoordinator wiring + agent/created track/agent/disposed release), :274-304 (restrict semantics/disposer/reserved names); disclosure.ts:219-240 (sections parsing), :309 (skill/reference-read consumption); git #738.
 - packages/skill/tool-skill/src/index.ts:193 (reference-read event append).
 - packages/mcp/mcp-client/src/connection.ts:388-393 (listChanged autoRefresh:false + onChanged refreshTools); index.ts:9-13, :53-57 (effect-scoped + agent-scoped namespace).
-- packages/experimental/cua-mcp/src/server.ts:1-60 (one connection one Agent/Server dynamic list/consent/ESCALATION_FIELDS execution rejection/dispose settle); README.md (stdio standalone profile, the connecting side owns the model); package.json:78 (@modelcontextprotocol/server 2.2.0).
+- packages/computer-use/cua-mcp/src/server.ts:1-60 (one connection one Agent/Server dynamic list/consent/ESCALATION_FIELDS execution rejection/dispose settle); README.md (stdio standalone profile, the connecting side owns the model); package.json:78 (@modelcontextprotocol/server 2.2.0).
 - packages/acp/README.md (automation-only fresh agents, resume, permission prompts); packages/client/connection/src/authentication.ts (AuthenticationProvider registration surface); downstream/packages/plugins/mobile-bridge/src/index.ts:199-210 (relayAuthenticator), :222-267 (relayToLocalWeb), :934-940 (registration).
 - packages/mcp/ directory (account/client/manager/resources, no server package); packages/bundle/plus/package.json dshPlus.editions (mount governance precedent).
 

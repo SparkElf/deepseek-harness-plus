@@ -3,32 +3,32 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/testing.md
 /testing-policy:
-  en: 4944f8584c923c01
-  zh: 48cbaac02476cc16
+  en: bb0b20fcaf221488
+  zh: 54e25134ecb5fb40
 /testing-policy/tiers:
-  en: 950cbcbc8946ebef
-  zh: 81f0b2b9976128c2
+  en: 9ef0d33a92b8ad18
+  zh: 9d0edb28d0989911
 /testing-policy/how-specs-execute:
-  en: 802a8b9c14fca240
-  zh: de4a2758a7cb80d1
+  en: a15404298928a2fa
+  zh: e3c8efcada8e9de0
 /testing-policy/the-with-key-policy-inference-is-cheap-here:
-  en: 456b6c719459c5db
-  zh: f397d83f5e4fc457
+  en: d555af53068bf523
+  zh: ddc4265e5de5b3be
 /testing-policy/prefer-the-real-implementation-over-a-mock:
-  en: c3a2840b06203b6c
-  zh: 626b4d9a5f1c0bc2
+  en: 96a5bdcea4960b25
+  zh: 98ad9d468e55a5ed
 /testing-policy/verify-the-world-not-the-self-report:
-  en: 1eefa85d3b44eb02
-  zh: 7b8873b419950ade
+  en: e7cbafc4f96b72c2
+  zh: 0c5a0aa2afd9a812
 /testing-policy/test-the-real-entry-path:
-  en: 6076f6270518710d
-  zh: 4256922c700faac9
+  en: 002e4c4a1bcbef50
+  zh: c3dd3820c0b2164f
 /testing-policy/test-resolution-source-plane-only:
-  en: 397dc16cad706fe7
-  zh: f4bb107739997857
+  en: adb6ffb85625be0f
+  zh: 0f8c682cd8c654de
 /testing-policy/test-subprocess-launch-modes:
-  en: 7107498bf6770490
-  zh: 632b6fa7ece570d6
+  en: 947f02e58ed83aa3
+  zh: 3a974a2b2ed072c2
 /testing-policy/when-a-snapshot-test-is-required:
-  en: d1907a573c785a4e
-  zh: 340e5aee57872a4a
+  en: 055966993c5392c0
+  zh: eb35536ad2c4320b

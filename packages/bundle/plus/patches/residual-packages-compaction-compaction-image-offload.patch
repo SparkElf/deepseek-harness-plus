@@ -1,4 +1,5 @@
 diff --git a/packages/compaction/compaction-image-offload/src/project-message.ts b/packages/compaction/compaction-image-offload/src/project-message.ts
+index 17116ffbfe..70913316fd 100644
 --- a/packages/compaction/compaction-image-offload/src/project-message.ts
 +++ b/packages/compaction/compaction-image-offload/src/project-message.ts
 @@ -5,23 +5,51 @@ import { deepFreeze } from '@deepseek-ai/dsh-util-values'
@@ -73,6 +74,7 @@ diff --git a/packages/compaction/compaction-image-offload/src/project-message.ts
    return deepFreeze({ ...message, content })
  }
 diff --git a/packages/compaction/compaction-image-offload/src/projection.ts b/packages/compaction/compaction-image-offload/src/projection.ts
+index 7a78572202..6d1dfd9140 100644
 --- a/packages/compaction/compaction-image-offload/src/projection.ts
 +++ b/packages/compaction/compaction-image-offload/src/projection.ts
 @@ -36,6 +36,22 @@ function isIndex(value: unknown): value is SessionSeq {
@@ -116,6 +118,7 @@ diff --git a/packages/compaction/compaction-image-offload/src/projection.ts b/pa
      return messages
    },
 diff --git a/packages/compaction/compaction-image-offload/tests/projection.spec.ts b/packages/compaction/compaction-image-offload/tests/projection.spec.ts
+index 8ae432cd59..72d03436c1 100644
 --- a/packages/compaction/compaction-image-offload/tests/projection.spec.ts
 +++ b/packages/compaction/compaction-image-offload/tests/projection.spec.ts
 @@ -164,4 +164,49 @@ describe('durable image selections', () => {

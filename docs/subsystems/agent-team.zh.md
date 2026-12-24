@@ -2,11 +2,11 @@
 
 [English](agent-team.md) | 中文
 
-Team 领域、模型工具与宿主适配器共享的类型。[Agent Teams Agent Note](../../.agents/notes/archived/architecture/2026-10-15-agent-teams-as-subagents.md)负责 subagent 身份决策；本页记录 [`packages/team/agent-team/src/types.ts`](../../packages/team/agent-team/src/types.ts) 中的字面持久形式。
+共享任务板、模型工具和 host 适配器共享的类型。[包 README](../../packages/team/agent-team/README.zh.md)负责协调语义；本页记录 [`packages/team/agent-team/src/types.ts`](../../packages/team/agent-team/src/types.ts) 中的持久化和客户端可见形式。
 
-## 身份与 roster
+## 身份与历史名册
 
-`TeamId` 是具有独立[品牌](core.zh.md#branded-ids)的 Root `SessionId`。`TeamTaskId` 在 Team 内按 `task-<n>` 单调分配；`TeamMessageId` 标识一条持久 peer message。
+`TeamId` 品牌化根 `SessionId`；`TeamTaskId` 使用 `task-<n>`。`TeamMessageId` 和名册记录为历史解码保留。subagent 运行时解析树，并发现任意深度的有效任务所有者；历史名册条目不授予权限。
 
 ```ts type-equiv
 /** Historical roster value written by earlier Team builds on every teammate lifecycle change. */
@@ -21,11 +21,11 @@ interface TeamMemberSnapshot {
 }
 ```
 
-teammate 是 Lead 的 continuable subagent，roster snapshot 是历史记录。`TeamMemberPhase` 取 `provisioning`、`active` 或 `failed`：Lead 的 continuable child 始终为 `active`，`provisioning` 与 `failed` 只出现在历史 roster 记录中。
+历史记录保留其记录的 `provisioning`、`active` 或 `failed` 阶段。当前轮次活动属于普通 subagent 发现和 Session 状态，与任务完成相互独立。
 
-## 历史 mailbox
+## 消息与历史 mailbox
 
-早期 Team 构建在 Lead Session 中存储完整 queued message，只有 target 的 pending inbox 条目或已记录用户消息完成持久化才确认回执，queued-minus-delivered 因而构成恢复 mailbox。当前发送使用 target Agent inbox；持久 mailbox 记录仍可读。
+成员交换普通 [subagent 消息](subagent.zh.md)，保留真实发送方 Session id。任务变更不会结束收件箱等待、添加收件箱消息或启动空闲 agent。需要 agent 处理任务更新时，发送明确消息。下列历史邮箱类型保持可读；Team 绝不投递其待处理记录。
 
 ```ts type-equiv
 /** One peer message recorded by the historical Team mailbox. */
@@ -38,7 +38,7 @@ interface TeamMessageSnapshot {
 }
 ```
 
-target Session 在 pending inbox 条目和最终用户消息上保留消息身份与发送者归因。
+历史 `team-message` source 保留旧消息 id 与发送者归属；客户端用它们展示消息标题和图标。
 
 ```ts type-equiv
 /** Source recorded by a target Session for one historical Team mailbox delivery. */
@@ -71,7 +71,15 @@ interface TeamTaskSnapshot {
 }
 ```
 
-`pending` 表示尚未开始或已经释放，`in_progress` 携带 owner，`completed` 满足 blocker，`deleted` 是保留的 tombstone。
+`pending` 表示未开始或已释放，`in_progress` 携带负责人，`completed` 满足依赖，`deleted` 是保留的墓碑记录。视图提供 `ownerId`、就绪性和写入范围重叠提示，不改变持久快照。
+
+<a id="web-projection"></a>
+
+## Web 投影
+
+`agentTeam.enabled` 提供根 Session 保存的选择。新 Session 默认为 false；`team/mode` 记录显式选择。历史任务在显式选择前视为开启。仅根可调用 `setEnabled`；后代共享该模式。Web 菜单通过 `remote.agentTeams.setEnabled` 调用同一方法，Gateway 将根 Session id 解析为其存活 Agent。模式写入先立即生效，再等待刷盘。Team 工具提供方依据已记录的选择更新整棵树的工具；提示词提供方在求值时读取选择。任务修改在排队操作开始时检查当前模式；已获准的修改可继续完成。模式变更不会结束收件箱等待。刷盘失败时已追加的选择仍然生效；重试相同选择会再次刷盘，不重复追加事件。
+
+根 Session 通过 `SessionProjectionMap.agentTeam` 发布未删除任务视图。`failure` 在最后有效状态旁报告被拒绝的持久化任务或模式记录。历史名册与邮箱记录不参与投影。视图以 Session id 标识每个负责人；任务面板和任务工具显示负责人的 agent 名称，负责人没有名称时显示其 Session id。
 
 ```ts type-equiv
 /** Runtime-enriched task view returned to tools and hosts. */
@@ -91,12 +99,6 @@ interface TeamTaskView {
 }
 ```
 
-view 添加 readiness 与 write-scope 重叠警告，但不改变持久快照。
-
-## 投影
-
-`agentTeam` 投影（state version 7）把已提交 Session event 增量回放为保存的 Team 选择与未删除任务板。它按 `TeamId` 选取 `team/task` 记录，因此普通 fork 继承的 event 保留 ancestor id，绝不会进入新 Root 的状态；继承前缀内的 `team/mode` event 不计入新 Root 的选择。Session event 的 `seq` 与 `time` 继续负责顺序和时间记录，Team snapshot 不重复保存它们。
-
 ```ts type-equiv
 /**
  * Durable Team state published to browser clients through the Lead Session's
@@ -110,7 +112,9 @@ interface TeamProjection {
 }
 ```
 
-包 [README](../../packages/team/agent-team/README.zh.md)负责 operation、authorization、recovery 和限制行为。
+## 回放
+
+`agentTeam` 投影按 `TeamId` 重放任务记录，并重放 Session 自身的模式选择。subagent 发现负责当前树成员关系，不将继承目录作为权限来源。Session 事件的 `seq` 和 `time` 负责排序和时间。已提交的持久化代次保持不变。[包 README](../../packages/team/agent-team/README.zh.md)定义任务操作和限制。
 
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 

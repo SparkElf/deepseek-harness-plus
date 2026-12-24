@@ -336,7 +336,7 @@
       "sha256": "90942cdea60cb5b8d9b57a8c1940010ef1ea5f5a2b2515dd7113f5ca73505334",
       "tracked": false,
       "required": true,
-      "supply": "prepare-inputs.sh copies this DataOps artifact on the fast path; --public fetches DSH_SOURCE_REVISION=dc5f963368f836f45ddcfa1d58e7cace3e98b50d and verifies git rev-parse HEAD instead of these bytes"
+      "supply": "prepare-inputs.sh copies this DataOps artifact on the fast path; --public fetches DSH_SOURCE_REVISION=e018ed8b99eca2bef24dcd5299146e4e9ab002c4 and verifies git rev-parse HEAD instead of these bytes"
     },
     {
       "path": "context/sparkelf-dsh-plus-0.2.9-alpha.172.tgz",

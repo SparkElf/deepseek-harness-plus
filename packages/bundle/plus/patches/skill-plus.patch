@@ -1,6 +1,64 @@
 diff --git a/packages/skill/skill/src/index.ts b/packages/skill/skill/src/index.ts
+index 26cf15277b..2a4b32bb38 100644
 --- a/packages/skill/skill/src/index.ts
 +++ b/packages/skill/skill/src/index.ts
+@@ -12,6 +12,7 @@
+ 
+ import { Context, Service } from '@deepseek-ai/cordis'
+ import type {} from '@deepseek-ai/dsh-llm'
++import type {} from '@deepseek-ai/dsh-session/types'
+ import { errorMessage } from '@deepseek-ai/dsh-error'
+ import { SkillError } from './error.ts'
+ import { assertNever } from '@deepseek-ai/dsh-util-values'
+@@ -61,6 +62,48 @@ export interface SkillInvocationPolicy {
+   readonly userInvocable: boolean
+ }
+ 
++/**
++ * One reference-bound tool group from a skill's frontmatter `sections`
++ * declaration. Reading the reference file unlocks the named tool groups;
++ * a group named here does not unlock on skill load.
++ */
++export interface SkillSection {
++  /** Skill-relative reference path, such as `references/graph.md`. */
++  readonly ref: string
++  /** Tool group names the reference read unlocks. */
++  readonly tools: readonly string[]
++}
++
++declare module '@deepseek-ai/dsh-session/types' {
++  interface SessionEventMap {
++    /**
++     * One successful skill load, on either path: the model-facing `skill`
++     * loader tool or a user-explicit invocation. The disclosure coordinator
++     * unlocks the skill's declared tool groups from this record, and a
++     * resumed session replays it. The user path's injected message keeps its
++     * own `skill-invocation` source for transcript presentation.
++     */
++    'skill/invocation': {
++      /** Loaded skill name. */
++      name: string
++      /** Which entry loaded the skill: the loader tool or a user gesture. */
++      via: 'tool' | 'user'
++    }
++    /**
++     * One successful read of a skill reference file through the `skill`
++     * loader's `ref` parameter. The disclosure coordinator unlocks the
++     * groups bound to this skill-and-reference pair, and a resumed session
++     * replays it.
++     */
++    'skill/reference-read': {
++      /** Skill whose reference was read. */
++      name: string
++      /** Skill-relative reference path that was read. */
++      ref: string
++    }
++  }
++}
++
+ /** Invocation-neutral skill metadata returned by `ctx.skills.list()`. */
+ export interface SkillSummary {
+   /** Absolute instruction file path when supplied by the provider; absent for virtual skills. */
 @@ -69,6 +112,8 @@ export interface SkillSummary {
    readonly name: string
    /** Short routing description shown by discovery consumers. */
@@ -10,7 +68,7 @@ diff --git a/packages/skill/skill/src/index.ts b/packages/skill/skill/src/index.
    /** Optional extra routing guidance. */
    readonly whenToUse?: string
    /** Resolved model and user invocation controls. */
-@@ -717,6 +762,7 @@ function runtimeCandidate(skill: SkillDefinition): SkillCandidate {
+@@ -727,6 +772,7 @@ function runtimeCandidate(skill: SkillDefinition): SkillCandidate {
    return {
      name: skill.name,
      description: skill.description,
@@ -18,7 +76,7 @@ diff --git a/packages/skill/skill/src/index.ts b/packages/skill/skill/src/index.
      ...skill.whenToUse !== undefined ? { whenToUse: skill.whenToUse } : {},
      invocation: skill.invocation,
      source: skill.source,
-@@ -742,6 +788,9 @@ function validateCandidate(candidate: SkillCandidate, providerName: string): voi
+@@ -752,6 +798,9 @@ function validateCandidate(candidate: SkillCandidate, providerName: string): voi
    if (candidate.description.length === 0) {
      throw new SkillError(`skill provider "${providerName}" returned skill "${candidate.name}" without a description`, 'SKILL_INVALID_DEFINITION')
    }
@@ -28,7 +86,7 @@ diff --git a/packages/skill/skill/src/index.ts b/packages/skill/skill/src/index.
    validateInvocation(candidate.invocation, `skill provider "${providerName}" returned skill "${candidate.name}"`)
    if (candidate.whenToUse !== undefined && typeof candidate.whenToUse !== 'string') {
      throw new SkillError(`skill provider "${providerName}" returned skill "${candidate.name}" with a non-string whenToUse`, 'SKILL_INVALID_DEFINITION')
-@@ -773,6 +822,7 @@ function validateRuntimeSkill(skill: SkillRegistration): void {
+@@ -783,6 +832,7 @@ function validateRuntimeSkill(skill: SkillRegistration): void {
  function validateDefinition(skill: SkillDefinition): void {
    const name = skill.name
    const description = skill.description
@@ -36,7 +94,7 @@ diff --git a/packages/skill/skill/src/index.ts b/packages/skill/skill/src/index.
    const whenToUse = skill.whenToUse
    const invocation = skill.invocation
    const source = skill.source
-@@ -783,6 +833,7 @@ function validateDefinition(skill: SkillDefinition): void {
+@@ -793,6 +843,7 @@ function validateDefinition(skill: SkillDefinition): void {
    if (!SKILL_NAME.test(name)) throw new SkillError(`loaded skill has invalid name "${name}"`, 'SKILL_INVALID_DEFINITION')
    if (typeof description !== 'string') throw new SkillError(`loaded skill "${name}" description must be a string`, 'SKILL_INVALID_DEFINITION')
    if (description.length === 0) throw new SkillError(`loaded skill "${name}" requires a description`, 'SKILL_INVALID_DEFINITION')
@@ -44,7 +102,7 @@ diff --git a/packages/skill/skill/src/index.ts b/packages/skill/skill/src/index.
    validateInvocation(invocation, `loaded skill "${name}"`)
    if (whenToUse !== undefined && typeof whenToUse !== 'string') throw new SkillError(`loaded skill "${name}" whenToUse must be a string`, 'SKILL_INVALID_DEFINITION')
    if (typeof source !== 'string') throw new SkillError(`loaded skill "${name}" source must be a string`, 'SKILL_INVALID_DEFINITION')
-@@ -792,11 +843,12 @@ function validateDefinition(skill: SkillDefinition): void {
+@@ -802,11 +853,12 @@ function validateDefinition(skill: SkillDefinition): void {
  }
  
  function toSummary(skill: SkillDefinition | SkillCandidate): SkillSummary {
@@ -59,6 +117,7 @@ diff --git a/packages/skill/skill/src/index.ts b/packages/skill/skill/src/index.
      invocation,
      source,
 diff --git a/packages/skill/skill/tests/skill.spec.ts b/packages/skill/skill/tests/skill.spec.ts
+index 50990a9a0a..9bd546be05 100644
 --- a/packages/skill/skill/tests/skill.spec.ts
 +++ b/packages/skill/skill/tests/skill.spec.ts
 @@ -235,6 +235,7 @@ describe('SkillRegistry registry', () => {

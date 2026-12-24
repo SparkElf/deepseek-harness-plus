@@ -1,5 +1,6 @@
 diff --git a/packages/e2b/e2b/README.i18n.yaml b/packages/e2b/e2b/README.i18n.yaml
 new file mode 100644
+index 0000000000..ca65974821
 --- /dev/null
 +++ b/packages/e2b/e2b/README.i18n.yaml
 @@ -0,0 +1,64 @@
@@ -69,6 +70,7 @@ new file mode 100644
 +  zh: 699b9bd3f1852296
 diff --git a/packages/e2b/e2b/README.md b/packages/e2b/e2b/README.md
 new file mode 100644
+index 0000000000..08ee73f830
 --- /dev/null
 +++ b/packages/e2b/e2b/README.md
 @@ -0,0 +1,145 @@
@@ -219,6 +221,7 @@ new file mode 100644
 +</details>
 diff --git a/packages/e2b/e2b/README.zh.md b/packages/e2b/e2b/README.zh.md
 new file mode 100644
+index 0000000000..a874be904d
 --- /dev/null
 +++ b/packages/e2b/e2b/README.zh.md
 @@ -0,0 +1,146 @@
@@ -370,6 +373,7 @@ new file mode 100644
 +</details>
 diff --git a/packages/e2b/e2b/locale/de.json b/packages/e2b/e2b/locale/de.json
 new file mode 100644
+index 0000000000..6217e6377f
 --- /dev/null
 +++ b/packages/e2b/e2b/locale/de.json
 @@ -0,0 +1,6 @@
@@ -381,6 +385,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/e2b/locale/en.json b/packages/e2b/e2b/locale/en.json
 new file mode 100644
+index 0000000000..e8eaa07be5
 --- /dev/null
 +++ b/packages/e2b/e2b/locale/en.json
 @@ -0,0 +1,6 @@
@@ -392,6 +397,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/e2b/locale/es.json b/packages/e2b/e2b/locale/es.json
 new file mode 100644
+index 0000000000..6f56015032
 --- /dev/null
 +++ b/packages/e2b/e2b/locale/es.json
 @@ -0,0 +1,6 @@
@@ -403,6 +409,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/e2b/locale/fr.json b/packages/e2b/e2b/locale/fr.json
 new file mode 100644
+index 0000000000..2221938469
 --- /dev/null
 +++ b/packages/e2b/e2b/locale/fr.json
 @@ -0,0 +1,6 @@
@@ -414,6 +421,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/e2b/locale/ja.json b/packages/e2b/e2b/locale/ja.json
 new file mode 100644
+index 0000000000..d0b5096d72
 --- /dev/null
 +++ b/packages/e2b/e2b/locale/ja.json
 @@ -0,0 +1,6 @@
@@ -425,6 +433,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/e2b/locale/pt.json b/packages/e2b/e2b/locale/pt.json
 new file mode 100644
+index 0000000000..97f5a6ceb4
 --- /dev/null
 +++ b/packages/e2b/e2b/locale/pt.json
 @@ -0,0 +1,6 @@
@@ -436,6 +445,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/e2b/locale/ru.json b/packages/e2b/e2b/locale/ru.json
 new file mode 100644
+index 0000000000..de0c89ad53
 --- /dev/null
 +++ b/packages/e2b/e2b/locale/ru.json
 @@ -0,0 +1,6 @@
@@ -447,6 +457,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/e2b/locale/zh.json b/packages/e2b/e2b/locale/zh.json
 new file mode 100644
+index 0000000000..408bb60f95
 --- /dev/null
 +++ b/packages/e2b/e2b/locale/zh.json
 @@ -0,0 +1,6 @@
@@ -458,13 +469,14 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/e2b/package.json b/packages/e2b/e2b/package.json
 new file mode 100644
+index 0000000000..9ce8030661
 --- /dev/null
 +++ b/packages/e2b/e2b/package.json
 @@ -0,0 +1,62 @@
 +{
 +  "name": "@deepseek-ai/dsh-e2b",
 +  "description": "Shared E2B sandbox lifecycle for DeepSeek Harness provider adapters",
-+  "version": "0.3.0-rc.2",
++  "version": "0.4.0-alpha.1",
 +  "publishConfig": {
 +    "access": "public"
 +  },
@@ -525,6 +537,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/e2b/src/api-url.ts b/packages/e2b/e2b/src/api-url.ts
 new file mode 100644
+index 0000000000..6d113ea581
 --- /dev/null
 +++ b/packages/e2b/e2b/src/api-url.ts
 @@ -0,0 +1,26 @@
@@ -556,6 +569,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/e2b/src/index.ts b/packages/e2b/e2b/src/index.ts
 new file mode 100644
+index 0000000000..4333fdc431
 --- /dev/null
 +++ b/packages/e2b/e2b/src/index.ts
 @@ -0,0 +1,191 @@
@@ -752,9 +766,10 @@ new file mode 100644
 +export default E2BRuntime
 diff --git a/packages/e2b/e2b/tests/composition.e2e.ts b/packages/e2b/e2b/tests/composition.e2e.ts
 new file mode 100644
+index 0000000000..36d0f0af7d
 --- /dev/null
 +++ b/packages/e2b/e2b/tests/composition.e2e.ts
-@@ -0,0 +1,189 @@
+@@ -0,0 +1,190 @@
 +import { access } from 'node:fs/promises'
 +import { join, posix } from 'node:path'
 +import { fileURLToPath } from 'node:url'
@@ -854,6 +869,7 @@ new file mode 100644
 +        followup() {},
 +        steer() {},
 +        inject() {},
++        wake() {},
 +        cancel() {},
 +        runMaintenance: task => task(new AbortController().signal),
 +        whenIdle: () => Promise.resolve(),
@@ -946,6 +962,7 @@ new file mode 100644
 +})
 diff --git a/packages/e2b/e2b/tests/e2b.spec.ts b/packages/e2b/e2b/tests/e2b.spec.ts
 new file mode 100644
+index 0000000000..e1007dfbef
 --- /dev/null
 +++ b/packages/e2b/e2b/tests/e2b.spec.ts
 @@ -0,0 +1,238 @@
@@ -1189,6 +1206,7 @@ new file mode 100644
 +})
 diff --git a/packages/e2b/e2b/tests/egress.spec.ts b/packages/e2b/e2b/tests/egress.spec.ts
 new file mode 100644
+index 0000000000..0bbaca9aa7
 --- /dev/null
 +++ b/packages/e2b/e2b/tests/egress.spec.ts
 @@ -0,0 +1,75 @@
@@ -1269,14 +1287,15 @@ new file mode 100644
 +})
 diff --git a/packages/e2b/e2b/tests/fixtures/composition/bin.ts b/packages/e2b/e2b/tests/fixtures/composition/bin.ts
 new file mode 100644
+index 0000000000..934240a32f
 --- /dev/null
 +++ b/packages/e2b/e2b/tests/fixtures/composition/bin.ts
-@@ -0,0 +1,205 @@
+@@ -0,0 +1,206 @@
 +import { readFile } from 'node:fs/promises'
 +import { resolve } from 'node:path'
 +import { boot } from '@deepseek-ai/dsh-app-boot'
 +import { type Agent } from '@deepseek-ai/dsh-agent'
-+import { createUnpublishedSession, MemorySessionDataService, unsupportedInbox, unsupportedModel } from '@deepseek-ai/dsh-agent-loop-testkit'
++import { createUnpublishedSession, MemorySessionDataService, registerTestAgent, unsupportedInbox, unsupportedModel } from '@deepseek-ai/dsh-agent-loop-testkit'
 +import type { SessionId } from '@deepseek-ai/dsh-session'
 +import { brandString } from '@deepseek-ai/dsh-brand'
 +import type {} from '@deepseek-ai/dsh-fs-e2b'
@@ -1304,11 +1323,12 @@ new file mode 100644
 +  followup() {},
 +  steer() {},
 +  inject() {},
++  wake() {},
 +  cancel() {},
 +  runMaintenance: task => task(new AbortController().signal),
 +  whenIdle: () => Promise.resolve(),
 +}
-+const unregisterOwner = ctx.agents.register(owner)
++const unregisterOwner = await registerTestAgent(ctx, owner)
 +let terminalId: Awaited<ReturnType<typeof ctx.terminals.spawn>>['sessionId'] | undefined
 +try {
 +  const sandbox = await ctx.e2b.getSandbox()
@@ -1479,6 +1499,7 @@ new file mode 100644
 +}
 diff --git a/packages/e2b/e2b/tests/fixtures/composition/cordis.yml b/packages/e2b/e2b/tests/fixtures/composition/cordis.yml
 new file mode 100644
+index 0000000000..6177630e25
 --- /dev/null
 +++ b/packages/e2b/e2b/tests/fixtures/composition/cordis.yml
 @@ -0,0 +1,60 @@
@@ -1544,6 +1565,7 @@ new file mode 100644
 +        killGraceMs: 500
 diff --git a/packages/e2b/e2b/tests/fixtures/composition/fixture-lsp.mjs b/packages/e2b/e2b/tests/fixtures/composition/fixture-lsp.mjs
 new file mode 100644
+index 0000000000..dc4f7bb219
 --- /dev/null
 +++ b/packages/e2b/e2b/tests/fixtures/composition/fixture-lsp.mjs
 @@ -0,0 +1,85 @@
@@ -1634,6 +1656,7 @@ new file mode 100644
 +})
 diff --git a/packages/e2b/e2b/tsconfig.json b/packages/e2b/e2b/tsconfig.json
 new file mode 100644
+index 0000000000..49a7dbb012
 --- /dev/null
 +++ b/packages/e2b/e2b/tsconfig.json
 @@ -0,0 +1,30 @@

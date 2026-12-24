@@ -2,6 +2,30 @@
 # section, a hash of its English and Chinese blocks outside code blocks and generated regions.
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/user/guide/schedule.md
-/schedule-session-local-reminders:
-  en: 36de575e3a5ec058
-  zh: 5871a6ac9563171a
+/schedule-reminders:
+  en: c3cb91d1d53b7603
+  zh: 715ced3f1a2e9dd5
+/schedule-reminders/summary:
+  en: a2a838b22f6e0b9a
+  zh: b3f3664ba85cb86c
+/schedule-reminders/table-of-contents:
+  en: c1d163bf7d366e24
+  zh: 34dccfbb0bf3701d
+/schedule-reminders/create-reminders:
+  en: cebb1b45792c6b0e
+  zh: a2ce3c154a57497f
+/schedule-reminders/inspect-run-and-delete-tasks:
+  en: 557a78f7a2827ee0
+  zh: a6525a613d32ff62
+/schedule-reminders/edit-a-task:
+  en: 45c475575435e1f8
+  zh: 28231a153ebc2c2b
+/schedule-reminders/timing-and-delivery-reference:
+  en: acb84b04d567d15c
+  zh: c658a81d8c6875f4
+/schedule-reminders/further-exploration:
+  en: 39e252476ff2a2c8
+  zh: fa803f0eb67abb2d
+/schedule-reminders/dev-note:
+  en: b75c8458928b72b9
+  zh: 003ba4e17b4b5269

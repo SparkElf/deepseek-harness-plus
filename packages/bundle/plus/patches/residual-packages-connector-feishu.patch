@@ -1,5 +1,6 @@
 diff --git a/packages/connector/feishu/skills/feishu/icon.svg b/packages/connector/feishu/skills/feishu/icon.svg
 new file mode 100644
+index 0000000000..e042a3c475
 --- /dev/null
 +++ b/packages/connector/feishu/skills/feishu/icon.svg
 @@ -0,0 +1,4 @@

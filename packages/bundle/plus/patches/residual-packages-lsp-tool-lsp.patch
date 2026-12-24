@@ -1,4 +1,5 @@
 diff --git a/packages/lsp/tool-lsp/README.i18n.yaml b/packages/lsp/tool-lsp/README.i18n.yaml
+index e8f31cabd5..786196dc1f 100644
 --- a/packages/lsp/tool-lsp/README.i18n.yaml
 +++ b/packages/lsp/tool-lsp/README.i18n.yaml
 @@ -27,8 +27,8 @@
@@ -13,6 +14,7 @@ diff --git a/packages/lsp/tool-lsp/README.i18n.yaml b/packages/lsp/tool-lsp/READ
    en: 6574e484bce0e60b
    zh: 75688d1f9dde8f48
 diff --git a/packages/lsp/tool-lsp/README.md b/packages/lsp/tool-lsp/README.md
+index 72145adbc3..ae78df5faf 100644
 --- a/packages/lsp/tool-lsp/README.md
 +++ b/packages/lsp/tool-lsp/README.md
 @@ -49,7 +49,7 @@ The generated [configuration catalog](../../../docs/config-catalog.md#deepseek-a
@@ -25,6 +27,7 @@ diff --git a/packages/lsp/tool-lsp/README.md b/packages/lsp/tool-lsp/README.md
  -----
  
 diff --git a/packages/lsp/tool-lsp/README.zh.md b/packages/lsp/tool-lsp/README.zh.md
+index 15eab32136..7e95152c57 100644
 --- a/packages/lsp/tool-lsp/README.zh.md
 +++ b/packages/lsp/tool-lsp/README.zh.md
 @@ -49,7 +49,7 @@ kind: "package-reference"

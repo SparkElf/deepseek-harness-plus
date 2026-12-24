@@ -1,12 +1,13 @@
 diff --git a/packages/subagent/subagent/src/child-agent.ts b/packages/subagent/subagent/src/child-agent.ts
+index 7146341421..900f67666a 100644
 --- a/packages/subagent/subagent/src/child-agent.ts
 +++ b/packages/subagent/subagent/src/child-agent.ts
-@@ -122,18 +122,22 @@ export function resolveChildAgentOptions(
+@@ -100,18 +100,22 @@ export function resolveChildAgentOptions(
   * @param parent - the delegating parent agent.
   * @param childDepth - the resolved delegation depth to persist.
   * @param selectedPreset - independent selection, or omission to inherit the parent.
 + * @param selectedAgentId - independent Agent binding, or omission to inherit the parent's binding.
-  * @returns the `meta` for `ctx.agents.create()`.
+  * @returns header fields for a fresh or forked child.
   */
  export function childSessionMeta(
    parent: Agent,
@@ -24,7 +25,7 @@ diff --git a/packages/subagent/subagent/src/child-agent.ts b/packages/subagent/s
      parentSession: parentHeader.id,
      // Navigation classification only; the descriptor remains the authority
      // for mode and continuation capability.
-@@ -145,7 +149,7 @@ export function childSessionMeta(
+@@ -123,7 +127,7 @@ export function childSessionMeta(
  
  /** The scoped composition a child agent's creation window applies. */
  export interface ChildComposition {
@@ -33,7 +34,7 @@ diff --git a/packages/subagent/subagent/src/child-agent.ts b/packages/subagent/s
    readonly agentPreset?: string | undefined
    /** Historical descriptor persona reapplied only during cold resume. */
    readonly persona?: string | undefined
-@@ -169,7 +173,8 @@ export const SUBAGENT_DELEGATION_CONTEXT
+@@ -147,7 +151,8 @@ export const SUBAGENT_DELEGATION_CONTEXT
  /**
   * Compose a child before publication and restore historical descriptor overrides.
   * Explicit selection mounts the named preset. Omission joins a supplied creator's

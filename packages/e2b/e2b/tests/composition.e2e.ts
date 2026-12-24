@@ -97,6 +97,7 @@ describe.skipIf(!process.env.E2B_API_KEY)('E2B live Loader composition', () => {
         followup() {},
         steer() {},
         inject() {},
+        wake() {},
         cancel() {},
         runMaintenance: task => task(new AbortController().signal),
         whenIdle: () => Promise.resolve(),

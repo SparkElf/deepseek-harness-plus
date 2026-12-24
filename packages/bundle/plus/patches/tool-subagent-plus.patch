@@ -1,4 +1,5 @@
 diff --git a/packages/subagent/tool-subagent/README.md b/packages/subagent/tool-subagent/README.md
+index 39f7cc114e..5dd1becae1 100644
 --- a/packages/subagent/tool-subagent/README.md
 +++ b/packages/subagent/tool-subagent/README.md
 @@ -49,7 +49,7 @@ Load the subagent service, an in-process or remote backend, and this tool; then
@@ -25,6 +26,7 @@ diff --git a/packages/subagent/tool-subagent/README.md b/packages/subagent/tool-
  
  ### Selecting a child LLM
 diff --git a/packages/subagent/tool-subagent/README.zh.md b/packages/subagent/tool-subagent/README.zh.md
+index dbb9ff4b09..084539abfa 100644
 --- a/packages/subagent/tool-subagent/README.zh.md
 +++ b/packages/subagent/tool-subagent/README.zh.md
 @@ -49,7 +49,7 @@ kind: "package-reference"
@@ -51,9 +53,10 @@ diff --git a/packages/subagent/tool-subagent/README.zh.md b/packages/subagent/to
  
  ### 选择子级 LLM
 diff --git a/packages/subagent/tool-subagent/src/index.ts b/packages/subagent/tool-subagent/src/index.ts
+index 7b62f88ae5..dcd0cb22aa 100644
 --- a/packages/subagent/tool-subagent/src/index.ts
 +++ b/packages/subagent/tool-subagent/src/index.ts
-@@ -38,6 +38,29 @@ import type {} from './model-selection-settings.ts'
+@@ -37,6 +37,29 @@ import type {} from './model-selection-settings.ts'
  export const name = 'tool-subagent'
  export const inject = ['tools', 'subagents', 'systemPrompt']
  
@@ -83,7 +86,7 @@ diff --git a/packages/subagent/tool-subagent/src/index.ts b/packages/subagent/to
  /**
   * Guidance section every delegation tool shares. Whichever registration the
   * system prompt renders lists the delegation tools the viewing scope's
-@@ -152,7 +175,7 @@ function providerWording(inheritsConversation: boolean): { description: string;
+@@ -147,7 +170,7 @@ function providerWording(inheritsConversation: boolean): { description: string;
  export function apply(ctx: Context, config: Config): void {
    for (const field of ['persona', 'toolFilter']) {
      if (Object.hasOwn(config, field)) {
@@ -92,7 +95,7 @@ diff --git a/packages/subagent/tool-subagent/src/index.ts b/packages/subagent/to
      }
    }
    const presets = new SubagentPresetSelection(config)
-@@ -292,7 +315,13 @@ export function apply(ctx: Context, config: Config): void {
+@@ -287,7 +310,13 @@ export function apply(ctx: Context, config: Config): void {
            throw new ToolContextUnavailableError('subagent tool requires a calling agent (exec.agent was undefined)')
          }
  
@@ -107,7 +110,7 @@ diff --git a/packages/subagent/tool-subagent/src/index.ts b/packages/subagent/to
          const modelRequest = delegationModelRequest(args as DelegationModelRequest)
          const settingsRoute = hasDelegationModelRequest(modelRequest) ? undefined : settingsDefaultRoute(subagentProvider)
          const routes = modelSelectionEnabled && hasDelegationModelRequest(modelRequest)
-@@ -352,6 +381,7 @@ export function apply(ctx: Context, config: Config): void {
+@@ -347,6 +376,7 @@ export function apply(ctx: Context, config: Config): void {
            label: args.description,
            ...args.name === undefined ? {} : { name: args.name },
            ...request,
@@ -116,6 +119,7 @@ diff --git a/packages/subagent/tool-subagent/src/index.ts b/packages/subagent/to
            delivery: 'parent',
          })
 diff --git a/packages/subagent/tool-subagent/src/preset-selection.ts b/packages/subagent/tool-subagent/src/preset-selection.ts
+index 58da4a00e4..2e2b5ef27a 100644
 --- a/packages/subagent/tool-subagent/src/preset-selection.ts
 +++ b/packages/subagent/tool-subagent/src/preset-selection.ts
 @@ -47,11 +47,11 @@ export class SubagentPresetSelection {
@@ -133,6 +137,7 @@ diff --git a/packages/subagent/tool-subagent/src/preset-selection.ts b/packages/
      }
    }
 diff --git a/packages/subagent/tool-subagent/tests/preset-selection.spec.ts b/packages/subagent/tool-subagent/tests/preset-selection.spec.ts
+index 0f413f6428..7809003664 100644
 --- a/packages/subagent/tool-subagent/tests/preset-selection.spec.ts
 +++ b/packages/subagent/tool-subagent/tests/preset-selection.spec.ts
 @@ -110,6 +110,26 @@ describe('spawn preset selection', () => {
@@ -182,6 +187,7 @@ diff --git a/packages/subagent/tool-subagent/tests/preset-selection.spec.ts b/pa
      const selection = new SubagentPresetSelection({ allowedAgentPresets: ['writer'] })
      for (const agent_preset of ['unlisted', 1]) {
 diff --git a/packages/subagent/tool-subagent/tests/tool-subagent.spec.ts b/packages/subagent/tool-subagent/tests/tool-subagent.spec.ts
+index b3eade2997..6caccdee39 100644
 --- a/packages/subagent/tool-subagent/tests/tool-subagent.spec.ts
 +++ b/packages/subagent/tool-subagent/tests/tool-subagent.spec.ts
 @@ -920,6 +920,21 @@ describe('dsh-tool-subagent local activation', () => {

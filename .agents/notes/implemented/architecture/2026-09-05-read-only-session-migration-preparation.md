@@ -102,7 +102,7 @@ No external caller can append before the handle exists. `append`, `flush`, and `
 
 ### Follow and Agent promotion
 
-`session.follow` opens history through the read path, restores the Session and projections, emits the opening snapshot, and then starts Agent promotion. Agent resume uses write open, so it waits for publication before the Agent accepts a new turn. History visibility and write readiness are separate timing points without introducing an unpublished append state.
+`session.follow` opens history through the read path, restores the Session and projections, starts Agent promotion from the separately retained Observation when the caller requests activation, and then delivers the opening snapshot. Agent resume uses write open, so it waits for publication before the Agent accepts a new turn. History visibility and write readiness are separate timing points without introducing an unpublished append state.
 
 ## Problem-to-solution mapping
 
@@ -168,4 +168,4 @@ The backend still has a broader pre-existing lifecycle gap: dispose does not own
 - **Let the first caller's signal cancel shared work** — makes later callers depend on unrelated cancellation timing.
 - **Rerun migration after source drift** — can replace history already shown to readers and makes one logical operation process the same large file more than once.
 - **Always keep read handles on primed memory** — prevents an existing handle from seeing later append and diverges from ordinary persistence refresh behavior.
-- [Session construction consumes Session data](../../archived/architecture/2026-12-04-session-construction-over-data.md) owns the data-to-Session boundaries that consume the reported event state.
+- [Session construction](../../../../packages/core/session-store/README.md) owns the data-to-Session boundaries that consume the reported event state.

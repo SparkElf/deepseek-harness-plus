@@ -5,6 +5,7 @@ import {
 } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { Context } from '@deepseek-ai/cordis'
 import {
+  type SessionEvent,
   SessionId,
   SessionSeq,
 } from '@deepseek-ai/dsh-session'
@@ -55,6 +56,12 @@ async function mounted(options: {
 
 async function freshSession(ctx: Context, id: string): Promise<Session> {
   return createUnpublishedSession(ctx, { id: brandString<SessionId>(id) })
+}
+
+async function seededSession(ctx: Context, id: string, seed: readonly SessionEvent[]) {
+  const data = await ctx.sessionData.create(brandString<SessionId>(id), undefined, { seed })
+  const { agent } = await ctx.agents.createFromData(data)
+  return agent.session
 }
 
 async function mountAuto(ctx: Context, admit: () => void = () => {}) {
@@ -313,75 +320,6 @@ describe('PermissionPresetService', () => {
   })
 })
 
-describe('retired preset identities in stored sessions', () => {
-  async function delegatedSeed(id: string) {
-    const source = await freshSession(fixtureCtx, id)
-    source.append('permission/preset', { preset: 'delegated-full-access' })
-    source.append('sandbox/mode', { mode: 'danger-full-access' })
-    source.append('approval/policy', { policy: 'never' })
-    return source
-  }
-
-  it('derives custom without rewriting knobs when the retired bundle matches no configured preset', async () => {
-    const ctx = await mounted({ config: { presets: {
-      'workspace-write': { sandbox: 'workspace-write', approval: 'ask' },
-      'danger-full-access': { sandbox: 'danger-full-access', approval: 'allow' },
-    } } })
-    const source = await delegatedSeed('retired-source-custom')
-    const resumed = (await ctx.agents.create({ sessionId: brandString<SessionId>('retired-resumed-custom'), seed: source.snapshotEvents() })).agent.session
-    expect(ctx.permissionPresets.current(resumed)).toBe(CUSTOM_PRESET)
-    expect(resumed.snapshotEvents().filter(event => event.type === 'permission/preset')).toHaveLength(1)
-    expect(resumed.snapshotEvents().at(-1)?.type).toBe('session/end-seed')
-  })
-
-  it('matches the official full-access bundle when the deployment composes full access with never', async () => {
-    const ctx = await mounted()
-    const source = await delegatedSeed('retired-source-official')
-    const resumed = (await ctx.agents.create({ sessionId: brandString<SessionId>('retired-resumed-official'), seed: source.snapshotEvents() })).agent.session
-    expect(ctx.permissionPresets.current(resumed)).toBe('danger-full-access')
-  })
-})
-
-describe('delegated full-access preset identity', () => {
-  const PLUS_PRESETS = {
-    'read-only': { sandbox: 'read-only', approval: 'ask' },
-    'workspace-write': { sandbox: 'workspace-write', approval: 'ask' },
-    'danger-full-access': { sandbox: 'danger-full-access', approval: 'allow' },
-  } as const
-
-  async function delegatedSession(ctx: Context, id: string, sandbox: SandboxMode, approval: ApprovalPolicy) {
-    const source = await freshSession(fixtureCtx, id)
-    source.append('permission/preset', { preset: 'danger-full-access' })
-    source.append('sandbox/mode', { mode: sandbox })
-    source.append('approval/policy', { policy: approval })
-    return (await ctx.agents.create({ sessionId: brandString<SessionId>(`${id}-resumed`), seed: source.snapshotEvents() })).agent.session
-  }
-
-  it('keeps danger-full-access for a delegated child pinned to never while full access uses allow', async () => {
-    const ctx = await mounted({ config: { presets: PLUS_PRESETS } })
-    expect(ctx.permissionPresets.resolve('danger-full-access')).toMatchObject({ sandbox: 'danger-full-access', approval: 'allow' })
-    const resumed = await delegatedSession(ctx, 'delegated-full-access', 'danger-full-access', 'never')
-    expect(ctx.permissionPresets.current(resumed)).toBe('danger-full-access')
-    expect(ctx.permissionPresets.current(resumed)).not.toBe(CUSTOM_PRESET)
-  })
-
-  it('still reports custom for a mismatched sandbox or approval value', async () => {
-    const ctx = await mounted({ config: { presets: PLUS_PRESETS } })
-    const wrongSandbox = await delegatedSession(ctx, 'delegated-wrong-sandbox', 'workspace-write', 'never')
-    expect(ctx.permissionPresets.current(wrongSandbox)).toBe(CUSTOM_PRESET)
-    const wrongApproval = await delegatedSession(ctx, 'delegated-wrong-approval', 'danger-full-access', 'ask')
-    expect(ctx.permissionPresets.current(wrongApproval)).toBe(CUSTOM_PRESET)
-  })
-
-  it('adds no menu entry for the delegated identity', async () => {
-    const ctx = await mounted({ config: { presets: PLUS_PRESETS } })
-    await mountAuto(ctx)
-    expect(ctx.permissionPresets.names).toEqual(['read-only', 'workspace-write', 'danger-full-access', AUTO_PRESET])
-    expect(ctx.permissionPresets.catalog().options.map(option => option.value))
-      .toEqual(['read-only', 'workspace-write', 'danger-full-access', AUTO_PRESET])
-  })
-})
-
 describe('new-session default', () => {
   it('rejects persisted Auto before publication when its integration is absent', async () => {
     const ctx = await mounted()
@@ -391,7 +329,7 @@ describe('new-session default', () => {
     source.append('approval/policy', { policy: 'never' })
 
     const id = brandString<SessionId>('auto-without-integration')
-    await expect(ctx.agents.create({ sessionId: id, seed: source.snapshotEvents() })).rejects.toThrow(/cannot restore preset "auto"/)
+    await expect(seededSession(ctx, id, source.snapshotEvents())).rejects.toThrow(/cannot restore preset "auto"/)
     expect(ctx.sessions.get(id)).toBeUndefined()
     expect(source.snapshotEvents().at(-1)).toMatchObject({ type: 'approval/policy' })
   })
@@ -405,7 +343,7 @@ describe('new-session default', () => {
     source.append('sandbox/mode', { mode: 'danger-full-access' })
     source.append('approval/policy', { policy: 'never' })
 
-    const resumed = (await ctx.agents.create({ sessionId: brandString<SessionId>('auto-with-integration'), seed: source.snapshotEvents() })).agent.session
+    const resumed = await seededSession(ctx, 'auto-with-integration', source.snapshotEvents())
     expect(admissions).toBe(1)
     expect(ctx.permissionPresets.current(resumed)).toBe(AUTO_PRESET)
     expect(resumed.snapshotEvents().filter(event => event.type === 'permission/preset')).toHaveLength(1)
@@ -451,7 +389,7 @@ describe('new-session default', () => {
     const legacy = await freshSession(fixtureCtx, 'legacy-source')
     legacy.append('turn/start', { turn: 1 })
     legacy.append('turn/end', { turn: 1, reason: { kind: 'completed' } })
-    const resumed = (await ctx.agents.create({ sessionId: brandString<SessionId>('legacy-resumed'), seed: legacy.snapshotEvents() })).agent.session
+    const resumed = await seededSession(ctx, 'legacy-resumed', legacy.snapshotEvents())
     expect(ctx.permissionPresets.current(resumed)).toBe('workspace-write')
     expect(resumed.snapshotEvents().slice(-3).map(event => event.type)).toEqual([
       'permission/preset', 'sandbox/mode', 'approval/policy',
@@ -463,7 +401,7 @@ describe('new-session default', () => {
     await configurations.get(ctx)!.update({
       defaultPreset: 'danger-full-access',
     })
-    const created = (await ctx.agents.create({ sessionId: brandString<SessionId>('empty-seed'), seed: [] })).agent.session
+    const created = await seededSession(ctx, 'empty-seed', [])
     expect(ctx.permissionPresets.current(created)).toBe('danger-full-access')
     expect(created.snapshotEvents().map(event => event.type)).toEqual([
       'permission/preset', 'sandbox/mode', 'approval/policy',
@@ -523,7 +461,7 @@ describe('new-session default', () => {
     const partial = await freshSession(fixtureCtx, 'partial-source')
     partial.append('sandbox/mode', { mode: 'workspace-write' })
     partial.append('approval/policy', { policy: 'ask' })
-    const resumed = (await ctx.agents.create({ sessionId: brandString<SessionId>('partial-resumed'), seed: partial.snapshotEvents() })).agent.session
+    const resumed = await seededSession(ctx, 'partial-resumed', partial.snapshotEvents())
     expect(resumed.snapshotEvents().at(-1)).toMatchObject({
       type: 'permission/preset',
       data: { preset: 'workspace-write' },
@@ -532,7 +470,7 @@ describe('new-session default', () => {
     const custom = await freshSession(fixtureCtx, 'custom-source')
     custom.append('sandbox/mode', { mode: 'read-only' })
     custom.append('approval/policy', { policy: 'never' })
-    const unmatched = (await ctx.agents.create({ sessionId: brandString<SessionId>('custom-resumed'), seed: custom.snapshotEvents() })).agent.session
+    const unmatched = await seededSession(ctx, 'custom-resumed', custom.snapshotEvents())
     expect(ctx.permissionPresets.current(unmatched)).toBe(CUSTOM_PRESET)
     expect(unmatched.snapshotEvents().at(-1)?.type).toBe('session/end-seed')
   })
@@ -541,7 +479,7 @@ describe('new-session default', () => {
     const ctx = await mountedStore({ approvalDefault: undefined })
     const partial = await freshSession(fixtureCtx, 'approval-fallback-source')
     partial.append('sandbox/mode', { mode: 'workspace-write' })
-    const resumed = (await ctx.agents.create({ sessionId: brandString<SessionId>('approval-fallback-resumed'), seed: partial.snapshotEvents() })).agent.session
+    const resumed = await seededSession(ctx, 'approval-fallback-resumed', partial.snapshotEvents())
     expect(resumed.snapshotEvents().at(-1)).toMatchObject({
       type: 'approval/policy',
       data: { policy: 'ask' },

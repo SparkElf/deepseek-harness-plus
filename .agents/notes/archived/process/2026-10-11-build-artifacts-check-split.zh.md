@@ -1,7 +1,7 @@
 # Agent Note: 拆分 build:artifacts 与 build:check，build 并发执行两者
 
 Status: implemented
-Archived: 2026-12-11
+Archived: 2026-12-13
 
 [English](2026-10-11-build-artifacts-check-split.md) | 中文
 

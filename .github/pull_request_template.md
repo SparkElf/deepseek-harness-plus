@@ -1,21 +1,16 @@
-<!-- 写 Fixes #NN 表示解决并自动关闭；写 Related to #NN 仅关联。 -->
-<!-- 进入评审的非 Draft 人类 PR 至少引用一个同仓库 Issue。 -->
-<!-- 解决型 PR 与 Issue 同步 Priority；解决多个 Issue 时取最高值。 -->
+<!-- 本 PR 正文按 .agents/skills/dsh-pr-description/SKILL.md 填写。 -->
 
-关联 Issue：
+## Motivation
 
-<details>
-<summary>变更与验证</summary>
+<!-- 引用同仓库 Issue：Fixes #N 或 Refs #N。 -->
 
-- 变更：
-- 验证：
+## Changes
 
 <!-- Interface changes、Behavior changes、Module responsibilities and dependencies、Public-facing impact 四项；没有就写 None。 -->
 
 ## Testing
 
 <!-- 测试结论：一两句话写明验证了什么、哪些没有验证。 -->
-<!-- 代码或配置 PR 需在下方补充 `pnpm run test:affected --plan` 摘要（matchedDomains / selectedTests）。 -->
 
 <details>
 <summary>Test design and entries</summary>

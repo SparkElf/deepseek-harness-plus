@@ -1,18 +1,5 @@
-diff --git a/packages/schedule/tool-schedule/README.i18n.yaml b/packages/schedule/tool-schedule/README.i18n.yaml
---- a/packages/schedule/tool-schedule/README.i18n.yaml
-+++ b/packages/schedule/tool-schedule/README.i18n.yaml
-@@ -24,8 +24,8 @@
-   en: 0592da8f4fb25fd7
-   zh: 3d89e74735237026
- /deepseek-ai-dsh-tool-schedule/use-this-package/the-four-tools:
--  en: 7b192d94290c0e38
--  zh: fdb6963131cb1cab
-+  en: bdbd0295e7d33345
-+  zh: 5ece846310daff91
- /deepseek-ai-dsh-tool-schedule/use-this-package/minimal-configuration:
-   en: 4da5d0e7bff6f5b3
-   zh: 093699c732eacf72
 diff --git a/packages/schedule/tool-schedule/README.md b/packages/schedule/tool-schedule/README.md
+index 30b6082602..9aa138445c 100644
 --- a/packages/schedule/tool-schedule/README.md
 +++ b/packages/schedule/tool-schedule/README.md
 @@ -37,7 +37,7 @@ One shared `tool:schedule` system-prompt section, shown while `schedule_create`
@@ -25,6 +12,7 @@ diff --git a/packages/schedule/tool-schedule/README.md b/packages/schedule/tool-
  - `schedule_view(id)` — Read one task by id. An unknown id returns `{ id, code: 'schedule_not_found' }`.
  - `schedule_edit(id, action, ...)` — An `update` changes at least one of `title`, `prompt`, `rrule`, `target`, and `active`; `active: false` pauses the task and `active: true` resumes it. Resume needs a future occurrence; supply a new `rrule` if the old rule is exhausted. With `expectedUpdatedAt`, an update or delete of a task that changed after that read returns `schedule_conflict` and changes nothing. A `delete` accepts no patch field and removes the task with its saved deliveries.
 diff --git a/packages/schedule/tool-schedule/README.zh.md b/packages/schedule/tool-schedule/README.zh.md
+index 0e9bdc5e89..f32f133bce 100644
 --- a/packages/schedule/tool-schedule/README.zh.md
 +++ b/packages/schedule/tool-schedule/README.zh.md
 @@ -37,7 +37,7 @@ kind: "package-reference"
@@ -37,24 +25,26 @@ diff --git a/packages/schedule/tool-schedule/README.zh.md b/packages/schedule/to
  - `schedule_view(id)` —— 按 id 读取一个任务。未知 id 返回 `{ id, code: 'schedule_not_found' }`。
  - `schedule_edit(id, action, ...)` —— `update` 至少改变 `title`、`prompt`、`rrule`、`target` 与 `active` 中的一项；`active: false` 暂停任务，`active: true` 恢复任务。恢复需要未来发生时点；旧规则耗尽时须提供新的 `rrule`。带有 `expectedUpdatedAt` 时，如果任务在那次读取之后发生过改变，更新或删除返回 `schedule_conflict` 且不做任何改变。`delete` 不接受任何补丁字段，并移除任务及其已保存的投递。
 diff --git a/packages/schedule/tool-schedule/src/index.ts b/packages/schedule/tool-schedule/src/index.ts
+index 50022bcca4..54ae92d7b3 100644
 --- a/packages/schedule/tool-schedule/src/index.ts
 +++ b/packages/schedule/tool-schedule/src/index.ts
-@@ -46,6 +46,7 @@ const SESSION_CREATE_SCHEMA = {
-   properties: {
+@@ -48,6 +48,7 @@ const SESSION_CREATE_SCHEMA = {
+     workspaceId: { type: 'string' },
      cwd: { type: 'string' },
      agentPreset: { type: 'string' },
 +    agentId: { type: 'string' },
    },
  } as const
  
-@@ -337,11 +338,13 @@ function targetFor(agent: Agent, target: typeof TARGET_CHOICES[number]): Schedul
-   if (target === 'this_session') return { kind: 'session', sessionId: agent.session.id }
-   const cwd = agent.session.header.cwd
+@@ -341,12 +342,14 @@ function targetFor(agent: Agent, target: typeof TARGET_CHOICES[number]): Schedul
+   const workspaceId = agent.ctx.get('workspaceRegistry')?.resolveBySession(agent.session.id)?.id
+   const cwd = workspaceId === undefined ? agent.session.header.cwd : undefined
    const agentPreset = agent.ctx.get('agentPresets')?.composedPreset(agent.ctx)
 +  const agentId = agent.session.header.agentId
    return {
      kind: target,
      create: {
+       ...(workspaceId === undefined ? {} : { workspaceId }),
        ...(cwd === undefined ? {} : { cwd }),
        ...(agentPreset === undefined ? {} : { agentPreset }),
 +      ...(agentId === undefined ? {} : { agentId }),

@@ -1,4 +1,5 @@
 diff --git a/packages/client/ui-user-questions/src/client/QuestionComposer.tsx b/packages/client/ui-user-questions/src/client/QuestionComposer.tsx
+index ce8ac59bd9..525533d953 100644
 --- a/packages/client/ui-user-questions/src/client/QuestionComposer.tsx
 +++ b/packages/client/ui-user-questions/src/client/QuestionComposer.tsx
 @@ -1,5 +1,5 @@
@@ -8,7 +9,7 @@ diff --git a/packages/client/ui-user-questions/src/client/QuestionComposer.tsx b
    type ChangeEvent, type FocusEvent, type KeyboardEvent, type RefObject,
  } from 'react'
  import clsx from 'clsx'
-@@ -336,7 +336,11 @@ function movesAnswers(pending: PendingQuestion): boolean {
+@@ -326,7 +326,11 @@ function movesAnswers(pending: PendingQuestion): boolean {
    return pending.withdrawn() && pending.snapshot().state !== 'continued'
  }
  
@@ -21,13 +22,14 @@ diff --git a/packages/client/ui-user-questions/src/client/QuestionComposer.tsx b
    const descriptionIdPrefix = useId()
    const questions = pending.questions
    // A read-only card built from a settled call's transcript: the same panel
-@@ -867,4 +871,4 @@ function QuestionFlow({ pending, t, useStore, useQuestionCard, actions, appendTo
+@@ -866,4 +870,4 @@ function QuestionFlow({ pending, t, useStore, useQuestionCard, actions, appendTo
        </section>
      </div>
    )
 -}
 +})
 diff --git a/packages/client/ui-user-questions/tests/question-draft-store.client.spec.ts b/packages/client/ui-user-questions/tests/question-draft-store.client.spec.ts
+index 64c052b634..e1c1164041 100644
 --- a/packages/client/ui-user-questions/tests/question-draft-store.client.spec.ts
 +++ b/packages/client/ui-user-questions/tests/question-draft-store.client.spec.ts
 @@ -15,9 +15,12 @@ describe('createQuestionDraftStore', () => {

@@ -54,18 +54,6 @@ index 4be70c648d..a85b14ad10 100644
    it('keeps the single-line header at the shared 76px height', () => {
      expect(css.match(/\.header\s*\{([^}]*)\}/)?.[1]).toContain('min-height: 76px')
      expect(css.match(/\.viewTabs\s*\{([^}]*)\}/)?.[1]).toContain('min-height: 25px')
-diff --git a/packages/client/ui-primitives/src/client/index.ts b/packages/client/ui-primitives/src/client/index.ts
-index 2308e69096..c42f7fed29 100644
---- a/packages/client/ui-primitives/src/client/index.ts
-+++ b/packages/client/ui-primitives/src/client/index.ts
-@@ -50,6 +50,7 @@ export { usePointerGrace } from './pointer-grace.ts'
- export { ShortcutKeys } from './ShortcutKeys.tsx'
- export { observeComposition } from './keyboard-composition.ts'
- export { focusWithoutRing, isMobileDevice } from './focus.ts'
-+export { isNarrowViewport, NARROW_VIEWPORT_QUERY } from './viewport.ts'
- export { closeTopModal, isBehindModal, modalSelector, useModalLayer } from './useModalLayer.ts'
- export { Modal } from './Modal.tsx'
- export { RiskConfirmation } from './RiskConfirmation.tsx'
 diff --git a/packages/client/ui-primitives/src/client/viewport.ts b/packages/client/ui-primitives/src/client/viewport.ts
 new file mode 100644
 index 0000000000..9c334496e8
@@ -94,7 +82,7 @@ index 0000000000..9c334496e8
 +    && window.matchMedia(NARROW_VIEWPORT_QUERY).matches
 +}
 diff --git a/packages/client/ui-schedule/package.json b/packages/client/ui-schedule/package.json
-index 5f539906eb..d845015644 100644
+index 0a6a1dc378..41a89b1d3c 100644
 --- a/packages/client/ui-schedule/package.json
 +++ b/packages/client/ui-schedule/package.json
 @@ -63,6 +63,7 @@
@@ -106,10 +94,10 @@ index 5f539906eb..d845015644 100644
      "@deepseek-ai/dsh-client-ui-layout": "workspace:*",
      "@deepseek-ai/dsh-client-ui-primitives": "workspace:*",
 diff --git a/packages/client/ui-schedule/src/client/index.ts b/packages/client/ui-schedule/src/client/index.ts
-index 59aa484ed3..2fd2eed3ec 100644
+index d11153f624..2192f02f9c 100644
 --- a/packages/client/ui-schedule/src/client/index.ts
 +++ b/packages/client/ui-schedule/src/client/index.ts
-@@ -30,6 +30,7 @@
+@@ -7,6 +7,7 @@
  
  import type { Context as ClientContext } from '@deepseek-ai/cordis'
  import type {} from '@deepseek-ai/dsh-client-locale/client'
@@ -117,7 +105,7 @@ index 59aa484ed3..2fd2eed3ec 100644
  import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
  import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
  import type {} from '@deepseek-ai/dsh-client-ui-session/client'
-@@ -39,6 +40,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-tool/client'
+@@ -16,6 +17,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-tool/client'
  import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
  import type {} from '@deepseek-ai/dsh-api-remote-access/client'
  import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
@@ -125,7 +113,7 @@ index 59aa484ed3..2fd2eed3ec 100644
  import type { RemoteFailure, RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
  import type {} from '@deepseek-ai/dsh-client-connection/client'
  import type { SessionId } from '@deepseek-ai/dsh-session/types'
-@@ -60,6 +62,8 @@ import { TaskManagerPage, type TaskManagerInjected } from './TaskManagerPage.tsx
+@@ -37,6 +39,8 @@ import { TaskManagerPage, type TaskManagerInjected } from './TaskManagerPage.tsx
  import type { TaskDetailInjected } from './TaskDetail.tsx'
  import { TaskManagerIcon } from './TaskManagerIcon.tsx'
  import { sessionLinkState } from './session-link.ts'
@@ -134,7 +122,7 @@ index 59aa484ed3..2fd2eed3ec 100644
  import { en, ja, es, fr, de, ru, pt, NS, zh, type ScheduleCatalogKey } from './locales.ts'
  import { en as managerEn, ja as managerJa, es as managerEs, fr as managerFr, de as managerDe, ru as managerRu, pt as managerPt, zh as managerZh, type TaskManagerKey } from './task-manager-locales.ts'
  
-@@ -282,6 +286,46 @@ export function apply(ctx: ClientContext): void {
+@@ -259,6 +263,46 @@ export function apply(ctx: ClientContext): void {
          }),
        }, ScheduleCatalogAction),
      )
@@ -182,29 +170,29 @@ index 59aa484ed3..2fd2eed3ec 100644
        name: 'sidebar.session.row.leading',
        id: 'schedule-mark',
 diff --git a/packages/client/ui-session-panel/src/client/index.ts b/packages/client/ui-session-panel/src/client/index.ts
-index 64cce3ce73..f6df744460 100644
+index 7857977ff4..3339e2e5c1 100644
 --- a/packages/client/ui-session-panel/src/client/index.ts
 +++ b/packages/client/ui-session-panel/src/client/index.ts
-@@ -9,7 +9,9 @@
+@@ -10,7 +10,9 @@
   */
  import type { Context as ClientContext } from '@deepseek-ai/cordis'
- import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
+ import { createSnapshotStore, type ObservableSnapshot, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
 +import { IconFlatListOutlineRegular, isNarrowViewport } from '@deepseek-ai/dsh-client-ui-primitives/client'
  import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 +import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
  import type {} from '@deepseek-ai/dsh-client-ui-chat/client'
  import type { RemoteHostFacts } from '@deepseek-ai/dsh-api-remotes/client'
- import type {} from '@deepseek-ai/dsh-client-connection/client'
-@@ -27,7 +29,7 @@ import { ENVIRONMENT_SECTION_ID, sectionSource } from './sections.ts'
+ import type { EnvironmentView } from '@deepseek-ai/dsh-api-workspace-controller/client'
+@@ -32,7 +34,7 @@ import { ENVIRONMENT_SECTION_ID, sectionSource } from './sections.ts'
  import type {
-   ProjectRowInjected, SessionPanelInjected, SessionPanelToggleInjected,
+   ProjectEnvironmentRowInjected, ProjectRowInjected, SessionPanelInjected, SessionPanelToggleInjected,
  } from './slots.ts'
 -import { SessionPanelState } from './visibility.ts'
 +import { presentationOf, SessionPanelState } from './visibility.ts'
  import { de, en, es, fr, ja, NS, pt, ru, zh, type SessionPanelKey } from './locales.ts'
  
  declare module '@deepseek-ai/dsh-client-ui-slots/client' {
-@@ -104,6 +106,36 @@ export function apply(ctx: ClientContext): void {
+@@ -132,6 +134,36 @@ export function apply(ctx: ClientContext): void {
      }),
    }, SessionPanelToggle))
  
@@ -242,7 +230,7 @@ index 64cce3ce73..f6df744460 100644
      name: 'conversation.chat.aside',
      locale: NS,
 diff --git a/packages/client/ui-sidebar-right/src/client/index.ts b/packages/client/ui-sidebar-right/src/client/index.ts
-index 9410b7ce09..4953c639ab 100644
+index 51333c06a9..cff2a394a2 100644
 --- a/packages/client/ui-sidebar-right/src/client/index.ts
 +++ b/packages/client/ui-sidebar-right/src/client/index.ts
 @@ -1,5 +1,6 @@
@@ -254,7 +242,7 @@ index 9410b7ce09..4953c639ab 100644
  import { TabMenuContent } from './shell/TabMenuContent.tsx'
  import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
  /**
-@@ -141,24 +142,9 @@ export function apply(ctx: ClientContext): void {
+@@ -125,24 +126,9 @@ export function apply(ctx: ClientContext): void {
    ctx.effect(() => ctx.slots.inject('contextMenu.icon', () => ctx.slots.register({
      name: 'contextMenu.icon', key: 'sidebar.close',
    }, IconCloseOutlineRegular)), 'sidebar: menu icon')
@@ -282,19 +270,19 @@ index 9410b7ce09..4953c639ab 100644
    ctx.effect(() => ctx.slots.inject('contextMenu.content', () => ctx.slots.register({
      name: 'contextMenu.content', key: 'tab',
      children: { 'sidebar.right.tab.menu.item': { kind: 'list', scope: 'session' } },
-@@ -171,7 +157,10 @@ export function apply(ctx: ClientContext): void {
-   ctx.effect(() => {
+@@ -161,7 +147,10 @@ export function apply(ctx: ClientContext): void {
+     }
      const sync = (): void => {
        const selected = views.source.getSnapshot().find(view => view.selected)
--      show(layout.panelInfo.getSnapshot().activePanelId === null ? selected?.sessionId : undefined)
+-      present(layout.panelInfo.getSnapshot().activePanelId === null ? selected?.sessionId : undefined)
 +      // The right column stays addressable from a global main panel; the layout
 +      // still decides the track's width, so a session tab is named whenever a
 +      // Session is selected rather than only while the Conversation is focused.
-+      show(selected?.sessionId)
++      present(selected?.sessionId)
      }
      const unsubscribeViews = views.source.subscribe(sync)
      const unsubscribePanel = layout.panelInfo.subscribe(sync)
-@@ -275,6 +264,16 @@ export function apply(ctx: ClientContext): void {
+@@ -268,6 +257,16 @@ export function apply(ctx: ClientContext): void {
        store,
        inject: () => ({ hooks: { shortcuts: ctx.shortcuts.catalog } }),
      }, ExpandButton))
@@ -311,7 +299,7 @@ index 9410b7ce09..4953c639ab 100644
      // Stage two for the guide: it declares the chain child it hosts and reads
      // the registry's entry boxes, which an ordinary type has no reason to do.
      const guidePins = createGuidePins()
-@@ -312,6 +311,7 @@ export function apply(ctx: ClientContext): void {
+@@ -305,6 +304,7 @@ export function apply(ctx: ClientContext): void {
      return () => {
        disposeGuideTitle()
        disposeGuide()
@@ -319,70 +307,8 @@ index 9410b7ce09..4953c639ab 100644
        disposeExpand()
        disposeSeat()
        for (const dispose of disposeTypes.reverse()) dispose()
-diff --git a/packages/client/ui-sidebar-right/tests/apply.client.spec.ts b/packages/client/ui-sidebar-right/tests/apply.client.spec.ts
-index 03307a2acb..c94eabcfe7 100644
---- a/packages/client/ui-sidebar-right/tests/apply.client.spec.ts
-+++ b/packages/client/ui-sidebar-right/tests/apply.client.spec.ts
-@@ -11,7 +11,7 @@
- import { describe, expect, it, onTestFinished, vi } from 'vitest'
- import { Context } from '@deepseek-ai/cordis'
- import { MenuRegistry } from '@deepseek-ai/dsh-client-ui-context-menu/src/client/registry.ts'
--import { IconCloseOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
-+import { IconCloseOutlineRegular, IconPanelLeftOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
- import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
- import type { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
- import type { SessionId } from '@deepseek-ai/dsh-session/types'
-@@ -139,6 +139,7 @@ describe('ui-sidebar-right apply', () => {
-     // The guide body binds the dictionary for its More card; the chip title draws no product copy.
-     expect(registered.map(entry => [entry.name, entry.key, entry.locale, entry.component])).toEqual([
-       ['contextMenu.icon', 'sidebar.close', undefined, IconCloseOutlineRegular],
-+      ['contextMenu.icon', 'sidebar.expand', undefined, IconPanelLeftOutlineRegular],
-       ['contextMenu.content', 'tab', undefined, TabMenuContent],
-       ['rightbar', undefined, undefined, RightbarRoot],
-       ['rightbar.session', undefined, 'sidebarRight', RightbarSeat],
-@@ -354,7 +355,7 @@ describe('ui-sidebar-right apply', () => {
-     expect(dictionaries.size).toBe(0)
-     await ctx.plugin({ inject: [...inject], apply }).await()
-     expect(ctx.sidebarRightTabs.get('guide')?.id).toBe(GUIDE_ID)
--    expect(registered).toHaveLength(7)
-+    expect(registered).toHaveLength(8)
-   })
- })
- 
-diff --git a/packages/experimental/liveshare/src/client/ShareAction.tsx b/packages/experimental/liveshare/src/client/ShareAction.tsx
-index 17746c2e04..c54c1d6185 100644
---- a/packages/experimental/liveshare/src/client/ShareAction.tsx
-+++ b/packages/experimental/liveshare/src/client/ShareAction.tsx
-@@ -7,7 +7,9 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
- import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
- import type {} from '@deepseek-ai/dsh-client-ui-session/client'
- import { LiveshareManageSharesDialog } from './ManageSharesDialog.tsx'
--import { openManagedSession, rememberManagedShare, takeManagedShare } from './share-navigation.ts'
-+import {
-+  openManagedSession, rememberManagedShare, subscribeShareDialogRequests, takeManagedShare, takeShareDialogRequest,
-+} from './share-navigation.ts'
- import { LiveshareShareDialog } from './ShareDialog.tsx'
- import type { NS } from './locales.ts'
- import type { OwnerShares } from './owner-shares.ts'
-@@ -38,6 +40,16 @@ export function LiveshareShareAction({ sessionId, useSessions, shares, t }: Live
-     if (takeManagedShare(sessionId)) setView('share')
-   }, [sessionId])
- 
-+  useEffect(() => {
-+    const openRequested = (): void => {
-+      if (!takeShareDialogRequest(sessionId)) return
-+      setManagedShare(undefined)
-+      setView('share')
-+    }
-+    openRequested()
-+    return subscribeShareDialogRequests(openRequested)
-+  }, [sessionId])
-+
-   useEffect(() => {
-     if (view === 'closed' || defaultRelay !== '') return
-     let cancelled = false
 diff --git a/packages/experimental/liveshare/src/client/index.ts b/packages/experimental/liveshare/src/client/index.ts
-index 0030fdddc0..521240f33d 100644
+index 110b696959..f8751c4263 100644
 --- a/packages/experimental/liveshare/src/client/index.ts
 +++ b/packages/experimental/liveshare/src/client/index.ts
 @@ -14,15 +14,17 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
@@ -504,13 +430,3 @@ index b8460e72c5..5d8c326277 100644
    it('opens the dialog for a Session the list has not published, titled by its id', async () => {
      const { shares } = ownerSharesDouble()
      renderAction(shares, list())
-
-
-diff --git a/packages/experimental/liveshare/src/client/ShareAction.module.css b/packages/experimental/liveshare/src/client/ShareAction.module.css
---- a/packages/experimental/liveshare/src/client/ShareAction.module.css
-+++ b/packages/experimental/liveshare/src/client/ShareAction.module.css
-@@ -1,3 +1,4 @@
- .trigger {
-   display: inline-flex;
-+  display: none;
-   align-items: center;

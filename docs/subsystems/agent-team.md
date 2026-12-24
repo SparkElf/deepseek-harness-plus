@@ -2,11 +2,11 @@
 
 English | [中文](agent-team.zh.md)
 
-Types shared by the Team domain, model tools, and host adapters. The [Agent Teams Agent Note](../../.agents/notes/archived/architecture/2026-10-15-agent-teams-as-subagents.md) owns the subagent identity decision; this page records the literal durable forms from [`packages/team/agent-team/src/types.ts`](../../packages/team/agent-team/src/types.ts).
+Types shared by the shared task board, model tools, and host adapters. The [package README](../../packages/team/agent-team/README.md) owns coordination semantics; this page records durable and client-visible forms from [`packages/team/agent-team/src/types.ts`](../../packages/team/agent-team/src/types.ts).
 
-## Identity and roster
+## Identity and historical roster
 
-`TeamId` is the root `SessionId` under a distinct [brand](core.md#branded-ids). `TeamTaskId` is Team-local and monotonically allocated as `task-<n>`; `TeamMessageId` identifies one durable peer message.
+`TeamId` brands the root `SessionId`; `TeamTaskId` uses `task-<n>`. `TeamMessageId` and roster records remain for historical decoding. The subagent runtime resolves the tree and discovers eligible task owners at arbitrary depth; historical roster entries grant no authority.
 
 ```ts type-equiv
 /** Historical roster value written by earlier Team builds on every teammate lifecycle change. */
@@ -21,11 +21,11 @@ interface TeamMemberSnapshot {
 }
 ```
 
-Teammates are continuable subagents of the Lead, and the roster snapshot is a historical record. `TeamMemberPhase` is `provisioning`, `active`, or `failed`: continuable children of the Lead are always `active`, while `provisioning` and `failed` appear only in historical roster records.
+Historical records retain their recorded `provisioning`, `active`, or `failed` phase. Current turn activity belongs to ordinary subagent discovery and Session status, independently of task completion.
 
-## Historical mailbox
+## Messages and historical mailbox
 
-Earlier Team builds stored the complete queued message in the Lead Session and acknowledged a target receipt only after its pending inbox item or recorded user message was durable, leaving queued-minus-delivered as the recovery mailbox. Current sends use the target Agent inbox; the durable mailbox records remain readable.
+Members exchange ordinary [subagent messages](subagent.md), retaining the real sender Session id. Task changes do not end inbox waits, add inbox messages, or start idle agents. Send an explicit message when an agent needs to act on a task update. The following historical mailbox types remain readable; Team never delivers their pending records.
 
 ```ts type-equiv
 /** One peer message recorded by the historical Team mailbox. */
@@ -38,7 +38,7 @@ interface TeamMessageSnapshot {
 }
 ```
 
-The target Session keeps message identity and sender attribution on both the pending inbox item and the eventual user message.
+Historical `team-message` sources retain the old message id and sender attribution; the client uses them for the message title and icon.
 
 ```ts type-equiv
 /** Source recorded by a target Session for one historical Team mailbox delivery. */
@@ -71,7 +71,15 @@ interface TeamTaskSnapshot {
 }
 ```
 
-`pending` is unstarted or released, `in_progress` carries an owner, `completed` satisfies blockers, and `deleted` is a retained tombstone.
+`pending` is unstarted or released, `in_progress` carries an owner, `completed` satisfies blockers, and `deleted` is a retained tombstone. Views expose `ownerId`, readiness, and advisory write-scope overlap without changing the durable snapshot.
+
+<a id="web-projection"></a>
+
+## Web projection
+
+`agentTeam.enabled` exposes the root Session’s saved selection. New Sessions default to false; `team/mode` records explicit selections. Historical tasks imply enabled until an explicit selection. Only the root can call `setEnabled`; descendants share that mode. The Web menu calls the same method through `remote.agentTeams.setEnabled`, with the root Session id resolved to its live Agent by the Gateway. Mode writes take effect before awaiting persistence. The Team tool provider updates the tree's tools from the logged selection; prompt providers read the selection when evaluated. Task mutations check the current mode when their queued operation starts; admitted mutations may finish. Mode changes do not end inbox waits. A failed flush leaves the appended selection active; retrying the same selection flushes it without a duplicate event.
+
+The root Session publishes non-deleted task views through `SessionProjectionMap.agentTeam`. `failure` reports a rejected persisted task or mode record beside the last valid state. Historical roster and mailbox records are not projected. Views identify every owner by its Session id; the task panel and task tools display the owner's agent name, or the Session id when the owner has no name.
 
 ```ts type-equiv
 /** Runtime-enriched task view returned to tools and hosts. */
@@ -91,12 +99,6 @@ interface TeamTaskView {
 }
 ```
 
-Views add readiness and write-scope overlap warnings without changing the durable snapshot.
-
-## Projection
-
-The `agentTeam` projection (state version 7) replays committed Session events incrementally into the saved Team selection and the non-deleted task board. It selects `team/task` records by `TeamId`, so events inherited by an ordinary fork retain the ancestor id and never enter the new root's state; `team/mode` events inside the inherited prefix are excluded from the new root's selection. Session event `seq` and `time` remain the ordering and timing record; Team snapshots do not duplicate them.
-
 ```ts type-equiv
 /**
  * Durable Team state published to browser clients through the Lead Session's
@@ -110,7 +112,9 @@ interface TeamProjection {
 }
 ```
 
-The package [README](../../packages/team/agent-team/README.md) owns operation, authorization, recovery, and limit behavior.
+## Replay
+
+The `agentTeam` projection replays task records selected by `TeamId` and the Session’s own mode selections. Subagent discovery owns current tree membership and ignores inherited catalog authority. Session event `seq` and `time` own ordering and timing. Committed durable generations are preserved. The [package README](../../packages/team/agent-team/README.md) defines task operations and limits.
 
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 

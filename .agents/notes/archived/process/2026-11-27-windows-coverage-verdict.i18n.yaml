@@ -2,5 +2,5 @@
 # side as of the last confirmed-consistent state. Both languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/archived/process/2026-11-27-windows-coverage-verdict.md
-2026-11-27-windows-coverage-verdict.md: 56e56eecaf9ba0dbd3338333e4fbc44947200cf8
-2026-11-27-windows-coverage-verdict.zh.md: bbb71bfad1d53bbb49e20c2b3f2540674d86fbe8
+2026-11-27-windows-coverage-verdict.md: 67d0fa0038956f1a04e7dc4fc60d213d2e83c891
+2026-11-27-windows-coverage-verdict.zh.md: 733f25dfa37606325af9f0688ca80078105a611d

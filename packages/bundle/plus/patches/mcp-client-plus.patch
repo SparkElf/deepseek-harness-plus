@@ -1,4 +1,5 @@
 diff --git a/packages/mcp/mcp-client/README.i18n.yaml b/packages/mcp/mcp-client/README.i18n.yaml
+index d55217bcf4..22006f6b66 100644
 --- a/packages/mcp/mcp-client/README.i18n.yaml
 +++ b/packages/mcp/mcp-client/README.i18n.yaml
 @@ -18,14 +18,17 @@
@@ -35,6 +36,7 @@ diff --git a/packages/mcp/mcp-client/README.i18n.yaml b/packages/mcp/mcp-client/
    en: ca10fdaa3b33d694
    zh: 7a26d39b88d09f1d
 diff --git a/packages/mcp/mcp-client/README.md b/packages/mcp/mcp-client/README.md
+index 58c2857fab..86cccf9cf2 100644
 --- a/packages/mcp/mcp-client/README.md
 +++ b/packages/mcp/mcp-client/README.md
 @@ -70,6 +70,7 @@ Add one entry per server; nothing else is required. After the harness starts, th
@@ -67,6 +69,7 @@ diff --git a/packages/mcp/mcp-client/README.md b/packages/mcp/mcp-client/README.
  #### Token effect
  
 diff --git a/packages/mcp/mcp-client/README.zh.md b/packages/mcp/mcp-client/README.zh.md
+index bcd2b1dd77..3cf3cf6abd 100644
 --- a/packages/mcp/mcp-client/README.zh.md
 +++ b/packages/mcp/mcp-client/README.zh.md
 @@ -70,6 +70,7 @@ kind: "package-reference"
@@ -99,6 +102,7 @@ diff --git a/packages/mcp/mcp-client/README.zh.md b/packages/mcp/mcp-client/READ
  #### Token 影响
  
 diff --git a/packages/mcp/mcp-client/package.json b/packages/mcp/mcp-client/package.json
+index e63ae3135d..dd06649468 100644
 --- a/packages/mcp/mcp-client/package.json
 +++ b/packages/mcp/mcp-client/package.json
 @@ -59,9 +59,11 @@
@@ -114,6 +118,7 @@ diff --git a/packages/mcp/mcp-client/package.json b/packages/mcp/mcp-client/pack
      "@deepseek-ai/dsh-attachment": "workspace:*",
      "@deepseek-ai/dsh-attachment-local": "workspace:*",
 diff --git a/packages/mcp/mcp-client/src/config.ts b/packages/mcp/mcp-client/src/config.ts
+index 91750f69a0..61dc615931 100644
 --- a/packages/mcp/mcp-client/src/config.ts
 +++ b/packages/mcp/mcp-client/src/config.ts
 @@ -26,12 +26,12 @@ const DEFAULT_CATALOG_DESCRIPTION_MAX_LENGTH = 160
@@ -150,9 +155,10 @@ diff --git a/packages/mcp/mcp-client/src/config.ts b/packages/mcp/mcp-client/src
  /* jscpd:ignore-end */
  
 diff --git a/packages/mcp/mcp-client/src/connection.ts b/packages/mcp/mcp-client/src/connection.ts
+index 2268305b1e..1b2e86e9e2 100644
 --- a/packages/mcp/mcp-client/src/connection.ts
 +++ b/packages/mcp/mcp-client/src/connection.ts
-@@ -18,6 +18,7 @@
+@@ -7,6 +7,7 @@
  
  import { Client } from '@modelcontextprotocol/client'
  import type { Context } from '@deepseek-ai/cordis'
@@ -160,7 +166,7 @@ diff --git a/packages/mcp/mcp-client/src/connection.ts b/packages/mcp/mcp-client
  import { assertNever, deepEqualJson, type JsonValue } from '@deepseek-ai/dsh-util-values'
  import type { ServerContext } from './server-context.ts'
  import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
-@@ -147,6 +148,9 @@ export function startConnection(
+@@ -136,6 +137,9 @@ export function startConnection(
    const diagnostic = (error: unknown, operation: string): string => binding.diagnostic(error, operation)
    const lifetime = new AbortController()
    const readiness = Promise.withResolvers<ConnectionOutcome>()
@@ -170,7 +176,7 @@ diff --git a/packages/mcp/mcp-client/src/connection.ts b/packages/mcp/mcp-client
    const loader = config.toolLoading === 'on-demand'
      ? new McpToolLoader(ctx, config.serverName, config.catalogDescriptionMaxLength, status)
      : undefined
-@@ -238,6 +242,7 @@ export function startConnection(
+@@ -227,6 +231,7 @@ export function startConnection(
            signal,
            recovery: { refusal: error => refusal(record, error), publish: (next) => { sends = next } },
            ...binding.redacting ? { redact: (text: string) => binding.redact(text) } : {},
@@ -179,9 +185,10 @@ diff --git a/packages/mcp/mcp-client/src/connection.ts b/packages/mcp/mcp-client
            registrar: status,
          }, disposers, () => isCurrent(record))
 diff --git a/packages/mcp/mcp-client/src/index.ts b/packages/mcp/mcp-client/src/index.ts
+index 5c55e8e5d5..403d63789a 100644
 --- a/packages/mcp/mcp-client/src/index.ts
 +++ b/packages/mcp/mcp-client/src/index.ts
-@@ -94,6 +94,12 @@ export interface StdioConfig {
+@@ -84,6 +84,12 @@ export interface StdioConfig {
    toolLoading: 'eager' | 'on-demand'
    /** Maximum characters of each tool's summary in an on-demand server's prompt catalog (default 160). */
    catalogDescriptionMaxLength: number
@@ -194,7 +201,7 @@ diff --git a/packages/mcp/mcp-client/src/index.ts b/packages/mcp/mcp-client/src/
  }
  
  /** Config for connecting to an MCP server over Streamable HTTP (SSE). */
-@@ -130,6 +136,12 @@ export interface StreamableHttpConfig {
+@@ -120,6 +126,12 @@ export interface StreamableHttpConfig {
    toolLoading: 'eager' | 'on-demand'
    /** Maximum characters of each tool's summary in an on-demand server's prompt catalog (default 160). */
    catalogDescriptionMaxLength: number
@@ -208,9 +215,10 @@ diff --git a/packages/mcp/mcp-client/src/index.ts b/packages/mcp/mcp-client/src/
  
  /** Configuration for one stdio or Streamable HTTP MCP server. */
 diff --git a/packages/mcp/mcp-client/src/tools.ts b/packages/mcp/mcp-client/src/tools.ts
+index c8f38ddc7c..41309a2e45 100644
 --- a/packages/mcp/mcp-client/src/tools.ts
 +++ b/packages/mcp/mcp-client/src/tools.ts
-@@ -43,6 +43,11 @@ export interface ToolBridgeOptions {
+@@ -36,6 +36,11 @@ export interface ToolBridgeOptions {
    redact?: (text: string) => string
    /** On-demand loading: the generation is published to this loader instead of the tool registry. */
    loader?: McpToolLoader
@@ -222,7 +230,7 @@ diff --git a/packages/mcp/mcp-client/src/tools.ts b/packages/mcp/mcp-client/src/
    /** Registers the generation's tools and records them for the instance's status handle. */
    registrar: McpToolRegistrar
    /** Supervised connection: lets a call the server refused for its session be sent once more after the reconnect. */
-@@ -169,6 +174,7 @@ export function publicToolName(serverName: string, rawName: string): string {
+@@ -162,6 +167,7 @@ export function publicToolName(serverName: string, rawName: string): string {
   *    generation of `ToolDefinition`s under public names. Any failure here
   *    (network error or duplicate raw name) rejects
   *    and leaves the previous generation registered untouched.
@@ -230,7 +238,7 @@ diff --git a/packages/mcp/mcp-client/src/tools.ts b/packages/mcp/mcp-client/src/
   * 2. Swap: dispose the previous generation, register the new one; an
   *    on-demand server publishes it to its loader, which registers only the
   *    loader tool and the tools agents loaded. A registry
-@@ -205,6 +211,9 @@ export async function syncTools(
+@@ -198,6 +204,9 @@ export async function syncTools(
      : await client.listTools(undefined, { cacheMode: 'refresh', signal: opts.signal })
    const outputValidators = new AjvJsonSchemaValidator()
    for (const tool of response.tools) {
@@ -242,6 +250,7 @@ diff --git a/packages/mcp/mcp-client/src/tools.ts b/packages/mcp/mcp-client/src/
        throw new Error(
 diff --git a/packages/mcp/mcp-client/tests/exclude-tools.spec.ts b/packages/mcp/mcp-client/tests/exclude-tools.spec.ts
 new file mode 100644
+index 0000000000..8f5ba39759
 --- /dev/null
 +++ b/packages/mcp/mcp-client/tests/exclude-tools.spec.ts
 @@ -0,0 +1,200 @@
@@ -446,6 +455,7 @@ new file mode 100644
 +  await Promise.all([filtered.dispose(), plain.dispose()])
 +})
 diff --git a/packages/mcp/mcp-client/tests/generation.spec.ts b/packages/mcp/mcp-client/tests/generation.spec.ts
+index de32e3cb05..39b72af205 100644
 --- a/packages/mcp/mcp-client/tests/generation.spec.ts
 +++ b/packages/mcp/mcp-client/tests/generation.spec.ts
 @@ -23,7 +23,7 @@ vi.mock('../src/transport.ts', () => ({ createTransport: mockTransport }))

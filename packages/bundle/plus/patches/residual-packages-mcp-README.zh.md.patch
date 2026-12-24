@@ -1,5 +1,5 @@
 diff --git a/packages/mcp/README.zh.md b/packages/mcp/README.zh.md
-index 241bdc4..13a7e8c 100644
+index 241bdc43f2..13a7e8c90f 100644
 --- a/packages/mcp/README.zh.md
 +++ b/packages/mcp/README.zh.md
 @@ -9,7 +9,7 @@ kind: "package-group"

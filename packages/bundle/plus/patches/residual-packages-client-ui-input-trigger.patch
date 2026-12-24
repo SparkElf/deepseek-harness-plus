@@ -1,4 +1,5 @@
 diff --git a/packages/client/ui-input-trigger/src/client/MenuView.module.css b/packages/client/ui-input-trigger/src/client/MenuView.module.css
+index c2720473c0..f492a6956f 100644
 --- a/packages/client/ui-input-trigger/src/client/MenuView.module.css
 +++ b/packages/client/ui-input-trigger/src/client/MenuView.module.css
 @@ -65,6 +65,13 @@

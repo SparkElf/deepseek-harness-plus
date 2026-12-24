@@ -1,4 +1,5 @@
 diff --git a/packages/lsp/lsp-stdio/README.i18n.yaml b/packages/lsp/lsp-stdio/README.i18n.yaml
+index f4f7a2db0e..4f93c35877 100644
 --- a/packages/lsp/lsp-stdio/README.i18n.yaml
 +++ b/packages/lsp/lsp-stdio/README.i18n.yaml
 @@ -24,8 +24,8 @@
@@ -13,6 +14,7 @@ diff --git a/packages/lsp/lsp-stdio/README.i18n.yaml b/packages/lsp/lsp-stdio/RE
    en: f1f7fef771bcaa6d
    zh: f11dcf771a6fecfc
 diff --git a/packages/lsp/lsp-stdio/README.md b/packages/lsp/lsp-stdio/README.md
+index 418e44520b..a452d6bc3d 100644
 --- a/packages/lsp/lsp-stdio/README.md
 +++ b/packages/lsp/lsp-stdio/README.md
 @@ -68,7 +68,7 @@ On the first query for a workspace, the provider launches one server process for
@@ -25,6 +27,7 @@ diff --git a/packages/lsp/lsp-stdio/README.md b/packages/lsp/lsp-stdio/README.md
  ### Security boundary
  
 diff --git a/packages/lsp/lsp-stdio/README.zh.md b/packages/lsp/lsp-stdio/README.zh.md
+index e16e912cef..86ccc617b9 100644
 --- a/packages/lsp/lsp-stdio/README.zh.md
 +++ b/packages/lsp/lsp-stdio/README.zh.md
 @@ -68,7 +68,7 @@ kind: "package-reference"

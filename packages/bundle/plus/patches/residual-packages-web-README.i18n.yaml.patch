@@ -1,5 +1,5 @@
 diff --git a/packages/web/README.i18n.yaml b/packages/web/README.i18n.yaml
-index 4eccc68..a0fd948 100644
+index 4eccc68b5e..a0fd948419 100644
 --- a/packages/web/README.i18n.yaml
 +++ b/packages/web/README.i18n.yaml
 @@ -15,8 +15,8 @@

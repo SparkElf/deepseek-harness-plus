@@ -1,42 +1,5 @@
-diff --git a/packages/core/agent-loop/README.i18n.yaml b/packages/core/agent-loop/README.i18n.yaml
---- a/packages/core/agent-loop/README.i18n.yaml
-+++ b/packages/core/agent-loop/README.i18n.yaml
-@@ -36,8 +36,8 @@
-   en: 0be721916f34dc20
-   zh: 923d0f71bcbe77e5
- /deepseek-ai-dsh-agent-loop/understand-the-implementation/creation-and-teardown:
--  en: 9529bb8451dbd62b
--  zh: adfd85bee8f149ee
-+  en: 049debc2a3acb4f4
-+  zh: 5172ba444d2a0469
- /deepseek-ai-dsh-agent-loop/understand-the-implementation/persistence-integration:
-   en: d805944944d09cc5
-   zh: 2efb2a138c2c8cbf
-diff --git a/packages/core/agent-loop/README.md b/packages/core/agent-loop/README.md
---- a/packages/core/agent-loop/README.md
-+++ b/packages/core/agent-loop/README.md
-@@ -86,7 +86,7 @@ The loop deep-freezes each derived message identity on its first request and reu
- 
- Fork creation prepares the caller's `seed` exactly like direct replay and does not open or flush the parent; `parentSource` only names the parent and the cut. A backend that shares the stored prefix drains the parent writer itself before referencing it.
- 
--Fresh creation and resume share one rollback-covered initialization: construct the concrete agent and scoped context around the acquired Session; store constructor history, enter the SessionStore, and complete `session/created`; await optional setup and its commit; enter the AgentRegistry; await serial `agent/created` listeners; then release queued input. The caller Context owns the transaction and live handle; delegation services bind their runtime relationships during setup. Setup, commit, or listener failure and owner disposal roll back the prepared resources. The Session is writable during setup, and every removal emits `session/disposed`, including setup failure before Agent creation is announced. Failed initialization preserves restored inbox input and any events already stored; it rejects only after releasing its scope and closing the acquired Session data. Cancellation while `ctx.sessionData` is still creating data can reject earlier; that data closes when creation settles. Announcements already delivered remain observable and receive matching disposal notifications. Teardown stops and drains the driver, unwinds the scope, closes the session's write path, detaches the agent, then detaches the session. Every detach binds the exact entered object, so a stale disposer cannot remove a later same-id replacement.
-+Fresh creation and resume share one rollback-covered initialization: construct the concrete agent and scoped context around the acquired Session; store constructor history, enter the SessionStore, and complete `session/created`; await optional setup, the preset composition fallback, and the setup commit; enter the AgentRegistry; await serial `agent/created` listeners; then release queued input. The caller Context owns the transaction and live handle; delegation services bind their runtime relationships during setup. An Agent whose setup bound no preset joins the Session's recorded preset or the deployment default through `agentPresets.composeFallback()`; a deployment without the preset service, or with neither a recorded selection nor a default, keeps host composition. Setup, commit, or listener failure and owner disposal roll back the prepared resources. The Session is writable during setup, and every removal emits `session/disposed`, including setup failure before Agent creation is announced. Failed initialization preserves restored inbox input and any events already stored; it rejects only after releasing its scope and closing the acquired Session data. Cancellation while `ctx.sessionData` is still creating data can reject earlier; that data closes when creation settles. Announcements already delivered remain observable and receive matching disposal notifications. Teardown stops and drains the driver, unwinds the scope, closes the session's write path, detaches the agent, then detaches the session. Every detach binds the exact entered object, so a stale disposer cannot remove a later same-id replacement.
- 
- The loop awaits its required registrations before publishing its factory. It calls `readerFor(session)` on its model-selection and inbox handles and passes the callbacks to the driver in one typed object; the model and inbox collaborators receive their respective callbacks. During factory unload, global registrations may disappear before teardown finishes; retained handles remain readable through scope cleanup, including cancellation from scoped abort listeners. Caller unload, factory unload, and handle disposal await the same teardown. Queue-clear errors do not skip cancellation or the wait for admitted work, and resources remain available until that work settles.
- 
-diff --git a/packages/core/agent-loop/README.zh.md b/packages/core/agent-loop/README.zh.md
---- a/packages/core/agent-loop/README.zh.md
-+++ b/packages/core/agent-loop/README.zh.md
-@@ -86,7 +86,7 @@ const handle = await ctx.agents.create({
- 
- fork 创建按与直接回放完全相同的方式准备调用方的 `seed`，不打开也不 flush 父会话；`parentSource` 只指定父会话和截点。共享已存储前缀的后端在引用前自行排空父写者。
- 
--新建和恢复共用一个受回滚保护的初始化流程：围绕已取得的 Session 构造具象 agent 与带作用域上下文；存储构造历史、进入 SessionStore 并完成 `session/created`；等待可选 setup 及其 commit；进入 AgentRegistry；等待串行 `agent/created` 监听器；随后释放已排队输入。调用方 Context 拥有事务和存活句柄；委派服务在 setup 期间绑定自己的运行时关系。Setup、commit、监听器失败或所有者 dispose 都会回滚已准备的资源。setup 期间 Session 可写；每次移除都会发出 `session/disposed`，包括 Agent 创建宣告前的 setup 失败。初始化失败保留恢复出的收件箱输入及已存储事件，并在释放自身作用域、关闭已取得的 Session 数据后才拒绝。`ctx.sessionData` 仍在创建数据时发生取消，可以更早拒绝；该数据在创建完成后关闭。已送达的宣告仍可被观察，并有配对的销毁通知。Teardown 停止并排空驱动器、撤销作用域、关闭会话写路径、detach agent，再 detach 会话。每次 detach 都绑定到确切进入的对象，因此陈旧 disposer 无法移除之后出现的同 id 替代项。
-+新建和恢复共用一个受回滚保护的初始化流程：围绕已取得的 Session 构造具象 agent 与带作用域上下文；存储构造历史、进入 SessionStore 并完成 `session/created`；等待可选 setup、预设组合回退与 setup commit；进入 AgentRegistry；等待串行 `agent/created` 监听器；随后释放已排队输入。调用方 Context 拥有事务和存活句柄；委派服务在 setup 期间绑定自己的运行时关系。setup 未绑定预设的 Agent 经 `agentPresets.composeFallback()` 加入会话记录的预设或部署默认预设；没有预设服务、或既无记录选择也无默认预设的部署保持宿主组合。Setup、commit、监听器失败或所有者 dispose 都会回滚已准备的资源。setup 期间 Session 可写；每次移除都会发出 `session/disposed`，包括 Agent 创建宣告前的 setup 失败。初始化失败保留恢复出的收件箱输入及已存储事件，并在释放自身作用域、关闭已取得的 Session 数据后才拒绝。`ctx.sessionData` 仍在创建数据时发生取消，可以更早拒绝；该数据在创建完成后关闭。已送达的宣告仍可被观察，并有配对的销毁通知。Teardown 停止并排空驱动器、撤销作用域、关闭会话写路径、detach agent，再 detach 会话。每次 detach 都绑定到确切进入的对象，因此陈旧 disposer 无法移除之后出现的同 id 替代项。
- 
- loop 在发布工厂前等待必需的注册完成。它对模型选择和 inbox 句柄调用 `readerFor(session)`，将读取回调放入一个类型化对象传给驱动器；模型和 inbox 小组件接收各自的回调。工厂卸载时，全局注册可以先于 teardown 完成而消失；保留句柄在整个作用域清理期间仍可读取，包括作用域内 abort 监听器发起取消的时刻。调用方卸载、工厂卸载和句柄释放等待同一次 teardown。清队列错误不会跳过取消或等待已接纳工作，资源会保留到该工作结束。
- 
 diff --git a/packages/core/agent-loop/package.json b/packages/core/agent-loop/package.json
+index 26e85d41a1..af4694099b 100644
 --- a/packages/core/agent-loop/package.json
 +++ b/packages/core/agent-loop/package.json
 @@ -33,6 +33,7 @@
@@ -68,9 +31,10 @@ diff --git a/packages/core/agent-loop/package.json b/packages/core/agent-loop/pa
      "@deepseek-ai/dsh-agent": "workspace:*",
      "@deepseek-ai/dsh-agent-loop-testkit": "workspace:*",
 diff --git a/packages/core/agent-loop/src/index.ts b/packages/core/agent-loop/src/index.ts
+index 2989772737..c4723b2783 100644
 --- a/packages/core/agent-loop/src/index.ts
 +++ b/packages/core/agent-loop/src/index.ts
-@@ -26,6 +26,7 @@ import type { SessionData, SessionDataCreateOptions } from '@deepseek-ai/dsh-ses
+@@ -24,6 +24,7 @@ import type { SessionData } from '@deepseek-ai/dsh-session-data'
  import { SessionPreparation } from '@deepseek-ai/dsh-session-store'
  import type {} from '@deepseek-ai/dsh-system-prompt'
  import type {} from '@deepseek-ai/dsh-tools'
@@ -78,7 +42,7 @@ diff --git a/packages/core/agent-loop/src/index.ts b/packages/core/agent-loop/sr
  import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
  import { ReactLoopAgent } from './agent.ts'
  import { inboxProjectionDefinition, type InboxProjectionState } from './inbox.ts'
-@@ -396,6 +397,8 @@ export class AgentLoop extends Service {
+@@ -380,6 +381,8 @@ export class AgentLoop extends Service {
            assertLive()
            const setupCommit = await raceAbort(setup?.(agent.ctx, agent), abort.signal, id)
            assertLive()
@@ -87,7 +51,7 @@ diff --git a/packages/core/agent-loop/src/index.ts b/packages/core/agent-loop/sr
            setupCommit?.commit()
            assertLive()
            // The mounted backend routes announced live events into the active
-@@ -423,6 +426,19 @@ export class AgentLoop extends Service {
+@@ -407,6 +410,19 @@ export class AgentLoop extends Service {
      }
    }
  
@@ -109,6 +73,7 @@ diff --git a/packages/core/agent-loop/src/index.ts b/packages/core/agent-loop/sr
     * the accessing fiber. Delegates to `ctx.agents.create()`. When a persistence
 diff --git a/packages/core/agent-loop/tests/fixtures/preset-contribute.mjs b/packages/core/agent-loop/tests/fixtures/preset-contribute.mjs
 new file mode 100644
+index 0000000000..7ba39b3774
 --- /dev/null
 +++ b/packages/core/agent-loop/tests/fixtures/preset-contribute.mjs
 @@ -0,0 +1,20 @@
@@ -134,6 +99,7 @@ new file mode 100644
 +}
 diff --git a/packages/core/agent-loop/tests/preset-fallback.spec.ts b/packages/core/agent-loop/tests/preset-fallback.spec.ts
 new file mode 100644
+index 0000000000..6c198077dc
 --- /dev/null
 +++ b/packages/core/agent-loop/tests/preset-fallback.spec.ts
 @@ -0,0 +1,189 @@
@@ -327,6 +293,7 @@ new file mode 100644
 +  })
 +})
 diff --git a/packages/core/agent-loop/tsconfig.json b/packages/core/agent-loop/tsconfig.json
+index 5e77dcba0d..a6bddd280f 100644
 --- a/packages/core/agent-loop/tsconfig.json
 +++ b/packages/core/agent-loop/tsconfig.json
 @@ -44,6 +44,9 @@
