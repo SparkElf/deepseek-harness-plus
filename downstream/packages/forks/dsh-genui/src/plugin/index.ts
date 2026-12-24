@@ -423,14 +423,14 @@ export function apply(ctx: Context, config?: GenuiPluginConfig): void {
   let bundledRaw: string | undefined
   ctx.systemPrompt.section({
     name: 'genui:reference',
-    order: ctx.systemPrompt.getSectionOrder('STRUCTURED_OUTPUT'),
+    order: 9900,
     interpolate: false,
     text: () => COMPONENT_REFERENCE_PLACEHOLDER,
   })
   if (config?.fenceSection !== false) {
     ctx.systemPrompt.section({
       name: 'genui:fence',
-      order: ctx.systemPrompt.getSectionOrder('STRUCTURED_OUTPUT'),
+      order: 9900,
       text: () => ownFenceText,
     })
   }
