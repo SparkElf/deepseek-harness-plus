@@ -1,214 +1,150 @@
-# Host Scheduled Tasks
+# Host-wide Schedule
 
 English | [中文](schedule.zh.md)
 
-Schedule owns Host-wide scheduled tasks that deliver an instruction to an existing or newly created Session at a chosen time or on a repeating rule. The [Host-owned storage](../../.agents/notes/implemented/architecture/2026-09-16-host-schedule-storage.md), [Session targets](../../.agents/notes/archived/architecture/2026-09-17-standalone-schedules.md), and [typed rule storage](../../.agents/notes/archived/architecture/2026-10-21-schedule-rule-storage.md) Agent Notes own persistence, delivery, and recurrence, and the [explicit time-zone boundary](../../.agents/notes/implemented/simplification/2026-08-09-explicit-schedule-time-zone.md) owns browser-local interpretation. This page records the durable and model-facing types from [`packages/schedule/schedule/src/types.ts`](../../packages/schedule/schedule/src/types.ts); the [package README](../../packages/schedule/schedule/README.md) owns composition, tool behavior, and the exact reminder framing.
+Schedule stores Host tasks independently of Session activation. One management API addresses tasks by id, and one evaluator handles seven authoritative timing kinds: `after`, `at`, `every`, `daily`, `weekly`, `cron`, and `rrule`. Targets reuse an existing Session, create one Session and reuse it, or create a Session for each delivery. The [package README](../../packages/schedule/schedule/README.md) owns composition and reminder framing; [`types.ts`](../../packages/schedule/schedule/src/types.ts) owns the complete value and request types.
 
-## Durable records
+<a id="source-instances"></a>
+## Source instances
 
-`ScheduleId` is a [branded id](core.md#branded-ids), a Host-generated canonical identity unique across the Host and never reused. A task records one of seven timing kinds: a positive safe-integer `after_seconds` delay, an explicit absolute `at` target, a safe-integer `every_seconds` interval of at least one minute, a daily local wall-clock time, a weekly local time and weekday set, a five-field cron expression, or an RFC 5545 RRULE. Creation canonicalizes every first target into a four-digit-year RFC 3339 UTC `scheduledAt`; an `after` record retains its submitted delay, an `at` record stores only the resulting instant, and a recurring record retains its rule and next target. `ScheduleRecord` unions the one-shot and recurring variants; `RecurringScheduleRecord` unions `EveryScheduleRecord`, `DailyScheduleRecord`, `WeeklyScheduleRecord`, `CronScheduleRecord`, and `RRuleScheduleRecord`. Daily and weekly records keep a local wall-clock time with an explicit IANA zone, cron keeps a five-field Vixie expression with a zone, and RRULE keeps one normalized DTSTART line and one RRULE line; gaps skip a date and overlaps use the earlier instant.
+A Source is an ordinary class that owns observation and condition state and receives a submission callback. Multiple independent instances submit final `AutomationCandidate` values with `ctx.schedule.submit(id, candidate): Promise<void>`. No common base class, Source-to-Source input, connection, or registration protocol is required. Intermediate observations remain process-local, not model input.
 
-```ts type-equiv
-/** Durable one-shot reminder created from a positive delay. */
-interface AfterScheduleRecord {
-  /** Globally unique task identity. */
-  readonly id: ScheduleId
-  /** Rule discriminator for a delayed one-shot reminder. */
-  readonly kind: 'after'
-  /** Required stored task name; already trimmed, non-empty, and at most 120 characters. */
-  readonly title: string
-  /** Trimmed reminder content supplied at creation. */
-  readonly prompt: string
-  /** Positive safe-integer delay accepted at creation. */
-  readonly afterSeconds: number
-  /** Four-digit-year RFC 3339 UTC target. */
-  readonly scheduledAt: string
-}
-```
+Schedule checks admission inside its mutation FIFO and acknowledges Session inbox flush plus the durable task receipt, not model completion. It preserves stored timing and status. Accepted submissions drain on shutdown; captured callbacks do not rebind to a replacement service. Producers use their existing Cordis effects to stop observation and drain calls. The [Schedule package](../../packages/schedule/schedule/README.md#source-delivery) owns the example, errors, admission limits, and message framing.
 
-```ts type-equiv
-/** Durable one-shot reminder created from an absolute instant. */
-interface AtScheduleRecord {
-  /** Globally unique task identity. */
-  readonly id: ScheduleId
-  /** Rule discriminator for an absolute one-shot reminder. */
-  readonly kind: 'at'
-  /** Required stored task name; already trimmed, non-empty, and at most 120 characters. */
-  readonly title: string
-  /** Trimmed reminder content supplied at creation. */
-  readonly prompt: string
-  /** Four-digit-year RFC 3339 UTC target. */
-  readonly scheduledAt: string
-}
-```
+The internal `TimeSource` passes actual wall-clock milliseconds to one asynchronous callback that awaits the serialized due scan. It owns a segmented timer and coalesced requests; runtime policy owns deadlines, recurrence evaluation, batching, floors, and persistence. It is not root-exported.
 
-```ts type-equiv
-/** Durable fixed-rate reminder aligned to creation or its most recent interval edit. */
-interface EveryScheduleRecord {
-  /** Globally unique task identity. */
-  readonly id: ScheduleId
-  /** Rule discriminator for a fixed-rate recurring reminder. */
-  readonly kind: 'every'
-  /** Required stored task name; already trimmed, non-empty, and at most 120 characters. */
-  readonly title: string
-  /** Trimmed reminder content supplied at creation. */
-  readonly prompt: string
-  /** Fixed safe-integer interval, never below one minute. */
-  readonly everySeconds: number
-  /** Next anchor-aligned occurrence while active, or final occurrence when inactive. */
-  readonly scheduledAt: string
-}
-```
+<a id="durable-tasks"></a>
+## Durable tasks
 
-```ts type-equiv
-/** One-shot task variants. */
-type OneShotScheduleRecord = AfterScheduleRecord | AtScheduleRecord
-```
+The plugin README owns the current [v3 task schema, defaults for earlier versions, and persisted JSON example](../../packages/schedule/schedule/README.md#storage-format). The domain retains its name, routing, and whole-unit layout. All seven timing kinds remain authoritative; normalization preserves committed occurrences and does not convert Cron into RRULE.
 
-```ts type-equiv
-/** Current timing records; every kind is authoritative and uses the normal evaluator. */
-type ScheduleRecord = OneShotScheduleRecord | RecurringScheduleRecord
-```
+Malformed storage, invalid rows, mismatched task keys, and unsupported versions reject before tasks activate. Failed opening leaves the medium unchanged. An absent file starts empty. Missing target Sessions remain visible in management; reading a task never activates its Session.
 
+<a id="storage-versioning"></a>
+## Storage versioning
+
+The README defines [when tasks upgrade](../../packages/schedule/schedule/README.md#storage-format), SQLite's unchanged physical schema, mutation costs, and a future compatible v3. `compatibleVersions` admits old unit stamps for current decoding; normal edits and delivery persist current rows. Reads leave storage unchanged. The shared [domain version policy](storage.md#domain-versioning) applies to both JSON and SQLite.
+
+<a id="recurrence-rules"></a>
+## Recurrence rules
+
+[`dsh-util-time`](../../packages/util/time/README.md) owns reusable `Cron` and `RRule` parsing and bounded occurrence arithmetic. Both parsed values expose their authoritative expression and zone, `next(after)`, and `resolve(scheduledAt, acceptedAt)`. Parsers return an accepted value or a rejection reason; Schedule maps reasons to its own input errors and owns record validation, admission limits, persistence, and dispatch.
+
+Every stored `scheduledAt` is a canonical RFC 3339 UTC instant with millisecond precision and a year from 0001 through 9999. Decoding never recalculates it from current zone data. Latest-only catch-up preserves that committed floor, delivers the latest due occurrence once, and commits the first future occurrence. Exhaustion leaves the task stored as `ended`.
+
+| Kind | Authoritative timing |
+|---|---|
+| `after` | Positive integer `afterSeconds` and the committed one-shot UTC target. |
+| `at` | Committed one-shot UTC target. Input accepts an explicit-offset instant or a local date, time, and explicit zone. |
+| `every` | Integer `everySeconds` of at least 60; occurrences stay aligned to their committed interval anchor. |
+| `daily` | Local `time` as `HH:mm:ss.SSS` and explicit `timeZone`. |
+| `weekly` | Daily fields plus a nonempty, unique, ascending ISO `weekdays` set, Monday 1 through Sunday 7. |
+| `cron` | Canonical five-field `expression` and explicit `timeZone`. |
+| `rrule` | One normalized `DTSTART` line and one `RRULE` line in `rrule`; `DTSTART` supplies the anchor and zone. |
+
+Local calendar rules skip missing wall times and choose the earlier instant of an overlap. Fixed intervals retain their elapsed-time meaning. A one-shot delay may be shorter than a minute; the per-task delivery floor still applies after its first delivery.
+
+<a id="absolute-time-input"></a>
 ## Absolute-time input
 
-The `at` selector is either a strict offset-bearing RFC 3339 string or an exact local-calendar object. The local form keeps its interpretation explicit at the tool boundary:
+An `at` selector accepts an RFC 3339 instant with an explicit `Z` or numeric offset, or `{ date, time, time_zone }`. Local dates use `YYYY-MM-DD`; local times use `HH:mm:ss` with optional one-to-three fractional digits. Ambiguous or nonexistent calendar values are validated through the shared time utilities. A new absolute target must be strictly future and representable.
 
-```ts type-equiv
-/** Structured local-calendar input accepted by creation and timing edits. */
-interface LocalAtInput {
-  /** Four-digit ISO calendar date. */
-  readonly date: string
-  /** Local wall-clock time with optional one-to-three digit milliseconds. */
-  readonly time: string
-  /** Explicit UTC or IANA Area/Location zone. */
-  readonly time_zone: string
-}
-```
+<a id="daily-wall-clock-input"></a>
+## Daily and weekly input
 
-```ts type-equiv
-/** Absolute selector accepted by creation and timing edits. */
-type AtInput = string | LocalAtInput
-```
+Daily input supplies `{ time, time_zone }`; Weekly adds explicit `weekdays`. Creation chooses the first strictly future actual occurrence. Catch-up chooses the latest actual due occurrence and advances to a later matching local date. Equivalent edits retain the stored IANA alias and pinned UTC target, including milliseconds.
 
-The official Web overlay samples the browser's IANA zone for every prompt. Time-context tells the model to interpret otherwise-unqualified natural-language dates and times in that request-local zone when the open turn has one unambiguous browser zone; mixed or missing browser zones tell the model to ask. That guidance is not a durable Session default: the model must still pass an offset in the string form or `time_zone` in the local form, and Schedule never reads browser, Session, process, or model context.
+<a id="fixed-rate-input-and-catch-up"></a>
+## Fixed-rate input and catch-up
 
-Schedule rejects invalid offsets and zones, offset-free strings, non-future targets, and local times inside daylight-saving gaps. A daylight-saving overlap chooses its first, earlier instant. Successful creation stores only canonical UTC `scheduledAt`, so replay never depends on ambient time-zone state.
+Every input supplies `every_seconds`. A new interval starts from acceptance time; a changed interval establishes a new anchor at edit acceptance. An unchanged interval or a name/prompt edit keeps the old anchor. Downtime coalesces missed intervals instead of replaying each occurrence.
 
-## Recurrence and catch-up
+<a id="cron-wall-clock-input"></a>
+## Cron input
 
-`every_seconds` is a per-record interval of at least 60 seconds, anchored to creation or its most recent interval edit. A committed target remains due even when newer time-zone data would resolve the rule differently; only later targets use that data. Schedule rejects a fixed-rate or RRULE rule that runs more often than supported (`frequency_too_high`).
+Cron input supplies `{ expression, time_zone }`. Its five numeric fields are minute, hour, day-of-month, month, and day-of-week. Supported atoms are `*`, a value, an inclusive range, a star or range step, and comma-separated lists. Sunday accepts 0 or 7 and canonicalizes to 0. Names, macros, a seconds field, and a value followed by a step are rejected.
 
-The runtime keeps latest-only catch-up: it delivers the latest occurrence at or before the delivery decision and advances to the next future occurrence, without enumerating, persisting, or replaying missed intervals. An exhausted rule stays stored with `ended` status; a paused task has no timer. If the next target cannot fit in a four-digit UTC year, the final delivery ends the record.
+Cron keeps Vixie day matching: when both day fields are restricted, day-of-month **or** day-of-week may match; when either field starts with `*`, including a stepped star, both matched sets must match. Canonicalization preserves that distinction. Searches are bounded by one 400-year Gregorian cycle and the four-digit UTC range. A rule with no representable future occurrence is refused when armed.
 
-## Durable changes and replay
+Cron records are never converted into RRULE. Their saved expression and zone remain authoritative through reads, descriptive edits, retargeting, and restart. The Custom editor accepts a five-field Cron expression and exposes its explicit zone selector.
 
-Current Host tasks persist in the versioned `schedule` storage domain (version 2, compatible with version 1), whose whole-unit layout is authoritative: the JSON backend rejects an unreadable file, malformed document, unsupported version, or invalid task as a complete load failure rather than interpreting it as deletion. Tasks outlive Agents and are managed by id; no startup migration runs. The version-1 `schedule/change` Session event is a frozen historical union retained in Session event types: create stores a `LegacyScheduleRecord` (the pre-title `after`/`at`/`every` shapes), delete and one-shot dispatch are terminal id-only transitions, an Every dispatch carries the wall-clock decision time used to select its latest due occurrence, and `run` appends a durable `ScheduleRunRecord` receipt the run-log projection derives recent runs from. These historical events never become Host tasks. Dispatch means a delivery was synchronously queued, not that a model answer succeeded or the user read it.
+<a id="rrule-input"></a>
+## RRULE input
 
-```ts type-equiv
-/** Historical Session-local reminder creation. */
-interface ScheduleCreateChange {
-  readonly version: 1
-  readonly operation: 'create'
-  readonly schedule: LegacyScheduleRecord
-}
-```
+RRULE accepts a bounded RFC 5545 subset, defined by the shared [`rrule.ts` parser](../../packages/util/time/src/rrule.ts). Input has exactly two nonempty content lines: `DTSTART` followed by `RRULE`. The start is a real `YYYYMMDDTHHMMSS` date-time with UTC `Z` or an explicit IANA `TZID`; floating local time, numeric offsets, date-only values, and extra content lines are rejected. The engine uses `rrule` 2.8.1 and supports `MINUTELY`, `HOURLY`, `DAILY`, `WEEKLY`, `MONTHLY`, and `YEARLY`. A one-shot uses `COUNT=1`.
 
-```ts type-equiv
-/** Historical Session-local reminder deletion. */
-interface ScheduleDeleteChange {
-  readonly version: 1
-  readonly operation: 'delete'
-  readonly id: ScheduleId
-}
-```
+Only `FREQ`, `INTERVAL`, `COUNT`, `UNTIL`, `WKST`, `BYSECOND`, `BYMINUTE`, `BYHOUR`, `BYDAY`, `BYMONTHDAY`, `BYYEARDAY`, `BYWEEKNO`, `BYMONTH`, and `BYSETPOS` are accepted; names and list values must be unique. `INTERVAL` is a positive safe integer. `WKST` is a weekday from `MO` through `SU` and defaults to `MO`. Numeric lists must fit the parser's ranges. Minute/hour rules accept no `BY` parts. `BYMONTHDAY` and ordinal `BYDAY` require Monthly or Yearly; `BYYEARDAY` and `BYWEEKNO` require Yearly. Ordinal `BYDAY` cannot combine with `BYWEEKNO`, and `BYSETPOS` requires another `BY` part.
 
-```ts type-equiv
-/** Historical one-shot reminder dispatch. */
-interface OneShotScheduleDispatchChange {
-  readonly version: 1
-  readonly operation: 'dispatch'
-  readonly id: ScheduleId
-}
-```
+Validation precedes enumeration. `SECONDLY`, multiple `BYSECOND` values, and more than 10,080 possible candidates per frequency period are rejected. `COUNT` is 1 through 1,000 and cannot coexist with `UNTIL`; `UNTIL` is an absolute UTC date-time ending in `Z`. Starts and limits use years 0100 through 9999. At most 31 set positions are accepted, each from −366 through −1 or 1 through 366 and within its bounded period. The stricter new-rule authoring profile also rejects `BYSETPOS` when a period has at most one candidate; decoding and resuming an unchanged supported rule use its normal evaluator.
 
-```ts type-equiv
-/** Historical fixed-rate reminder dispatch. */
-interface EveryScheduleDispatchChange {
-  readonly version: 1
-  readonly operation: 'dispatch'
-  readonly id: ScheduleId
-  /** Wall-clock decision time used to select the latest due occurrence. */
-  readonly acceptedAt: string
-}
-```
+A nonexistent local `DTSTART` is rejected. Later missing local occurrences are skipped without consuming `COUNT`; overlaps choose the earlier instant. `COUNT` counts each actual occurrence once, including when positive and negative set positions select the same occurrence.
 
-```ts type-equiv
-/** Frozen dispatch variants in historical Session logs. */
-type ScheduleDispatchChange = OneShotScheduleDispatchChange | EveryScheduleDispatchChange
-```
+Custom RRULE text retains its `DTSTART` zone. The model-facing tools continue to teach and accept RRULE; the shared management API accepts each timing kind explicitly.
 
-```ts type-equiv
-/**
- * Version-1 Schedule mutation union retained in Session event types.
- *
- * Create, delete, and dispatch stay frozen historical variants; `run` appends a
- * durable receipt the run-log projection derives recent runs from.
- */
-type ScheduleChange =
-  | ScheduleCreateChange
-  | ScheduleDeleteChange
-  | ScheduleDispatchChange
-  | ScheduleRunChange
-```
+<a id="delivery-targets"></a>
+## Delivery targets
 
-The strict decoder and fold reject unknown versions, extra fields, reused ids, mismatched one-shot or Every dispatch shapes, and delete or dispatch transitions against inactive records; malformed durable data reports `corrupt_schedule_log`. A normal Session folds its complete historical event stream. A fork folds only events at or after its exact `inheritedEventCount`, so it retains history without adopting the parent Session's active reminders. Projection initialization receives that cut beside the immutable header, uses the shared transition, and persists the cut, active records, and used-id history so cached restore preserves strict replay. The `schedule/change` declaration and source location are also indexed in the [persistence catalog](../persistence-catalog.md#schedulechange--log-only).
+| Target | Delivery behavior |
+|---|---|
+| `session` | Deliver to one existing Session. Arming checks inside the management FIFO that it exists, is not archived, and is not a delegated child. Delivery rechecks archived destinations. |
+| `new_once` | Reserve a Session id before first delivery, create that exact Session when needed, then store `session` and reuse it. Retries and restart keep the reservation. |
+| `new` | Create a Session per delivery. Persist `pendingDelivery.targetSessionId` before creation so a failed attempt retries the same Session. |
 
-## Active views and management
+An omitted creation target defaults to `new_once`. Adding or replacing a `new` or `new_once` target requires the embedding's Session creation provider. SDK compositions without it reject those requests with `invalid_rule` before saving; existing `session` targets remain available. Creation values are optional and use Host defaults: `agentPreset`, and at most one of `workspaceId` and `cwd`. A target that names a Workspace by `workspaceId` creates its Session in the main directory of that Workspace's environment, and the Session belongs to that Workspace; arming rejects an id that no Workspace has with `invalid_rule`, and a delivery fails with `workspace/not-found` after the Workspace was deleted, creating no Session and leaving the task due. A created Session that the Workspace cannot account fails the delivery too, with `session/workspace-attach-failed`: it keeps its reserved identity, and a later attempt attaches it before sending. `cwd` is the directory of a Session that belongs to no Workspace; no Workspace is looked up by it. A created Session takes the task title while untitled; `new` adds its creation minute in the rule's zone. A rename failure is logged without blocking delivery.
 
-Management reads and writes never activate a target Session; only delivery creates or resumes one. The Host-wide catalog value combines the durable record with its delivery target and current lifecycle state.
+<a id="task-management"></a>
+## Task management
 
-```ts type-equiv
-/** Browser-safe Host task state. */
-type ScheduleCatalogEntry = ScheduleRecord & {
-  /** Destination of the next delivery. */
-  readonly target: ScheduleTarget
-  /**
-   * Sessions told about later changes while their Agent is live: the creating and editing Agent Sessions and each
-   * existing or reserved target Session. Sessions created by a `new` target are excluded.
-   */
-  readonly involvedSessionIds: SessionId[]
-  /** Only `active` tasks have a timer obligation; `paused` and `ended` tasks stay visible. */
-  readonly status: 'active' | 'paused' | 'ended'
-  /** Canonical UTC creation time. */
-  readonly createdAt?: string
-  /** Canonical UTC time of the latest stored change; editors send it back as `expectedUpdatedAt`. */
-  readonly updatedAt?: string
-  /**
-   * The latest delivery is queued or running in its reused target Session; a `new` target, whose deliveries run beside one
-   * another, never sets it.
-   */
-  readonly executionActive?: true
-  /** End of the minimum delivery interval, present while it remains in the future. */
-  readonly deliveryFloorEndsAt?: string
-  /** Most recent durably acknowledged inbox delivery, when available. */
-  readonly lastDelivery?: ScheduleDeliveryReceipt
-}
-```
+All callers use the same `ScheduleCreateRequest`, `ScheduleCatalogEntry`, `ScheduleTiming`, and `ScheduleEditRequest`. Browser-safe types come from `@deepseek-ai/dsh-schedule/client`. There is no Session-bound management surface or second family of type aliases.
 
-`target` is the stored delivery destination (`session`, `new_once`, or `new`), independent of the Session that manages the task. `involvedSessionIds` lists the creating and editing Agent Sessions and each existing or reserved target Session in first-involvement order; Sessions a `new` target creates are excluded. Only `active` tasks carry a timer obligation; `paused` and `ended` tasks stay visible. `executionActive` marks the latest delivery queued or running in a reused target Session, which a `new` target never sets. `deliveryFloorEndsAt` is the end of the minimum delivery interval while it remains in the future, and `lastDelivery` is the most recent durably acknowledged inbox delivery.
+| Operation | Behavior |
+|---|---|
+| `create(request, actorSessionId?, signal?)` | Allocate the id and store title, prompt, typed `timing`, and optional target. |
+| `list(request?)` | Read a page; default 100, maximum 500, optional `active` filter and nonnegative `offset`. |
+| `catalog()` / `view({ id })` | Read all tasks without a page limit, or one task. |
+| `history({ id, limit, before? })` | Read saved deliveries without Session activation; limit is 1 through 100. |
+| `edit(request, actorSessionId?, signal?)` | Apply an `update` patch or `delete` atomically by id. |
+| `deleteInactive()` | Remove only `ended` tasks in one batch, preserve active and paused tasks, and return `{ deleted }`. An empty set performs no write. |
+| `run({ id }, signal?)` | Deliver now through normal admission without changing the scheduled occurrence or lifecycle. |
+| `deliveryLimits()` | Read the configured minimum spacing for `new` targets. |
 
-The generated [tool catalog](../tool-catalog.md#deepseek-aidsh-tool-schedule) owns the argument and result schemas for `schedule_create`, `schedule_list`, `schedule_view`, and `schedule_edit`. The shared management API serializes mutations and due delivery in one FIFO queue; reads never activate target Sessions. Stable input error codes are `invalid_prompt`, `invalid_selector`, `invalid_rule`, `invalid_time_zone`, `not_future`, `time_out_of_range`, `frequency_too_high`, `subagent_session`, and `internal_error`; malformed durable data reports `corrupt_schedule_log`. Remote results additionally carry `schedule_not_found`, `schedule_conflict`, and `schedule_execution_pending`, and Remote input or destination failures report `schedule/input-invalid` or `schedule/target-archived`.
+Remote routes expose `create`, `list`, `catalog`, `view`, `history`, `edit`, `deleteInactive`, `run`, and `deliveryLimits`; the transport wrappers delegate to the same management methods. Remote validation failures use `schedule/input-invalid` with the Schedule input code. Native callers receive `ScheduleInputError`.
 
-## Read-only Web catalog
+A successful nonempty `deleteInactive` batch emits `schedule/changed` for readers to refresh; it queues no Agent notices. A rejected batch also emits that event so readers discard stale state. A normal failure preserves all rows; an `unknown-state` failure can have removed rows and quarantines the domain until reopening. The failed call rejects instead of reporting a deletion count.
 
-The Web UI reads the shared Host catalog snapshot (`catalog()`, a `ScheduleCatalogEntry[]`) without reading a Session log; the Sidebar Session-row clock mark and its hover both read that snapshot. The shipped Web composition mounts [`dsh-client-ui-schedule`](../../packages/client/ui-schedule/README.md) with Host Schedule, and its Automation tasks sidebar entry opens the task list without selecting or activating a Session; [`dsh-client-ui-workspace`](../../packages/client/ui-workspace/README.md) owns list-row presentation. The catalog represents current task state and the latest acknowledged delivery, never model execution completion; due deliveries appear through the receiving Session's ordinary conversation.
+An update may replace title, prompt, typed timing, target, or activity. Omitted fields keep their values. A changed rule or explicit resume computes a future occurrence at FIFO acceptance; equivalent timing and descriptive edits keep the committed target. A delivered one-shot needs new future timing to resume. Retargeting does not require converting its timing kind.
 
-## Live delivery
+`expectedUpdatedAt` is an optional optimistic comparison. A string compares with the saved revision; explicit `null` compares with an absent revision. Mismatch returns `schedule_conflict`. An edit of a row without a revision creates one; later revisions advance monotonically even if the clock rolls back. Cancellation is checked before the write begins, and a started durable write is not rolled back.
 
-The process-local runtime derives its earliest timer from the stored tasks and rereads the wall clock after every bounded wait. Cold Sessions do no work; the Host must be running to deliver. Each delivery of one task, timed or manual, comes at least 60 seconds after the occurrence of the previous delivery; a `new` target, whose every delivery creates a Session, uses the configurable `newSessionIntervalSeconds` floor (default 60). A task delivered to a reused Session (`session` or `new_once`) holds its execution slot until the target Agent is idle, and occurrences due meanwhile coalesce into one later delivery, so that Session has at most one pending delivery of the task; a `new` target holds no slot and its launches run beside one another with only the delivery interval between them. Due tasks with a `session` target share one message per target Session, except After and At tasks.
+<a id="timing-edits"></a>
+## Timing edits
 
-Delivery resolves the target, persists the message to the Session inbox, then writes the task receipt. Inbox persistence precedes the task put, so a crash between the two stores can repeat a message and delivery is at-least-once rather than exactly-once. An archived destination Session is refused (`schedule/target-archived`). Manual run shares target resolution, the delivery interval, inbox persistence, the receipt, and the involvement update with timed delivery but keeps the next occurrence and status. After a committed create, update, or delete, Schedule queues a change notice on its own chain: each involved Session other than the actor whose Agent is loaded receives a `schedule`-sourced message for its next model step that does not start a turn, and `schedule/changed` tells clients to refetch the catalog.
+The `timing` discriminant selects exactly its matching payload, for example `{ kind: "cron", cron: { expression: "0 9 * * 1-5", time_zone: "Asia/Shanghai" } }` or `{ kind: "rrule", rrule: "DTSTART:20990101T090000Z\nRRULE:FREQ=DAILY" }`. Other selectors use `after_seconds`, `at`, `every_seconds`, `daily`, or `weekly`. Invalid combinations are refused before persistence. The UI saves typed Cron/RRULE input through this same API and preserves untouched timing.
+
+<a id="saved-delivery-records"></a>
+## Saved delivery records
+
+A receipt records `scheduledAt`, `deliveredAt`, `messageId`, and `targetSessionId`; it acknowledges a durable Session inbox write, not model completion. For timed delivery, receipt `scheduledAt` is the delivered occurrence's target time. For manual and source delivery, it is the time sampled after target resolution and before enqueue, not the task's stored occurrence. `deliveredAt` is sampled after Session persistence acknowledgment. A saved record may also carry the task's stored instruction snapshot in its `prompt` field; it is `task.record.prompt` at delivery time, not the complete sent message, and excludes delivery-added framing and source data. Old receipts without a target id use their resolved reusable destination before any retargeting edit, so a later target cannot rewrite their history. A receipt without either an explicit destination or a known reusable target rejects decoding; a new default reservation cannot establish a historical destination.
+
+New tasks start with known empty history. An old row without `deliveryHistory` exposes its latest receipt, if present, and sets `earlierRecordsUnavailable: true`; it does not invent lost history or instruction snapshots. An omitted `earlierRecordsPruned` reads as false. Duplicate message ids or disagreement between the latest saved record and `lastDelivery` reject decoding.
+
+History follows append order despite clock rollback. Acknowledgment appends and prunes in the same task commit, keeping at most 200 records and 30 days by default while retaining the latest receipt. Query pages are newest first and use an exclusive message-id cursor. Hard deletion removes the task and its history without removing already queued Session messages.
+
+<a id="host-delivery"></a>
+## Host delivery
+
+One Host timer drives active tasks. Runtime and management writes share one FIFO. Existing and reserved Sessions resolve through `schedule/resolve-agent`, so the embedding owns activation and the injected Web controller is the fallback. Reused-Session tasks hold their execution slot until the target Agent becomes idle; intervening occurrences coalesce. A `new` target permits executions beside one another. Due recurring records targeting the same existing Session share one message; `after` and `at` deliver separately.
+
+Timed, manual, and source deliveries share a per-task minimum interval of 60 seconds. `newSessionIntervalSeconds` can raise it for `new` targets, up to one week. The floor uses the last receipt's `scheduledAt` when the task's stored occurrence preserves the interval, otherwise the last acknowledgment, so delivery latency does not shift the recurrence schedule. A manual or source delivery can delay the next timed delivery without changing its stored occurrence. Reads expose `executionActive` and `deliveryFloorEndsAt` only while applicable.
+
+Session inbox persistence precedes the task receipt write, so a crash between stores can repeat a delivery. The Host must be running. An active task targeting a Session contributes archive-admission activity; an archive stop deletes those active tasks.
+
+After a committed management change, Schedule queues a best-effort notice to each involved loaded Agent except the actor. Notices join the next model step without opening a turn, and their Session I/O does not hold the management/delivery queue. New-per-delivery Sessions are not accumulated in involvement metadata.
+
+<a id="historical-session-changes"></a>
+## Historical Session changes
+
+Historical version-1 `schedule/change` events retain the frozen `LegacyScheduleRecord` types: `after`, `at`, and `every`, including old optional titles. They remain recorded Session data without a Schedule interpreter, warning hook, importer, or timer. Existing Host tasks in `schedule.json` still use the normal decoder and evaluator.
 
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 

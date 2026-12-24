@@ -2,46 +2,91 @@
 
 ## Summary
 
-The [`weighted-approval` workflow](../workflows/weighted-approval.yml) publishes an approval score for branch rules. Reviewer selection and review requests remain manual.
+On branches covered by ruleset `27532727`, GitHub requires one approval from team `20755048` for all files. Its only member, `deepseek-ai-harness`, approves ready PRs when the weighted score reaches two points, no eligible reviewer has an outstanding change request, and all applicable Tech and Product reviews are satisfied. A new head does not require a new machine review if the existing approval body still matches. Do not use the machine account to author PRs on these branches: GitHub does not allow self-approval, and another account cannot satisfy the team requirement.
 
+Ruleset `20925054` does not require the `weighted approval` commit status. The weighted approval workflows publish neither that status nor the `weighted approval decision` check run; the machine carries reviewer-area coverage in the same conversation comment. The legacy [Policy workflow](../workflows/pr-check-after-approve.yml) keeps `Policy / Approve Check` as the head-diff approval check: it verifies that files changed after a current approval match the approval allow rules, follows `MERGE_POLICY_HEAD_DIFF` (`off` skips, `report` annotates without failing the job, `block` fails it), and no longer calls the review check or publishes `Policy / Reviewer Check`. The current ruleset does not require `Approve Check`; a failing job blocks merging only after that check is configured as required. Existing statuses and check runs remain attached to evaluated commits. Open PRs continue to display those entries on their current heads until a push changes the head commit. A native approval without a new push does not update those entries: `gh pr checks` can still report the old status as pending and the old check as failed. No deployment step neutralizes or deletes them. GitHub Actions still lists workflow jobs in Checks; a successful job does not count as a review.
 
 ## Table of Contents
 
+- [PR title keywords](#pr-title-keywords)
 - [Approval scoring](#approval-scoring)
+- [Team approvals](#team-approvals)
+- [Delegating points](#delegating-points)
+- [Native review and status comment](#native-review-and-status-comment)
 - [Security](#security)
-- [Verification](#verification)
-- [Dev Note](#dev-note)
+- [Verification and recovery](#verification-and-recovery)
 
-<a id="approval-scoring"></a>
+## PR title keywords
+
+PR authors can put either or both bracketed keywords anywhere in the title. Matching ignores case. GitHub labels, the PR description and unbracketed text have no effect. Each keyword waives only its team's review. The other team's path exemptions still apply. Every PR still needs two points and must have no blocking change requests.
+
+| Title keyword | When to use it | Reviewer's check |
+| --- | --- | --- |
+| `[no-product-changes]` or `[no-product-change]` | Technical changes leave product behavior unchanged. | A Tech Approver checks for product impact and requests Product review if needed. |
+| `[no-tech-changes]` or `[no-tech-change]` | Copy, documentation or other edits leave technical logic unchanged. | A Product Approver checks for logic changes and requests Tech review if needed. |
+
+For example, a PR titled `[no-tech-changes] Fix a typo in the guide` that changes only `docs/guide.md` needs neither team's approval. The file already falls outside the Product paths.
+
+Removing the last occurrence of either spelling for a team restores its normal path check. While a keyword is present, a reviewer from the other team can require direct approval by requesting the waived team or one of its members on GitHub. The bot checks current team membership and considers requests since the keyword was last added, including at PR creation. It ignores requests from the author. Switching between singular and plural, unrelated title edits and comment-only reviews preserve the request.
 
 ## Approval scoring
 
-The weighted approval workflow exposes two pull-request checks. The `weighted approval publisher` Actions job reports whether evaluation and status publication completed, while the `weighted approval` commit status carries the approval decision on the pull request head. Branch rules must require only the commit status with GitHub Actions as its expected source; a context-only requirement can accept a same-named status from another integration. A completed evaluation returns `pending` below two approval points, while the pull request is a draft, or while a write-capable reviewer has an effective `CHANGES_REQUESTED` review; the blocker keeps the status pending even when counted approvals reach the threshold. It returns `success` only when the threshold is met, the pull request is ready, and no such blocker exists. If evaluation fails, the publisher writes an `error` status.
+The [scoring policy](approval-policy.json) lists two-point reviewers; other reviewers start at one point. Only an effective `APPROVED` review from an account with current `write` or `admin` permission contributes. An effective `CHANGES_REQUESTED` from an eligible reviewer blocks approval regardless of points. A dismissal clears that reviewer's standing decision; a pending or comment-only review does not replace it. The PR author, approval App bot, and machine publisher cannot contribute reviewer points.
 
-Reviewers whose calculated base repository permission is `write` or `admin` count. The [approval policy](approval-policy.json) gives `@07akioni`, `@imccyu`, `@tianyicui`, `@tianyicui-bot`, `@turtle1999`, and `@turtle2099` two points each; every other write-capable reviewer gets one point. The pull-request author and reviewers without write permission do not count.
+A one-point reviewer receives `min(2, 1 + 4 × ownedLines / totalLines)` points. The [classifier](blame-production.py) counts changed or deleted old production-code lines, not additions, blank lines, comments, documentation, or tests. Eligible paths contain `src/` under `packages/`, `apps/`, `python/`, or `native/`, or belong to `apps/desktop/renderer/`, `packages/experimental/code-runtime-python/py/`, `python/sdk-runtime/runtime-bootstrap.mjs`, or `packages/experimental/webworker-packer/bin.js`. The classifier accepts supported source extensions and excludes test, fixture, snapshot, documentation, vendor, generated, and build-output paths. Attribution uses Git blame at the merge base of the current base and evaluated head. Owning 12.5% of the counted lines gives 1.5 points; 25% or more gives two. No counted lines means no increase.
 
-Each reviewer contributes only the current `APPROVED` or `CHANGES_REQUESTED` decision that GitHub returns. A `DISMISSED` record clears that reviewer's standing decision, including earlier approvals. Comment-only and pending records do not replace a decision. Reviews from deleted accounts and reviewers without current repository access do not count. The workflow does not invalidate an approval by its review commit; the repository's native pull-request rules own stale-review and latest-push requirements.
+Separately, the author receives `min(100, mergedPRCount) × 11 / 1000` points for their other merged PRs in this repository, matched by immutable author account ID. The exception is `@turtle2099`, who receives a fixed 0.2 points. Author credit cannot satisfy the threshold alone or be delegated. The publisher skips a history lookup when reviewer points already suffice or a draft or change request blocks approval. It measures ownership only when needed and uses unrounded scores for the decision (tolerance: `1e-12` points).
 
-The publisher runs when a pull request opens, synchronizes, reopens, becomes ready, or becomes a draft. Review submissions, edits, and dismissals run the no-permission [`weighted-approval-review-event` workflow](../workflows/weighted-approval-review-event.yml); its validated run title supplies the pull-request number to the default-branch publisher. The publisher validates the current head, fetches every review, and resolves current repository permission before publishing the status. Permission changes take effect on the next subscribed pull-request or review event.
+## Team approvals
 
-<a id="security"></a>
+The [approval policy](approval-policy.json) lists ordered path globs for each team. The [classifier](product-approval.mjs) applies `*`, `?`, `**` and leading `!` negation in order. A matching change requires a direct, effective `APPROVED` review from a team member with current `write` or `admin` permission unless the team is exempt. The author cannot self-approve. Delegation transfers points only. A team member with an active outgoing delegation does not count directly.
+
+**Tech approval** applies to the default branch and `release/*`, excluding `release/*-to-master` and `release/session-log-*`. The policy names the `tech-approvers` team in `techApprovalTeam` and uses `techApprovalPaths` for all file types, including comment-only changes.
+
+**Product approval** uses `productApprovalPaths` and the team named by the `DSH_PRODUCT_APPROVAL_TEAM` repository variable. Leaving that variable unset disables Product approval. In-place regular-file modifications (unchanged `100644` or `100755` mode) to non-JSX JavaScript and TypeScript files (`.js`, `.mjs`, `.cjs`, `.ts`, `.mts`, `.cts`) whose diff against the merge base touches only comments (line `//`, block `/* */`, and JSDoc `/** */`) and whitespace do not trigger Product Approval. TypeScript triple-slash directives (`/// <reference ... />`, `/// <amd-module ... />`, `/// <amd-dependency ... />`), `.tsx` and `.jsx` files, non-script files, additions, deletions, renames, mode changes, symlinks, binary files, invalid UTF-8, and unclosed lexical constructs fail closed and require Product Approval.
+
+The publisher reads team members from GitHub. A malformed slug, missing team token, failed lookup or empty team fails evaluation and triggers retraction of stale approvals. The publisher skips the diff for teams that have already approved or are exempt. When either team needs a path check, it fetches the base branch and head once into an isolated temporary bare Git repository with `--filter=blob:none`, prefetches missing candidate script blobs in one batch and removes the temporary directory afterward.
+
+When team approval is missing, `deepseek-ai-harness` withholds or retracts its approval. The status comment lists up to 20 matched files per team and the overflow count, or identifies the reviewer who requested approval.
+
+## Delegating points
+
+Post `/delegate @username` as the entire text of a PR conversation comment. Both participants need write or admin permission; neither may be the PR author or a publisher account. Your points count only while the recipient has an effective approval. You transfer your own weight, not points delegated to you. Other reviewers' change requests still block approval.
+
+The newest surviving eligible command wins, in comment creation order. Editing or deleting a command recomputes delegation; deleting the latest command can restore an earlier one. An edited command counts only if GitHub identifies its author as its latest editor. A subsequent submitted review, including a comment-only review, reclaims your points; a pending review does not. GitHub's inline “Add single comment” submits a comment-only review and therefore also reclaims your points. Dismissing a review that reclaimed your points does not restore the delegation; post a new command to delegate again. If the recipient's approval is dismissed or replaced by a change request, your delegated points stop counting, but the delegation remains active for their next effective approval. You can also post `/delegate @your-own-username` to cancel. Quoted commands, review bodies, and inline comments are not delegation commands.
+
+On ready PRs the [delegation workflow](../workflows/weighted-approval.yml) dismisses the sender's superseded approvals and change requests, then requests review from recipients who have not already approved or been requested. It leaves other review requests alone. A dismissal failure stops new requests; a request failure is logged and can be retried on the next evaluation. A confirmed dismissal triggers native re-evaluation even if a later step fails. This workflow does not calculate or publish an approval score.
+
+## Native review and status comment
+
+The [native publisher](../workflows/weighted-approval-machine.yml) reacts to open, reopen, head updates, base-branch changes, draft transitions, and submitted or dismissed reviews via the [review-event workflow](../workflows/weighted-approval-review-event.yml). It reevaluates the PR when a title edit adds or removes a keyword and when someone requests review on a PR with a keyword. It also reacts when a conversation comment's current or previous text contains `/delegate`, except for the approval App's own comments. Other title edits, description edits and review-body edits alone do not trigger evaluation. Production uses `DSH_APPROVAL_REVIEW_SCOPE=all`; an unset variable disables native publication and a canonical decimal PR number restricts it to that PR. Changing the variable does not change GitHub's team requirement.
+
+The same workflow runs reviewer-area coverage in a separate read-only job for every non-draft evaluation. That job checks out the trusted default branch for its resolver, resolves the evaluated pull request, checks out only its git data, runs the `deepseek-harness-check` action's `review` mode with check-run publication disabled, and passes its single-line `review_result` output (`schemaVersion`, `complete`, and `markdown`) plus the resolved head to the publisher. The job is serialized per pull request. The publisher accepts that result only when the resolved head matches the evaluated pull request's current head; it validates the envelope, strips any `@` markers defensively, and displays its Markdown under `(Optional) Review coverage`, replacing the leading `### Review coverage` heading when present without interpreting areas, files, or reviewers. A missing, mismatched, malformed, or unsupported result is reported as unavailable. Review coverage is advisory: it never changes points, blockers, or the native approval decision, and its failure does not skip the evaluation job.
+
+The status comment uses level-two headings for the weighted score, blocking change requests, missing team approvals, and `(Optional) Review coverage`. Delegation waits and ignored-reviewer details remain in the weighted-score section; the blocking-change-request section lists only blocking reviewers. Only review coverage is optional; reaching the score threshold does not waive blocking reviews or required team approvals.
+
+| Evaluated state | What appears on the PR |
+| --- | --- |
+| Ready and policy met | The publisher ignores `COMMENTED` and `PENDING` reviews. It submits no review if the latest decisive machine review is a marked `APPROVED` review and either names the evaluated head or has the same body as the current approval (ignoring trailing whitespace). Otherwise it approves the evaluated head with the current score breakdown. In either case, it updates or creates the status comment with the approval state and advisory coverage when coverage is incomplete, and removes the comment when coverage is complete or unavailable. |
+| Ready but below threshold or blocked | The publisher dismisses its marked approvals. `dsh-weighted-approval[bot]` creates or updates a conversation comment with the score, missing points, blocking or outstanding reviews, and the current advisory review coverage. |
+| Draft | The publisher dismisses its marked approvals and removes the status comment. |
+
+The publisher recognizes its conversation comment by the App bot's numeric user ID (`345756341`) and the first-line marker `<!-- weighted-approval -->`. A copied marker does not give another account ownership. Before any comment write, the publisher requires `COMMENT_TOKEN` and `COMMENT_APP_SLUG` from the same mint and rejects a slug other than `dsh-weighted-approval`. Before submitting a review, the publisher rechecks that the PR is open and ready with the same head, base branch and title keywords. It verifies the returned review's author, state, and commit. The evaluation step receives the coverage result only through `REVIEW_RESULT_JSON`; a missing result never blocks publication of the native approval.
 
 ## Security
 
-The status-writing job checks out only the repository default branch. It does not check out or execute pull-request code and does not use repository secrets. The review-event workflow has no `GITHUB_TOKEN` permissions and passes only a decimal pull-request number in its run title. The publisher rejects an invalid run title and a number that does not resolve to the workflow run's current pull-request head. Pull-request reviews are treated as API data and escaped in logs.
+Both weighted workflows execute policy from the trusted default branch and declare `permissions: {}`. The evaluation job never checks out pull-request code. The coverage job checks out the trusted default branch for its resolver, then the evaluated head with only `README.md` present and only reads its Git history; it runs the check repository's action from `master`, never pull-request code, and holds no PAT, environment secret, or write token—only a read-only approval App installation token (`contents: read`, `pull-requests: read`). The evaluation job uses the same read-only token for checkout and repository reads, and mints a separate read-only App installation token (`members: read`) used only to list approver team members (deleted from `process.env` before evaluation and stripped from child environments). A separate App token requests only `pull-requests: write` for delegation or status-comment mutations. Neither weighted workflow requests `statuses: write` or `checks: write`, and the Policy `Approve Check` job requests only `contents: read` and `pull-requests: read` and publishes no check run. No workflow in this repository requests checks write for the shared approval App, so that grant can be removed after confirming no external consumer remains.
 
-Approval policy changes take effect only after they merge into the default branch. This prevents an untrusted pull request from changing the program or policy for its own run.
+Only the native publisher uses `DSH_APPROVAL_BOT_TOKEN`, the machine user's PAT, to verify its identity and submit or dismiss its marked reviews. Keep the PAT only in the protected `weighted-approval` environment, not in a repository or organization secret accessible to branch workflows. Restrict that environment to deployments from `master`, with no tag rule or administrator bypass. The publisher verifies the account ID and login before the first review write; it does not fall back to the job token. A missing write credential does not authorize another identity to write in its place.
 
+## Verification and recovery
 
-<a id="verification"></a>
+GitHub ruleset `29399602` enforces Tech approval independently while its minimum is one. The bot cannot waive that native requirement. Before changing the minimum to zero, deploy the trusted policy on the default branch, verify Tech and Product decisions on representative PRs, and reevaluate every open PR covered by the rule. Check that the machine retracts approvals that lack required reviews. Keep the machine approval requirement in ruleset `27532727` active.
 
-## Verification
+Confirm that the native workflow evaluated the current head successfully and that its score and blockers satisfy the policy. Check the latest decisive machine review from user ID `359032549` (`deepseek-ai-harness`), not an old status or the aggregate approval count. Ignore `COMMENTED` and `PENDING` reviews. The decisive review must be `APPROVED` and contain the publisher’s marker. A later `CHANGES_REQUESTED` or `DISMISSED` review from that account supersedes an earlier approval even without the marker. A newly submitted review names the evaluated head in `commit_id`; a retained review can name an earlier head if its body matches the current approval. Neither active ruleset dismisses approvals on push or requires approval of the latest push.
 
+An existing approval does not establish that the current head was evaluated. A scoring failure attempts to retract marked approvals, but missed events, setup or credential failures, or a failed dismissal can leave an earlier approval in place. The status comment does not identify a commit, and its score and advisory coverage can both be stale after a missed event. For a missed or failed native evaluation, fix any failure and dispatch the native workflow from the default branch with `pull_number` set to the open PR number. To retry a failed delegation dismissal or reviewer request, rerun the delegation workflow instead.
 
-Run `pnpm run test:approval-policy` for policy parsing, effective review decisions, review-event validation, pagination, permission filtering, weighted scoring, blockers, drafts, status publication, and API failures. [Workflow tests](../../scripts/ci-workflow.spec.ts) pin the trusted checkout, no-permission review handoff, permissions, events, and commands. The repository gate graph runs the approval policy and workflow tests in CI.
+The [archived review pilot](../../.agents/notes/archived/process/2026-11-18-weighted-approval-as-review.md) records the team and credential choices. The [archived retirement decision](../../.agents/notes/archived/process/2026-12-03-retire-weighted-approval-checks.md) records removal of the status and check run and how to restore them.
 
-<a id="dev-note"></a>
-
-## Dev Note
-
-None.
+The [archived review coverage decision](../../.agents/notes/archived/process/2026-12-08-review-coverage-in-weighted-approval.md) records why the advisory reviewer-area result moved into the status comment and the check repository's action envelope.

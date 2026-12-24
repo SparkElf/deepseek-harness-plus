@@ -259,6 +259,7 @@ const DEADLOCK_CONFIG: BasicCompactionConfig = {
   headroomTokens: 0,
   maxTokens: 32,
   thresholdRatio: 0.9,
+  retainTail: true,
   retainTokens: 900,
 }
 

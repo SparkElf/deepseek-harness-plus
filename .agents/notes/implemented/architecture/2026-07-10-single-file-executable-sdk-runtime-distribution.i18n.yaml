@@ -12,32 +12,32 @@
   en: a15c7c13f167e5ac
   zh: 63bcc2ef60c2f344
 /agent-note-single-file-executable-sdk-runtime-distribution-single-exe/decision/packaging-route-yao-pkg-pkg-s-sea-mode:
-  en: 253d560c549be5df
-  zh: b36b1e37b315408a
+  en: da2d0e038a0cab9d
+  zh: 495c770640264c1d
 /agent-note-single-file-executable-sdk-runtime-distribution-single-exe/decision/the-serving-interface-is-a-plugin-inside-the-dsh-application:
   en: 5fdde26e9e8c6108
   zh: 629559d733c1f0c5
 /agent-note-single-file-executable-sdk-runtime-distribution-single-exe/decision/plugin-resolution-the-vfs-holds-a-real-package-tree-the-closure-manifest-is-the-deploy-root:
-  en: db5aaf32d32e4641
-  zh: 97edf215cf320ec1
+  en: 14da790d7cf4d524
+  zh: abc238ef0e3f2d8e
 /agent-note-single-file-executable-sdk-runtime-distribution-single-exe/decision/build-pipeline-and-artifacts:
-  en: 6a23c57bbf440483
-  zh: e70755da2d5b96a9
+  en: 39c3e98c616dacfc
+  zh: 47be637d3e53abe9
 /agent-note-single-file-executable-sdk-runtime-distribution-single-exe/decision/python-sdk-distribution-two-carriers-exe-for-production-node-for-development:
-  en: f9e2e9ba7568003e
-  zh: 03df3d6789777db1
+  en: ea49431552a3f35d
+  zh: 355a26743e2e9a2d
 /agent-note-single-file-executable-sdk-runtime-distribution-single-exe/decision/naming-lineage:
   en: 31a5aecb8bf828bb
   zh: 2dffb6fd2e0f8194
-/agent-note-single-file-executable-sdk-runtime-distribution-single-exe/disposition-of-worker-style-plugins:
-  en: 19b21094c2376771
-  zh: 69b18a9f702e2fad
+/agent-note-single-file-executable-sdk-runtime-distribution-single-exe/packaged-code-execution:
+  en: dbee4444ee36e74b
+  zh: 3997409cad80c9ac
 /agent-note-single-file-executable-sdk-runtime-distribution-single-exe/testing:
-  en: 8b30cec9768ebdae
-  zh: 1da1c2abc18e08d3
+  en: 3e4de28cf7b607f1
+  zh: f366c7f6f7405fae
 /agent-note-single-file-executable-sdk-runtime-distribution-single-exe/alternatives-considered:
   en: 50d965ca81a401ba
   zh: 0c6296245b97b9ac
 /agent-note-single-file-executable-sdk-runtime-distribution-single-exe/consequences:
-  en: c47e7fa814a5437f
-  zh: 25f3287130276996
+  en: 601a72b3a7a91fe4
+  zh: 5baaa866e789923e

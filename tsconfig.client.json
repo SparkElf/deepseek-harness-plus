@@ -14,6 +14,15 @@
     "types": ["node"]
   },
   "include": [
+    // The native/renderer keyboard fixture imports only these Cordis-free Desktop modules.
+    "apps/desktop/tests/keyboard.spec.ts",
+    "apps/desktop/src/keyboard.ts",
+    "apps/desktop/src/keybindings.ts",
+    "apps/desktop/src/browser-guests.ts",
+    "apps/desktop/src/ipc.ts",
+    "apps/desktop/src/update-overlay.ts",
+    "apps/desktop/src/windows-layout.ts",
+    "apps/desktop/tests/**/*.client.spec.tsx",
     // Source-subpath test imports can arrive through workspace links whose
     // realpath semantics vary by host. Load package CSS declarations directly.
     "packages/client/*/src/css-modules.d.ts",
@@ -31,22 +40,25 @@
     "packages/extensions/ui-cordis/src/css-modules.d.ts",
     "packages/client/tsdown.client.ts",
     "scripts/client-build-environment.ts",
+    "scripts/shipped-locales.ts",
+    "scripts/bundle-input-isolation.ts",
+    "scripts/experimental-package-policy.ts",
+    "scripts/test-css-identifier.ts",
     "scripts/*.client.spec.ts",
     "scripts/client-bundle-css.spec.ts",
-    "scripts/client-bundle-purity.spec.ts",
-    "scripts/shipped-locales.ts",
-    "scripts/experimental-package-policy.ts",
-    "scripts/bundle-input-isolation.ts",
-    "scripts/test-css-identifier.ts"
+    "scripts/client-bundle-purity.spec.ts"
   ],
-  // A `*.host.*` file covers the Host half of a split client package and
-  // belongs to the host aggregate, which excludes this program's `*.client.*`
+  // Host unit tests (`*.host.spec.ts`), e2e tests (`*.host.e2e.ts`), and fixtures
+  // (`*.host.ts`) belong to the host aggregate, which excludes `*.client.*`
   // in turn. `exclude` wins over `include`, so the test glob above stays broad.
   "exclude": [
-    "packages/client/*/tests/**/*.host.*",
+    "packages/client/*/tests/**/*.host.spec.ts",
+    "packages/client/*/tests/**/*.host.e2e.ts",
+    "packages/client/*/tests/**/*.host.ts"
   ],
   "references": [
     { "path": "./packages/computer-use/app-cast/tsconfig.client.json" },
+    { "path": "./packages/computer-use/cua-animations/tsconfig.client.json" },
     { "path": "./packages/client/ui-action-cards" },
     { "path": "./packages/client/ui-creation-recommendations" },
     { "path": "./packages/experimental/client-ui-connectors/tsconfig.client.json" },
@@ -59,25 +71,28 @@
     { "path": "./packages/shared-texture/shared-texture/tsconfig.client.json" },
     { "path": "./packages/shared-texture/frame-forwarding/tsconfig.client.json" },
     { "path": "./packages/experimental/client-ui-office-frame-forwarding/tsconfig.client.json" },
+    { "path": "./apps/desktop/tsconfig.client.json" },
     { "path": "./packages/util/atomic-write" },
     { "path": "./packages/experimental/client-ui-voice-input" },
     { "path": "./packages/experimental/client-ui-read-aloud" },
     { "path": "./packages/experimental/client-ui-claude-code-mods" },
+
     { "path": "./packages/client/ui-sidebar-terminal" },
     { "path": "./packages/api/terminal-controller/tsconfig.client.json" },
-    { "path": "./packages/ptc-runtime/ptc-runtime" },
-    { "path": "./packages/core/tool-registry-native" },
-    { "path": "./packages/core/tool-registry-ptc" },
-    { "path": "./packages/client/ui-settings-account" },
+    { "path": "./packages/client/ui-settings-account/tsconfig.client.json" },
     { "path": "./packages/client/ui-account-notifications" },
-    { "path": "./packages/host/webserver" },
-    { "path": "./packages/compaction/compaction" },
+    // Shared leaf: Client boot code type-imports ./types; the HTTP service and
+    // webserver/* events stay in the Host leaf.
+    { "path": "./packages/host/webserver/tsconfig.client.json" },
+    // Compaction type vocabulary: Client packages type-import ./types; the
+    // Host service and checkpoint runtime stay in the Host leaf.
+    { "path": "./packages/compaction/compaction/tsconfig.client.json" },
     { "path": "./packages/client/store" },
     { "path": "./packages/client/ui-react" },
     { "path": "./packages/client/ui-slots" },
     { "path": "./packages/client/ui-attachment" },
     { "path": "./packages/client/ui-primitives" },
-    { "path": "./packages/client/modules" },
+    { "path": "./packages/client/modules/tsconfig.client.json" },
     { "path": "./packages/client/script-realm" },
     { "path": "./packages/client/script-realm-iframe" },
     { "path": "./packages/experimental/inspector/tsconfig.client.json" },
@@ -87,6 +102,7 @@
     { "path": "./packages/experimental/session-inspector" },
     { "path": "./packages/experimental/client-ui-slot-inspector" },
     { "path": "./packages/experimental/client-ui-forge/tsconfig.client.json" },
+    { "path": "./packages/experimental/client-ui-worktree/tsconfig.client.json" },
     { "path": "./packages/experimental/client-ui-im-connector/tsconfig.client.json" },
     { "path": "./packages/client/config" },
     { "path": "./packages/client/hmr/tsconfig.client.json" },
@@ -97,6 +113,7 @@
     { "path": "./packages/typert/registry" },
     { "path": "./packages/api/gateway/tsconfig.client.json" },
     { "path": "./packages/api/session-controller/tsconfig.client.json" },
+    { "path": "./packages/api/job-controller/tsconfig.client.json" },
     { "path": "./packages/api/remote-access/tsconfig.client.json" },
     { "path": "./packages/api/workspace-controller/tsconfig.client.json" },
     { "path": "./packages/api/remotes/tsconfig.client.json" },
@@ -118,7 +135,6 @@
     { "path": "./packages/client/ui-conversation/tsconfig.client.json" },
     { "path": "./packages/client/ui-tool/tsconfig.client.json" },
     { "path": "./packages/client/ui-deliverables/tsconfig.client.json" },
-    { "path": "./packages/client/ui-workflow-run" },
     { "path": "./packages/client/ui-workspace/tsconfig.client.json" },
     { "path": "./packages/client/ui-input-trigger" },
     { "path": "./packages/client/ui-commands" },
@@ -131,6 +147,7 @@
     { "path": "./packages/client/ui-dockkit" },
     { "path": "./packages/client/ui-sidebar-right" },
     { "path": "./packages/client/ui-entry-customization" },
+    { "path": "./packages/client/ui-code-viewer" },
     { "path": "./packages/client/ui-sidebar-documentpreview/tsconfig.client.json" },
     { "path": "./packages/client/ui-sidebar-browser/tsconfig.client.json" },
     { "path": "./packages/client/ui-sidebar-files" },
@@ -174,8 +191,8 @@
     { "path": "./packages/client/resources" },
     { "path": "./packages/api/workspace-files/tsconfig.client.json" },
     { "path": "./packages/client/web" },
-    { "path": "./packages/context/file-reference" },
-    { "path": "./packages/code-runtime/code-runtime-worker-thread" },
+    // Shared grammar/types only; the Host file-reference service stays in its Host leaf.
+    { "path": "./packages/context/file-reference/tsconfig.client.json" },
     { "path": "./packages/plus/backup/tsconfig.client.json" },
     { "path": "./packages/plus/bot-agent/tsconfig.client.json" },
     { "path": "./packages/plus/proactive-toggle/tsconfig.client.json" },

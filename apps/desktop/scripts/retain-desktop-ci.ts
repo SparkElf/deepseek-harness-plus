@@ -45,7 +45,7 @@ export function resolveDesktopRetentionRunner(env: NodeJS.ProcessEnv): string {
 export async function retainDesktopCi(env: NodeJS.ProcessEnv, appRoot = resolve(import.meta.dirname, '..')): Promise<string> {
   const target = resolveDesktopBuildTarget(env)
   const runnerLabel = resolveDesktopRetentionRunner(env)
-  const windows = target === 'win-x64'
+  const windows = target.startsWith('win-')
   const linux = target === 'linux-x64'
   const { platform } = desktopTargetPlatform(target)
   const settings = loadDesktopPackageEnvironment(platform, env, appRoot, { unsigned: true })
@@ -73,7 +73,7 @@ export async function retainDesktopCi(env: NodeJS.ProcessEnv, appRoot = resolve(
   const mode = qualification === 'unsigned' ? 'unsigned-artifacts' : qualification === 'unnotarized' ? 'unnotarized-artifacts' : 'artifacts'
   const artifacts = appRoot === resolve(import.meta.dirname, '..')
     ? join(paths.root, mode) : join(appRoot, '.desktop-build', 'targets', target, mode)
-  const base = `${resolveDesktopBrand(settings)?.artifactPrefix ?? 'deepseek-harness'}-${version}-${windows ? 'win-x64' : target}`
+  const base = `${resolveDesktopBrand(settings)?.artifactPrefix ?? 'deepseek-harness'}-${version}-${target}`
   const debugSuffix = qualification === 'unnotarized' ? '-unnotarized' : qualification === 'unsigned' ? '-unsigned' : ''
   let names: string[]
   let verifyCopies: ((directory: string) => Promise<void>) | undefined

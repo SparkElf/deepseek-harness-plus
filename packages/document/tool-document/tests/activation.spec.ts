@@ -14,6 +14,8 @@ import { type SessionId, SessionLogOffset } from '@deepseek-ai/dsh-session'
 import * as JsonlPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
 import SkillRegistry from '@deepseek-ai/dsh-skill'
 import * as ToolSkill from '@deepseek-ai/dsh-tool-skill'
+import { executeToolFixture, stepToolNames } from '@deepseek-ai/dsh-tool-testkit'
+import { projectToolSchema } from '@deepseek-ai/dsh-tools'
 import { ToolStep } from '@deepseek-ai/dsh-tools/pipeline'
 import * as ToolDocument from '../src/index.ts'
 
@@ -97,8 +99,7 @@ function admitted(ctx: Context, agent: Agent): string[] {
 /** Office tools an Agent's next step can call: its native entries, or the bindings a PTC step declares in its SDK. */
 async function callable(ctx: Context, agent: Agent): Promise<string[]> {
   const assembly = await ctx.systemPrompt.assemble({ scope: agent, agent, toolStep: ToolStep.capture(ctx.tools, agent) })
-  const sdk = assembly.sections.find(section => section.name === 'tools:sdk')?.text ?? ''
-  return NAMES.filter(name => assembly.tools.some(tool => tool.name === name) || new RegExp(`^ {2}${name}: `, 'mu').test(sdk)).sort()
+  return stepToolNames(assembly).filter(name => NAMES.includes(name))
 }
 
 describe('Resident document tools', () => {
@@ -152,9 +153,48 @@ describe('Resident document tools', () => {
 
     const next = await harness([response(), response()], { root, ptc })
     const resumed = (await next.ctx.agents.resume({ resumeSessionId: sessionId })).agent
-    expect(await callable(next.ctx, resumed)).toEqual(NAMES)
-    const forked = await next.ctx.agents.create({ sessionId: brandString<SessionId>('office-fork'), seed,
-      inheritedEventCount: SessionLogOffset(seed.length), meta: { isSeeded: true, parentSession: sessionId } })
-    expect(await callable(next.ctx, forked.agent)).toEqual(NAMES)
+    expect(await callable(next.ctx, resumed)).toEqual(ptc ? [] : NAMES)
+    await turn(resumed)
+    const data = await next.ctx.sessionData.create(
+      brandString<SessionId>('office-fork'),
+      { isSeeded: true, parentSession: sessionId },
+      { seed, inheritedEventCount: SessionLogOffset(seed.length) },
+    )
+    const forked = await next.ctx.agents.createFromData(data)
+    expect(forked.agent.session.requestHeader()?.tools).toEqual(first.agent.session.requestHeader()?.tools)
+    expect(await callable(next.ctx, forked.agent)).toEqual(ptc ? [] : NAMES)
+    await turn(forked.agent)
+    expect(next.adapter.requests.map(names)).toEqual(ptc ? [[], []] : [NAMES, NAMES])
+  })
+
+  it('keeps the header after replacing conversation history with a summary', async () => {
+    const { ctx, agent, fiber } = await harness([response(), response()])
+    await turn(agent, '/office')
+    await turn(agent)
+    const header = agent.session.requestHeader()
+    const users = agent.session.snapshotEvents().filter(event => event.type === 'user/message')
+    const start = users[0]!
+    agent.session.append('user/message', createUserMessage({ content: [{ type: 'text', text: 'Summary' }], source: { kind: 'user' } }), {
+      surfaceOp: { op: 'replace', startSeq: start.seq, endSeq: start.seq },
+      sourceEventSeqs: [start.seq],
+    })
+    expect(agent.session.requestHeader()).toBe(header)
+    // Reload the plugin so that only the retained header can restore the tools.
+    await fiber.dispose()
+    await ctx.plugin(ToolDocument)
+    expect(admitted(ctx, agent)).toEqual(NAMES)
+  })
+
+  it('loses a pre-header activation when the plugin reloads and activates again on the next skill load', async () => {
+    const { ctx, agent, fiber } = await harness([response()])
+    await turn(agent, '/office')
+    expect(admitted(ctx, agent)).toEqual(NAMES)
+    expect(agent.session.requestHeader()?.tools?.map(tool => tool.name).filter(name => NAMES.includes(name))).toEqual([])
+    await fiber.dispose()
+    expect(admitted(ctx, agent)).toEqual([])
+    await ctx.plugin(ToolDocument)
+    expect(admitted(ctx, agent)).toEqual([])
+    await executeToolFixture(ctx, { name: 'skill', arguments: { name: 'office' }, agent, callId: brandString<ToolCallId>('reload'), signal })
+    expect(admitted(ctx, agent)).toEqual(NAMES)
   })
 })
