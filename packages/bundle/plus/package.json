@@ -3327,7 +3327,7 @@
     "@sparkelf/dsh-wechat": "^0.1.9",
     "@sparkelf/dsh-workbench-vault": "^0.1.2",
     "@sparkelf/dsh-xiaohongshu": "^0.1.2",
-    "dsh-sql-workbench": "npm:@sparkelf/dsh-sql-workbench@^0.6.2",
+    "dsh-sql-workbench": "npm:@sparkelf/dsh-sql-workbench@0.6.2",
     "dsh-video-preview": "^0.1.4",
     "dshmarket": "^1.85.1",
     "semver": ">=7.7.3",
