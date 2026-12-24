@@ -3441,8 +3441,8 @@ importers:
         specifier: ^0.1.6
         version: 0.1.6(@deepseek-ai/cordis@vendor+cordis)
       '@sparkelf/dsh-genui':
-        specifier: ^0.18.2-sparkelf.4
-        version: 0.18.2-sparkelf.4(ff30774c86f8bd875cbc65ebcf52a9d9)
+        specifier: ^0.18.2-sparkelf.5
+        version: 0.18.2-sparkelf.5(ff30774c86f8bd875cbc65ebcf52a9d9)
       '@sparkelf/dsh-knowledge-base':
         specifier: ^0.6.84
         version: 0.6.84(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-client-ui-layout@0.4.0-alpha.1(@deepseek-ai/cordis@vendor+cordis))(@deepseek-ai/dsh-client-ui-sidebar@0.4.0-alpha.1(@deepseek-ai/cordis@vendor+cordis))(@deepseek-ai/dsh-tools@0.4.0-alpha.1(a7141b5be4427be91d81981ee0f35c26))(@types/react@19.3.2)(react@19.3.1)
@@ -30077,8 +30077,8 @@ packages:
       '@deepseek-ai/cordis': ~4.2.0
       '@deepseek-ai/dsh-skill': ^0.3.0-rc.2
 
-  '@sparkelf/dsh-genui@0.18.2-sparkelf.4':
-    resolution: {integrity: sha512-BH0RoAnWAHR4r0LGychbgeMY2aY5XBOlup7/Xk/O4zK8f1oTYnNpiNHr4Uk6CDnbaY/iw8fR7Y7VQ+jOxpgY8g==}
+  '@sparkelf/dsh-genui@0.18.2-sparkelf.5':
+    resolution: {integrity: sha512-Su2K1us1APlYupWSqhztRZNS5+R27U36MYP8ncbQAek5a7/PMGIldxKqjgdcJAt6jvPtLIsMEvLm9UvJ3oY29w==}
     engines: {dsh: ^0.2.0-rc.1 <0.2.3-alpha.1 || ^0.2.1-alpha.1 <0.2.3-alpha.1 || ^0.2.2-alpha.2 <0.2.3-alpha.1 || ^0.2.3-alpha.2 || ^0.3.0-alpha.1 <0.4.0-0 || ^0.4.0-alpha.1, node: ^22.19.0 || >=24.0.0, pnpm: '>=11.7.0 <12'}
     peerDependencies:
       '@deepseek-ai/cordis': ~4.2.2-alpha.3
@@ -39667,7 +39667,7 @@ snapshots:
     dependencies:
       '@deepseek-ai/cordis': link:vendor/cordis
 
-  '@sparkelf/dsh-genui@0.18.2-sparkelf.4(ff30774c86f8bd875cbc65ebcf52a9d9)':
+  '@sparkelf/dsh-genui@0.18.2-sparkelf.5(ff30774c86f8bd875cbc65ebcf52a9d9)':
     dependencies:
       '@deepseek-ai/dsh-agent': link:packages/core/agent
       '@deepseek-ai/dsh-agent-loop': 0.4.0-alpha.1(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-agent@packages+core+agent)(@deepseek-ai/dsh-llm@packages+llm+llm)(@deepseek-ai/dsh-scope@0.4.0-alpha.1(@deepseek-ai/cordis@vendor+cordis))(@deepseek-ai/dsh-session-data@0.4.0-alpha.1(@deepseek-ai/cordis@vendor+cordis))(@deepseek-ai/dsh-session-projection@0.4.0-alpha.1(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-session-data@0.4.0-alpha.1(@deepseek-ai/cordis@vendor+cordis)))(@deepseek-ai/dsh-session-store@packages+core+session-store)(@deepseek-ai/dsh-system-prompt@0.4.0-alpha.1(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-llm@packages+llm+llm)(@deepseek-ai/dsh-scope@0.4.0-alpha.1(@deepseek-ai/cordis@vendor+cordis))(@deepseek-ai/dsh-session-projection@0.4.0-alpha.1(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-session-data@0.4.0-alpha.1(@deepseek-ai/cordis@vendor+cordis))))(@deepseek-ai/dsh-tools@0.4.0-alpha.1(a7141b5be4427be91d81981ee0f35c26))
