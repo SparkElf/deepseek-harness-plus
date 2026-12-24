@@ -55,17 +55,18 @@ const fs = require('node:fs')
 const path = process.argv[2]
 let text = fs.readFileSync(path, 'utf8')
 if (!text.includes('__dshBareFileLinkFromWorkspaceRoot')) {
-  const anchor = 'return path => resolveWorkspacePath(sessionDirectory(ctx.sessions, sessionId), path)'
+  const anchor = 'return path => resolveWorkspacePath(listedWorkingDirectory(ctx.sessions.list.getSnapshot(), sessionId), path)'
   if (!text.includes(anchor)) {
     console.error('ui-chat/file-path.ts anchor missing: cannot patch bare file-link resolution')
     process.exit(1)
   }
   const replacement = `return path => {
-    const session = ctx.sessions.list.getSnapshot().byId[sessionId]
+    const snapshot = ctx.sessions.list.getSnapshot()
+    const session = snapshot.byId[sessionId]
     const explicitRelative = /^(?:\\.{1,2}[\\/]|[\\/]|[a-z]:[\\/])/i.test(path)
     // __dshBareFileLinkFromWorkspaceRoot: a bare link belongs to the workspace root,
     // not to a mutable cwd (DataOps KB sessions would fold it into /workspace/kb).
-    return resolveWorkspacePath(explicitRelative ? sessionDirectory(ctx.sessions, sessionId) : session?.cwd, path)
+    return resolveWorkspacePath(explicitRelative ? listedWorkingDirectory(snapshot, sessionId) : session?.cwd, path)
   }`
   fs.writeFileSync(path, text.replace(anchor, replacement))
   text = fs.readFileSync(path, 'utf8')
