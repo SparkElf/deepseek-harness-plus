@@ -3085,6 +3085,19 @@
               "@deepseek-ai/dsh-cordis-client-runner"
             ]
           }
+        },
+        {
+          "id": "residual-pnpm-workspace-core-js-allowbuilds",
+          "dsh": ">=0.4.0-alpha.1",
+          "target": {
+            "kind": "dsh-source",
+            "paths": [
+              "./"
+            ],
+            "reason": "core-js funding-banner postinstall 是无害 no-op 广告非 build；official allowBuilds 未列致 pnpm11 strictDepBuilds 硬拒 source install。显式 reviewed 拒绝（core-js:false），守卫对其余未列 install script 保留。"
+          },
+          "file": "./patches/residual-pnpm-workspace-core-js-allowbuilds.patch",
+          "retireWhen": "官方 allowBuilds 原生列出 core-js 后退役"
         }
       ]
     },
