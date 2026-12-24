@@ -3330,11 +3330,6 @@
       "source": "packages/telemetry/otel/src/types.ts"
     },
     {
-      "doc": "docs/subsystems/attachment.md",
-      "symbol": "NormalizationPolicy",
-      "source": "packages/attachment/attachment-local/src/normalization.ts"
-    },
-    {
       "doc": "docs/subsystems/code-runtime.md",
       "symbol": "CodeBindingErrorClass",
       "source": "packages/code-runtime/code-runtime/src/types.ts"
@@ -3383,16 +3378,6 @@
       "doc": "docs/subsystems/invariants.md",
       "symbol": "InvariantInstaller",
       "source": "packages/runtime-diagnostics/invariants/src/index.ts"
-    },
-    {
-      "doc": "docs/subsystems/tools.md",
-      "symbol": "ToolDisclosure",
-      "source": "packages/core/tools/src/contracts.ts"
-    },
-    {
-      "doc": "docs/subsystems/tools.md",
-      "symbol": "ToolDisclosureExemptions",
-      "source": "packages/core/tools/src/contracts.ts"
     }
   ]
 }

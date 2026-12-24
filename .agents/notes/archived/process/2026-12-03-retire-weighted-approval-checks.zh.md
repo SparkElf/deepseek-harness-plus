@@ -1,7 +1,7 @@
 # Agent Note: 停止发布加权审批的提交状态与检查运行
 
 Status: implemented
-Archived: 2026-12-14
+Archived: 2026-12-13
 
 [English](2026-12-03-retire-weighted-approval-checks.md) | 中文
 
@@ -11,7 +11,7 @@ Archived: 2026-12-14
 
 ## Decision
 
-规则集 `27532727` 要求团队 `20755048` 的一次批准，该团队的唯一成员是 `deepseek-ai-harness`。规则集 `20925054` 不要求 `weighted approval` 提交状态。工作流既不发布该状态，也不发布 `weighted approval decision` 检查运行。原生审批发布工作流仍提交或撤销自身带标记的评审，并在 PR 评论中说明未满足的策略要求。委托工作流仍撤销被委托命令取代的人工评审、请求评审，并在确认撤销后调用原生审批发布工作流；这些操作不需要 `statuses: write` 或 `checks: write`。
+规则集 `27532727` 要求团队 `20755048` 的一次批准，该团队的唯一成员是 `deepseek-ai-harness`。规则集 `20925054` 不要求 `weighted approval` 提交状态。工作流既不发布该状态，也不发布 `weighted approval decision` 检查运行。原生审批发布工作流仍提交或撤销自身带标记的评审，并在 PR 评论中说明未满足的策略要求。[委托工作流](../../../../.github/workflows/weighted-approval.yml)仍撤销被委托命令取代的人工评审、请求评审，并在确认撤销后调用原生审批发布工作流；这些操作不需要 `statuses: write` 或 `checks: write`。
 
 ## Alternatives considered
 
@@ -21,7 +21,7 @@ Archived: 2026-12-14
 
 ## Consequences
 
-既有提交状态和检查运行不会被删除，Actions 作业仍出现在 Checks 中。此改动不会修改规则集、团队成员或 App 安装权限。仍要求上述任一项的仓库必须先建立等效的强制审批机制并移除过时要求，再部署此改动。工作流作业成功不等于已经批准：应按[审批策略](../../../../.github/review-ownership/README.md#verification)核对机器评审是否针对 PR 当前提交。
+既有提交状态和检查运行不会被删除，Actions 作业仍出现在 Checks 中。此改动不会修改规则集、团队成员或 App 安装权限。仍要求上述任一项的仓库必须先建立等效的强制审批机制并移除过时要求，再部署此改动。工作流作业成功不等于已经批准：应按[审批策略的核验步骤](../../../../.github/review-ownership/README.md#verification-and-recovery)，分别核对 PR 当前提交的评估结果和机器账号最近一次具有决定效力的评审。
 
 ## Rollback
 

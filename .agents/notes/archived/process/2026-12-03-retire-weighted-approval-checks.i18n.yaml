@@ -2,5 +2,5 @@
 # side as of the last confirmed-consistent state. Both languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/archived/process/2026-12-03-retire-weighted-approval-checks.md
-2026-12-03-retire-weighted-approval-checks.md: 43659ff465999ca4b5e4f1d62ecec11dfa76b371
-2026-12-03-retire-weighted-approval-checks.zh.md: 8f417f54584aff0553ae0fb99febc75162ce6fd0
+2026-12-03-retire-weighted-approval-checks.md: 4adfbe1bc973186a0dc375aaf5fb8654381a974d
+2026-12-03-retire-weighted-approval-checks.zh.md: e6d9e3a923f4e90f3e4ea9bff3585c924db69478

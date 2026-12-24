@@ -15,7 +15,7 @@ Status: implemented
 - **用元数据加 BM25 排序。** 候选查询只选择元数据与 `bm25(persisted_docs)` / `bm25(live_docs)` 作为 `rank_score`，不调用 `highlight()`。逐会话 `ROW_NUMBER()` 与最终排序使用 `rank_score ASC`（FTS5 分数越低越相关），随后保持 `time DESC`、`document_length ASC`、`session_id ASC`（跨会话）与 `seq DESC` 的平局规则；`LIMIT ? OFFSET ?` 仍多取 `limit + 1` 行作前瞻。
 - **只对选中的页行 rowid 计算高亮。** 每张来源表执行第二条语句，以 `MATCH` 与 `rowid IN (SELECT value FROM json_each(?))` 只对选中 rowid 调用 `highlight()`，再按原公式计算 `match_count` 与有界 `snippet_text` 窗口。因此 `SearchRow.match_count` 仍是该页行的高亮 span 数，且不暴露在公开搜索命中上。
 - **保持原有行为面。** 会话过滤、事件过滤、跨会话分组、游标分页、实时与持久化并集、持久化可见性以及 `NOT EXISTS temp.live_sessions` 去重都不变。两个阶段使用同一个 `buildFtsQuery` 表达式。
-- **登记改动。** sqlite 包只有一个已登记的独占补丁 `session-query-sqlite-cjk-async-title.patch`，它承载整包 official→master 差异。补丁已基于纯官方 `sourceBase` `3c8592f` 重新生成，`retireWhen` 加入 BM25 排序与延迟高亮，会话查询优化清单在源码与补丁两端钉住 `bm25(persisted_docs)` 与 `_highlightRankedRows`。
+- **登记改动。** sqlite 包只有一个已登记的独占补丁 `session-query-sqlite-cjk-async-title.patch`，它承载整包 official→master 差异。补丁已基于纯官方 `sourceBase` `dsh-v0.3.0-rc.2` 重新生成，`retireWhen` 加入 BM25 排序与延迟高亮，会话查询优化清单在源码与补丁两端钉住 `bm25(persisted_docs)` 与 `_highlightRankedRows`。
 
 **用户可见的排序变化。** 相关性从原始高亮 span 计数改为 FTS5 BM25。BM25 对词频饱和并按文档长度归一化，因此短而单次命中的文档可能排在命中多次但被长文本稀释的文档之前。由于 `live_docs` 与 `persisted_docs` 是两张独立 FTS5 表，两侧的 `bm25()` 值分别使用各自表的统计信息。在复制的索引上，`error` 的旧、新前 20 个会话命中重合 7/20；既有的“先相关性、后时间”测试仍通过，并新增测试钉住 BM25 排序。
 
@@ -33,4 +33,4 @@ Status: implemented
 
 ## 测试
 
-`packages/session-query/session-query-sqlite/tests` 通过（99 个测试，含新增的 BM25 排序测试与 spy 回归测试：证明高亮语句只收到 `limit + 1` 个选中的 rowid，而排序语句不含 `highlight()`）。bundle 清单与补丁 spec 通过（25 个测试）；重生的补丁对纯官方 `3c8592f` 的 `git apply --check` 通过，并逐字节复现工作树中的包；包级 `tsrs` typecheck 通过。基准在 `/root/.dsh/storages/session-query.sqlite` 的 4.7 GB 只读副本快照上执行。
+`packages/session-query/session-query-sqlite/tests` 通过（99 个测试，含新增的 BM25 排序测试与 spy 回归测试：证明高亮语句只收到 `limit + 1` 个选中的 rowid，而排序语句不含 `highlight()`）。bundle 清单与补丁 spec 通过（25 个测试）；重生的补丁对纯官方 `dsh-v0.3.0-rc.2` 的 `git apply --check` 通过，并逐字节复现工作树中的包；包级 `tsrs` typecheck 通过。基准在 `/root/.dsh/storages/session-query.sqlite` 的 4.7 GB 只读副本快照上执行。

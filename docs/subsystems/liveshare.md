@@ -2,7 +2,7 @@
 
 English | [中文](liveshare.zh.md)
 
-The opt-in LiveShare bundle (`@deepseek-ai/dsh-experimental-liveshare`) lets one owner share one or more Sessions with an external viewer through the separate Liveshare server. A viewer never receives the owner's tools: the owner host reads each viewer request itself, dispatches it as that viewer's own Peer, whose `share-viewer` principal the Gateway decides through the [remote access](../../packages/api/remote-access/README.md) policy this package registers, and constrains everything a shared Session runs on the viewer's behalf to the workspace the share granted. The [package README](../../packages/experimental/liveshare/README.md) owns configuration, the client faces, and the limitations; the [Owner note](../../.agents/notes/archived/feature/2026-09-13-liveshare-protocol-and-owner-surfaces.md) owns the security posture behind them.
+The opt-in LiveShare bundle (`@deepseek-ai/dsh-experimental-liveshare`) lets one owner share one or more Sessions with an external viewer through the separate Liveshare server. A viewer never receives the owner's tools: the owner host reads each viewer request itself, dispatches it as that viewer's own Peer, whose `share-viewer` principal the Gateway decides through the [remote access](../../packages/api/remote-access/README.md) policy this package registers, and constrains everything a shared Session runs on the viewer's behalf to the workspace the share granted. The [package README](../../packages/experimental/liveshare/README.md) owns configuration, the client faces, and the limitations; this page owns the security posture behind them.
 
 A share starts with the Session it was created for, and `liveshareShares.addSessions` adds more source Sessions to it. Every source is served under the share's ACL, tier, lifetime, fork switch, and exposed endpoints; the Relay registration and the viewer page keep the first source, and a reader reaches the others through the Session list the policy now binds. Every source must belong to the share's one Workspace: the Host refuses an addition it cannot place there, so all readers stay inside one workspace root. `setPrimarySession` reorders that list and re-registers the same share so the Relay and viewer page target the new first source. `removeSessions` filters the list, closes the share's open viewer calls and streams, cancels viewer-started turns and reconciles source access for the removed Sessions, refuses the last source, and re-registers only when the primary changes. Removing a source leaves the share's id, link, token, ACL, permissions, and deadline unchanged, and the Session stays in its Workspace. Stopping the share ends all of its sources.
 
@@ -182,43 +182,6 @@ The Gateway decides each call through remote access, so a `share-viewer` Peer is
  * @returns The Liveshare server's decision about this host's credential.
  */
 @Remote('testPublish') testPublish(request: TestPublishRequest): Promise<RelayPublishView>
-
-/**
- * Read the deployment member directory the owner picks invitees from.
- * @returns The members of this deployment/tenant.
- */
-@Remote('members') members(): Promise<MemberDirectory>
-
-/**
- * Read one share's member invitations and their statuses.
- * @param request - Share whose invitations are read.
- * @returns The invitation list.
- */
-@Remote('invites') invites(request: ShareInvitesRequest): Promise<ShareInviteList>
-
-/**
- * Re-invite a member whose latest invitation ended.
- * @param request - Share and member to re-invite.
- * @returns The new pending invitation.
- */
-@Remote('reinvite') reinvite(request: ReinviteMemberRequest): Promise<ShareInviteView>
-
-/**
- * Replace one share's member ACL and re-register; the Relay derives invitation changes.
- * @param request - Share, access mode, and member subjects.
- * @returns The access the share now carries.
- */
-@Remote('updateAccess') updateAccess(request: UpdateShareAccessRequest): Promise<{ shareId: string; accessMode: 'open' | 'selected'; allowedSubjectIds: readonly string[] }>
-
-/**
- * Import a fork seed into this host's own workspace as a seeded child Session.
- *
- * The member-side half of a local fork: the platform carries the owner's completed-prefix seed here,
- * and this host creates a child the member owns under the source share's inherited tier ceiling.
- * @param request - The seed events, boundary, source/share identity, title, and inherited tier.
- * @returns The new child Session identity in this host's workspace.
- */
-@Remote('importFork') importFork(request: ImportForkRequest): Promise<ImportForkValue>
 ```
 
 Source: [`packages/experimental/liveshare/src/host/share-remote.ts`](../../packages/experimental/liveshare/src/host/share-remote.ts)

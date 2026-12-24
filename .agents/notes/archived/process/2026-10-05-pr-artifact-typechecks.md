@@ -1,7 +1,7 @@
 # Agent Note: PR artifact builds and aggregate TypeScript checks
 
 Status: implemented
-Archived: 2026-12-11
+Archived: 2026-12-13
 
 English | [中文](2026-10-05-pr-artifact-typechecks.zh.md)
 

@@ -114,6 +114,8 @@ interface SkillSummary {
   readonly name: string
   /** Short routing description shown by discovery consumers. */
   readonly description: string
+  /** Optional one-line human-facing introduction; discovery UIs show it in place of the routing description. */
+  readonly summary?: string
   /** Optional extra routing guidance. */
   readonly whenToUse?: string
   /** Resolved model and user invocation controls. */

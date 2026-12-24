@@ -90,7 +90,7 @@ DSH 的视觉审查优先关注对齐与空间分组。先识别任务和语义�
 | [Web 样式](web-styling.zh.md#component-rules) | 语义色、字号与行高配对、发丝线、层级阴影、菜单材质、动效 | 跨功能的同角色表面、明暗主题与 Desktop 原生背景 |
 | [客户端 UI/UX skill](../.agents/skills/dsh-client-ui-ux/SKILL.md) | 组件复用、层级、加载、反馈归属、窗口避让 | 加载后／空／错误状态及实际周边页面 |
 | [响应式 skill](../.agents/skills/dsh-responsive-ui/SKILL.md) | 先分配空间再截断、输入能力、焦点、主操作可达性 | 同一任务的宽屏、受限宽度、键盘及触屏使用 |
-| [官方图案 skill](../downstream/packages/plugins/frontend-dev-skills/skills/dsh-official-plugin-artwork/SKILL.md) | 插件图案语义、光学平衡、透明区域及邻近参照 | 插件图案在列表与详情中的呈现；操作图标属于另一类 |
+| [官方图案 skill](../.agents/skills/dsh-official-plugin-artwork/SKILL.md) | 插件图案语义、光学平衡、透明区域及邻近参照 | 插件图案在列表与详情中的呈现；操作图标属于另一类 |
 | [错误处理 skill](../.agents/skills/dsh-error-handling/SKILL.md#localized-actionable-visible-reports) | 失败可见、保留有效状态、提供安全下一步 | 区分字段纠错、操作失败与查询失败 |
 | [基础组件目录](../packages/client/ui-primitives/README.zh.md#component-catalog)与相关包 README | 已有变体、焦点与交互行为、功能特有要求 | 实际组件角色与外观相似的替代品是否相符 |
 
@@ -146,13 +146,13 @@ DSH 的视觉审查优先关注对齐与空间分组。先识别任务和语义�
 
 下图使用真实 Markdown 渲染，左前右后，标注只在右图。中文、英文和代码链接保持原图标尺寸，通过字体度量修正垂直位置；外部留白与组内留白分别负责链接归属。检查长链接时还需看完整段落中的换行，裁图不能证明长链接可用。
 
-![行内链接实际对比：图标与相邻字体对齐，保留框内留白](/root/.dsh/backups/evidence-archive-20261208/master-tree/docs/assets/ui-design-review/inline-metrics-comparison.png)
+![行内链接实际对比：图标与相邻字体对齐，保留框内留白](assets/ui-design-review/inline-metrics-comparison.png)
 
 并列卡片应共同确定标题起点、说明首行和操作区边缘。短说明不因相邻说明更长就独自垂直居中；剩余高度放在内容组之后，底部操作可以另行对齐。统一卡片高度不等于统一内部阅读顺序，也不要求裁短真实内容来制造等高。
 
 下图为实际预设卡片的长短内容组合。左侧短说明因自动外距离开标题，右侧说明共同从标题下方开始，操作区仍对齐。该关系也适用于结果卡片、选项卡片和并列摘要；它不要求所有页面都采用卡片。
 
-![并列卡片实际对比：说明首行对齐，底部操作保持对齐](/root/.dsh/backups/evidence-archive-20261208/master-tree/docs/assets/ui-design-review/peer-content-comparison.png)
+![并列卡片实际对比：说明首行对齐，底部操作保持对齐](assets/ui-design-review/peer-content-comparison.png)
 
 <a id="case-sidebar-axes"></a>
 ### 示例 A1：按角色判断侧栏对齐
@@ -278,7 +278,7 @@ DSH 的视觉审查优先关注对齐与空间分组。先识别任务和语义�
 
 下图是实际语音提示弹窗。左侧普通段落叠加正文与原生外距，使说明脱离标题；右侧使用公共说明区，标题与解释更紧密，独立操作保留分隔。它说明间距应由组合后的关系决定，不规定全部弹窗采用这张图的距离。
 
-![弹窗实际对比：去除重复外距，明确标题说明组与操作区](/root/.dsh/backups/evidence-archive-20261208/master-tree/docs/assets/ui-design-review/modal-grouping-comparison.png)
+![弹窗实际对比：去除重复外距，明确标题说明组与操作区](assets/ui-design-review/modal-grouping-comparison.png)
 
 窄容器首先重排完整语义组。若输入框挤压说明成极窄文字列，将标签与说明留在一起，并把该字段的输入放到下一行；不要缩小所有字体或让说明跨到邻组。验证组件实际容器宽度和断点两侧，而不只改变浏览器宽度。容器查询须在真实组装中生效；选择器、CSS module 名称或祖先结构都可能使看似正确的声明不起作用。
 
@@ -343,7 +343,7 @@ DSH 的视觉审查优先关注对齐与空间分组。先识别任务和语义�
 <a id="icon-optics"></a>
 ## 7. 图标光学
 
-[图标参考](../.agents/skills/dsh-client-ui-ux/references/icons.md)负责界面图标的角色、槽位、颜色和视觉平衡；[官方 artwork](../downstream/packages/plugins/frontend-dev-skills/skills/dsh-official-plugin-artwork/SKILL.md)保留独立职责。
+[图标参考](../.agents/skills/dsh-client-ui-ux/references/icons.md)负责界面图标的角色、槽位、颜色和视觉平衡；[官方 artwork](../.agents/skills/dsh-official-plugin-artwork/SKILL.md)保留独立职责。
 
 <a id="case-file-optics"></a>
 ### 示例 O1：不同类型图标的光学对齐

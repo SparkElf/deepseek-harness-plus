@@ -35,10 +35,11 @@ The agent can read and edit workspace files, run commands, delegate work, and ma
 ## Continue
 
 - [Configure models](./providers.md)
-- [Install the optional packages](./optional-packages.md)
 - [Import DeepSeek chats](./deepseek-chat-import.md)
+- [Use computer use](./computer-use.md)
 - [Send messages between Sessions](../session-control.md)
-
 - [Use the Python SDK](./python-sdk.md)
+- [Publish the Web UI behind a reverse proxy](./public-deployments.md)
+- [Uninstall DSH Desktop](./desktop-uninstall-cleanup.md)
 - [Use other CLI modes](../../../apps/cli/README.md)
 - [Develop a plugin](../develop/basic/index.md)

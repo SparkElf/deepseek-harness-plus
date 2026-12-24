@@ -8,7 +8,7 @@ Source: [`packages/core/tools/src/index.ts`](../../packages/core/tools/src/index
 
 ## `ToolDefinition` — a registered tool
 
-A `ToolSchema` (the model-facing fields) plus a mandatory canonical output declaration, the `execute` function, host-only scheduler metadata, an optional final-content callback, and optional UI presenters. The registry holds these; the loop dispatches calls through them. `projectToolSchema()` builds each model-facing `ToolSchema` by an explicit allowlist — `output`/`execute`/`projectContent`/`finalizeContent`/`timeoutMs`/`guidance`/`group`/`disclosure`/`isConcurrencySafe`/`presentCall`/`presentResult` must never leak into a model request.
+A `ToolSchema` (the model-facing fields) plus a mandatory canonical output declaration, the `execute` function, host-only scheduler metadata, an optional final-content callback, and optional UI presenters. The registry holds these; the loop dispatches calls through them. `projectToolSchema()` builds each model-facing `ToolSchema` by an explicit allowlist — `output`/`execute`/`projectContent`/`finalizeContent`/`timeoutMs`/`guidance`/`isConcurrencySafe`/`presentCall`/`presentResult` must never leak into a model request.
 
 ```ts type-equiv
 /** Tool-owned canonical output contract used after the body returns a JSON value. */
@@ -170,7 +170,7 @@ type ToolHostMode = 'bound' | 'explicit' | 'independent'
  * nearer same-name definition hides it. It keeps the prompt text that existing
  * tools had; adding guidance is discouraged, and a new tool puts what the
  * model needs into its description and parameter descriptions
- * ([rationale](../../../../.agents/notes/implemented/architecture/2026-11-19-composable-tool-registries.md)).
+ * ([rationale](../../../../.agents/notes/archived/architecture/2026-11-19-composable-tool-registries.md)).
  */
 interface ToolGuidance {
   /**
@@ -266,54 +266,6 @@ interface ToolRestriction {
 }
 ```
 
-## Session disclosure
-
-Registrations declare session visibility with `group` and `disclosure`; the disclosure coordinator inside `ctx.tools` turns those declarations into per-agent masks. At agent creation it restricts the agent's scope with every `default: 'hidden'` tool the scope's declarations offer, minus the tools the session's durable skill facts already unlock. A [`skill/invocation`](skills.md) record unlocks the tools whose `unlockBy` names that skill, except tools whose group the skill's frontmatter `sections` declaration binds to a reference; a `skill/reference-read` record unlocks the tools whose `unlockBy` names that skill-and-reference pair plus the groups bound to the reference. The coordinator replays the session's history at creation, recomputes when registrations or the skill catalog change, and releases each mask through the scope effect that installed it when the agent disposes.
-
-An optional `toolDisclosureExemptions` service names sessions whose agents keep every declared tool visible; a plugin that owns plugin-created sessions provides it before creating them. Disclosure is a token-economy layer, not a security boundary: execution policy, guards, and approval are unchanged, a hard call to a masked tool fails as `UNKNOWN_TOOL`, and any coordinator failure leaves the affected session unmasked. Tools without a disclosure declaration stay visible in every session.
-
-```ts type-equiv
-/**
- * Session visibility declaration for one registered tool. The disclosure
- * coordinator masks a `default: 'hidden'` tool from a new agent's model
- * schema until a durable skill fact unlocks it; execution policy, guards,
- * and approval are unchanged. Omission keeps the tool visible in every
- * session, and a coordinator failure leaves every tool visible.
- */
-interface ToolDisclosure {
-  /** Visibility before any unlock: `visible` keeps the schema resident, `hidden` masks it until an unlock key matches. */
-  readonly default: 'visible' | 'hidden'
-  /**
-   * Unlock keys, each `skill:<name>` or `ref:<skill>:<refPath>`. A `skill:`
-   * key unlocks when that skill loads; a `ref:` key unlocks when that skill's
-   * reference file is read (`refPath` is the skill-relative path, such as
-   * `references/graph.md`). A tool whose `group` appears in the skill's
-   * frontmatter `sections` declaration is ref-bound: its `skill:` keys for
-   * that skill do not unlock on skill load, only the bound reference reads
-   * do. Malformed entries fail registration.
-   */
-  readonly unlockBy?: readonly string[]
-}
-```
-
-```ts type-equiv
-/**
- * Optional service (`ctx.get('toolDisclosureExemptions')`) naming sessions
- * whose agents keep every declared tool visible. A plugin that owns
- * plugin-created sessions provides it before those agents are created; the
- * disclosure coordinator consults it once at agent creation. An absent
- * service exempts nothing; a failing check leaves that session unmasked.
- */
-interface ToolDisclosureExemptions {
-  /**
-   * Decide one session's exemption.
-   * @param sessionId - session whose agent is being created.
-   * @returns whether the session's agent keeps every declared tool visible.
-   */
-  isExempt(sessionId: SessionId): boolean | Promise<boolean>
-}
-```
-
 ## Tool registries, roots, and model steps
 
 A `ToolRegistry` is a set of directly callable entries. Including a registry reads its entries at every query, so the source keeps ownership of its definitions. A registry owns no batch execution; `ctx.tools.execute()` runs every batch.
@@ -363,7 +315,7 @@ interface ToolRegistry {
 
 Each scope selects one **root** registry with `ctx.tools.setRoot()`, and `ctx.tools` routes to it. `ctx.tools.register()` and `include()` contribute to the calling scope; the contribution reaches the root that scope selects and every root selected below it, and roots that load later receive the contributions made before them. The nearest scope offering a name decides it, and a scope's restrictions apply to what it inherits; one scope offering two different definitions under one name, or an inclusion cycle, fails as `ToolCompositionError` (`INVALID_TOOL_COMPOSITION`). A registry lists every definition of a conflicting name, and only the place that decides the name fails on it: a nearer scope offering the name shadows the conflict, and a registration or inclusion fails only for the names it contributes. `ctx.tools.get()` and `getAll()` return the selected root's entries for the viewing scope. A native root offers every tool the scope sees as an entry; a PTC root binds them in programs and offers one entry, `run_code`, so under it `ctx.tools.getAll()` is `[run_code]`. The nearest root wins, and an unloaded root stays selected so lookups and calls fail as `ToolRegistryUnavailableError` (`TOOL_REGISTRY_UNAVAILABLE`) instead of reaching another root; a scope without any root fails the same way. A root must not include or read `ctx.tools`: `setRoot()` rejects such a root as `INVALID_TOOL_COMPOSITION`, and a root, or a registry the root includes, that reads it later fails the lookup or call that reaches the read the same way, while a registry included in `ctx.tools` that reads it fails as an inclusion cycle; a root selected again keeps its one inclusion of the registrations, and selecting or unloading a root emits `tools/change`. A registry can also be included as one tool: Standard includes CUA's private PTC registry, whose `cua_run_code` entry binds only `cua`.
 
-A tool section that is shown only while its tool is available is the definition's `guidance`; the filesystem, search, `apply_patch`, schedule, on-demand MCP catalog, and delegation sections are. `ctx.tools.register()` registers it in the same effect as the tool and renders it only while the viewing scope's registrations resolve that definition, which under the shipped Native and PTC roots means while the scope can call the tool directly or in programs, so a restriction or a nearer same-name definition hides it. Tools naming one `section` share it and must declare the same guidance, because the latest registration in the nearest registering scope decides it. Other tool sections, such as `tool:bash`, stay when their tool is restricted ([limitations](../../packages/core/tools/README.md#known-limitations-and-deferred-work)). New guidance is discouraged; a tool describes itself in its schema ([rationale](../../.agents/notes/archived/architecture/2026-11-19-composable-tool-registries.md)). Guidance may mention another plugin's tool without checking whether it is registered.
+A tool section that is shown only while its tool is available is the definition's `guidance`; the filesystem, search, `apply_patch`, schedule, on-demand MCP catalog, and delegation sections are. `ctx.tools.register()` registers it in the same effect as the tool and renders it only while the viewing scope's registrations resolve that definition, which under the shipped Native and PTC roots means while the scope can call the tool directly or in programs, so a restriction or a nearer same-name definition hides it. Tools naming one `section` share it and must declare the same guidance, because the latest registration in the nearest registering scope decides it. Other tool sections, such as `tool:bash`, stay when their tool is restricted ([limitations](../../packages/core/tools/README.md#known-limitations-and-deferred-work)). New guidance is discouraged; a tool describes itself in its schema. Guidance may mention another plugin's tool without checking whether it is registered.
 
 Before each model step, AgentLoop captures `ctx.tools.getAll(agent)` as a `ToolStep`. The step's prompt declares those entries; its batch and nested program calls execute only them, and a PTC root pins the bindings it declares for the step. Calls to a same-name replacement or to a tool added while the model responds therefore fail as `UNKNOWN_TOOL` until the next step, and so do calls to a declared tool that its provider removes or withdraws for the Agent. A model-direct call to a tool the root binds only in programs fails as `UNKNOWN_TOOL` before `tools/pre-execute`, approval, guards, and execution wrappers, and the message names the entries the step can call, so the model sees the program entry. Dispatch runs exactly the definition captured when the call was prepared. Providers that offer a tool to individual Agents include an `AgentToolRegistry` and call `set(agent, names)` when the Agent's state changes; a step captures the tools set before it starts. Web tools update when the Agent's model route, a credential, or the Web providers change; Plan, Office, and Team update on their own state changes.
 
@@ -789,7 +741,7 @@ How a tool wants its call shown in a UI (an editor tool-call card, a CLI log lin
 - `ToolCallView` (pending): `{ card: 'generic', title, kind?, rawInput?, content?, locations? }` (the default card; `locations` is `{ path, line? }[]` files the call reads/modifies, for editor follow-along), `{ card: 'terminal', title, description?, cwd? }` (a shell command → a terminal card), or `{ card: 'diff', title, diffs, locations? }` (a file create/modify → an inline diff card; `diffs` is `{ path, oldText, newText }[]`, `oldText: null` for a new file).
 - `ToolResultView` (completed): `{ card: 'generic', title?, content? }`, `{ card: 'terminal', title?, output?, exitCode?, signal? }` (the captured run output + exit; a capable UI shows an exit-status pill, while another may derive a fenced ` ```console ` fallback), `{ card: 'diff', title?, diffs }` (a completed file mutation → the change to show, typically the applied hunks with context lines computed from the before/after content, or a whole-file diff when there is no before-image), `{ card: 'search', shape, title?, truncated, total, … }` (a completed discovery search → grouped-by-file matches for `shape: 'matches'` (grep) or a flat path list for `shape: 'paths'` (glob); `truncated`/`total` report whether the inline result was capped so a UI never presents a partial result as complete; the view carries no result text — a UI without a search card falls back to the raw result content), `{ card: 'read', title?, path, offset, lines, totalLines, lang?, content? }` (a completed file read → a line-numbered, optionally syntax-highlighted code view; `offset` is the 1-based first line the window requested, kept even when `lines` is empty; `lang` is a language hint from the extension, and `content` is the envelope-stripped text a UI without read support falls back to), or `{ card: 'web', kind: 'search' | 'fetch', title?, … }` (a completed web retrieval; `kind: 'search'` carries the structured `sources`/`answer?`/`truncated`, `kind: 'fetch'` carries `url`/`statusCode`/`truncated`, and a UI without the `web` capability falls back to the raw result content — the body is not duplicated into the view). Completed views replace pending views, so mutation tools return a diff result even when it duplicates the call-time snippet; a search and a web retrieval have no `card` call-time analogue (their pending state stays a generic card, since the structured result exists only after `execute`).
 
-`ToolCallKind` (`'read' | 'edit' | 'delete' | 'move' | 'search' | 'execute' | 'fetch' | 'other'`) picks an icon on a generic card. `FileLocation` (`{ path, line? }`), `FileDiff` (`{ path, oldText, newText }`), and `ReadFileLine` (`{ number, text }`, one 1-based numbered line of a read window) are the shared file-card vocabulary. The design is pinned in [the render-intent-union Agent Note](../../.agents/notes/implemented/architecture/2026-07-02-tool-render-intent-union.md); host/client runtimes project this neutral vocabulary into their own views.
+`ToolCallKind` (`'read' | 'edit' | 'delete' | 'move' | 'search' | 'execute' | 'fetch' | 'other'`) picks an icon on a generic card. `FileLocation` (`{ path, line? }`), `FileDiff` (`{ path, oldText, newText }`), and `ReadFileLine` (`{ number, text }`, one 1-based numbered line of a read window) are the shared file-card vocabulary. Host/client runtimes project this neutral vocabulary into their own views; see the [tool authoring reference](../cookbook/adding-a-tool.md) for presentation authoring and Web Client rendering.
 
 The full presentation field docs live in [`packages/core/tools/src/presentation.ts`](../../packages/core/tools/src/presentation.ts). The `bash` schema and executor are on [shell.md](shell.md); generic background controls are on [jobs.md](jobs.md).
 

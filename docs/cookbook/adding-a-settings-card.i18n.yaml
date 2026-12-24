@@ -2,18 +2,21 @@
 # section, a hash of its English and Chinese blocks outside code blocks and generated regions.
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write docs/cookbook/adding-a-settings-card.md
-/cookbook-adding-a-settings-card:
-  en: 2ebf1d0c0be7ab9c
-  zh: 4693d6a9d57b6b14
-/cookbook-adding-a-settings-card/1-register-the-namespace-host-half:
-  en: e4bac025361407bf
-  zh: 088476946d349cc5
-/cookbook-adding-a-settings-card/2-register-the-card-browser-half:
-  en: dad5dabe84206c3e
-  zh: 7472aae9bfb9dca8
-/cookbook-adding-a-settings-card/3-what-the-tab-does-with-it:
-  en: 6a957e6f18ca728b
-  zh: bfca06aaa66b8cbd
-/cookbook-adding-a-settings-card/packaging:
-  en: 136791f693f0dcc2
-  zh: 8e667b737dfb125f
+/cookbook-live-configuration-forms:
+  en: ce4e603c0a07dd43
+  zh: 8609e754f25bdc0c
+/cookbook-live-configuration-forms/1-declare-live-fields:
+  en: a758ea63530ecf34
+  zh: 0ce644333a8a4e85
+/cookbook-live-configuration-forms/2-compose-the-plugin:
+  en: 9c2680c175632a58
+  zh: 46927fca484b5df0
+/cookbook-live-configuration-forms/3-verify-editing:
+  en: cf8d614d67a0ade6
+  zh: 92a7b53ce83e967a
+/cookbook-live-configuration-forms/4-contribute-to-another-plugin-s-page:
+  en: 0abb582a1a25b3d9
+  zh: 6078a707324ec515
+/cookbook-live-configuration-forms/5-where-the-browser-half-rides:
+  en: 9f0f3808b442dd35
+  zh: a6082cbbe8be3aa6

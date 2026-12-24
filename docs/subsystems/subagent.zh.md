@@ -98,6 +98,11 @@ interface SubagentStartRequest {
    * selected preset to the child's forward composition.
    */
   readonly agentPreset?: string
+  /**
+   * Independent Agent (bot) binding; omission inherits the parent's binding.
+   * Requires a provider with `capabilities.agentPreset`.
+   */
+  readonly agentId?: string
   /** Optional short display label persisted with a session-backed child. */
   readonly label?: string
   /**
@@ -384,7 +389,7 @@ interface SubagentProvider {
 
 模型侧的 `list_agents` 适配器将当前活动表示为 `running` 或 `inactive`。这些值不描述任务完成情况，也不保证 `send_message` 会成功。
 
-通过 `ctx.sessionQuery.observeSession(parentSessionId, { signal })`，可从 `observation.projections?.values.subagentCatalog` 获取直接子级条目；调用方使用 `using` 释放观察对象。条目遵循父会话事件顺序，不读取子级日志，也不枚举 Session 语料库。查询失败直接传播；缺少目录投影意味着发现功能不可用。浏览器条目从共享 projection store 派生成员关系，并从 Session 状态补充活动状态；control stream 推送完整目录更新。`listDescendants()` 递归读取这些目录，并从每个子级目录推导 `hasChildren`。[父目录 Agent Note](../../.agents/notes/implemented/architecture/2026-09-01-parent-owned-subagent-catalog.zh.md) 说明创建、fork 隔离、排序和持久化成本。
+通过 `ctx.sessionQuery.observeSession(parentSessionId, { signal })`，可从 `observation.projections?.values.subagentCatalog` 获取直接子级条目；调用方使用 `using` 释放观察对象。条目遵循父会话事件顺序，不读取子级日志，也不枚举 Session 语料库。查询失败直接传播；缺少目录投影意味着发现功能不可用。浏览器条目从共享 projection store 派生成员关系，并从 Session 状态补充活动状态；control stream 推送完整目录更新。`listDescendants()` 递归读取这些目录，并从每个子级目录推导 `hasChildren`。[subagent 包 README](../../packages/subagent/subagent/README.zh.md#understand-the-implementation) 说明目录创建、fork 隔离、排序和投影缓存。
 
 `SubagentRuntime.listDescendants(rootSessionId)` 以稳定前序递归调用同一目录读取函数，保留每个父级的事件顺序。外部条目是没有本地 Session 的叶节点。一次性和未知模式条目仍是遍历节点；未知模式产生 `unsupported` 诊断。无法读取的子级目录产生 `corrupt` 或 `unavailable`，只停止该分支。根读取失败、服务或投影缺失、取消会使整个查询失败。每个可达目录只观察一次，并在下一次读取前释放；重复 id 和循环引用会被跳过。可达目录中不存在的 Session 不会被发现，包括普通 Session fork 及其下的子 agent。每行携带目录中的父级、相对根的深度；当从根开始的每一级都有名称时，还以 `path` 携带完整名称：
 
@@ -477,23 +482,9 @@ rootOf(caller: Agent): Agent
 /**
  * Observe the shared concurrency capacity of the caller's subagent tree.
  * @param caller - exact live root or resident tree member.
- * @returns occupied slots and the tree's effective limit (its override, else the
- * configured default); this observation reserves no capacity.
+ * @returns occupied slots and the current limit; this observation reserves no capacity.
  */
 capacityOf(caller: Agent): SubagentCapacity
-
-/**
- * Set or revoke the concurrency limit of one subagent tree, keyed by its durable
- * root session id. The override applies before the root Agent exists and survives
- * cold resume; trees without one keep {@link maxActiveSubagents}. Lowering it below
- * the occupied count leaves resident children running and refuses further
- * admissions, exactly like a configured-default decrease.
- * @param rootSessionId - durable session id of the subagent tree root.
- * @param limit - positive safe integer override, or undefined to revoke it.
- * @throws {SubagentError} INVALID_CAPACITY for a limit that is not a positive safe integer;
- * CONTINUATION_UNAVAILABLE when the agents service is absent.
- */
-setTreeCapacity(rootSessionId: SessionId, limit: number | undefined): void
 
 /**
  * Report the model-facing names of a live tree member and its direct creator.
@@ -544,19 +535,6 @@ async waitForTreeWork(root: Agent): Promise<boolean>
  * @throws when the target is outside the tree, cannot resume, or rejects input.
  */
 async sendMessage( sender: Agent, targetId: SessionId, content: ContentBlock[], options: SubagentSendMessageOptions, ): Promise<MessageId>
-
-/**
- * Deliver one Host-owned message to a continuable child Session, restoring a
- * cold child under its live subagent tree root. The message carries no Agent
- * attribution and the child's settlement notice keeps its closing message.
- * Callers must authorize the target Session and resolve the tree root Agent
- * before calling.
- * @param childId - durable continuable child Session id.
- * @param content - model-visible prompt blocks.
- * @param options - inbox delivery, durable source attribution, and cancellation before acceptance.
- * @returns the accepted durable message id.
- */
-deliverPrompt( childId: SessionId, content: ContentBlock[], options: { readonly delivery: 'queue' | 'steer'; readonly source: MessageSource; readonly signal: AbortSignal }, ): Promise<MessageId>
 
 /**
  * Interrupt one live child's current execution under a trusted user
@@ -682,7 +660,7 @@ registerProvider(provider: SubagentProvider): () => void
 getProvider(name: string): SubagentProvider | undefined
 ```
 
-Types: [Agent](core.zh.md) · [ContentBlock](llm-streaming.zh.md) · [MessageId](llm-streaming.zh.md) · [MessageSource](llm-streaming.zh.md) · [ModelSelection](core.zh.md) · [SessionId](core.zh.md)
+Types: [Agent](core.zh.md) · [ContentBlock](llm-streaming.zh.md) · [MessageId](llm-streaming.zh.md) · [ModelSelection](core.zh.md) · [SessionId](core.zh.md)
 
 Source: [`packages/subagent/subagent/src/index.ts`](../../packages/subagent/subagent/src/index.ts)
 
@@ -710,27 +688,6 @@ A published child settled. Scope-filtered dispatch uses the same subagent tree-r
 Types: [Scoped](scope.zh.md)
 
 Source: [`packages/subagent/subagent/src/index.ts`](../../packages/subagent/subagent/src/index.ts)
-
-<a id="subagentpreset-proposal--waterfall"></a>
-
-#### `subagent/preset-proposal` — waterfall
-
-Propose a child preset for a delegation that named none (neither the model nor the deployment configured one). `next()` returns the current proposal, `undefined` to inherit the parent's composition; a listener returns a preset id to select it, or calls `next()` to abstain. Only emitted when the selected provider supports the `agentPreset` capability.
-
-```ts cordis-catalog
-/**
- * Propose a child preset for a delegation that named none (neither the model
- * nor the deployment configured one). `next()` returns the current proposal,
- * `undefined` to inherit the parent's composition; a listener returns a preset
- * id to select it, or calls `next()` to abstain. Only emitted when the selected
- * provider supports the `agentPreset` capability.
- * @param request - the delegation's task text.
- * @mode waterfall
- */
-'subagent/preset-proposal'(request: SubagentPresetProposalRequest, next: () => Promise<string | undefined>): Promise<string | undefined>
-```
-
-Source: [`packages/subagent/tool-subagent/src/index.ts`](../../packages/subagent/tool-subagent/src/index.ts)
 
 <a id="subagentprovider-added--emit"></a>
 
