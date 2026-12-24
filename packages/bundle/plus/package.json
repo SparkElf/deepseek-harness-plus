@@ -1,7 +1,7 @@
 {
   "name": "@sparkelf/dsh-plus",
   "description": "DeepSeek Harness Plus official-base Web distribution profile and ranged compatibility patchset",
-  "version": "0.2.9-alpha.316",
+  "version": "0.2.9-alpha.317",
   "publishConfig": {
     "access": "public"
   },
@@ -95,7 +95,7 @@
         "@sparkelf/dsh-dataops-account": "0.2.0",
         "@sparkelf/dsh-ocr": "0.1.1",
         "@sparkelf/dsh-dataops-im": "0.1.3",
-        "@sparkelf/dsh-mcp-server": "0.2.9-alpha.292"
+        "@sparkelf/dsh-mcp-server": "0.2.9-alpha.317"
       },
       "allowBuilds": {
         "@deepseek-ai/dsh-subprocess-local": true,
@@ -3057,36 +3057,6 @@
           }
         },
         {
-          "id": "client-connection-rpc-etag",
-          "dsh": ">=0.4.0-alpha.1",
-          "file": "./patches/client-connection-rpc-etag.patch",
-          "retireWhen": "官方 client connection 原生提供会话 RPC ETag/304 重验证后退役",
-          "target": {
-            "kind": "dsh-source",
-            "paths": [
-              "packages/client/connection/"
-            ],
-            "packages": [
-              "@deepseek-ai/dsh-client-connection"
-            ]
-          }
-        },
-        {
-          "id": "client-connection-rpc-etag",
-          "dsh": ">=0.4.0-alpha.1",
-          "file": "./patches/client-connection-rpc-etag.patch",
-          "retireWhen": "官方 client connection 原生提供会话 RPC ETag/304 重验证后退役",
-          "target": {
-            "kind": "dsh-source",
-            "paths": [
-              "packages/client/connection/"
-            ],
-            "packages": [
-              "@deepseek-ai/dsh-client-connection"
-            ]
-          }
-        },
-        {
           "id": "client-ui-chat-session-stats-trimmed",
           "dsh": ">=0.4.0-alpha.1",
           "file": "./patches/client-ui-chat-session-stats-trimmed.patch",
@@ -3295,20 +3265,20 @@
     "@sparkelf/dsh-api-client": "^0.5.7",
     "@sparkelf/dsh-better-sidebar": "^0.35.2-sparkelf.4",
     "@sparkelf/dsh-bilibili": "^0.1.1",
-    "@sparkelf/dsh-bot-agent": "^0.2.9-alpha.315",
-    "@sparkelf/dsh-client-ui-skill-center": "^0.2.9-alpha.287",
+    "@sparkelf/dsh-bot-agent": "^0.2.9-alpha.317",
+    "@sparkelf/dsh-client-ui-skill-center": "^0.2.9-alpha.317",
     "@sparkelf/dsh-cockpit-3d-generator": "^0.1.8",
     "@sparkelf/dsh-data-insight": "^0.1.9",
     "@sparkelf/dsh-dolphinscheduler": "^0.1.2",
     "@sparkelf/dsh-douyin": "^0.1.2",
     "@sparkelf/dsh-frontend-dev": "^0.1.6",
-    "@sparkelf/dsh-genui": "^0.18.2-sparkelf.3",
+    "@sparkelf/dsh-genui": "^0.18.2-sparkelf.4",
     "@sparkelf/dsh-knowledge-base": "^0.6.84",
     "@sparkelf/dsh-mineru": "^0.1.5",
     "@sparkelf/dsh-mobile-bridge": "^0.2.31",
     "@sparkelf/dsh-office-viewer-fonts": "^0.1.10",
     "@sparkelf/dsh-officecli": "^0.3.8",
-    "@sparkelf/dsh-plugin-backup": "workspace:>=0.2.9-alpha.286",
+    "@sparkelf/dsh-plugin-backup": "workspace:>=0.2.9-alpha.317",
     "@sparkelf/dsh-plugin-mcp-credentials": "workspace:>=0.2.9-alpha.286",
     "@sparkelf/dsh-plugin-supervisor": "^0.1.24",
     "@sparkelf/dsh-proactive-agent": "^0.1.18",

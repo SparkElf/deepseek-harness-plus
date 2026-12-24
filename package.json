@@ -403,8 +403,5 @@
     "@deepseek-ai/cordis-plugin-loader": "workspace:*",
     "@deepseek-ai/cordis": "workspace:*",
     "@deepseek-ai/cosmokit": "workspace:*"
-  },
-  "pnpm": {
-    "peerDependencyRules": {}
   }
 }
