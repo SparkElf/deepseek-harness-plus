@@ -68,7 +68,7 @@ async function setup(adapter: LlmAdapter) {
   const config = await liveConfig(ctx, SubagentRuntime, {})
   await ctx.plugin(SubagentSpawn, { providerName: 'spawn' })
   ctx.llm.registerAdapter(['mock'], adapter)
-  const parent = await ctx.agentLoop.create(brandString<SessionId>('parent'), { provider: 'mock', model: 'mock' })
+  const parent = (await ctx.agents.create({ sessionId: brandString<SessionId>('parent'), agentOptions: { provider: 'mock', model: 'mock' } })).agent
   return { ctx, parent, config }
 }
 
@@ -114,7 +114,7 @@ describe('per-tree capacity override', () => {
     const release = Promise.withResolvers<undefined>()
     const adapter = new GatedAdapter(gatedEntries(12, release.promise))
     const { ctx, parent } = await setup(adapter)
-    const guardian = await ctx.agentLoop.create(brandString<SessionId>('guardian'), { provider: 'mock', model: 'mock' })
+    const guardian = (await ctx.agents.create({ sessionId: brandString<SessionId>('guardian'), agentOptions: { provider: 'mock', model: 'mock' } })).agent
     parkParent(ctx, parent)
     parkParent(ctx, guardian)
     try {
@@ -154,7 +154,7 @@ describe('per-tree capacity override', () => {
     try {
       const lateRootId = brandString<SessionId>('late-root')
       ctx.subagents.setTreeCapacity(lateRootId, 4)
-      const late = await ctx.agentLoop.create(lateRootId, { provider: 'mock', model: 'mock' })
+      const late = (await ctx.agents.create({ sessionId: lateRootId, agentOptions: { provider: 'mock', model: 'mock' } })).agent
       parkParent(ctx, late)
       expect(ctx.subagents.capacityOf(late)).toEqual({ running: 0, limit: 4 })
       expect(ctx.subagents.capacityOf(parent)).toEqual({ running: 0, limit: 8 })
@@ -194,7 +194,7 @@ describe('per-tree capacity override', () => {
   it('keeps the override across configured-default edits while other trees follow them', async () => {
     const release = Promise.withResolvers<undefined>()
     const { ctx, parent, config } = await setup(new GatedAdapter(gatedEntries(1, release.promise)))
-    const guardian = await ctx.agentLoop.create(brandString<SessionId>('guardian'), { provider: 'mock', model: 'mock' })
+    const guardian = (await ctx.agents.create({ sessionId: brandString<SessionId>('guardian'), agentOptions: { provider: 'mock', model: 'mock' } })).agent
     parkParent(ctx, parent)
     parkParent(ctx, guardian)
     try {
