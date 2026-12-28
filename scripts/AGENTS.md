@@ -4,6 +4,4 @@ Gate scripts invoke pnpm shell-free, normalize repository-relative glob paths to
 
 Script specs run concurrently; own every port, temporary path, and child process through teardown ([execution model](../docs/testing.md#how-specs-execute), [reliability skill](../.agents/skills/dsh-ci-test-reliability/SKILL.md)).
 
-Compiler invocations go through [typescript-compiler.ts](typescript-compiler.ts) (`tsc-compat`; selection and CLI rules in [development.md](../docs/development.md#typescript-project-layout)). Inside a script, resolve the compiler once at command start with `resolveCommandCompiler`, launch steps with `implementationArgs`, leave `CI`/experimental switch reading to `resolveCompilerSelection`, and put any implementation difference in that module's table rather than branching in callers.
-
-Whole-repo type-aware lint is disabled locally and by default in CI; use IDE diagnostics, `tsrs` typecheck, and tests.
+Compiler invocations go through [typescript-compiler.ts](typescript-compiler.ts) (`tsc-compat`; selection and CLI rules in [development.md](../docs/development.md#typescript-project-layout)). Inside a script, resolve the compiler once at command start with `resolveCommandCompiler`, launch steps with `implementationArgs`, leave `CI`/legacy switch reading to `resolveCompilerSelection`, and put any implementation difference in that module's table rather than branching in callers.

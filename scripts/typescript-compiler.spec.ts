@@ -128,10 +128,10 @@ describe('compiler resolution', () => {
       { [COMPILER_SELECTOR]: 'typescript7' },
       { [COMPILER_SELECTOR]: 'tsrs' },
       { [COMPILER_SELECTOR]: 'ts6' },
-      { DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: '1' },
-      { DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: '1', CI: 'true' },
-      { DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: 'true' },
-      { DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: '1', [COMPILER_SELECTOR]: 'typescript6' },
+      { DSH_LEGACY_TYPESCRIPT_COMPILER: '1' },
+      { DSH_LEGACY_TYPESCRIPT_COMPILER: '1', CI: 'true' },
+      { DSH_LEGACY_TYPESCRIPT_COMPILER: 'true' },
+      { DSH_LEGACY_TYPESCRIPT_COMPILER: '1', [COMPILER_SELECTOR]: 'typescript6' },
       { DSH_BUILD_CLIENT_PROFILE: 'official', GOGC: '50', NODE_ENV: 'production' },
     ]
     for (const env of environments) {
@@ -182,7 +182,7 @@ describe('compiler launch', () => {
 
   it('the command starts the locked compiler on any machine, whatever the environment names', () => {
     for (const machine of [{}, { CI: 'true' }]) {
-      for (const named of [{}, { [COMPILER_SELECTOR]: 'typescript6' }, { [COMPILER_SELECTOR]: 'ts6' }, { DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: '1' }]) {
+      for (const named of [{}, { [COMPILER_SELECTOR]: 'typescript6' }, { [COMPILER_SELECTOR]: 'ts6' }, { DSH_LEGACY_TYPESCRIPT_COMPILER: '1' }]) {
         const result = runCommand(['--version'], { ...machine, ...named })
         expect(result.status, result.stderr).toBe(0)
         expect(result.stdout).toContain(compilerManifest('tsrs').version)
@@ -336,7 +336,7 @@ describe('compiler reports', () => {
   })
 
   it('describes the locked selection without a switch note', () => {
-    expect(describeCompilerSelection(resolveCompilerSelection({ DSH_EXPERIMENTAL_TYPESCRIPT_COMPILER: '1' }))).toBe(describeCompiler('tsrs'))
+    expect(describeCompilerSelection(resolveCompilerSelection({ DSH_LEGACY_TYPESCRIPT_COMPILER: '1' }))).toBe(describeCompiler('tsrs'))
     expect(describeCompilerSelection(resolveCompilerSelection({}))).toBe(describeCompiler('tsrs'))
   })
 })

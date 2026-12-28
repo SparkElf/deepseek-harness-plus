@@ -1,19 +1,18 @@
 {
+  "downstream/packages/forks/dsh-better-sidebar/src/client/clues/windows/collect.module.css": {
+    "has-outside-subject": {
+      ".destinationRow:has(input:checked) .destinationCheck": 1
+    }
+  },
   "downstream/packages/forks/dsh-better-sidebar/src/client/native/guide.module.css": {
     "has-outside-subject": {
       ".card:has(.cardMenuButton) .cardMain": 1
     }
   },
-  "downstream/packages/forks/dsh-better-sidebar/src/client/sidebar.module.css": {
+  "downstream/packages/forks/dsh-better-sidebar/src/client/ui/patterns.module.css": {
     "has-outside-subject": {
-      "body:has([data-sidebar-right-panel=\"fullscreen\"]) .bottomPanel": 1
-    }
-  },
-  "downstream/packages/forks/dsh-better-sidebar/src/client/tasks-graph.module.css": {
-    "has-outside-subject": {
-      ".jobsRow:has(.jobsKill[data-armed=\"true\"]) .jobsKill": 1,
-      ".jobsRow:has(.jobsKill[data-armed=\"true\"]) .jobsKillSlot": 1,
-      ".jobsRow:has(.jobsKill[data-armed=\"true\"]) .jobsMeta": 1
+      ".choice:has(.choiceInput:checked) .choiceMark": 1,
+      ".choice:has(.choiceInput:checked) .choiceMarkGlyph": 1
     }
   },
   "downstream/packages/forks/dsh-genui/site/assets/css/base.css": {
@@ -22,6 +21,11 @@
       "*": 2,
       "*::after": 2,
       "*::before": 2
+    }
+  },
+  "downstream/packages/forks/dsh-genui/site/assets/css/sections.css": {
+    "unkeyed-sibling": {
+      ".pane__doc p + p": 1
     }
   },
   "downstream/packages/forks/dsh-genui/site/assets/index-BtlSWbij.css": {
@@ -66,6 +70,19 @@
   "downstream/packages/forks/dsh-quant-plus/website/style.css": {
     "global-universal": {
       "*": 1
+    },
+    "unkeyed-sibling": {
+      ".site-footer p + p": 1
+    }
+  },
+  "downstream/packages/plugins/cockpit-3d-generator/skills/cockpit-generator/vendor/maplibre-gl@5.24.1/maplibre-gl.css": {
+    "unkeyed-sibling": {
+      ".maplibregl-ctrl-group button + button": 2
+    }
+  },
+  "downstream/packages/plugins/group-chat/src/client/InviteDialog.module.css": {
+    "unkeyed-sibling": {
+      ".list > li + li": 1
     }
   },
   "downstream/packages/plugins/group-chat/src/client/MessageSide.module.css": {
@@ -73,41 +90,25 @@
       ".otherRow.otherRow > *:not(.author)": 1
     }
   },
+  "downstream/packages/plugins/group-chat/src/client/SidebarRooms.module.css": {
+    "unkeyed-sibling": {
+      ".flatList > * + *": 1
+    }
+  },
   "downstream/packages/plugins/supervisor/progress/styles.css": {
     "global-universal": {
       "*": 2
+    },
+    "unkeyed-sibling": {
+      ".timeline li + li::before": 1
     }
   },
   "packages/client/ui-chat/src/client/chat/ChatView.module.css": {
-    "has-outside-subject": {
-      ":is(.column, :global([data-slot=\"conversation.chat.flow\"])) > :not([hidden]):not(.textInteraction):not(.flowItem:is(:empty, :has(:scope > [data-slot=\"conversation.chat.node\"]:empty))) ~ :not([hidden]):not(.textInteraction):not(.flowItem:is(:empty, :has(:scope > [data-slot=\"conversation.chat.node\"]:empty)))": 1,
-      ":is(.column, :global([data-slot=\"conversation.chat.flow\"])) > :nth-last-child(0n+2 of :not([hidden]):not([data-pending-steering]):not(.flowItem:is(:empty, :has(:scope > [data-slot=\"conversation.chat.node\"]:empty)))):is(.flowItem:not([data-chat-flow-kind=\"user\"]):not([data-chat-flow-kind=\"steering\"]):not([data-chat-flow-kind=\"turn-trigger\"]), [data-chat-group-key]) ~ .running > .runningDivider": 1,
-      ":is(.column, :global([data-slot=\"conversation.chat.flow\"])) > [data-chat-flow-kind=\"turn-process\"]:not(:empty, :has(:scope > [data-slot=\"conversation.chat.node\"]:empty)) + :not([hidden]):not(.flowItem:is(:empty, :has(:scope > [data-slot=\"conversation.chat.node\"]:empty))):not(.running):not(:has(:scope > [data-slot=\"conversation.chat.node\"] > [data-chat-steering-batch]))": 1
-    },
     "unkeyed-costly-subject": {
-      ":is(.column, :global([data-slot=\"conversation.chat.flow\"])) > :not([hidden]):not(.textInteraction):not(.flowItem:is(:empty, :has(:scope > [data-slot=\"conversation.chat.node\"]:empty))) ~ :not([hidden]):not(.textInteraction):not(.flowItem:is(:empty, :has(:scope > [data-slot=\"conversation.chat.node\"]:empty)))": 1,
-      ":is(.column, :global([data-slot=\"conversation.chat.flow\"])) > [data-chat-flow-kind=\"turn-process\"] + :not([hidden]):not(.flowItem:is(:empty, :has(:scope > [data-slot=\"conversation.chat.node\"]:empty))):not(.running):not([data-submission-echo], [data-pending-steering]):not(:has(:scope > [data-slot=\"conversation.chat.node\"] > [data-chat-steering-batch]))": 1,
-      ":is(.column, :global([data-slot=\"conversation.chat.flow\"])) > [data-chat-flow-kind=\"turn-process\"]:not(:empty, :has(:scope > [data-slot=\"conversation.chat.node\"]:empty)) + :not([hidden]):not(.flowItem:is(:empty, :has(:scope > [data-slot=\"conversation.chat.node\"]:empty))):not(.running):not(:has(:scope > [data-slot=\"conversation.chat.node\"] > [data-chat-steering-batch]))": 1,
-      ":is(.column, :global([data-slot=\"conversation.chat.flow\"])) > [data-chat-group-part=\"response\"]:not([hidden]):not(:empty) + :not([hidden]):not(.flowItem:is(:empty, :has(:scope > [data-slot=\"conversation.chat.node\"]:empty))):not(.running):not(:has(:scope > [data-slot=\"conversation.chat.node\"] > [data-chat-steering-batch]))": 1,
-      ".column > .older + :global([data-slot=\"conversation.chat.flow\"]) > :not([hidden]):not(.textInteraction):not(.flowItem:is(:empty, :has(:scope > [data-slot=\"conversation.chat.node\"]:empty)))": 1,
       ".column[data-chat-motion] > :global([data-slot=\"conversation.chat.flow\"]) > :not([data-chat-motion])": 2,
       ".column[data-chat-motion] > :not([data-chat-motion])": 2,
       ".column[data-input-fold] > :global([data-slot=\"conversation.chat.flow\"]) > :not([data-chat-motion])": 1,
       ".column[data-input-fold] > :not([data-chat-motion])": 1
-    }
-  },
-  "packages/client/ui-chat/src/client/chat/MessageIconActions.module.css": {
-    "has-outside-subject": {
-      ":is([data-chat-flow-kind=\"user\"], [data-chat-flow-kind=\"steering\"]):has(:scope ~ :is([data-chat-flow-kind=\"user\"], [data-chat-flow-kind=\"steering\"])) .actions": 1,
-      ":is([data-chat-flow-kind=\"user\"], [data-chat-flow-kind=\"steering\"]):has(:scope ~ :is([data-chat-flow-kind=\"user\"], [data-chat-flow-kind=\"steering\"])):focus-within .actions": 1,
-      ":is([data-chat-flow-kind=\"user\"], [data-chat-flow-kind=\"steering\"]):has(:scope ~ :is([data-chat-flow-kind=\"user\"], [data-chat-flow-kind=\"steering\"])):hover .actions": 1
-    }
-  },
-  "packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css": {
-    "has-outside-subject": {
-      ".root:has([data-conversation-composer-overlay]) .widthHandle": 1,
-      ".scrollBody:has([data-conversation-composer-overlay]) > :global([data-slot=\"conversation.session\"]) > .viewArea": 1,
-      ".scrollBody:has([data-conversation-composer-overlay]) > .composerSeat": 1
     }
   },
   "packages/client/ui-layout/src/client/AppFrame.module.css": {
@@ -125,6 +126,9 @@
   "packages/client/ui-primitives/src/client/markdown/MarkdownText.module.css": {
     "unkeyed-costly-subject": {
       ".markdown li > *:last-child:not(:global(.md-code-block), .fenceSeat)": 1
+    },
+    "unkeyed-sibling": {
+      ".markdown :where(h4, h5, h6) + :where(ul, ol)": 1
     }
   },
   "packages/client/ui-session-panel/src/client/SessionPanel.module.css": {
@@ -176,6 +180,16 @@
       "body:has(.dsh-timeline[data-timeline-dock-open=\"true\"]) .timeline-dock[data-current-tree=\"true\"] .timeline-dock-action svg": 1,
       "body:has(.dsh-timeline[data-timeline-dock-open=\"true\"]) .timeline-dock[data-current-tree=\"true\"] .timeline-dock-close": 1,
       "body:has(.dsh-timeline[data-timeline-dock-open=\"true\"]) .timeline-dock[data-current-tree=\"true\"] .timeline-dock-open": 1
+    }
+  },
+  "scripts/review-workbench/web/style.css": {
+    "unkeyed-sibling": {
+      ".grid td .rule code + code": 1
+    }
+  },
+  "website/.vitepress/theme/code-group.css": {
+    "unkeyed-sibling": {
+      ".vp-code-group input:focus-visible + label": 1
     }
   }
 }
