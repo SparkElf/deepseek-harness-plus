@@ -4,6 +4,11 @@ packages:
   - vendor/*
   - vendor/im/*
   - packages/*/*
+  - downstream/packages/*/*
+  # Shared JSON bridge contract consumed by the mobile shells; the native shell
+  # projects beside it stay outside the pnpm workspace.
+  - mobile/bridge-contract
+  - patches/npm/*
   # The Landlock launcher is developed with its harness consumers but keeps
   # its native build and publication scripts under native/system.
   - native/system
@@ -12,11 +17,18 @@ packages:
   - apps/*
   # Private package owning repository-level benchmark dependencies.
   - benchmarks
+  # Private closed-loop test framework kernel; stays outside packages/*/*
+  # publish-policy and 100% per-file coverage gates.
+  - tools/agent-test-kit
   - scripts/review-workbench
   - website
   # Deploy root of the single-exe build: a pure dependency manifest whose
   # closure is what the exe bundles and what the Python runtime distributes.
   - python/sdk-runtime
+
+# Vendored framework packages keep their upstream semver ranges, while local
+# builds resolve those matching names to this workspace's pinned sources.
+linkWorkspacePackages: true
 
 overrides:
   'extract-zip>yauzl': '3.4.0'
@@ -68,6 +80,12 @@ allowBuilds:
   electron-winstaller: false
   # Store-index rewriting only needs msgpackr's portable JavaScript codec.
   msgpackr-extract: false
+  # Downstream plugins ship these native install scripts; repeat the reviewed
+  # production decisions from packages/bundle/plus here for repository builds.
+  '@officecli/officecli': true
+  oracledb: true
+  ssh2: true
+  cpu-features: false
   # The Feishu plugin's CLI downloads its native binary from GitHub Releases or npmmirror.
   # Repository installs skip it; profiles that install the plugin approve it separately.
   # Update the version here together with packages/connector/feishu/package.json.
