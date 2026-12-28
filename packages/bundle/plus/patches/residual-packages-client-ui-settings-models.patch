@@ -125,7 +125,7 @@ index db895545a2..602e19a48e 100644
                        </select>
                      </div>
 diff --git a/packages/client/ui-settings-models/src/client/locales.ts b/packages/client/ui-settings-models/src/client/locales.ts
-index 994560689b..8a1354a43d 100644
+index 365b4751eb..768af953d7 100644
 --- a/packages/client/ui-settings-models/src/client/locales.ts
 +++ b/packages/client/ui-settings-models/src/client/locales.ts
 @@ -176,6 +176,7 @@ export const en = {

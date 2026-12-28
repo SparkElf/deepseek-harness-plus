@@ -16,6 +16,7 @@ import { presentation } from './presentation.ts'
 export const name = 'tool-session-query'
 
 /** Capability services required by the model-facing consumer. */
+// `ctx.sessionSearch` is optional: without a search index the two search tools report search unavailable.
 export const inject = ['tools', 'systemPrompt', 'sessionQuery', 'agents']
 
 /** Default maximum number of authorized search hits returned by one call. */
@@ -69,10 +70,11 @@ export function apply(ctx: Context, config: Config): void {
   ctx.tools.register(defineTool({
     name: 'session_search',
     host: 'independent',
-    description: 'Search prior sessions in the caller workspace and return the strongest matching event from each session, or omit query to list the most recent sessions by creation time (default last 7 days, limit default 20). With a query, use specific keywords or a time window; a query of only single-character stopwords, punctuation, or whitespace is rejected.',
+    description: 'Search titles, prompts, responses, thinking, and tool activity of prior sessions in the caller workspace and return one representative match per session, or omit query to list the most recent sessions by creation time (default last 7 days, limit default 20). With a query, use specific keywords or a time window; a query of only single-character stopwords (的, a), punctuation, or whitespace is rejected.',
     parameters: toolInput.sessionSearchParameters,
     output: TEXT_OUTPUT,
     timeoutMs: resolved.searchTimeoutMs,
+    isConcurrencySafe: () => true,
     execute: (args, exec) => operations.executeSessionSearch(ctx, args, exec, resolved.maxSearchResults),
     presentCall: presentation.presentSessionSearchCall,
   }))
@@ -80,10 +82,11 @@ export function apply(ctx: Context, config: Config): void {
   ctx.tools.register(defineTool({
     name: 'session_event_search',
     host: 'independent',
-    description: 'Search prior events in one authorized session; the current session excludes the step performing this call.',
+    description: 'Search titles, prompts, responses, thinking, and tool activity in one authorized session; the current session excludes the step performing this call.',
     parameters: toolInput.eventSearchParameters,
     output: TEXT_OUTPUT,
     timeoutMs: resolved.searchTimeoutMs,
+    isConcurrencySafe: () => true,
     execute: (args, exec) => operations.executeEventSearch(ctx, args, exec, resolved.maxSearchResults),
     presentCall: presentation.presentEventSearchCall,
   }))

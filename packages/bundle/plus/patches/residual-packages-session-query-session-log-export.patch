@@ -1101,7 +1101,7 @@ index 0000000000..ecd71c0dd5
 +  export default classes
 +}
 diff --git a/packages/session-query/session-log-export/src/client/index.ts b/packages/session-query/session-log-export/src/client/index.ts
-index 24bd214fa2..87938a7553 100644
+index d0f662b02c..894f928492 100644
 --- a/packages/session-query/session-log-export/src/client/index.ts
 +++ b/packages/session-query/session-log-export/src/client/index.ts
 @@ -62,13 +62,19 @@ export function apply(ctx: ClientContext): void {
@@ -1447,7 +1447,7 @@ index ac21e1c827..43b64a1bfe 100644
 +/** Export mode resolved when the request omits `mode`; keeps the original complete-log export. */
 +export const DEFAULT_SESSION_LOG_EXPORT_MODE: SessionLogExportMode = 'full'
 diff --git a/packages/session-query/session-log-export/tests/archive.host.spec.ts b/packages/session-query/session-log-export/tests/archive.host.spec.ts
-index 40855cdc05..8d37ebab2c 100644
+index 531529aba8..90fd575eba 100644
 --- a/packages/session-query/session-log-export/tests/archive.host.spec.ts
 +++ b/packages/session-query/session-log-export/tests/archive.host.spec.ts
 @@ -13,6 +13,9 @@ import { Context } from '@deepseek-ai/cordis'
@@ -2324,7 +2324,7 @@ index eeff55888d..ee86e7e1dd 100644
      expect(Config({})).toEqual({ compressionLevel: 6 })
      expect(Config({ compressionLevel: 0 })).toEqual({ compressionLevel: 0 })
 diff --git a/packages/session-query/session-log-export/tsconfig.client.json b/packages/session-query/session-log-export/tsconfig.client.json
-index 0da5801762..0a6dafeeda 100644
+index 0bad6b2b37..a59c4c1e1b 100644
 --- a/packages/session-query/session-log-export/tsconfig.client.json
 +++ b/packages/session-query/session-log-export/tsconfig.client.json
 @@ -10,6 +10,7 @@

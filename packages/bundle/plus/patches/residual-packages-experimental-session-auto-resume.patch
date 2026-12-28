@@ -200,7 +200,7 @@ index b55be5f7d6..33c56f0922 100644
  
  </details>
 diff --git a/packages/experimental/session-auto-resume/package.json b/packages/experimental/session-auto-resume/package.json
-index a4d04acad3..7e63e37174 100644
+index b4164746e4..1809a36522 100644
 --- a/packages/experimental/session-auto-resume/package.json
 +++ b/packages/experimental/session-auto-resume/package.json
 @@ -93,10 +93,12 @@
@@ -252,7 +252,7 @@ index 1c66d8e896..ccb362680e 100644
  
  const runs: DomainTableSpec<SessionAutoResumeRunId, RunReport> = {
 diff --git a/packages/experimental/session-auto-resume/src/index.ts b/packages/experimental/session-auto-resume/src/index.ts
-index fcd55da06f..2444a32d17 100644
+index 3fa71d1dce..8bd8090fa2 100644
 --- a/packages/experimental/session-auto-resume/src/index.ts
 +++ b/packages/experimental/session-auto-resume/src/index.ts
 @@ -15,7 +15,9 @@ import type {} from '@deepseek-ai/dsh-agent'

@@ -1,5 +1,5 @@
 diff --git a/packages/session/session-stats/package.json b/packages/session/session-stats/package.json
-index 877f3c4336..11cca8de0b 100644
+index 4e70f91283..3eb555e48f 100644
 --- a/packages/session/session-stats/package.json
 +++ b/packages/session/session-stats/package.json
 @@ -53,6 +53,7 @@

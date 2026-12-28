@@ -541,9 +541,9 @@ export class BasicCompactionEngine extends CompactionEngine {
   /**
    * Step-boundary pressure on the routed model. After `maxPressureFailures`
    * consecutive failures, or one failure because the summary request does not
-   * fit the context window, only the model-free pass runs, until a compaction
-   * commits or the route changes. A failed attempt counts even when its own
-   * compaction committed.
+   * fit the context window, the check is skipped until a compaction commits
+   * or the route changes. A failed attempt counts even when its own compaction
+   * committed.
    */
   private async compactStepPressure(
     agent: Agent,
@@ -554,8 +554,9 @@ export class BasicCompactionEngine extends CompactionEngine {
     const recorded = this.pressureFailures.get(agent)
     const failures = recorded?.target === target ? recorded.count : 0
     const maxFailures = resolveTargetPolicy(this.config, header.config).maxPressureFailures
+    if (failures >= maxFailures) return null
     try {
-      return await this.compactPressure(agent, header, signal, false, failures >= maxFailures)
+      return await this.compactPressure(agent, header, signal, false)
     } catch (error: unknown) {
       if (!(error instanceof TargetPressureConfigError) && !signal.aborted) {
         const tooLarge = isSummarySizeFailure(error)
@@ -576,20 +577,18 @@ export class BasicCompactionEngine extends CompactionEngine {
 
   /**
    * Price the proposed header; switch checks require history below its
-   * threshold, and a paused step stops after the model-free pass.
+   * threshold.
    */
   private async compactPressure(
     agent: Agent,
     header: EpochHeader,
     signal: AbortSignal,
     requireBelowThreshold: boolean,
-    summaryPaused = false,
   ): Promise<CompactionResult | null> {
     const target = header.config
     const policy = resolveTargetPolicy(this.config, target)
     const meter = this.ctx.tokenMeter
     let measurement = meter.measure(agent.session, header)
-    const prune = this.ctx.get('toolResultPruner')
     const info = await this.ctx.llm.resolveModelInfo(target.provider, target.model, signal)
     assertNoActiveCompaction(agent.session, 'automatic pressure compaction')
     const targetKey = `${target.provider}/${target.model}`
@@ -609,15 +608,6 @@ export class BasicCompactionEngine extends CompactionEngine {
       : resolveCompactSpec(policy, info.context.contextWindow, reserved)
     if (measurement.totalTokens < spec.thresholdTokens) return null
 
-    // Once pressure qualifies, land the model-free pass before choosing a
-    // summary range, then remeasure through the singleton replay fold.
-    if (prune !== undefined) {
-      prune.pruneSession(agent.session)
-      measurement = meter.measure(agent.session, header)
-    }
-    if (measurement.totalTokens < spec.thresholdTokens) return null
-    if (summaryPaused) return null
-
     if (trimOn) {
       return this.compactWithTrim(agent, header, spec, measurement, {
         budget: info.context.contextWindow - reserved - policy.headroomTokens,
@@ -625,7 +615,6 @@ export class BasicCompactionEngine extends CompactionEngine {
         requireBelowThreshold,
       }, signal)
     }
-
     const range = selectCompactableRange(agent.session, measurement, spec.retainTokens, true)
     if (range === null) {
       if (!requireBelowThreshold) return null
@@ -800,6 +789,15 @@ export class BasicCompactionEngine extends CompactionEngine {
     }
 
     // L1 + L3: model-free reduction while the estimate exceeds the budget.
+    // Once summarization could not reach the threshold, shrink retained tool
+    // results before dropping turns; the summary attempt above still sees
+    // their complete text.
+    const prune = this.ctx.get('toolResultPruner')
+    if (prune !== undefined && measurement.totalTokens >= spec.thresholdTokens) {
+      prune.pruneSession(session)
+      measurement = meter.measure(session, header)
+      if (measurement.totalTokens < spec.thresholdTokens) return result
+    }
     const turnStarts = collectTurnStarts(session)
     const run: TrimRunState = { droppedTurns: 0, droppedTokens: 0, firstDroppedSeq: undefined }
     measurement = this.trimModelFree(agent, header, measurement, opts, run, turnStarts)

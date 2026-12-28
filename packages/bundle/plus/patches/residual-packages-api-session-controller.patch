@@ -1,8 +1,8 @@
 diff --git a/packages/api/session-controller/src/client/contract/sessions.ts b/packages/api/session-controller/src/client/contract/sessions.ts
-index 4dbd484e32..c5549384ff 100644
+index 46bc73f555..81521b9d22 100644
 --- a/packages/api/session-controller/src/client/contract/sessions.ts
 +++ b/packages/api/session-controller/src/client/contract/sessions.ts
-@@ -100,7 +100,7 @@ export interface ISessions {
+@@ -99,7 +99,7 @@ export interface ISessions {
     * Create a Session for a new conversation on the Host. The Host reuses the
     * named blank Session while it is reusable and otherwise creates another; the
     * Session runs the named preset, or the Host default when none is named.
@@ -11,7 +11,7 @@ index 4dbd484e32..c5549384ff 100644
     * @returns the catalogued identity the Host created or reused; retain it before borrowing its binding.
     */
    create(opts?: {
-@@ -108,6 +108,7 @@ export interface ISessions {
+@@ -107,6 +107,7 @@ export interface ISessions {
      cwd?: string
      sessionId?: SessionId
      agentPreset?: string
@@ -20,10 +20,10 @@ index 4dbd484e32..c5549384ff 100644
    /**
     * Resolve an already discovered direct-parent address without opening it.
 diff --git a/packages/api/session-controller/src/client/sessions/manager.ts b/packages/api/session-controller/src/client/sessions/manager.ts
-index 5237a0ac5c..5991bc4306 100644
+index a1f4820e2f..dccd2bd55b 100644
 --- a/packages/api/session-controller/src/client/sessions/manager.ts
 +++ b/packages/api/session-controller/src/client/sessions/manager.ts
-@@ -486,7 +486,7 @@ export class SessionManager {
+@@ -471,7 +471,7 @@ export class SessionManager {
     * Contract session.create; on success merge into summaries immediately (no
     * wait for the next refresh). A created session is blank by definition
     * (entity birth precedes the first message).
@@ -32,7 +32,7 @@ index 5237a0ac5c..5991bc4306 100644
     * @returns the create result, naming the Session the Host created or reused.
    */
    async create(
-@@ -495,11 +495,13 @@ export class SessionManager {
+@@ -480,11 +480,13 @@ export class SessionManager {
        cwd?: string
        sessionId?: SessionId
        agentPreset?: string
@@ -47,10 +47,10 @@ index 5237a0ac5c..5991bc4306 100644
      const payload = opts.workspaceId !== undefined
        ? { workspaceId: opts.workspaceId, ...shared }
 diff --git a/packages/api/session-controller/src/client/sessions/service.ts b/packages/api/session-controller/src/client/sessions/service.ts
-index 9e295b695b..89ffebb80b 100644
+index 568038e1cd..8d959a4968 100644
 --- a/packages/api/session-controller/src/client/sessions/service.ts
 +++ b/packages/api/session-controller/src/client/sessions/service.ts
-@@ -449,7 +449,7 @@ export class ClientSessions implements ISessions {
+@@ -447,7 +447,7 @@ export class ClientSessions implements ISessions {
    /**
     * Create a Host Session and publish its catalog row before resolving.
     * Callers retain the returned identity before borrowing its binding.
@@ -59,7 +59,7 @@ index 9e295b695b..89ffebb80b 100644
     * @returns the created or reused session id.
     * @throws {SessionCreateError} with the requested id.
     */
-@@ -458,6 +458,7 @@ export class ClientSessions implements ISessions {
+@@ -456,6 +456,7 @@ export class ClientSessions implements ISessions {
      cwd?: string
      sessionId?: SessionId
      agentPreset?: string
@@ -68,7 +68,7 @@ index 9e295b695b..89ffebb80b 100644
      const result = await this.manager.create(opts)
      if (!result.ok) throw new SessionCreateError(result.error, opts.sessionId)
 diff --git a/packages/api/session-controller/src/list.ts b/packages/api/session-controller/src/list.ts
-index d059b7f0f6..1cd06d21fe 100644
+index 5c78be2684..cc8332f637 100644
 --- a/packages/api/session-controller/src/list.ts
 +++ b/packages/api/session-controller/src/list.ts
 @@ -6,7 +6,7 @@ import type { Context } from '@deepseek-ai/cordis'
@@ -77,10 +77,10 @@ index d059b7f0f6..1cd06d21fe 100644
  import type { Session, SessionHeader, SessionId, SessionOrigin } from '@deepseek-ai/dsh-session'
 -import type { ProjectionSnapshot } from '@deepseek-ai/dsh-session-projection'
 +import type { ProjectionDefinition, ProjectionSnapshot } from '@deepseek-ai/dsh-session-projection'
- import { SessionQueryError, type SessionRecord, type SessionSearchCursor } from '@deepseek-ai/dsh-session-query'
+ import type { SessionRecord } from '@deepseek-ai/dsh-session-query'
+ import { SessionSearchError } from '@deepseek-ai/dsh-session-search'
  import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
- import { z } from 'zod'
-@@ -32,6 +32,18 @@ const imageLimitsSchema = z.object({
+@@ -29,6 +29,17 @@ const imageLimitsSchema = z.object({
    mediaTypes: z.array(z.string()),
  }) as unknown as z.ZodType<ImageAttachmentLimits>
  
@@ -95,11 +95,10 @@ index d059b7f0f6..1cd06d21fe 100644
 +  wire: { viewSchema: agentIdSchema, view: state => state },
 +  stateVersion: 1,
 +} satisfies ProjectionDefinition<'agentId', string | null>
-+
- /**
-  * Return the longest prefix containing at most `maximum` Unicode code points.
-  * @param value - source text.
-@@ -62,6 +74,7 @@ export class ApiSessionList {
+ /** Owns list projection registration, bounded cold summaries, and authorized search. */
+ export class ApiSessionList {
+   /**
+@@ -47,6 +58,7 @@ export class ApiSessionList {
     * @returns when all required registrations are ready.
     */
    async initialize(): Promise<void> {
@@ -108,10 +107,10 @@ index d059b7f0f6..1cd06d21fe 100644
        key: 'imageLimits',
        stateSchema: z.null(),
 diff --git a/packages/api/session-controller/src/types.ts b/packages/api/session-controller/src/types.ts
-index 938718bade..fc67873cac 100644
+index 71fcfa1463..0a6248fbdf 100644
 --- a/packages/api/session-controller/src/types.ts
 +++ b/packages/api/session-controller/src/types.ts
-@@ -19,6 +19,8 @@ declare module '@deepseek-ai/dsh-session-projection/types' {
+@@ -20,6 +20,8 @@ declare module '@deepseek-ai/dsh-session-projection/types' {
    interface SessionProjectionMap {
      /** Eligible latest failed turn/end for an empty prompt, or null. */
      conversationContinuation: SessionSeq | null
@@ -120,7 +119,7 @@ index 938718bade..fc67873cac 100644
      /**
       * Image-intake limits enforced by the Session prompt endpoint. Boot
       * constant, excluded from Session summary payloads: every Session shares
-@@ -217,6 +219,8 @@ export interface SessionCreateRequest {
+@@ -253,6 +255,8 @@ export interface SessionCreateRequest {
    readonly sessionId?: SessionId
    /** Preset the Session runs, replacing a reused Session's recorded preset; the configured default when omitted. */
    readonly agentPreset?: string
@@ -129,7 +128,7 @@ index 938718bade..fc67873cac 100644
  }
  
  /** Session creation response value. */
-@@ -225,6 +229,8 @@ export interface SessionCreateValue {
+@@ -261,6 +265,8 @@ export interface SessionCreateValue {
    readonly sessionId: SessionId
    /** Preset the Session runs, when the deployment composes a preset roster. */
    readonly agentPreset?: string
@@ -138,7 +137,7 @@ index 938718bade..fc67873cac 100644
  }
  
  /** Session model-selection request. */
-@@ -380,6 +386,7 @@ export interface SessionWireHeader {
+@@ -416,6 +422,7 @@ export interface SessionWireHeader {
    readonly origin?: SessionOrigin
    readonly delegationDepth?: number
    readonly agentPreset?: string

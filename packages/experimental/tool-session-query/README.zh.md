@@ -25,11 +25,11 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
-当 agent 应该能搜索自己的既往会话并检查其关系与事件时挂载本包。常用路径是显式的：在 `ctx.sessionQuery`（由 `dsh-session-query-sqlite` 支撑）之上挂载插件，然后让模型调用这些工具。
+当 agent 应该能搜索自己的既往会话并检查其关系与事件时挂载本包。两个搜索工具调用 `ctx.sessionSearch`（由 [`dsh-session-search-sqlite`](../../session-search/session-search-sqlite/README.zh.md) 支撑）；三个追踪与读取工具调用 `ctx.sessionQuery`。挂载 `ctx.sessionQuery`，需要搜索时再挂载 `ctx.sessionSearch`，然后让模型调用这些工具。
 
 ### 何时选择
 
-当部署需要模型驱动的既往工作检索时选择它——例如 coding agent（编程智能体）在开始任务前搜索更早会话中做过的事。只需要程序化检索时避免使用：`ctx.sessionQuery` 本身服务代码调用方，无需面向模型的 schema、提示词与授权层。
+当部署需要模型驱动的既往工作检索时选择它——例如 coding agent（编程智能体）在开始任务前搜索更早会话中做过的事。只需要程序化检索时避免使用：`ctx.sessionSearch` 与 `ctx.sessionQuery` 本身服务代码调用方，无需面向模型的 schema、提示词与授权层。未挂载搜索索引或其不可用时，搜索工具以 `SESSION_SEARCH_DISABLED` 失败，追踪与读取工具仍可使用。
 
 ### 配置
 
@@ -44,17 +44,17 @@ kind: "package-reference"
 
 | 工具 | 模型得到什么 |
 |---|---|
-| `session_search` | 有查询时：匹配该查询的会话，经排序，带标题与最佳匹配摘录。无查询时：按创建时间列出最近会话（默认近 7 天，`limit` 默认 20）。始终省略调用方会话 |
-| `session_event_search` | 一个已授权会话内匹配字面查询的事件；针对当前会话时，在调用它的步骤之前停止 |
+| `session_search` | 标题、用户提示、助手回复、思考内容或工具调用与查询匹配的会话，经排序，带标题、匹配字段与摘录；始终省略调用方会话 |
+| `session_event_search` | 一个已授权会话内的标题与事件匹配；针对当前会话时，在调用它的步骤之前停止 |
 | `session_trace` | 一个会话的已授权祖先链与后代树；未授权边界以不含隐藏 id 的标记出现 |
 | `session_event_trace` | 一个事件的位置替换与被引用源事件关系 |
 | `session_event_read` | 一个完整未删节事件（JSON），以及可选的相邻事件摘要 |
 
-工作区授权是保守的：跨会话访问要求目标与调用方会话的 `cwd` 严格相等，没有 `cwd` 的调用方只能检查自己。请求的父 id 会在搜索前去重并按权限检查；缺失与跨工作区猜测行为完全相同。搜索结果无游标：结果达到上限时请模型缩小查询，绝不暴露提供方游标、偏移或分页大小。工具边界的时间戳是带时区限定的 ISO 8601，并转换为包含端点的 epoch 毫秒过滤器。`session_search` 的查询可选：省略时经 `filterSessions` 按创建时间从新到旧列出最近的已授权会话，时间窗默认近七天、可由 `created_at_from`/`created_at_to` 逐端覆盖，并由 `limit`（默认 20，绝不超过部署结果上限）截断；退化查询防呆仅在提供查询时生效。提供查询时，两个搜索工具都会规范化它（去首尾空白、合并空白），并在去除空白、标点与停用词（含「的」「a」等单字停用词）后没有任何承载检索意义的词时，于搜索前以 `SESSION_QUERY_INVALID_QUERY` 拒绝——例如「的」「a」「。。。」或「the of and」；非停用词单字（「钱」「C」「q」）是有效关键词，且按空白与标点分词会保持未分词的多字中文短语完整，因此正常中文查询会被接受。
+工作区授权是保守的：跨会话访问要求目标与调用方会话的 `cwd` 严格相等，没有 `cwd` 的调用方只能检查自己。请求的父 id 会在搜索前去重并按权限检查；缺失与跨工作区猜测行为完全相同。搜索限定在调用方工作区内执行，渲染前按当前会话头逐条复核命中；当前元数据已不归入该工作区的命中会被省略。跨会话工具使用索引中的标题，不为显示标题而重新打开命中的日志。可选的 `fields` 列表收窄检索字段；部署未索引的字段会被跳过，只请求未索引字段时报错并列出已索引字段。每个词都必须出现在匹配文本中（忽略大小写），加引号的词按整个短语匹配。部分历史不可搜索时，工具会说明覆盖不完整。建索引期间重试可能得到更多结果；归档历史可能需要先恢复。搜索结果无游标：结果达到上限时请模型缩小查询，绝不暴露偏移、分页大小或模型可控上限。工具边界的时间戳是带时区限定的 ISO 8601，并转换为向内取整到整毫秒的包含端点过滤器。
 
 ### 失败与恢复
 
-每个可信查询服务调用都经过一个错误净化器：调用方取消被精确保留，语料库与提供方诊断进入内部日志，不安全或不可打印的失败回退到固定 `SESSION_QUERY_TOOL_FAILED` 代码与消息。本地参数校验与授权错误保留精确的工具自有消息（目标在调用方工作区之外时为 `SESSION_QUERY_TOOL_UNAUTHORIZED`）；退化查询在 `SESSION_QUERY_INVALID_QUERY` 下返回可操作的中文指引，提示模型提供有意义的关键词，并先用 `memory_search` 做场景召回、再用具体关键词或时间窗检索。本包不执行字节或字符截断，也不导入 spill 后端；需要限制内联输出的部署应挂载 `@deepseek-ai/dsh-spill-policy`，它可以在保留完整结果的同时替换过大的已渲染文本。
+每个可信搜索或查询服务调用都经过一个错误净化器：调用方取消被精确保留，语料库与提供方诊断进入内部日志，已知的 `SESSION_SEARCH_*` 失败转换为固定的模型安全消息，不安全或不可打印的失败回退到固定 `SESSION_QUERY_TOOL_FAILED` 代码与消息。本地参数校验与授权错误保留精确的工具自有消息（目标在调用方工作区之外时为 `SESSION_QUERY_TOOL_UNAUTHORIZED`）。本包不执行字节或字符截断，也不导入 spill 后端；需要限制内联输出的部署应挂载 `@deepseek-ai/dsh-spill-policy`，它可以在保留完整结果的同时替换过大的已渲染文本。
 
 -----
 
@@ -72,7 +72,7 @@ kind: "package-reference"
 
 - **窄而只读的工具。** 五个带扁平 snake-case schema 的工具，每个都引导一个后续步骤；游标、偏移、分页大小或模型可控上限永远不会到达模型。
 - **授权来自调用方，绝不由模型提供。** 调用方身份来自 `ToolExecution.exec.agent`；工作区是字符串精确 `cwd` 相等，并对照每次结果观察到的 header 重新校验。
-- **一个模型边界净化器。** 每个可信 `ctx.sessionQuery` 调用都经过服务边界，它保留取消，并将诊断与分类失败限制在边界内。
+- **一个模型边界净化器。** 每个可信 `ctx.sessionSearch` 与 `ctx.sessionQuery` 调用都经过服务边界，它保留取消，并将诊断与分类失败限制在边界内。
 - **不引入第二种截断格式。** 结果保持完整；通用 spill 策略负责有界内联输出。
 
 设计历史记录在[面向模型的会话查询工具笔记](../../../.agents/notes/archived/feature/2026-07-24-model-facing-session-query-tools.md)与 [session-search-not-shipped-default 笔记](../../../.agents/notes/archived/feature/2026-08-02-session-search-not-shipped-default.md)中。
@@ -90,7 +90,7 @@ kind: "package-reference"
 
 ### 操作流程
 
-每个执行器先派生调用方，把模型的参数规范化为服务过滤器，对照调用方工作区授权目标（或请求的父 id），然后通过服务边界收集结果。两个搜索工具按 `Math.min(maxSearchResults, 100)` 拉取每页以尽量在单次对账内完成有界检索；若翻页期间实时会话追加导致 `SESSION_QUERY_STALE_CURSOR`，最多透明重跑两次；当后端返回部分索引 `warning` 时在文本结果中展示 `Note:` 提示；两个搜索工具与同级工具调用排他执行，而三个精确追踪/读取工具选择并行执行。血缘输出用不含隐藏会话 id 的标记替换未授权祖先与后代边界。
+每个执行器先派生调用方，把模型的参数规范化为服务过滤器，对照调用方工作区授权目标（或请求的父 id），然后通过服务边界收集结果。两个搜索工具各发出一次有界的 `ctx.sessionSearch` 请求，上限取 `maxSearchResults` 与提供方 `maxLimit` 中的较小值。五个工具都是只读的，均选择与同级工具调用并行执行。血缘输出用不含隐藏会话 id 的标记替换未授权祖先与后代边界。
 
 </details>
 
@@ -102,8 +102,9 @@ kind: "package-reference"
 当包级约定不够用时阅读以下页面。它们从工具表面逐步进入底层服务、schema 目录与设计证据。
 
 - [生成的工具目录](../../../docs/tool-catalog.zh.md#deepseek-aidsh-tool-session-query)——模型看到的五个工具 schema。
-- [dsh-session-query](../../session-query/session-query/README.zh.md)——这些工具调用的服务。
-- [dsh-session-query-sqlite](../../session-query/session-query-sqlite/README.zh.md)——两个搜索工具背后的全文后端。
+- [dsh-session-search](../../session-search/session-search/README.zh.md)——两个搜索工具背后的搜索服务。
+- [dsh-session-search-sqlite](../../session-search/session-search-sqlite/README.zh.md)——为这两个搜索工具提供结果的 SQLite 索引。
+- [dsh-session-query](../../session-query/session-query/README.zh.md)——追踪与读取工具背后的服务。
 - [会话查询子系统参考](../../../docs/subsystems/session-query.zh.md)——工具之下的类型级约定。
 - [面向模型的会话查询工具](../../../.agents/notes/archived/feature/2026-07-24-model-facing-session-query-tools.md)——工作区授权、无游标结果与 spill 决策。
 
@@ -136,7 +137,7 @@ Use session_search to find relevant work from prior sessions, or session_event_s
 
 #### 模型看到什么
 
-模型会看到生成的 [`session_search`、`session_event_search`、`session_trace`、`session_event_trace` 与 `session_event_read` schema](../../../docs/tool-catalog.zh.md#deepseek-aidsh-tool-session-query)。搜索过滤器会增加固定 schema token，而游标、工作区路径与输出分页仍不存在；唯一的模型可控大小是 `session_search` 省略查询时生效的最近会话 `limit`。
+模型会看到生成的 [`session_search`、`session_event_search`、`session_trace`、`session_event_trace` 与 `session_event_read` schema](../../../docs/tool-catalog.zh.md#deepseek-aidsh-tool-session-query)。搜索过滤器（包括 `fields` 列表）会增加固定 schema token，而游标、工作区路径、输出分页与模型可控结果上限仍不存在。
 
 #### Token 影响
 
@@ -150,7 +151,7 @@ Use session_search to find relevant work from prior sessions, or session_event_s
 
 #### 模型看到什么
 
-每次成功调用都会发出一个纯文本块。搜索结果包含标题与最佳匹配摘录；追踪包含全部已授权关系；事件读取包含未经删节的目标 JSON。通用 spill 策略可以用其预览、不透明定位信息与取回指引替换过大的内联文本。
+每次成功调用都会发出一个纯文本块。搜索结果包含标题、匹配字段与代表性匹配摘录；追踪包含全部已授权关系；事件读取包含未经删节的目标 JSON。通用 spill 策略可以用其预览、不透明定位信息与取回指引替换过大的内联文本。
 
 #### Token 影响
 
@@ -167,7 +168,7 @@ Use session_search to find relevant work from prior sessions, or session_event_s
 
 这些限制说明本包何时不合适，或何时需要特别的运维注意。它们是当前包约束，不是任务积压。
 
-- **搜索有上限且无延续**——有查询搜索最多返回部署上限，匹配更多时会请模型缩小查询；无查询的最近模式最多返回 `limit`（默认 20，受部署上限约束），并请模型提高 `limit` 或缩小时间范围。两种模式都不提供延续 token。
+- **搜索有上限且无延续**——搜索最多返回部署上限，匹配更多时会请模型缩小查询；不提供延续 token。
 - **保守的工作区身份**——工作区身份是字符串精确 `cwd` 相等，因此符号链接等价的路径不共享权限。
 - **无 spill 策略时内联载荷**——未挂载通用 spill 策略的自定义组合会以内联方式接收完整追踪与事件载荷。
 

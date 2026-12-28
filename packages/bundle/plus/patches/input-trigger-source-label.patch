@@ -1,21 +1,8 @@
-diff --git a/packages/client/ui-input-trigger/src/client/MenuView.tsx b/packages/client/ui-input-trigger/src/client/MenuView.tsx
-index 230188866b..4ce7445733 100644
---- a/packages/client/ui-input-trigger/src/client/MenuView.tsx
-+++ b/packages/client/ui-input-trigger/src/client/MenuView.tsx
-@@ -134,7 +134,7 @@ export function MenuView({ menu, headers, onPick, onCrumb, onHover, onDismiss, t
-                   shows its raw name — hence the cast past the typed key union. */}
-               {group.showGroupTitle === false || group.items.some(item => item.section !== undefined)
-                 ? null
--                : <div className={css.groupTitle} role="presentation" data-source={group.source}>{t(group.source as MenuKey)}</div>}
-+                : <div className={css.groupTitle} role="presentation" data-source={group.source}>{group.label ?? t(group.source as MenuKey)}</div>}
-               {group.status === 'pending' && group.items.length === 0
-                 ? (
-                   <div role="status" aria-label={t('loading')} data-source={group.source}>
-diff --git a/packages/client/ui-input-trigger/src/core/contract.ts b/packages/client/ui-input-trigger/src/core/contract.ts
-index eab79f1066..856555ca0d 100644
---- a/packages/client/ui-input-trigger/src/core/contract.ts
-+++ b/packages/client/ui-input-trigger/src/core/contract.ts
-@@ -37,6 +37,8 @@ export interface MenuState {
+diff --git a/packages/client/input-trigger/src/core/contract.ts b/packages/client/input-trigger/src/core/contract.ts
+index d77e6c391c..aec076feb0 100644
+--- a/packages/client/input-trigger/src/core/contract.ts
++++ b/packages/client/input-trigger/src/core/contract.ts
+@@ -36,6 +36,8 @@ export interface MenuState {
    readonly generation: number
    readonly groups: readonly {
      readonly source: string
@@ -24,10 +11,10 @@ index eab79f1066..856555ca0d 100644
      /** False when candidate section rows own all visible group labeling. */
      readonly showGroupTitle?: boolean
      readonly status: 'pending' | 'ready'
-diff --git a/packages/client/ui-input-trigger/src/core/menu.ts b/packages/client/ui-input-trigger/src/core/menu.ts
-index 5ce8b009c0..2df8379a46 100644
---- a/packages/client/ui-input-trigger/src/core/menu.ts
-+++ b/packages/client/ui-input-trigger/src/core/menu.ts
+diff --git a/packages/client/input-trigger/src/core/menu.ts b/packages/client/input-trigger/src/core/menu.ts
+index 5a20c1e150..608c321dd7 100644
+--- a/packages/client/input-trigger/src/core/menu.ts
++++ b/packages/client/input-trigger/src/core/menu.ts
 @@ -19,12 +19,13 @@ export const MENU_CLOSED: MenuState = { open: false, hit: null, generation: 0, g
   */
  export function seedGroups(
@@ -43,11 +30,11 @@ index 5ce8b009c0..2df8379a46 100644
        ...(source.showGroupTitle === false ? { showGroupTitle: false } : {}),
        status: 'pending',
        items: [],
-diff --git a/packages/client/ui-input-trigger/src/types.ts b/packages/client/ui-input-trigger/src/types.ts
-index f295855cf3..ad93a30caf 100644
---- a/packages/client/ui-input-trigger/src/types.ts
-+++ b/packages/client/ui-input-trigger/src/types.ts
-@@ -161,6 +161,13 @@ export interface InputTriggerSource {
+diff --git a/packages/client/input-trigger/src/types.ts b/packages/client/input-trigger/src/types.ts
+index 8c70ef1849..de4e6c98ae 100644
+--- a/packages/client/input-trigger/src/types.ts
++++ b/packages/client/input-trigger/src/types.ts
+@@ -273,6 +273,13 @@ export interface InputTriggerSource {
    readonly trigger: TriggerChar
    /** Menu group label; unique per trigger — duplicate registration throws. */
    readonly name: string
@@ -61,3 +48,16 @@ index f295855cf3..ad93a30caf 100644
    /** Menu group display order (lower = higher in the list; default 0). */
    readonly order?: number
    /** Whether the menu renders the source-title row; defaults to true. */
+diff --git a/packages/client/ui-input-trigger/src/client/MenuView.tsx b/packages/client/ui-input-trigger/src/client/MenuView.tsx
+index 230188866b..4ce7445733 100644
+--- a/packages/client/ui-input-trigger/src/client/MenuView.tsx
++++ b/packages/client/ui-input-trigger/src/client/MenuView.tsx
+@@ -134,7 +134,7 @@ export function MenuView({ menu, headers, onPick, onCrumb, onHover, onDismiss, t
+                   shows its raw name — hence the cast past the typed key union. */}
+               {group.showGroupTitle === false || group.items.some(item => item.section !== undefined)
+                 ? null
+-                : <div className={css.groupTitle} role="presentation" data-source={group.source}>{t(group.source as MenuKey)}</div>}
++                : <div className={css.groupTitle} role="presentation" data-source={group.source}>{group.label ?? t(group.source as MenuKey)}</div>}
+               {group.status === 'pending' && group.items.length === 0
+                 ? (
+                   <div role="status" aria-label={t('loading')} data-source={group.source}>

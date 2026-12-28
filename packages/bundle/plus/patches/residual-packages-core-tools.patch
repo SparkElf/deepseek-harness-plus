@@ -186,10 +186,10 @@ index d016fd354d..5c825f4e06 100644
  
  `defineTool()`、注册表模式投影和系统提示组装会保留 `deferLoading: true`。该标记请求延迟加载工具定义，并不意味着存在 `tool-addition` 记录；提供方执行语义的限制见 [LLM 包](../../../packages/llm/llm/README.zh.md#known-limitations-and-deferred-work)。
 diff --git a/packages/core/tools/package.json b/packages/core/tools/package.json
-index cf660a59c2..dfab3aff67 100644
+index bfa0f8bd7e..dd5d477301 100644
 --- a/packages/core/tools/package.json
 +++ b/packages/core/tools/package.json
-@@ -61,6 +61,7 @@
+@@ -66,6 +66,7 @@
      "@deepseek-ai/dsh-session": "workspace:*",
      "@deepseek-ai/dsh-session-store": "workspace:*",
      "@deepseek-ai/dsh-session-projection": "workspace:*",
@@ -642,10 +642,10 @@ index e6416baec4..c60427fd5a 100644
    // name free under the deployment default would collide once a preset mounted one.
    if (name === RUN_CODE_NAME) {
 diff --git a/packages/core/tools/src/index.ts b/packages/core/tools/src/index.ts
-index 8b55bdb323..d2455546ce 100644
+index 7d90d4533e..91c5af837f 100644
 --- a/packages/core/tools/src/index.ts
 +++ b/packages/core/tools/src/index.ts
-@@ -11,11 +11,12 @@ import './events.ts'
+@@ -11,12 +11,13 @@ import './events.ts'
  import { projectToolSchema } from './schema.ts'
  import { RUN_CODE_NAME, ToolCompositionError, ToolNotFoundError } from './contracts.ts'
  import type { ToolDefinition, ToolGuidance, ToolRestriction, ToolExecution, ToolGuard, ToolGuardDenial } from './contracts.ts'
@@ -655,11 +655,12 @@ index 8b55bdb323..d2455546ce 100644
  import type { ToolStep } from './step.ts'
  import { ToolExecutionPipeline } from './pipeline.ts'
  import { executeToolBatch } from './batch.ts'
+ import './types.ts'
 +import { DisclosureCoordinator } from './disclosure.ts'
  
  declare module '@deepseek-ai/dsh-system-prompt' {
    interface AssembleContext {
-@@ -134,6 +135,8 @@ export class ToolsService extends Service implements ToolRegistry {
+@@ -128,6 +129,8 @@ export class ToolsService extends Service implements ToolRegistry {
    private readonly includedRoots = new WeakSet<ToolRegistry>()
    /** Registered tools with guidance by section name; their registrations render the shared section. */
    private readonly guidanceTools = new Map<string, ToolDefinition[]>()
@@ -668,7 +669,7 @@ index 8b55bdb323..d2455546ce 100644
    /** The registrations each scope sees, which every selected root includes. */
    private readonly registrations: ToolSource = {
      get: (name, scope) => this.getRegistration(name, scope),
-@@ -151,6 +154,15 @@ export class ToolsService extends Service implements ToolRegistry {
+@@ -145,6 +148,15 @@ export class ToolsService extends Service implements ToolRegistry {
          knownNames: [...new Set([...declared.map(definition => definition.name), ...this.names(scope).known])],
        }
      })
@@ -684,7 +685,7 @@ index 8b55bdb323..d2455546ce 100644
    }
  
    /**
-@@ -305,21 +317,56 @@ export class ToolsService extends Service implements ToolRegistry {
+@@ -299,21 +311,56 @@ export class ToolsService extends Service implements ToolRegistry {
    private visible(scope: ScopeKey | undefined): Map<string, ToolCandidate> {
      return this.read(() => {
        const layers = this.layers.chainLayers(scope)
@@ -750,7 +751,7 @@ index 8b55bdb323..d2455546ce 100644
    /**
     * Collect the names a scope's contributions can offer before restrictions,
     * including every entry its inclusions offer to any Agent.
-@@ -615,6 +662,7 @@ export * from './registry.ts'
+@@ -609,6 +656,7 @@ export * from './registry.ts'
  export * from './schema.ts'
  export * from './json-schema.ts'
  export * from './presentation.ts'

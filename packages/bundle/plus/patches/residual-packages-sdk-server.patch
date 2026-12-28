@@ -69,7 +69,7 @@ index 66d9faf2ce..634f5b60a5 100644
      runtime: observeRuntime(ctx, rootFiber, processEvents, input),
    })
 diff --git a/packages/sdk/server/src/server.ts b/packages/sdk/server/src/server.ts
-index eb0f331047..0ea4395738 100644
+index 7165a6fdbe..d63315e8ea 100644
 --- a/packages/sdk/server/src/server.ts
 +++ b/packages/sdk/server/src/server.ts
 @@ -125,6 +125,8 @@ function promptTimeZone(requested: string | undefined): string | undefined {

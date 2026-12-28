@@ -1,5 +1,5 @@
 diff --git a/packages/schedule/schedule/src/index.ts b/packages/schedule/schedule/src/index.ts
-index f39103d0a1..23b40c11f4 100644
+index 0867eb598d..0927ea09f5 100644
 --- a/packages/schedule/schedule/src/index.ts
 +++ b/packages/schedule/schedule/src/index.ts
 @@ -173,8 +173,8 @@ function activeSessionTasks(domain: Domain<typeof scheduleDomain>, sessionId: Se
@@ -27,7 +27,7 @@ index f39103d0a1..23b40c11f4 100644
  
  /**
 diff --git a/packages/schedule/schedule/src/runtime.ts b/packages/schedule/schedule/src/runtime.ts
-index 50aa20dceb..ae2d6ffaea 100644
+index 68aa8611d7..2c72674dd0 100644
 --- a/packages/schedule/schedule/src/runtime.ts
 +++ b/packages/schedule/schedule/src/runtime.ts
 @@ -343,6 +343,8 @@ export class ScheduleRuntime {
@@ -110,7 +110,7 @@ index 3e5c93609e..227ca7e978 100644
      default: {
        const unreachable: never = destination
 diff --git a/packages/schedule/schedule/tests/management.spec.ts b/packages/schedule/schedule/tests/management.spec.ts
-index 47ca91a5f7..db05f08f8d 100644
+index 5d4bcb1a12..927439f283 100644
 --- a/packages/schedule/schedule/tests/management.spec.ts
 +++ b/packages/schedule/schedule/tests/management.spec.ts
 @@ -449,6 +449,17 @@ it('retargets any timing kind without converting its authoritative rule', async

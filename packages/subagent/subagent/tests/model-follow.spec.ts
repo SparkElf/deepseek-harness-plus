@@ -76,7 +76,7 @@ async function setup(adapter: LlmAdapter) {
   await ctx.plugin(SubagentSpawn, { providerName: 'spawn' })
   ctx.llm.registerAdapter(['mock'], adapter)
   cleanups.push(async () => { await ctx.fiber.dispose() })
-  const parent = await ctx.agentLoop.create(brandString<SessionId>('parent'), { provider: 'mock', model: 'mock' })
+  const parent = (await ctx.agents.create({ sessionId: brandString<SessionId>('parent'), agentOptions: { provider: 'mock', model: 'mock' } })).agent
   return { ctx, parent }
 }
 

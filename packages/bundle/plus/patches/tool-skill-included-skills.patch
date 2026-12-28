@@ -1,5 +1,5 @@
 diff --git a/packages/skill/tool-skill/src/index.ts b/packages/skill/tool-skill/src/index.ts
-index 4cc0cd4b6a..d4b3c74f30 100644
+index 35a093a36f..64a85c1e5f 100644
 --- a/packages/skill/tool-skill/src/index.ts
 +++ b/packages/skill/tool-skill/src/index.ts
 @@ -7,10 +7,12 @@

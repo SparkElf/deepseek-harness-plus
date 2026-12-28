@@ -1,8 +1,8 @@
 diff --git a/packages/subagent/subagent-fork-in-process/src/index.ts b/packages/subagent/subagent-fork-in-process/src/index.ts
-index c58304035f..d01a632c5e 100644
+index 6caf8e27a0..3773083d68 100644
 --- a/packages/subagent/subagent-fork-in-process/src/index.ts
 +++ b/packages/subagent/subagent-fork-in-process/src/index.ts
-@@ -22,11 +22,17 @@ export const Config: z<Config> = z.object({
+@@ -20,11 +20,17 @@ export const Config: z<Config> = z.object({
    providerName: z.string().default('fork'),
  })
  
@@ -23,10 +23,10 @@ index c58304035f..d01a632c5e 100644
    }
    readonly inheritsParentContext = true
 diff --git a/packages/subagent/subagent-fork-in-process/tests/subagent-fork-in-process.spec.ts b/packages/subagent/subagent-fork-in-process/tests/subagent-fork-in-process.spec.ts
-index a277cf7a9a..42adfc03f9 100644
+index bab12baa53..d68792038d 100644
 --- a/packages/subagent/subagent-fork-in-process/tests/subagent-fork-in-process.spec.ts
 +++ b/packages/subagent/subagent-fork-in-process/tests/subagent-fork-in-process.spec.ts
-@@ -165,7 +165,7 @@ describe('dsh-subagent-fork-in-process', () => {
+@@ -318,7 +318,7 @@ describe('dsh-subagent-fork-in-process', () => {
      const { ctx } = await setup([])
      expect(ctx.subagents.getProvider('fork')!.capabilities).toEqual({
        agentOptions: true,

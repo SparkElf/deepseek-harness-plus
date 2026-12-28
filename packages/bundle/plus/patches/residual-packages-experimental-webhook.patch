@@ -45,7 +45,7 @@ index 47e4f069be..4902134534 100644
      setup: async (agentCtx) => {
        await ctx.agentPresets.mount(agentCtx, preset.id)
 diff --git a/packages/experimental/webhook/src/types.ts b/packages/experimental/webhook/src/types.ts
-index 4415110caf..f2c291d686 100644
+index b2c3a0dece..9d13015372 100644
 --- a/packages/experimental/webhook/src/types.ts
 +++ b/packages/experimental/webhook/src/types.ts
 @@ -54,6 +54,8 @@ export interface WebhookSessionRequest {

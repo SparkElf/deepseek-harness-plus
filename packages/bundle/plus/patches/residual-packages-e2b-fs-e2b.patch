@@ -457,14 +457,14 @@ index 0000000000..654e88b00a
 +}
 diff --git a/packages/e2b/fs-e2b/package.json b/packages/e2b/fs-e2b/package.json
 new file mode 100644
-index 0000000000..da4864c5f5
+index 0000000000..bf062a74ba
 --- /dev/null
 +++ b/packages/e2b/fs-e2b/package.json
 @@ -0,0 +1,47 @@
 +{
 +  "name": "@deepseek-ai/dsh-fs-e2b",
 +  "description": "E2B filesystem implementation for DeepSeek Harness",
-+  "version": "0.4.0-alpha.1",
++  "version": "0.4.0-rc.1",
 +  "publishConfig": {
 +    "access": "public"
 +  },

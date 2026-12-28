@@ -1,5 +1,5 @@
 diff --git a/packages/llm/llm-deepseek/README.md b/packages/llm/llm-deepseek/README.md
-index 94384564f1..bf67adc95a 100644
+index fd8c8c40d6..d9f4d77e39 100644
 --- a/packages/llm/llm-deepseek/README.md
 +++ b/packages/llm/llm-deepseek/README.md
 @@ -108,7 +108,7 @@ Cached ids are scoped by endpoint and credential, refreshed before expiry, inval
@@ -12,7 +12,7 @@ index 94384564f1..bf67adc95a 100644
  ### Dynamic configuration
  
 diff --git a/packages/llm/llm-deepseek/README.zh.md b/packages/llm/llm-deepseek/README.zh.md
-index 651c2e90bf..41d05b16f5 100644
+index c1eb187eed..ef915b75ec 100644
 --- a/packages/llm/llm-deepseek/README.zh.md
 +++ b/packages/llm/llm-deepseek/README.zh.md
 @@ -108,7 +108,7 @@ Messages 和 Files 通过 `x-dsh-auth-token` 发送 DSH 账号 token，不加 Be
@@ -65,7 +65,7 @@ index dfbdf5ce01..85e80afc39 100644
        const route = `${provider}/${model}`
        if (omittedRoutes.has(route)) return
 diff --git a/packages/llm/llm-deepseek/src/types.ts b/packages/llm/llm-deepseek/src/types.ts
-index 5718121bca..ba61f0741c 100644
+index be339cb9c7..11c2d18c87 100644
 --- a/packages/llm/llm-deepseek/src/types.ts
 +++ b/packages/llm/llm-deepseek/src/types.ts
 @@ -112,6 +112,8 @@ export interface DeepSeekRequestAuth {

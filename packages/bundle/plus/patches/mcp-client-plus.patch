@@ -102,7 +102,7 @@ index bcd2b1dd77..3cf3cf6abd 100644
  #### Token 影响
  
 diff --git a/packages/mcp/mcp-client/package.json b/packages/mcp/mcp-client/package.json
-index e63ae3135d..dd06649468 100644
+index 5baf29d1ba..df95e3e44f 100644
 --- a/packages/mcp/mcp-client/package.json
 +++ b/packages/mcp/mcp-client/package.json
 @@ -59,9 +59,11 @@

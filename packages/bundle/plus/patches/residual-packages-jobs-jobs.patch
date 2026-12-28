@@ -1,5 +1,5 @@
 diff --git a/packages/jobs/jobs/README.md b/packages/jobs/jobs/README.md
-index 0cc0ae1399..688f7bcd8a 100644
+index 865c9ceba4..e11fc5bfc5 100644
 --- a/packages/jobs/jobs/README.md
 +++ b/packages/jobs/jobs/README.md
 @@ -33,7 +33,7 @@ A producer registers work with a kind and a one-line label; the registry returns
@@ -12,7 +12,7 @@ index 0cc0ae1399..688f7bcd8a 100644
  ### The ownership boundary
  
 diff --git a/packages/jobs/jobs/README.zh.md b/packages/jobs/jobs/README.zh.md
-index c613899af3..1724e47fc9 100644
+index b6c2761ed4..92a348dcc4 100644
 --- a/packages/jobs/jobs/README.zh.md
 +++ b/packages/jobs/jobs/README.zh.md
 @@ -33,7 +33,7 @@ kind: "package-reference"

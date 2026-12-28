@@ -8,14 +8,13 @@ import type { Context } from '@deepseek-ai/cordis'
 import { HarnessError } from '@deepseek-ai/dsh-llm'
 import { SessionSeq } from '@deepseek-ai/dsh-session'
 import type { SessionId } from '@deepseek-ai/dsh-session'
+import { SessionQueryError, type SessionRecord, type SessionResultFilter } from '@deepseek-ai/dsh-session-query'
 import {
-  SessionQueryError,
-  type SessionEventSearchPage,
-  type SessionEventSurface,
-  type SessionRecord,
-  type SessionResultFilter,
-  type SessionSearchCursor,
-} from '@deepseek-ai/dsh-session-query'
+  SessionSearchError,
+  type SessionSearchField,
+  type SessionSearchService,
+  type SessionSearchSessionHit,
+} from '@deepseek-ai/dsh-session-search'
 import type { ToolRunContext } from '@deepseek-ai/dsh-tools'
 import { toolInput } from './input.ts'
 import { presentation } from './presentation.ts'
@@ -27,12 +26,11 @@ type SessionSearchArgs = Parameters<typeof toolInput.buildSessionFilters>[0]
 interface EventSearchArgs {
   session_id?: string
   query: string
+  fields?: SessionSearchField[]
   seq_from?: number
   seq_to?: number
   time_from?: string
   time_to?: string
-  event_types?: string[]
-  surfaces?: SessionEventSurface[]
 }
 
 interface SessionTargetArgs {
@@ -51,7 +49,44 @@ interface EventReadArgs extends EventTargetArgs {
 interface SearchCollection<T> {
   readonly items: T[]
   readonly capped: boolean
-  readonly warning?: string | undefined
+  readonly complete: boolean
+}
+
+/** A time range the index can answer: stored times are non-negative, so a negative upper bound matches nothing. */
+function storedTimeRange(range: { from?: number; to?: number } | undefined): { from?: number; to?: number } | null | undefined {
+  if (range === undefined) return undefined
+  if (range.to !== undefined && range.to < 0) return null
+  return {
+    ...range.from === undefined || range.from < 0 ? {} : { from: range.from },
+    ...range.to === undefined ? {} : { to: range.to },
+  }
+}
+
+function searchService(ctx: Context): SessionSearchService {
+  const service = ctx.get('sessionSearch')
+  if (service === undefined || !service.capabilities().enabled) {
+    throw new SessionSearchError('session search is unavailable in this deployment', 'SESSION_SEARCH_DISABLED')
+  }
+  return service
+}
+
+/**
+ * The requested fields this deployment indexes. A provider ignores unindexed fields, and a request for none but
+ * unindexed fields would otherwise read as "no matches"; it fails here naming the fields the model can use.
+ * @param ctx - tool context; an absent or disabled service leaves the request for the service boundary to report.
+ * @param fields - fields the model asked for, or none for the provider's defaults.
+ * @returns the indexed subset, or `undefined` for the provider's defaults.
+ */
+function indexedFields(ctx: Context, fields: readonly SessionSearchField[] | undefined): readonly SessionSearchField[] | undefined {
+  const service = ctx.get('sessionSearch')
+  if (fields === undefined || service === undefined || !service.capabilities().enabled) return fields
+  const indexed = service.capabilities().indexedFields
+  const kept = fields.filter(field => indexed.includes(field))
+  if (kept.length > 0) return kept
+  throw new HarnessError(
+    `none of the requested fields is indexed in this deployment; indexed fields: ${indexed.join(', ')}`,
+    'SESSION_SEARCH_INVALID_FILTER',
+  )
 }
 
 async function executeSessionSearch(
@@ -71,48 +106,47 @@ async function executeSessionSearch(
   }
   const query = toolInput.normalizeQuery(args.query)
   const sessionFilters = toolInput.buildSessionFilters(args)
+  const fields = indexedFields(ctx, sessionFilters.fields)
   const eventFilters = toolInput.buildEventFilters({
     seqFrom: args.event_seq_from,
     seqTo: args.event_seq_to,
     timeFrom: args.event_time_from,
     timeTo: args.event_time_to,
-    eventTypes: args.event_types,
-    surfaces: args.event_surfaces,
   })
-  if (!await pushAuthorizedParentFilter(ctx, caller, args, sessionFilters, exec.signal)) {
-    return presentation.formatEmptySessionSearch()
+  let parentSessions: Array<SessionId | null> | undefined
+  const requestedParentIds = toolInput.materializeParentSessionIds(args.parent_session_ids)
+  if (requestedParentIds !== undefined || args.include_root_sessions === true) {
+    const authorizedParentIds = requestedParentIds === undefined
+      ? new Set<SessionId>()
+      : await workspaceAccess.authorizeSessionIds(ctx, caller, requestedParentIds, exec.signal)
+    parentSessions = requestedParentIds?.filter(id => authorizedParentIds.has(id)) ?? []
+    if (args.include_root_sessions === true) parentSessions.push(null)
+    if (parentSessions.length === 0) return presentation.formatEmptySessionSearch()
   }
-  sessionFilters.push({ kind: 'cwd', values: [cwd] })
-  // An active caller or background subagent can bump the corpus generation between
-  // pages while collectPages advances an internal cursor; retry from scratch up to
-  // two extra times before surfacing SESSION_QUERY_STALE_CURSOR.
-  const collected = await collectPagesWithStaleRetry(
-    maxResults,
-    exec.signal,
-    cursor => serviceBoundary.call(ctx, exec.signal, 'session search', () =>
-      ctx.sessionQuery.searchSessions({
-        query,
-        sessionFilters,
-        eventFilters,
-        // Fetch the whole result bound in one reconcile instead of one reconcile per
-        // 20-row page; the provider caps a page at its maxLimit (100).
-        limit: Math.min(maxResults, 100),
-        ...cursor === undefined ? {} : { cursor },
-      }, { signal: exec.signal })),
-    hit => hit.header.id !== caller.id && workspaceAccess.recordAuthorized(hit, caller),
-  )
-
-  const parentIds = collected.items
-    .map(hit => hit.header.parentSession)
-    .filter((id): id is SessionId => id !== undefined)
-  const authorizedParents = await workspaceAccess.authorizeSessionIds(ctx, caller, parentIds, exec.signal)
-  const titles = await workspaceAccess.readTitles(
-    ctx,
-    caller,
-    collected.items.map(hit => hit.header.id),
-    exec.signal,
-  )
-  return presentation.formatSessionSearch(collected, titles, authorizedParents)
+  const createdAt = storedTimeRange(sessionFilters.createdAt)
+  const eventTime = storedTimeRange(eventFilters.time)
+  if (createdAt === null || eventTime === null) return presentation.formatEmptySessionSearch()
+  const result = await serviceBoundary.call(ctx, exec.signal, 'session search', async () => {
+    const service = searchService(ctx)
+    return service.search({
+      query,
+      scope: { kind: 'workspace', paths: [cwd] },
+      excludeSessionIds: [caller.id],
+      limit: Math.min(maxResults, service.capabilities().maxLimit),
+      ...sessionFilters.includeSessionIds === undefined ? {} : { includeSessionIds: sessionFilters.includeSessionIds },
+      ...fields === undefined ? {} : { fields },
+      ...parentSessions === undefined ? {} : { parentSessions },
+      ...createdAt === undefined ? {} : { createdAt },
+      ...eventTime === undefined ? {} : { eventTime },
+      ...eventFilters.seq === undefined ? {} : { eventSeq: eventFilters.seq },
+    }, { signal: exec.signal })
+  })
+  // The index can lag a Session's current header; render only hits the current metadata keeps in this workspace.
+  const ids = result.items.flatMap(hit => hit.parentSession === undefined ? [hit.sessionId] : [hit.sessionId, hit.parentSession])
+  const authorized = await workspaceAccess.authorizeSessionIds(ctx, caller, ids, exec.signal)
+  const items = result.items.filter(hit => authorized.has(hit.sessionId))
+  const collected: SearchCollection<SessionSearchSessionHit> = { items, capped: result.hasMore, complete: result.complete }
+  return presentation.formatSessionSearch(collected, authorized)
 }
 
 /** Default number of recent sessions returned when `session_search` omits the query. */
@@ -146,12 +180,17 @@ async function executeRecentSessions(
     created_at_from: args.created_at_from ?? new Date(now - RECENT_WINDOW_MS).toISOString(),
     created_at_to: args.created_at_to ?? new Date(now).toISOString(),
   })
-  if (!await pushAuthorizedParentFilter(ctx, caller, args, sessionFilters, exec.signal)) {
+  const parentValues = await authorizedParentValues(ctx, caller, args, exec.signal)
+  if (parentValues === null) {
     return presentation.formatEmptySessionSearch()
   }
-  sessionFilters.push({ kind: 'cwd', values: [cwd] })
+  const filters: SessionResultFilter[] = []
+  if (sessionFilters.includeSessionIds !== undefined) filters.push({ kind: 'id', values: sessionFilters.includeSessionIds })
+  if (sessionFilters.createdAt !== undefined) filters.push({ kind: 'created-at', ...sessionFilters.createdAt })
+  if (parentValues !== undefined) filters.push({ kind: 'parent', values: parentValues })
+  filters.push({ kind: 'cwd', values: [cwd] })
   const records = await serviceBoundary.call(ctx, exec.signal, 'recent sessions', () =>
-    ctx.sessionQuery.filterSessions(sessionFilters, exec.signal))
+    ctx.sessionQuery.filterSessions(filters, exec.signal))
   const visible = records.filter(record => record.header.id !== caller.id && workspaceAccess.recordAuthorized(record, caller))
   const items = visible.slice(0, limit)
   const parentIds = items
@@ -159,7 +198,11 @@ async function executeRecentSessions(
     .filter((id): id is SessionId => id !== undefined)
   const authorizedParents = await workspaceAccess.authorizeSessionIds(ctx, caller, parentIds, exec.signal)
   const titles = await workspaceAccess.readTitles(ctx, caller, items.map(record => record.header.id), exec.signal)
-  return presentation.formatRecentSessions({ items, capped: visible.length > limit }, titles, authorizedParents)
+  return presentation.formatRecentSessions(
+    { items, capped: visible.length > limit, complete: true },
+    titles,
+    authorizedParents,
+  )
 }
 
 /** Validate and bound the model-supplied recent-sessions limit; default 20, never above the deployment cap. */
@@ -172,27 +215,25 @@ function resolveRecentLimit(value: number | undefined, maxResults: number): numb
 }
 
 /**
- * Append the authorized parent filter shared by both search modes. Returns false when
- * the caller requested parents but none is authorized, so the operation answers empty.
+ * Resolve the authorized parent values shared by both search modes. Returns
+ * `undefined` without a parent filter, `null` when parents were requested but
+ * none is authorized, and the authorized values otherwise.
  */
-async function pushAuthorizedParentFilter(
+async function authorizedParentValues(
   ctx: Context,
   caller: ReturnType<typeof workspaceAccess.callerOf>,
   args: { parent_session_ids?: string[]; include_root_sessions?: boolean },
-  sessionFilters: SessionResultFilter[],
   signal: AbortSignal,
-): Promise<boolean> {
+): Promise<Array<SessionId | null> | null | undefined> {
   const requestedParentIds = toolInput.materializeParentSessionIds(args.parent_session_ids)
-  if (requestedParentIds === undefined && args.include_root_sessions !== true) return true
+  if (requestedParentIds === undefined && args.include_root_sessions !== true) return undefined
   const authorizedParentIds = requestedParentIds === undefined
     ? new Set<SessionId>()
     : await workspaceAccess.authorizeSessionIds(ctx, caller, requestedParentIds, signal)
   const parentValues: Array<SessionId | null> = requestedParentIds
     ?.filter(id => authorizedParentIds.has(id)) ?? []
   if (args.include_root_sessions === true) parentValues.push(null)
-  if (parentValues.length === 0) return false
-  sessionFilters.push({ kind: 'parent', values: parentValues })
-  return true
+  return parentValues.length === 0 ? null : parentValues
 }
 
 async function executeEventSearch(
@@ -205,6 +246,7 @@ async function executeEventSearch(
   const sessionId = workspaceAccess.targetId(args, caller)
   await workspaceAccess.authorizeTarget(ctx, caller, sessionId, exec.signal)
   const query = toolInput.normalizeQuery(args.query)
+  const fields = indexedFields(ctx, toolInput.searchFields(args.fields))
   const range = toolInput.sequenceRange(args.seq_from, args.seq_to)
   if (sessionId === caller.id) {
     const stepStartSeq = caller.boundary.lastStepStartSeq
@@ -214,36 +256,32 @@ async function executeEventSearch(
   }
   const title = await workspaceAccess.readTitle(ctx, caller, sessionId, exec.signal)
   if (range.from !== undefined && range.to !== undefined && range.from > range.to) {
-    return presentation.formatEventSearch(sessionId, title, { items: [], capped: false })
+    return presentation.formatEventSearch(sessionId, title, { items: [], capped: false, complete: true })
   }
   const filters = toolInput.buildEventFilters({
     seqFrom: range.from,
     seqTo: range.to,
     timeFrom: args.time_from,
     timeTo: args.time_to,
-    eventTypes: args.event_types,
-    surfaces: args.surfaces,
   })
-  const collected = await collectPagesWithStaleRetry(
-    maxResults,
-    exec.signal,
-    async (cursor): Promise<SessionEventSearchPage> => {
-      const page = await serviceBoundary.call(ctx, exec.signal, 'event search', () =>
-        ctx.sessionQuery.searchEvents({
-          sessionId,
-          query,
-          filters,
-          limit: Math.min(maxResults, 100),
-          ...cursor === undefined ? {} : { cursor },
-        }, { signal: exec.signal }))
-      workspaceAccess.assertObservedTargetAuthorized(caller, sessionId, page.session)
-      return page
-    },
-    () => true,
-  )
-  return presentation.formatEventSearch(sessionId, title, collected)
+  const time = storedTimeRange(filters.time)
+  if (time === null) return presentation.formatEventSearch(sessionId, title, { items: [], capped: false, complete: true })
+  const result = await serviceBoundary.call(ctx, exec.signal, 'event search', async () => {
+    const service = searchService(ctx)
+    return service.searchSession({
+      sessionId,
+      query,
+      limit: Math.min(maxResults, service.capabilities().maxLimit),
+      ...fields === undefined ? {} : { fields },
+      ...filters.seq === undefined ? {} : { seq: filters.seq },
+      ...time === undefined ? {} : { time },
+    }, { signal: exec.signal })
+  })
+  if (result.sessionId !== sessionId || (sessionId !== caller.id && result.cwd !== caller.header.cwd)) {
+    throw serviceBoundary.unauthorizedTarget()
+  }
+  return presentation.formatEventSearch(sessionId, title, { items: [...result.items], capped: result.hasMore, complete: result.complete })
 }
-
 async function executeSessionTrace(
   ctx: Context,
   args: SessionTargetArgs,
@@ -317,67 +355,7 @@ async function executeEventRead(
   return presentation.formatEventRead(sessionId, title, window)
 }
 
-const MAX_STALE_CURSOR_RETRIES = 2
-
-type SearchPageRequest<T> = (cursor?: SessionSearchCursor) => Promise<{
-  readonly items: readonly T[]
-  readonly nextCursor?: SessionSearchCursor
-  readonly warning?: string | undefined
-}>
-
-async function collectPagesWithStaleRetry<T>(
-  maxResults: number,
-  signal: AbortSignal,
-  request: SearchPageRequest<T>,
-  accept: (item: T) => boolean,
-): Promise<SearchCollection<T>> {
-  for (let attempt = 0; ; attempt += 1) {
-    try {
-      return await collectPages(maxResults, signal, request, accept)
-    } catch (error) {
-      if (error instanceof SessionQueryError && error.code === 'SESSION_QUERY_STALE_CURSOR' && attempt < MAX_STALE_CURSOR_RETRIES) {
-        continue
-      }
-      throw error
-    }
-  }
-}
-
-async function collectPages<T>(
-  maxResults: number,
-  signal: AbortSignal,
-  request: SearchPageRequest<T>,
-  accept: (item: T) => boolean,
-): Promise<SearchCollection<T>> {
-  const items: T[] = []
-  const seen = new Set<SessionSearchCursor>()
-  let cursor: SessionSearchCursor | undefined
-  let warning: string | undefined
-  while (true) {
-    signal.throwIfAborted()
-    const page = await request(cursor)
-    signal.throwIfAborted()
-    warning ??= page.warning
-    for (const item of page.items) {
-      if (!accept(item)) continue
-      if (items.length === maxResults) {
-        return { items, capped: true, warning }
-      }
-      items.push(item)
-    }
-    if (page.nextCursor === undefined) return { items, capped: false, warning }
-    if (seen.has(page.nextCursor)) {
-      throw new SessionQueryError(
-        'session-search provider repeated a continuation cursor',
-        'SESSION_QUERY_INVALID_CURSOR',
-      )
-    }
-    seen.add(page.nextCursor)
-    cursor = page.nextCursor
-  }
-}
-
-/** Five model-facing session-query operation implementations. */
+/** Five model-facing session-query operation implementations; the two searches use `ctx.sessionSearch`. */
 export const operations = {
   executeSessionSearch,
   executeEventSearch,

@@ -16,19 +16,13 @@ import type { ToolCandidate, ToolSource } from './entries.ts'
 import type { ToolStep } from './step.ts'
 import { ToolExecutionPipeline } from './pipeline.ts'
 import { executeToolBatch } from './batch.ts'
+import './types.ts'
 import { DisclosureCoordinator } from './disclosure.ts'
 
 declare module '@deepseek-ai/dsh-system-prompt' {
   interface AssembleContext {
     /** Model step whose declared entries the assembly lists; absent when inspecting the root's current entries. */
     toolStep?: ToolStep
-  }
-}
-
-declare module '@deepseek-ai/dsh-llm' {
-  interface MessageSourceMap {
-    /** Tool availability changes supplied by the tool registry. */
-    'tool-registry': { kind: 'tool-registry' }
   }
 }
 

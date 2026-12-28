@@ -1,5 +1,5 @@
 diff --git a/packages/client/ui-sidebar-documentpreview/README.md b/packages/client/ui-sidebar-documentpreview/README.md
-index 71c37ebc22..d7c309561b 100644
+index dd4f3670d3..165dfdb201 100644
 --- a/packages/client/ui-sidebar-documentpreview/README.md
 +++ b/packages/client/ui-sidebar-documentpreview/README.md
 @@ -114,8 +114,9 @@ The [Web bundle](../../bundle/web-app/README.md) mounts this package as `ui-side
@@ -14,7 +14,7 @@ index 71c37ebc22..d7c309561b 100644
  Background requests leave the final pending-request and reader slots available for foreground work; setting either limit to one rejects background reads. Renderer replacement restarts generation discovery and authorization once. Another replacement during that retry reports the localized busy message.
  
 diff --git a/packages/client/ui-sidebar-documentpreview/README.zh.md b/packages/client/ui-sidebar-documentpreview/README.zh.md
-index 4a11603657..9a79b51749 100644
+index 5bcee23535..166d91da9c 100644
 --- a/packages/client/ui-sidebar-documentpreview/README.zh.md
 +++ b/packages/client/ui-sidebar-documentpreview/README.zh.md
 @@ -114,8 +114,9 @@ CSV 和 TSV 默认使用表格查看器，也可选择纯文本；CSV 还可选
@@ -573,13 +573,13 @@ index 0000000000..768b9a16e5
 +  return { nodes, edges }
 +}
 diff --git a/packages/client/ui-sidebar-documentpreview/src/client/office/index.ts b/packages/client/ui-sidebar-documentpreview/src/client/office/index.ts
-index b9137e2496..8a2fda1ff9 100644
+index d4914b0594..49454b6e39 100644
 --- a/packages/client/ui-sidebar-documentpreview/src/client/office/index.ts
 +++ b/packages/client/ui-sidebar-documentpreview/src/client/office/index.ts
-@@ -120,11 +120,22 @@ export function apply(ctx: Context, config: OfficeLimits): void {
-     let cache = createCache()
-     const retired = new Set<Promise<void>>()
+@@ -123,11 +123,22 @@ export function apply(ctx: Context, config: OfficeLimits): void {
      read = async (file, signal) => {
+       // Conversion is local only, and cache keys omit the host, so a remote target must not reach the cache.
+       if (file.hostId !== undefined) return unavailable(file, signal)
 -      const result = await cache.read(file, signal)
 -      if (!result.ok && (result.error.code === 'gateway/invocation-unavailable' || result.error.code === 'gateway/service-unavailable')) {
 -        throw new Error(t('unavailable'), { cause: result.error })
@@ -739,10 +739,10 @@ index 0000000000..9d03ee1377
 +  })
 +})
 diff --git a/packages/client/ui-sidebar-documentpreview/tests/office-registration.client.spec.ts b/packages/client/ui-sidebar-documentpreview/tests/office-registration.client.spec.ts
-index 145e8298df..36e4e9f6f4 100644
+index b6635da0c0..42ba0a128a 100644
 --- a/packages/client/ui-sidebar-documentpreview/tests/office-registration.client.spec.ts
 +++ b/packages/client/ui-sidebar-documentpreview/tests/office-registration.client.spec.ts
-@@ -252,6 +252,37 @@ it('cancels the Host request on disposal and waits for its completion', async ()
+@@ -258,6 +258,37 @@ it('cancels the Host request on disposal and waits for its completion', async ()
    } finally { completed.resolve(converted); await closing }
  })
  

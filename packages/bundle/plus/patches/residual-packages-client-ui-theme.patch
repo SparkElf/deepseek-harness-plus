@@ -1,20 +1,5 @@
-diff --git a/packages/client/ui-theme/README.i18n.yaml b/packages/client/ui-theme/README.i18n.yaml
-index 02a66a32a5..cb04c06a76 100644
---- a/packages/client/ui-theme/README.i18n.yaml
-+++ b/packages/client/ui-theme/README.i18n.yaml
-@@ -33,8 +33,8 @@
-   en: 875bd262240187c1
-   zh: 32ffb98f502ed042
- /deepseek-ai-dsh-client-ui-theme/understand-the-implementation/stylesheets:
--  en: ff67547e56d96a0b
--  zh: 9f6002ee52a5a833
-+  en: f39463b2b8f79391
-+  zh: 263bf98df649910b
- /deepseek-ai-dsh-client-ui-theme/understand-the-implementation/scrollbar-rebinding:
-   en: 3448f0857e398018
-   zh: 0b5078286134b8e9
 diff --git a/packages/client/ui-theme/README.md b/packages/client/ui-theme/README.md
-index 878771a2e1..b7c72481a3 100644
+index 84fa3411ca..7aaeea0cfc 100644
 --- a/packages/client/ui-theme/README.md
 +++ b/packages/client/ui-theme/README.md
 @@ -65,7 +65,7 @@ The service owns theme, font-size, and font-family state and publishes snapshots
@@ -27,7 +12,7 @@ index 878771a2e1..b7c72481a3 100644
  `src/styles/` holds eight sheets imported in order by ui-theme's dynamic client entry: `base.css`, `corner-shape.css`, `design-platform.css`, `focus.css`, `onboarding.css`, `scrollbar.css`, `gradient-shadow-text.css`, and `shiki.css`. The client bundle compiles and injects them as plugin-owned global styles, so unload and HMR remove them with ui-theme. `scrollbar.css` consumes the `--dsw-alias-scrollbar-*` tokens and must follow `design-platform.css`, which declares them. Status marks use their own semantic state tokens; `--dsw-alias-state-done-primary` marks finished work, such as a merged change request, with violet-600 in the light palette and violet-400 in the dark palette. `--dsw-alias-bg-document-selection` uses blue-500 at 40% opacity in both themes for selections over original document colors. `--dsw-alias-bg-presentation-stage` uses neutral-1000 (`rgb(0, 0, 0)`) in both themes for an opaque black slideshow stage. `design-platform.css` also owns the code-diff fill aliases and their static alpha palette entries, plus the `--dsw-alias-file-diff-*` code, gutter, and marker palette for file comparisons; `shiki.css` owns syntax colors.
  
 diff --git a/packages/client/ui-theme/README.zh.md b/packages/client/ui-theme/README.zh.md
-index d112aff16b..a5b0c35a2a 100644
+index 602b5b4a43..843eb59576 100644
 --- a/packages/client/ui-theme/README.zh.md
 +++ b/packages/client/ui-theme/README.zh.md
 @@ -65,7 +65,7 @@ Desktop 的固定快捷键 `Cmd`/`Ctrl` + `+`（或 `=`）和 `Cmd`/`Ctrl` + `-`

@@ -1,5 +1,5 @@
 diff --git a/packages/client/ui-conversation/README.md b/packages/client/ui-conversation/README.md
-index 7a9f35faba..618ed288ad 100644
+index e7aa26a5ee..6043430906 100644
 --- a/packages/client/ui-conversation/README.md
 +++ b/packages/client/ui-conversation/README.md
 @@ -50,7 +50,7 @@ Location lookup indexes Steps by Turn and Step number, so a non-boundary append
@@ -12,7 +12,7 @@ index 7a9f35faba..618ed288ad 100644
  Group registration rejects a missing View target. Removing an already registered View Definition pauses its grouping and clears its published results without removing the Group Definition; registering that View again rebuilds from the current loaded timeline through the existing replacement flow. Switching View tabs does not remove a View Definition.
  
 diff --git a/packages/client/ui-conversation/README.zh.md b/packages/client/ui-conversation/README.zh.md
-index e9b7902eb4..2f4c16ab81 100644
+index 4f9ee88963..04deda38f1 100644
 --- a/packages/client/ui-conversation/README.zh.md
 +++ b/packages/client/ui-conversation/README.zh.md
 @@ -50,7 +50,7 @@ Location 查询按 Turn 和 Step 编号索引 Step，因此非边界 append 不
@@ -38,10 +38,10 @@ index 0a49153da6..37688b8708 100644
  
  /** Immutable occurrence and delivery intent carried by one composer attempt. */
 diff --git a/packages/client/ui-conversation/src/client/input/hub.ts b/packages/client/ui-conversation/src/client/input/hub.ts
-index d0907f90ac..dc42763a7e 100644
+index 0b56a4c7ec..b74f13ef6f 100644
 --- a/packages/client/ui-conversation/src/client/input/hub.ts
 +++ b/packages/client/ui-conversation/src/client/input/hub.ts
-@@ -161,6 +161,7 @@ export class InputHub implements SessionInputResolver {
+@@ -150,6 +150,7 @@ export class InputHub implements SessionInputResolver {
          const plan = session.projections.faceOf('plan').getSnapshot() as PlanProjection | undefined
          const goal = session.projections.faceOf('goal').getSnapshot() as GoalProjection | null | undefined
          const agentPreset = session.projections.faceOf('agentPreset').getSnapshot()
@@ -49,7 +49,7 @@ index d0907f90ac..dc42763a7e 100644
          const selection = model?.next ?? model?.lastUsed
          return Object.freeze({
            ...state.blank ? {} : { sessionId: state.sessionId },
-@@ -172,6 +173,7 @@ export class InputHub implements SessionInputResolver {
+@@ -161,6 +162,7 @@ export class InputHub implements SessionInputResolver {
            running: state.running,
            newSession: state.blank,
            ...typeof agentPreset === 'string' ? { agentPreset } : {},
