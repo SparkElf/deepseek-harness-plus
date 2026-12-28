@@ -1,5 +1,5 @@
 diff --git a/packages/client/ui-workspace/README.md b/packages/client/ui-workspace/README.md
-index bc030963f0..9b4e09db37 100644
+index 8499608ba0..65053bae3f 100644
 --- a/packages/client/ui-workspace/README.md
 +++ b/packages/client/ui-workspace/README.md
 @@ -96,7 +96,7 @@ Session rows render the runtime's live `pendingInteraction` classification: appr
@@ -21,7 +21,7 @@ index bc030963f0..9b4e09db37 100644
  <a id="model-experience"></a>
  ## Model Experience
 diff --git a/packages/client/ui-workspace/README.zh.md b/packages/client/ui-workspace/README.zh.md
-index 29e6447575..cd072829eb 100644
+index 103eb7ebb4..1d3e0f04a2 100644
 --- a/packages/client/ui-workspace/README.zh.md
 +++ b/packages/client/ui-workspace/README.zh.md
 @@ -96,7 +96,7 @@ Session 行渲染运行时的实时 `pendingInteraction` 分类：审批显示**
@@ -43,7 +43,7 @@ index 29e6447575..cd072829eb 100644
  <a id="model-experience"></a>
  ## 模型体验
 diff --git a/packages/client/ui-workspace/src/client/contract/slots.ts b/packages/client/ui-workspace/src/client/contract/slots.ts
-index 66f455f26c..7c0c456560 100644
+index 27026cd785..390ac8b1ae 100644
 --- a/packages/client/ui-workspace/src/client/contract/slots.ts
 +++ b/packages/client/ui-workspace/src/client/contract/slots.ts
 @@ -129,6 +129,20 @@ export interface SessionRowTrailingOwnerProps {
@@ -90,7 +90,7 @@ index 66f455f26c..7c0c456560 100644
       * Non-interactive icons after the row's time label, before its pin marker,
       * in ascending `order`. On hover-capable devices, hidden while the row is
 diff --git a/packages/client/ui-workspace/src/client/index.ts b/packages/client/ui-workspace/src/client/index.ts
-index bfd33376c4..306a28a8c8 100644
+index bd6a8798e6..d81d9b7801 100644
 --- a/packages/client/ui-workspace/src/client/index.ts
 +++ b/packages/client/ui-workspace/src/client/index.ts
 @@ -99,6 +99,18 @@ declare module '@deepseek-ai/cordis' {
@@ -112,7 +112,7 @@ index bfd33376c4..306a28a8c8 100644
    }
  }
  
-@@ -273,6 +285,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
+@@ -269,6 +281,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
          const activity = activeSessionRefusal(reason)
          if (activity === undefined) {
            console.warn('session archive rejected:', reason)
@@ -120,7 +120,7 @@ index bfd33376c4..306a28a8c8 100644
            return
          }
          const displayTitle = sessions.list.getSnapshot().byId[sessionId]?.displayTitle ?? sessionId
-@@ -387,6 +400,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
+@@ -383,6 +396,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
          notify({ kind: 'workspaceSessionsActive', count: failure.details.sessions.length })
          return
        }
@@ -128,7 +128,7 @@ index bfd33376c4..306a28a8c8 100644
        console.warn('workspace sessions archive rejected:', reason)
        notify({ kind: 'workspaceSessionsArchiveFailed' })
      })
-@@ -440,6 +454,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
+@@ -438,6 +452,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
          'sidebar.workspaces.header.action': { kind: 'list', scope: 'root' },
          'sidebar.workspaces.session.row.action': { kind: 'list', scope: 'root' },
          'sidebar.session.row.leading': { kind: 'list', scope: 'root', inline: true },
@@ -137,10 +137,10 @@ index bfd33376c4..306a28a8c8 100644
          'sidebar.session.row.hover': { kind: 'list', scope: 'root' },
        },
 diff --git a/packages/client/ui-workspace/src/client/rows/Rows.module.css b/packages/client/ui-workspace/src/client/rows/Rows.module.css
-index 337de85a04..d300004d1a 100644
+index aa8c8ae346..c16abba72b 100644
 --- a/packages/client/ui-workspace/src/client/rows/Rows.module.css
 +++ b/packages/client/ui-workspace/src/client/rows/Rows.module.css
-@@ -125,6 +125,15 @@
+@@ -134,6 +134,15 @@
    gap: 0;
  }
  
@@ -156,7 +156,7 @@ index 337de85a04..d300004d1a 100644
  .sessionRow .title {
    margin: 0 12px 0 var(--dsh-sidebar-label-gap);
  }
-@@ -137,6 +146,103 @@
+@@ -146,6 +155,103 @@
    align-items: center;
    justify-content: center;
    color: var(--dsw-alias-label-tertiary);
@@ -260,7 +260,7 @@ index 337de85a04..d300004d1a 100644
  }
  
  .visuallyHidden {
-@@ -486,4 +592,10 @@
+@@ -495,4 +601,10 @@
      animation: none;
      transition: none;
    }
@@ -272,7 +272,7 @@ index 337de85a04..d300004d1a 100644
 +  }
  }
 diff --git a/packages/client/ui-workspace/src/client/rows/Rows.tsx b/packages/client/ui-workspace/src/client/rows/Rows.tsx
-index 3123272f13..663c80d946 100644
+index 31b1055383..40370fd9b8 100644
 --- a/packages/client/ui-workspace/src/client/rows/Rows.tsx
 +++ b/packages/client/ui-workspace/src/client/rows/Rows.tsx
 @@ -44,6 +44,7 @@ type RowRenderSlots = PropsRenderSlots<
@@ -283,7 +283,7 @@ index 3123272f13..663c80d946 100644
    | 'sidebar.session.row.hover'
  >['renderSlot']
  
-@@ -484,12 +485,15 @@ export function SearchResultItem({
+@@ -414,12 +415,15 @@ export function SessionHoverContent({ node, cwd, now, renderSlot, t }: {
  }
  
  /**
@@ -305,7 +305,7 @@ index 3123272f13..663c80d946 100644
   * The row accepts Tab focus and opens with unmodified Enter or Space; descendant controls
   * handle their own activation without opening the row.
   * @param props.node - derived session node.
-@@ -534,6 +538,7 @@ export function SessionNodeItem({
+@@ -464,6 +468,7 @@ export function SessionNodeItem({
    | 'sidebar.workspaces.session.row.action'
    | 'sidebar.session.row.trailing'
    | 'sidebar.session.row.leading'
@@ -313,7 +313,7 @@ index 3123272f13..663c80d946 100644
    | 'sidebar.session.row.hover'
  >) {
    const { getTriggerProps } = useContextMenu()
-@@ -632,15 +637,32 @@ export function SessionNodeItem({
+@@ -562,15 +567,32 @@ export function SessionNodeItem({
            drag.drop(rowHalf(e))
          }}
      >
@@ -355,10 +355,10 @@ index 3123272f13..663c80d946 100644
        <MarqueeText
          ref={titleRef}
 diff --git a/packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx b/packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx
-index 057a701196..55f04ed08d 100644
+index e735db8625..8eab7875d7 100644
 --- a/packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx
 +++ b/packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx
-@@ -252,6 +252,7 @@ type SessionTreeProps = Pick<
+@@ -249,6 +249,7 @@ type SessionTreeProps = Pick<
    | 'sidebar.workspaces.session.row.action'
    | 'sidebar.session.row.trailing'
    | 'sidebar.session.row.leading'
@@ -426,7 +426,7 @@ index ceb51bf187..e36289ce2e 100644
      const restoring = archived(target)
      if (!allowed(target, restoring ? 'workspace/unarchiveSession' : 'workspace/archiveSession')) return []
 diff --git a/packages/client/ui-workspace/tests/apply.client.spec.ts b/packages/client/ui-workspace/tests/apply.client.spec.ts
-index 6606bb9635..17c72be8d7 100644
+index 776da4d970..66d5ad9d18 100644
 --- a/packages/client/ui-workspace/tests/apply.client.spec.ts
 +++ b/packages/client/ui-workspace/tests/apply.client.spec.ts
 @@ -657,6 +657,49 @@ describe('ui-workspace apply', () => {
@@ -480,10 +480,10 @@ index 6606bb9635..17c72be8d7 100644
      const b = await bench()
      declare(b.slots, 'sidebar.workspaces', 'shell.overlay')
 diff --git a/packages/client/ui-workspace/tests/browser-styles.client.spec.ts b/packages/client/ui-workspace/tests/browser-styles.client.spec.ts
-index 9d159658eb..520e2435a6 100644
+index ee8721fbc1..63a3ab5324 100644
 --- a/packages/client/ui-workspace/tests/browser-styles.client.spec.ts
 +++ b/packages/client/ui-workspace/tests/browser-styles.client.spec.ts
-@@ -234,4 +234,28 @@ describe('WorkspaceBrowser.module.css list', () => {
+@@ -239,4 +239,28 @@ describe('WorkspaceBrowser.module.css list', () => {
      expect(declarations('.rail .iconButton')?.get('width')).toBe('36px')
      expect(declarations('.rail .search')?.get('width')).toBe('36px')
    })
@@ -513,10 +513,10 @@ index 9d159658eb..520e2435a6 100644
 +  })
  })
 diff --git a/packages/client/ui-workspace/tests/rows.client.spec.tsx b/packages/client/ui-workspace/tests/rows.client.spec.tsx
-index 58967fbc2c..aa1bd4aef5 100644
+index 432170f3a5..1c4dd2d14a 100644
 --- a/packages/client/ui-workspace/tests/rows.client.spec.tsx
 +++ b/packages/client/ui-workspace/tests/rows.client.spec.tsx
-@@ -35,6 +35,7 @@ type RowSlotName =
+@@ -34,6 +34,7 @@ type RowSlotName =
    | 'sidebar.workspaces.session.row.action'
    | 'sidebar.session.row.trailing'
    | 'sidebar.session.row.leading'
@@ -524,7 +524,7 @@ index 58967fbc2c..aa1bd4aef5 100644
    | 'sidebar.session.row.hover'
  type RowRenderSlot = PropsRenderSlots<RowSlotName>['renderSlot']
  type SessionNodeItemProps = ComponentProps<typeof SessionNodeItemComponent>
-@@ -273,11 +274,14 @@ describe('workspace browser rows', () => {
+@@ -283,11 +284,14 @@ describe('workspace browser rows', () => {
        runningSubagentCount: 0, completed: false, failed: false, updatedAt: 0, pinned: false, archived: false,
      }
      const view = render(<SessionNodeItem node={idle} currentId={undefined} now={0} onOpen={vi.fn()} t={t} />)
@@ -542,7 +542,7 @@ index 58967fbc2c..aa1bd4aef5 100644
  
      view.rerender(<SessionNodeItem node={{ ...idle, running: true }} currentId={undefined} now={0}
        onOpen={vi.fn()} t={t} />)
-@@ -1429,11 +1433,14 @@ describe('session row decoration seats', () => {
+@@ -1560,11 +1564,14 @@ describe('session row decoration seats', () => {
      expect(renderSlot).toHaveBeenCalledWith('sidebar.session.row.leading', { sessionId: idle.id })
      // Priority replacement: the idle row shows the clock seat INSTEAD of a dot.
      expect(row.querySelector('[data-state]')).toBeNull()
@@ -560,7 +560,7 @@ index 58967fbc2c..aa1bd4aef5 100644
        expect(cell?.previousElementSibling ?? null).toBeNull()
        expect(cell?.nextElementSibling?.textContent).toBe('Idle Session')
        expect(cell?.nextElementSibling?.nextElementSibling?.textContent).toBe('刚刚')
-@@ -1483,6 +1490,65 @@ describe('session row decoration seats', () => {
+@@ -1614,6 +1621,65 @@ describe('session row decoration seats', () => {
      expect(renderSlot).not.toHaveBeenCalledWith('sidebar.session.row.leading', expect.anything())
    })
  
@@ -661,10 +661,10 @@ index 01d19941b1..ae87704224 100644
    expect(later.source.getSnapshot()).toEqual([])
    later.dispose()
 diff --git a/packages/client/ui-workspace/tests/tree.client.spec.ts b/packages/client/ui-workspace/tests/tree.client.spec.ts
-index 580305b60a..5d01f253fe 100644
+index fae2d87f43..9129b53f6c 100644
 --- a/packages/client/ui-workspace/tests/tree.client.spec.ts
 +++ b/packages/client/ui-workspace/tests/tree.client.spec.ts
-@@ -306,6 +306,33 @@ describe('deriveGroups', () => {
+@@ -307,6 +307,33 @@ describe('deriveGroups', () => {
        .toMatchObject({ pendingInteraction: 'plan-review', running: true })
    })
  
@@ -699,7 +699,7 @@ index 580305b60a..5d01f253fe 100644
      'projects the %s pending-interaction kind',
      (kind) => {
 diff --git a/packages/client/ui-workspace/tests/workspaces-service.client.spec.ts b/packages/client/ui-workspace/tests/workspaces-service.client.spec.ts
-index 929fdffe89..10ed4b5ee5 100644
+index 8ab38b8aca..641e9fc29b 100644
 --- a/packages/client/ui-workspace/tests/workspaces-service.client.spec.ts
 +++ b/packages/client/ui-workspace/tests/workspaces-service.client.spec.ts
 @@ -936,6 +936,31 @@ describe('UiWorkspaceService', () => {

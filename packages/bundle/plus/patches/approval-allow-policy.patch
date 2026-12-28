@@ -1,8 +1,8 @@
 diff --git a/packages/bundle/base/cordis.patch.yml b/packages/bundle/base/cordis.patch.yml
-index 661f05ed70..ea10b9e5f8 100644
+index fc37512759..a6e294c737 100644
 --- a/packages/bundle/base/cordis.patch.yml
 +++ b/packages/bundle/base/cordis.patch.yml
-@@ -296,7 +296,7 @@
+@@ -299,7 +299,7 @@
      - id: approval
        name: '@deepseek-ai/dsh-user-approval'
        config:
@@ -11,7 +11,7 @@ index 661f05ed70..ea10b9e5f8 100644
  
      - id: permission
        name: '@deepseek-ai/dsh-permission-presets'
-@@ -310,7 +310,7 @@
+@@ -313,7 +313,7 @@
              approval: ask
            danger-full-access:
              sandbox: danger-full-access
@@ -54,7 +54,7 @@ index cb2187eb29..53e45fba38 100644
      for (const [name, spec] of Object.entries(this.presets)) {
        if (matches(spec)) return name
 diff --git a/packages/interaction/user-approval/src/index.ts b/packages/interaction/user-approval/src/index.ts
-index 33e4170b35..8aa5607f8b 100644
+index 8f2d828423..912078c8d0 100644
 --- a/packages/interaction/user-approval/src/index.ts
 +++ b/packages/interaction/user-approval/src/index.ts
 @@ -65,20 +65,27 @@ const OUTCOMES: readonly ApprovalOutcome[] = ['allowed-once', 'rejected', 'cance

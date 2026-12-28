@@ -1,5 +1,5 @@
 diff --git a/packages/client/ui-sidebar/src/client/SidebarRoot.tsx b/packages/client/ui-sidebar/src/client/SidebarRoot.tsx
-index 9d1e143634..14b1de284f 100644
+index c29dda8c03..5afd25a8fc 100644
 --- a/packages/client/ui-sidebar/src/client/SidebarRoot.tsx
 +++ b/packages/client/ui-sidebar/src/client/SidebarRoot.tsx
 @@ -63,6 +63,7 @@ function PanelRow({
@@ -36,7 +36,7 @@ index 9d1e143634..14b1de284f 100644
    const toggleLabel = collapsed ? t('toggle.open') : t('toggle.collapse')
    // Wide content stays mounted while the collapse animates (fading via
    // .collapsed .wide), unmounts at settle, and remounts right away on expand.
-@@ -322,6 +335,21 @@ export function SidebarRoot({
+@@ -318,6 +331,21 @@ export function SidebarRoot({
                </span>
              </span>
            )
@@ -58,7 +58,7 @@ index 9d1e143634..14b1de284f 100644
            return darwinDesktop || !canStartSession
              ? <span className={clsx(css.brand, css.wide)}>{identity}</span>
              : (
-@@ -353,6 +381,7 @@ export function SidebarRoot({
+@@ -349,6 +377,7 @@ export function SidebarRoot({
                    className={css.newSession}
                    aria-label={t('session.new.label')}
                    aria-keyshortcuts={newShortcut?.aria}
@@ -133,7 +133,7 @@ index b2af2d5e59..35474f96b2 100644
 +  'brand.openPortal': 'Abrir o portal Wanxiang',
  } satisfies Record<keyof typeof en, string>
 diff --git a/packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx b/packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx
-index feeb45f6f2..6d5b427f1b 100644
+index 5e081721ae..f1005cf86b 100644
 --- a/packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx
 +++ b/packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx
 @@ -28,6 +28,7 @@ afterEach(() => {

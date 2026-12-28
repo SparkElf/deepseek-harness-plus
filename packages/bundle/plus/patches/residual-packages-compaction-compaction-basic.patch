@@ -1,5 +1,5 @@
 diff --git a/packages/compaction/compaction-basic/package.json b/packages/compaction/compaction-basic/package.json
-index 0f5af56fef..b5596aa511 100644
+index b8f06aa861..ee56f7363c 100644
 --- a/packages/compaction/compaction-basic/package.json
 +++ b/packages/compaction/compaction-basic/package.json
 @@ -49,6 +49,7 @@
@@ -27,7 +27,7 @@ index 0f5af56fef..b5596aa511 100644
      "@deepseek-ai/dsh-tool-testkit": "workspace:*",
      "@deepseek-ai/dsh-tools": "workspace:*",
 diff --git a/packages/compaction/compaction-basic/src/config.ts b/packages/compaction/compaction-basic/src/config.ts
-index e6c4640d2b..0a55bd4ecb 100644
+index 0c7fe3808e..37a534fd42 100644
 --- a/packages/compaction/compaction-basic/src/config.ts
 +++ b/packages/compaction/compaction-basic/src/config.ts
 @@ -4,6 +4,8 @@
@@ -38,8 +38,8 @@ index e6c4640d2b..0a55bd4ecb 100644
 +import type { Volatile } from '@deepseek-ai/cordis'
  import type { LlmCallConfig } from '@deepseek-ai/dsh-llm'
  import { deepFreeze } from '@deepseek-ai/dsh-util-values'
- import type {
-@@ -15,6 +17,7 @@ import type {
+ import { fittedOutputCap } from './output-cap.ts'
+@@ -16,6 +18,7 @@ import type {
    ResolvedRetention,
    ResolvedTargetPolicy,
    ToolResultLimits,
@@ -47,7 +47,7 @@ index e6c4640d2b..0a55bd4ecb 100644
  } from './types.ts'
  
  /** Default request-pressure fraction for every routed model. */
-@@ -67,6 +70,10 @@ const BASIC_COMPACT_CONFIG_KEYS: ReadonlySet<string> = new Set([
+@@ -74,6 +77,10 @@ const BASIC_COMPACT_CONFIG_KEYS: ReadonlySet<string> = new Set([
    ...POLICY_CONFIG_KEYS,
    'modelPolicies',
    'auto',
@@ -58,7 +58,7 @@ index e6c4640d2b..0a55bd4ecb 100644
  ])
  
  /** Complete exact-target override key set. */
-@@ -161,6 +168,38 @@ export function resolveConfig(config: BasicCompactionConfig = {}): ResolvedConfi
+@@ -168,6 +175,38 @@ export function resolveConfig(config: BasicCompactionConfig = {}): ResolvedConfi
    })
  }
  
@@ -98,7 +98,7 @@ index e6c4640d2b..0a55bd4ecb 100644
   * Merge the exact provider/model override over the validated default policy.
   * @param config - validated service defaults and override table.
 diff --git a/packages/compaction/compaction-basic/src/index.ts b/packages/compaction/compaction-basic/src/index.ts
-index 26efa940ba..87da913540 100644
+index 18d5de8673..3b8aacde4a 100644
 --- a/packages/compaction/compaction-basic/src/index.ts
 +++ b/packages/compaction/compaction-basic/src/index.ts
 @@ -15,8 +15,12 @@ import type { LlmCallConfig } from '@deepseek-ai/dsh-llm'
@@ -376,7 +376,7 @@ index 26efa940ba..87da913540 100644
        }
        /* v8 ignore next -- closed-union exhaustiveness guard */
        default:
-@@ -437,11 +600,13 @@ export class BasicCompactionEngine extends CompactionEngine {
+@@ -436,13 +599,22 @@ export class BasicCompactionEngine extends CompactionEngine {
          + 'configure contextWindow on that adapter model',
        )
      }
@@ -394,11 +394,6 @@ index 26efa940ba..87da913540 100644
 +      : resolveCompactSpec(policy, info.context.contextWindow, reserved)
      if (measurement.totalTokens < spec.thresholdTokens) return null
  
-     // Once pressure qualifies, land the model-free pass before choosing a
-@@ -453,6 +618,14 @@ export class BasicCompactionEngine extends CompactionEngine {
-     if (measurement.totalTokens < spec.thresholdTokens) return null
-     if (summaryPaused) return null
- 
 +    if (trimOn) {
 +      return this.compactWithTrim(agent, header, spec, measurement, {
 +        budget: info.context.contextWindow - reserved - policy.headroomTokens,
@@ -406,11 +401,10 @@ index 26efa940ba..87da913540 100644
 +        requireBelowThreshold,
 +      }, signal)
 +    }
-+
      const range = selectCompactableRange(agent.session, measurement, spec.retainTokens, true)
      if (range === null) {
        if (!requireBelowThreshold) return null
-@@ -486,6 +659,279 @@ export class BasicCompactionEngine extends CompactionEngine {
+@@ -476,6 +648,288 @@ export class BasicCompactionEngine extends CompactionEngine {
      )
    }
  
@@ -555,6 +549,15 @@ index 26efa940ba..87da913540 100644
 +    }
 +
 +    // L1 + L3: model-free reduction while the estimate exceeds the budget.
++    // Once summarization could not reach the threshold, shrink retained tool
++    // results before dropping turns; the summary attempt above still sees
++    // their complete text.
++    const prune = this.ctx.get('toolResultPruner')
++    if (prune !== undefined && measurement.totalTokens >= spec.thresholdTokens) {
++      prune.pruneSession(session)
++      measurement = meter.measure(session, header)
++      if (measurement.totalTokens < spec.thresholdTokens) return result
++    }
 +    const turnStarts = collectTurnStarts(session)
 +    const run: TrimRunState = { droppedTurns: 0, droppedTokens: 0, firstDroppedSeq: undefined }
 +    measurement = this.trimModelFree(agent, header, measurement, opts, run, turnStarts)
@@ -704,7 +707,7 @@ index d5003fd5f7..53b205ff9d 100644
    return head.type === 'system/message' ? head : undefined
  }
 diff --git a/packages/compaction/compaction-basic/src/summarizer.ts b/packages/compaction/compaction-basic/src/summarizer.ts
-index 2208833f7b..c26fff929e 100644
+index c8ccfddd7f..1f6d931261 100644
 --- a/packages/compaction/compaction-basic/src/summarizer.ts
 +++ b/packages/compaction/compaction-basic/src/summarizer.ts
 @@ -13,7 +13,8 @@ import type {
@@ -717,7 +720,7 @@ index 2208833f7b..c26fff929e 100644
  import { fittedOutputCap, inputBudget } from './output-cap.ts'
  
  interface SummaryConfig {
-@@ -272,6 +273,31 @@ export function frameSummary(
+@@ -283,6 +284,31 @@ export function frameSummary(
    ]
  }
  
@@ -1083,7 +1086,7 @@ index 0000000000..c0009b2101
 +  return turns.size
 +}
 diff --git a/packages/compaction/compaction-basic/src/types.ts b/packages/compaction/compaction-basic/src/types.ts
-index f8f467efd3..47e83b5a2c 100644
+index a7e4d5a16b..0db650e929 100644
 --- a/packages/compaction/compaction-basic/src/types.ts
 +++ b/packages/compaction/compaction-basic/src/types.ts
 @@ -10,6 +10,7 @@ declare module '@deepseek-ai/dsh-llm/types' {
@@ -1094,7 +1097,7 @@ index f8f467efd3..47e83b5a2c 100644
  import type { LlmCallConfig } from '@deepseek-ai/dsh-llm'
  
  /** Policy fields shared by the default policy and exact model overrides. */
-@@ -89,14 +90,41 @@ export interface ModelCompactPolicyConfig extends CompactionPolicyConfig {
+@@ -94,14 +95,41 @@ export interface ModelCompactPolicyConfig extends CompactionPolicyConfig {
    model: string
  }
  
@@ -1138,7 +1141,7 @@ index f8f467efd3..47e83b5a2c 100644
  export type ResolvedRetention =
    | { readonly retainRatio: number; readonly retainTokens?: never }
 diff --git a/packages/compaction/compaction-basic/tests/compaction-basic.spec.ts b/packages/compaction/compaction-basic/tests/compaction-basic.spec.ts
-index 42a8ec6ff7..b9e03bba48 100644
+index 2b0e23dc5c..eb3665ebc9 100644
 --- a/packages/compaction/compaction-basic/tests/compaction-basic.spec.ts
 +++ b/packages/compaction/compaction-basic/tests/compaction-basic.spec.ts
 @@ -283,6 +283,10 @@ async function oversizedToolResult(ctx: Context, chars = 3_000, withCompactableP
@@ -1146,13 +1149,25 @@ index 42a8ec6ff7..b9e03bba48 100644
  
  class TestCompactionEngine extends BasicCompactionEngine {
 +  constructor(ctx: Context, config: BasicCompactionConfig = {}) {
-+    super(ctx, { autoTrimOnOverflow: false, ...config })
++    super(ctx, { autoTrimOnOverflow: false, minSummaryTokens: 1, ...config })
 +  }
 +
    summary: ContentBlock[] = [{ type: 'text', text: 'small checkpoint' }]
    rawOutput: ContentBlock[] | undefined
    usage: TokenUsage | undefined
-@@ -1684,7 +1688,7 @@ describe('pressure measurement and retention', () => {
+@@ -292,11 +296,6 @@ class TestCompactionEngine extends BasicCompactionEngine {
+   mutateDuringSummary: (() => void) | undefined
+   calls: Array<{ input: SummarizationInput; signal: AbortSignal | undefined }> = []
+ 
+-  /** The template summary needs no output room, so the small windows of these specs keep a 1-token minimum. */
+-  constructor(ctx: Context, config: BasicCompactionConfig = {}) {
+-    super(ctx, { minSummaryTokens: 1, ...config })
+-  }
+-
+   override async summarize(
+     input: SummarizationInput,
+     _agent: Agent,
+@@ -1721,7 +1720,7 @@ describe('pressure measurement and retention', () => {
  
    it('uses one unified measurement for each pressure-and-range decision', async () => {
      const ctx = createContext()
@@ -1161,7 +1176,7 @@ index 42a8ec6ff7..b9e03bba48 100644
      const measure = vi.spyOn(ctx.tokenMeter, 'measure')
      let measuredBeforeSummary = 0
      compact.mutateDuringSummary = () => { measuredBeforeSummary = measure.mock.calls.length }
-@@ -1697,6 +1701,7 @@ describe('pressure measurement and retention', () => {
+@@ -1734,6 +1733,7 @@ describe('pressure measurement and retention', () => {
    it('summarizes once and rejects when the checkpoint leaves pressure above threshold', async () => {
      const compact = service({
        auto: false,
@@ -1169,7 +1184,7 @@ index 42a8ec6ff7..b9e03bba48 100644
        thresholdRatio: 0.3,
        quoteTokens: 180,
      })
-@@ -1713,6 +1718,7 @@ describe('pressure measurement and retention', () => {
+@@ -1750,6 +1750,7 @@ describe('pressure measurement and retention', () => {
      const ctx = createContext(4_000)
      const compact = service({
        auto: false,
@@ -1177,7 +1192,7 @@ index 42a8ec6ff7..b9e03bba48 100644
        thresholdRatio: 0.8,
        quoteTokens: 80,
      }, ctx)
-@@ -1857,6 +1863,7 @@ describe('optional model-free tool-result pruning', () => {
+@@ -1875,6 +1876,7 @@ describe('pressure compaction with the tool-result pruner mounted', () => {
        headroomTokens: 0,
        maxTokens: 8192,
        auto: false,
@@ -1185,7 +1200,7 @@ index 42a8ec6ff7..b9e03bba48 100644
        thresholdRatio: 0.5,
        quoteTokens: 50,
      })
-@@ -3059,6 +3066,7 @@ describe('default one-shot summarizer', () => {
+@@ -3079,6 +3081,7 @@ describe('default one-shot summarizer', () => {
      const owner = {
        session: await createUnpublishedSession(ctx, { id: brandString<SessionId>(`incomplete-${String(options.model)}`) }) as SessionInterface,
        options,
@@ -1193,7 +1208,7 @@ index 42a8ec6ff7..b9e03bba48 100644
      } as Agent
      await expect(compact.runSummarize(promptInput('history'), owner))
        .rejects.toThrow(/no provider\/model available for summarization/)
-@@ -3167,7 +3175,7 @@ describe('default one-shot summarizer', () => {
+@@ -3187,7 +3190,7 @@ describe('default one-shot summarizer', () => {
        modelPolicies: [{ provider: 'selected', model: 'selected-model', headroomTokens: 0, maxTokens: 77 }],
        ...config,
      })
@@ -1202,7 +1217,7 @@ index 42a8ec6ff7..b9e03bba48 100644
      harness.ctx.llm.registerAdapter(['selected'], fallback)
      const warnings: string[] = []
      harness.ctx.logger.warn = ((message: string) => void warnings.push(message)) as typeof harness.ctx.logger.warn
-@@ -3251,7 +3259,8 @@ describe('model-switch pressure', () => {
+@@ -3349,7 +3352,8 @@ describe('model-switch pressure', () => {
      ctx.llm.registerAdapter(['small'], new ContextAdapter(1_000))
      ctx.llm.registerAdapter([MODEL], adapter)
      const compact = new BasicCompactionEngine(ctx, {
@@ -1212,7 +1227,7 @@ index 42a8ec6ff7..b9e03bba48 100644
      })
      return { ctx, adapter, compact }
    }
-@@ -3407,7 +3416,7 @@ describe('model-switch pressure', () => {
+@@ -3508,7 +3512,7 @@ describe('model-switch pressure', () => {
    })
  
    it('rejects a failed summary without committing the destination model', async () => {
@@ -1221,7 +1236,7 @@ index 42a8ec6ff7..b9e03bba48 100644
        kind: 'error', failure: { code: 'AUTH', message: 'summary credentials expired' },
      })
      const session = await conversation(fixtureCtx, 4)
-@@ -3601,6 +3610,28 @@ describe('automatic listener and loader composition', () => {
+@@ -3702,6 +3706,28 @@ describe('automatic listener and loader composition', () => {
      ])
    })
  
@@ -1247,7 +1262,7 @@ index 42a8ec6ff7..b9e03bba48 100644
 +    ])
 +  })
 +
-   it.each([1_000, 1_500])('warns once and continues when the output reserve is %i for a 1,000-token window', async (maxTokens) => {
+   it.each([1_000, 1_500])('warns once and continues when headroom %i leaves a 1,000-token window no pressure budget', async (headroomTokens) => {
      const ctx = createContext(1_000)
      const warnings: string[] = []
 diff --git a/packages/compaction/compaction-basic/tests/context-trim.spec.ts b/packages/compaction/compaction-basic/tests/context-trim.spec.ts

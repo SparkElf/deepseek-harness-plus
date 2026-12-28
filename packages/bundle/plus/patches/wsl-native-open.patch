@@ -73,24 +73,25 @@ index 393b99afc9..5c2e87e5da 100644
      return desktopId === undefined ? null : extractLinuxIcon(desktopId, completed)
    }
 diff --git a/packages/host/open-in-app/src/resolver.ts b/packages/host/open-in-app/src/resolver.ts
-index 26084ad2d8..6c475e9f73 100644
+index 94b4ca4e36..a1d2102db3 100644
 --- a/packages/host/open-in-app/src/resolver.ts
 +++ b/packages/host/open-in-app/src/resolver.ts
-@@ -6,10 +6,11 @@
+@@ -5,11 +5,11 @@
+  */
  
- import { spawn } from 'node:child_process'
  import { readdir, readFile, stat } from 'node:fs/promises'
 -import { homedir, platform as osPlatform } from 'node:os'
 +import { homedir, release as osRelease, platform as osPlatform } from 'node:os'
  import { dirname, isAbsolute, join } from 'node:path'
  import {
--  canOpenNativePath, openNativePath, runNativeCommand, desktopEntryFields, desktopDataDirectories, type NativeCommandRunner,
-+  canOpenLinuxDesktop, canOpenNativePath, openNativePath, runNativeCommand,
-+  desktopEntryFields, desktopDataDirectories, type NativeCommandRunner,
+-  canOpenNativePath, desktopDataDirectories, desktopEntryFields, launchDetached, openNativePath, runNativeCommand,
+-  type DetachedLaunchOptions, type NativeCommandRunner,
++  canOpenLinuxDesktop, canOpenNativePath, desktopDataDirectories, desktopEntryFields, launchDetached, openNativePath,
++  runNativeCommand, type DetachedLaunchOptions, type NativeCommandRunner,
  } from '@deepseek-ai/dsh-native-command'
  import { scrubbedParentEnv } from '@deepseek-ai/dsh-subprocess'
  import {
-@@ -95,6 +96,8 @@ export const launchDetachedApp: OpenInAppLauncher = (command, args, options) =>
+@@ -57,6 +57,8 @@ export const launchDetachedApp: OpenInAppLauncher = (command, args, options) =>
  /** Injectable platform facts for deterministic tests. */
  export interface OpenInAppInternals {
    platform?: NodeJS.Platform
@@ -99,7 +100,7 @@ index 26084ad2d8..6c475e9f73 100644
    /** SSH launch fact from the inherited process layer, independent of `.env` values. */
    ssh?: boolean
    /** Bundle-directory roots replacing `/Applications` and `~/Applications`. */
-@@ -112,6 +115,7 @@ export interface OpenInAppInternals {
+@@ -74,6 +76,7 @@ export interface OpenInAppInternals {
  /** Platform facts after the one explicit defaulting step at each public entry. */
  export interface ResolvedInternals {
    platform: NodeJS.Platform
@@ -107,7 +108,7 @@ index 26084ad2d8..6c475e9f73 100644
    ssh: boolean
    applicationRoots: readonly string[]
    env: Readonly<Record<string, string | undefined>>
-@@ -137,6 +141,7 @@ export function resolveInternals(internals: OpenInAppInternals): ResolvedInterna
+@@ -99,6 +102,7 @@ export function resolveInternals(internals: OpenInAppInternals): ResolvedInterna
    }
    return {
      platform: internals.platform ?? osPlatform(),
@@ -115,7 +116,7 @@ index 26084ad2d8..6c475e9f73 100644
      ssh: internals.ssh ?? false,
      applicationRoots: internals.applicationRoots ?? ['/Applications', join(home, 'Applications')],
      env: internals.env ?? process.env,
-@@ -450,6 +455,14 @@ export function specFor(app: OpenInAppApp, platform: NodeJS.Platform): OpenInApp
+@@ -412,6 +416,14 @@ export function specFor(app: OpenInAppApp, platform: NodeJS.Platform): OpenInApp
      : undefined
  }
  
@@ -130,7 +131,7 @@ index 26084ad2d8..6c475e9f73 100644
  /** Icon source for a resolved executable: Windows extracts from the binary itself. */
  function executableIcon(path: string, internals: ResolvedInternals): OpenInAppIconSource | undefined {
    return internals.platform === 'win32' ? { kind: 'executable', path } : undefined
-@@ -501,10 +514,29 @@ async function locate(
+@@ -463,10 +475,29 @@ async function locate(
        }
      }
      case 'cli': {
@@ -165,10 +166,10 @@ index 26084ad2d8..6c475e9f73 100644
        return found === null
          ? null
 diff --git a/packages/util/native-command/src/index.ts b/packages/util/native-command/src/index.ts
-index 0aa0125dac..3890e4451b 100644
+index 1eeee31bb3..53f7d1f930 100644
 --- a/packages/util/native-command/src/index.ts
 +++ b/packages/util/native-command/src/index.ts
-@@ -8,6 +8,7 @@ export { isWsl } from './host-environment.ts'
+@@ -9,6 +9,7 @@ export { isWsl } from './host-environment.ts'
  export type { HostEnvironmentFacts } from './host-environment.ts'
  export type { NativeCommandRunner } from './runner.ts'
  export {

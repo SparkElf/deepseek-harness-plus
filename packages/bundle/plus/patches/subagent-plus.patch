@@ -260,7 +260,7 @@ index c087e80a46..5549e0e8aa 100644
        { when: request.agentOptions !== undefined, cap: 'agentOptions' },
        { when: request.maxDepth !== undefined, cap: 'depthLimit' },
 diff --git a/packages/subagent/subagent/src/manager.ts b/packages/subagent/subagent/src/manager.ts
-index 3c266404a7..04bcb7d5a4 100644
+index c6c8d5f09a..629da7b4d5 100644
 --- a/packages/subagent/subagent/src/manager.ts
 +++ b/packages/subagent/subagent/src/manager.ts
 @@ -15,7 +15,7 @@ import { FiberState, type Context } from '@deepseek-ai/cordis'
@@ -269,8 +269,8 @@ index 3c266404a7..04bcb7d5a4 100644
  import { contentHasImage, createUserMessage, errorChain } from '@deepseek-ai/dsh-llm'
 -import type { ContentBlock, MessageId, MessageSource } from '@deepseek-ai/dsh-llm'
 +import type { ContentBlock, MessageId, MessageSource, ReasoningEffortId } from '@deepseek-ai/dsh-llm'
- import { SessionLogOffset } from '@deepseek-ai/dsh-session'
- import type { Session, SessionId, UserMessage } from '@deepseek-ai/dsh-session'
+ import { SessionSeq } from '@deepseek-ai/dsh-session'
+ import type { OptionalSessionSeq, Session, SessionId, UserMessage } from '@deepseek-ai/dsh-session'
  import type { SessionPersistence } from '@deepseek-ai/dsh-session-persistence'
 @@ -34,6 +34,7 @@ import type { SubagentDescriptorData } from './descriptor.ts'
  import { catalogNames, establishCatalogChild, establishExternalCatalogChild } from './catalog.ts'
@@ -339,16 +339,16 @@ index 3c266404a7..04bcb7d5a4 100644
      }, { global: true })
      installSubagentArchiveAdmission(ctx, (agent) => {
        const activation = this.resident.get(agent.id)
-@@ -411,7 +436,7 @@ export class SubagentManager {
+@@ -443,7 +468,7 @@ export class SubagentManager {
              parent,
              cwd,
-             forkAsOf,
+             forkAt,
 -            meta: childSessionMeta(parent, childDepth, spec.agentPreset),
 +            meta: childSessionMeta(parent, childDepth, spec.agentPreset, spec.agentId),
              delegatedPolicies,
              descriptor,
              initialModel,
-@@ -434,7 +459,7 @@ export class SubagentManager {
+@@ -466,7 +491,7 @@ export class SubagentManager {
            ancestry.root,
            () => {
              this.assertAdmitting(parent)
@@ -357,7 +357,7 @@ index 3c266404a7..04bcb7d5a4 100644
            },
          )
        })
-@@ -496,7 +521,7 @@ export class SubagentManager {
+@@ -528,7 +553,7 @@ export class SubagentManager {
          this.assertAdmitting(parent)
          signal.throwIfAborted()
          if (reservation !== undefined) {
@@ -366,7 +366,7 @@ index 3c266404a7..04bcb7d5a4 100644
          }
          this.accept(activation)
          return this.receipt(activation)
-@@ -717,6 +742,97 @@ export class SubagentManager {
+@@ -749,6 +774,97 @@ export class SubagentManager {
      })
    }
  
@@ -464,7 +464,7 @@ index 3c266404a7..04bcb7d5a4 100644
    /** Recheck exact caller identities after asynchronous validation and storage work. */
    private authorizeSelection(
      childId: SessionId, root: Agent, ancestors: readonly SessionId[], authority: SubagentInterruptAuthority,
-@@ -895,7 +1011,7 @@ export class SubagentManager {
+@@ -927,7 +1043,7 @@ export class SubagentManager {
      // Maintenance runs no work, so it does not compete for execution capacity.
      const releaseSlot = inputs.kind === 'local' && inputs.maintenance === true
        ? () => {}
@@ -473,7 +473,7 @@ index 3c266404a7..04bcb7d5a4 100644
      return this.materializeTracked(inputs, releaseSlot).catch((error: unknown) => {
        releaseSlot()
        throw error
-@@ -967,18 +1083,46 @@ export class SubagentManager {
+@@ -999,18 +1115,46 @@ export class SubagentManager {
      return this.closingRoots.has(root) ? root : undefined
    }
  
@@ -554,7 +554,7 @@ index 3e142cafff..a2232f4769 100644
  
  /** One current direct-child discovery row materialized from parent facts. */
 diff --git a/packages/subagent/subagent/src/types.ts b/packages/subagent/subagent/src/types.ts
-index 8e78ab34ff..1e5d97043e 100644
+index 7438bec3fb..aa63e653c2 100644
 --- a/packages/subagent/subagent/src/types.ts
 +++ b/packages/subagent/subagent/src/types.ts
 @@ -9,7 +9,7 @@
@@ -680,7 +680,7 @@ index b2ad5a554f..ee4c6e39bc 100644
          .toEqual([undefined, undefined, undefined, 'reviewer', 'auditor'])
      } finally {
 diff --git a/packages/subagent/subagent/tests/continuation-presets.spec.ts b/packages/subagent/subagent/tests/continuation-presets.spec.ts
-index db6c998846..24074d3760 100644
+index 6ee40a8818..c726ea8e45 100644
 --- a/packages/subagent/subagent/tests/continuation-presets.spec.ts
 +++ b/packages/subagent/subagent/tests/continuation-presets.spec.ts
 @@ -65,7 +65,7 @@ async function setup(
@@ -790,7 +790,7 @@ index db6c998846..24074d3760 100644
      const system = JSON.stringify(adapter.requests[0]?.messages.filter(message => message.role === 'system'))
      expect(system).toContain('Historical child persona.')
 diff --git a/packages/subagent/subagent/tests/continuation.spec.ts b/packages/subagent/subagent/tests/continuation.spec.ts
-index 0c0abfb870..e2648abd11 100644
+index e5af7c3010..d34b0b0916 100644
 --- a/packages/subagent/subagent/tests/continuation.spec.ts
 +++ b/packages/subagent/subagent/tests/continuation.spec.ts
 @@ -922,7 +922,7 @@ describe('continuable model selection', () => {
@@ -1041,7 +1041,7 @@ index 0000000000..3ad7e346f1
 +  })
 +})
 diff --git a/packages/subagent/subagent/tests/sibling-messages.spec.ts b/packages/subagent/subagent/tests/sibling-messages.spec.ts
-index 60254545c2..f5eb954299 100644
+index 1515c78e77..73c801d549 100644
 --- a/packages/subagent/subagent/tests/sibling-messages.spec.ts
 +++ b/packages/subagent/subagent/tests/sibling-messages.spec.ts
 @@ -141,7 +141,7 @@ describe('subagent sibling messages', () => {

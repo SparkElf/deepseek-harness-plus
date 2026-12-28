@@ -469,14 +469,14 @@ index 0000000000..408bb60f95
 +}
 diff --git a/packages/e2b/e2b/package.json b/packages/e2b/e2b/package.json
 new file mode 100644
-index 0000000000..9ce8030661
+index 0000000000..25d0500379
 --- /dev/null
 +++ b/packages/e2b/e2b/package.json
 @@ -0,0 +1,62 @@
 +{
 +  "name": "@deepseek-ai/dsh-e2b",
 +  "description": "Shared E2B sandbox lifecycle for DeepSeek Harness provider adapters",
-+  "version": "0.4.0-alpha.1",
++  "version": "0.4.0-rc.1",
 +  "publishConfig": {
 +    "access": "public"
 +  },

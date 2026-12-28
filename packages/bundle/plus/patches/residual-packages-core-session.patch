@@ -12,7 +12,7 @@ index a627f76007..7781ac869c 100644
    'step/start',
    'subagent/catalog',
 diff --git a/packages/core/session/src/types.ts b/packages/core/session/src/types.ts
-index a269c9e65a..309102f605 100644
+index c48a251f7c..281cfffb28 100644
 --- a/packages/core/session/src/types.ts
 +++ b/packages/core/session/src/types.ts
 @@ -145,6 +145,12 @@ export interface SessionHeader {

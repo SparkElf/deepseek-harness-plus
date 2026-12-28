@@ -1,8 +1,8 @@
 diff --git a/packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css b/packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css
-index 59b93acc1f..85b29909b1 100644
+index f96f404649..0b5d8aa0ee 100644
 --- a/packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css
 +++ b/packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css
-@@ -229,6 +229,31 @@
+@@ -245,6 +245,31 @@
    :global(html:not([data-platform])) .tabs {
      padding-left: 0;
    }
@@ -82,7 +82,7 @@ index 0000000000..9c334496e8
 +    && window.matchMedia(NARROW_VIEWPORT_QUERY).matches
 +}
 diff --git a/packages/client/ui-schedule/package.json b/packages/client/ui-schedule/package.json
-index 0a6a1dc378..41a89b1d3c 100644
+index 4fcdf5c93e..171e2f089c 100644
 --- a/packages/client/ui-schedule/package.json
 +++ b/packages/client/ui-schedule/package.json
 @@ -63,6 +63,7 @@
@@ -230,7 +230,7 @@ index 7857977ff4..3339e2e5c1 100644
      name: 'conversation.chat.aside',
      locale: NS,
 diff --git a/packages/client/ui-sidebar-right/src/client/index.ts b/packages/client/ui-sidebar-right/src/client/index.ts
-index 51333c06a9..cff2a394a2 100644
+index aa633bc07d..e90ed5c0c9 100644
 --- a/packages/client/ui-sidebar-right/src/client/index.ts
 +++ b/packages/client/ui-sidebar-right/src/client/index.ts
 @@ -1,5 +1,6 @@
@@ -242,7 +242,7 @@ index 51333c06a9..cff2a394a2 100644
  import { TabMenuContent } from './shell/TabMenuContent.tsx'
  import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
  /**
-@@ -125,24 +126,9 @@ export function apply(ctx: ClientContext): void {
+@@ -137,24 +138,9 @@ export function apply(ctx: ClientContext): void {
    ctx.effect(() => ctx.slots.inject('contextMenu.icon', () => ctx.slots.register({
      name: 'contextMenu.icon', key: 'sidebar.close',
    }, IconCloseOutlineRegular)), 'sidebar: menu icon')
@@ -270,7 +270,7 @@ index 51333c06a9..cff2a394a2 100644
    ctx.effect(() => ctx.slots.inject('contextMenu.content', () => ctx.slots.register({
      name: 'contextMenu.content', key: 'tab',
      children: { 'sidebar.right.tab.menu.item': { kind: 'list', scope: 'session' } },
-@@ -161,7 +147,10 @@ export function apply(ctx: ClientContext): void {
+@@ -173,7 +159,10 @@ export function apply(ctx: ClientContext): void {
      }
      const sync = (): void => {
        const selected = views.source.getSnapshot().find(view => view.selected)
@@ -282,7 +282,7 @@ index 51333c06a9..cff2a394a2 100644
      }
      const unsubscribeViews = views.source.subscribe(sync)
      const unsubscribePanel = layout.panelInfo.subscribe(sync)
-@@ -268,6 +257,16 @@ export function apply(ctx: ClientContext): void {
+@@ -281,6 +270,16 @@ export function apply(ctx: ClientContext): void {
        store,
        inject: () => ({ hooks: { shortcuts: ctx.shortcuts.catalog } }),
      }, ExpandButton))
@@ -299,7 +299,7 @@ index 51333c06a9..cff2a394a2 100644
      // Stage two for the guide: it declares the chain child it hosts and reads
      // the registry's entry boxes, which an ordinary type has no reason to do.
      const guidePins = createGuidePins()
-@@ -305,6 +304,7 @@ export function apply(ctx: ClientContext): void {
+@@ -318,6 +317,7 @@ export function apply(ctx: ClientContext): void {
      return () => {
        disposeGuideTitle()
        disposeGuide()

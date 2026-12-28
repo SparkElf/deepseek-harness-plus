@@ -100,10 +100,10 @@ index e90fafe2e0..60836fd23c 100644
  
  /**
 diff --git a/apps/desktop/package.json b/apps/desktop/package.json
-index b3ce7f25f3..0a4dd76f4d 100644
+index eb91c2da66..4de887d640 100644
 --- a/apps/desktop/package.json
 +++ b/apps/desktop/package.json
-@@ -21,6 +21,9 @@
+@@ -22,6 +22,9 @@
      "test:updates:local": "pnpm run build && node scripts/test-local-updater.mjs",
      "prepare:runtime": "tsx scripts/prepare-runtime.ts",
      "render:tray-icon": "tsx scripts/render-tray-icon.ts",
@@ -846,7 +846,7 @@ index 23087c72e6..a1cfa5003e 100644
        [dmgOutput, `${base}.dmg`],
        [zipOutput, `${base}.zip`],
 diff --git a/apps/desktop/scripts/package-target.ts b/apps/desktop/scripts/package-target.ts
-index 730022c49a..3969030bbd 100644
+index ca8893abd8..c923ba1ec3 100644
 --- a/apps/desktop/scripts/package-target.ts
 +++ b/apps/desktop/scripts/package-target.ts
 @@ -9,6 +9,7 @@ import {
@@ -867,7 +867,7 @@ index 730022c49a..3969030bbd 100644
      console.log(`DMG: ${join(output.directory, filename)}`)
    }
  }
-@@ -583,13 +585,15 @@ export async function packageTarget(
+@@ -585,13 +587,15 @@ export async function packageTarget(
    } else if (target.platform === 'darwin' && !invocation.unsigned && !invocation.skipNotarization) {
      await execute([...desktopElectronBuilderArguments(target, true), '--config.mac.notarize=false'], electronBuilderEnv)
      await execute(['exec', 'tsx', 'scripts/smoke-packaged-runtime.ts'], targetEnv)

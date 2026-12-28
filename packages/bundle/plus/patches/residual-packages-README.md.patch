@@ -1,5 +1,5 @@
 diff --git a/packages/README.md b/packages/README.md
-index a905e20d4d..fc88ae54c4 100644
+index 3ecc61fcf8..ad8b31593a 100644
 --- a/packages/README.md
 +++ b/packages/README.md
 @@ -57,6 +57,10 @@ Every package lives in exactly one group; new packages join existing groups, and
@@ -13,7 +13,7 @@ index a905e20d4d..fc88ae54c4 100644
  | [`document/`](document/README.md) | Shared Host Office rendering, conversion, and recalculation, the Office tools, and Kit engine resolution |
  | [`attachment/`](attachment/README.md) | Durable attachment identity, validation, local content-addressed storage |
  | [`spill/`](spill/README.md) | Spill capability family: storage seam, local impl, tool-result spill policy |
-@@ -105,7 +109,7 @@ Generate the peer dependency graph on demand with `pnpm run gen-module-graph` (p
+@@ -106,7 +110,7 @@ Generate the peer dependency graph on demand with `pnpm run gen-module-graph` (p
  <a id="package-readme-contracts"></a>
  ## Package README contracts
  

@@ -1,10 +1,10 @@
 diff --git a/packages/compaction/compaction-tool-result-pruner/README.md b/packages/compaction/compaction-tool-result-pruner/README.md
-index a29937b812..566c0f3254 100644
+index cd3606d97b..f4dade4015 100644
 --- a/packages/compaction/compaction-tool-result-pruner/README.md
 +++ b/packages/compaction/compaction-tool-result-pruner/README.md
 @@ -59,6 +59,10 @@ Character counts are Unicode code points, so slicing never splits an emoji pair,
  
- Trimming only runs when a compaction trigger qualifies: `dsh-compaction-basic` invokes it after pressure or overflow is confirmed, before it selects what to condense. Below pressure nothing is trimmed, and trimming itself makes no model call.
+ Trimming only runs during overflow recovery: `dsh-compaction-basic` invokes it after a provider rejects a request as too long or a reply stops at a lowered output cap, before it selects what to condense. Condensation at step boundaries and on a model switch trims nothing, and trimming itself makes no model call.
  
 +### Deep shadow of old results
 +
@@ -26,7 +26,7 @@ index a29937b812..566c0f3254 100644
  </details>
 @@ -115,6 +119,12 @@ Read these pages when the package-level contract is not enough; they move from t
  
- Once a compaction trigger qualifies, future requests see the retained head, `\n\n[... tool result middle pruned ...]\n\n`, and retained tail in place of the removed text. Rich blocks keep their order. The model does not see a second copy of the original.
+ After overflow recovery prunes, future requests see the retained head, `\n\n[... tool result middle pruned ...]\n\n`, and retained tail in place of the removed text. Rich blocks keep their order. The model does not see a second copy of the original.
  
 +##### Deep-shadowed tool result
 +
@@ -36,14 +36,14 @@ index a29937b812..566c0f3254 100644
 +
  #### Token effect
  
- Each rewritten tool result has at most `thresholdChars` text code points. Pruning itself makes no model call; compaction-basic skips summarization when the remeasured request falls below pressure, otherwise the summarizer reads the pruned surface. A summary request that does not fit its model is resent with results cut again under compaction-basic's smaller `summaryToolResultLimits`, in that request only.
+ Each rewritten tool result has at most `thresholdChars` text code points. Pruning itself makes no model call; the summarizer of the same overflow recovery reads the pruned surface. A summary request that does not fit its model is resent with results cut again under compaction-basic's smaller `summaryToolResultLimits`, in that request only.
 diff --git a/packages/compaction/compaction-tool-result-pruner/README.zh.md b/packages/compaction/compaction-tool-result-pruner/README.zh.md
-index ddd19483f4..8823608f51 100644
+index a9a4d31cfd..56367b053b 100644
 --- a/packages/compaction/compaction-tool-result-pruner/README.zh.md
 +++ b/packages/compaction/compaction-tool-result-pruner/README.zh.md
 @@ -59,6 +59,10 @@ kind: "package-reference"
  
- 修剪只在压缩触发条件满足后运行：`dsh-compaction-basic` 在压力或溢出确认后、选择要压缩的内容之前调用它。低于压力时不会修剪任何内容，修剪本身也不发起模型调用。
+ 修剪只在溢出恢复中运行：提供方以过长为由拒绝请求后，或回复在调低的输出上限处停止后，`dsh-compaction-basic` 在选择要压缩的内容之前调用它。步骤边界和模型切换时的压缩不修剪任何内容，修剪本身也不发起模型调用。
  
 +### 旧结果的深度 shadow
 +
@@ -65,7 +65,7 @@ index ddd19483f4..8823608f51 100644
  </details>
 @@ -115,6 +119,12 @@ kind: "package-reference"
  
- 一旦满足压缩触发条件，后续请求看到的将是保留的头部、`\n\n[... tool result middle pruned ...]\n\n` 和保留的尾部，而非被移除的文本。富内容块保持原有顺序。模型不会看到原文的第二份副本。
+ 溢出恢复执行剪枝后，后续请求看到的将是保留的头部、`\n\n[... tool result middle pruned ...]\n\n` 和保留的尾部，而非被移除的文本。富内容块保持原有顺序。模型不会看到原文的第二份副本。
  
 +##### 深度 shadow 的工具结果
 +
@@ -75,7 +75,7 @@ index ddd19483f4..8823608f51 100644
 +
  #### Token 影响
  
- 每个已改写工具结果最多包含 `thresholdChars` 个文本码点。剪枝本身不会发起模型调用；重新测量的请求低于压力阈值时，compaction-basic 会跳过摘要，否则摘要器会读取已剪枝的表层。摘要请求在其模型上放不下时，会按 compaction-basic 更小的 `summaryToolResultLimits` 再次截短结果后重发，只改这一次请求。
+ 每个已改写工具结果最多包含 `thresholdChars` 个文本码点。剪枝本身不会发起模型调用；同一次溢出恢复的摘要器会读取已剪枝的表层。摘要请求在其模型上放不下时，会按 compaction-basic 更小的 `summaryToolResultLimits` 再次截短结果后重发，只改这一次请求。
 diff --git a/packages/compaction/compaction-tool-result-pruner/src/config.ts b/packages/compaction/compaction-tool-result-pruner/src/config.ts
 index 3a2a376ea3..514ae3f0a5 100644
 --- a/packages/compaction/compaction-tool-result-pruner/src/config.ts

@@ -43,7 +43,7 @@ index 3392c138dd..58a55728eb 100644
  ### 会话档位
  
 diff --git a/packages/experimental/liveshare/package.json b/packages/experimental/liveshare/package.json
-index ed54fab5df..764db93b5d 100644
+index 91c8b43eea..64ceb20719 100644
 --- a/packages/experimental/liveshare/package.json
 +++ b/packages/experimental/liveshare/package.json
 @@ -76,7 +76,9 @@
@@ -57,7 +57,7 @@ index ed54fab5df..764db93b5d 100644
    },
    "devDependencies": {
      "@deepseek-ai/dsh-session": "workspace:*",
-@@ -156,6 +158,7 @@
+@@ -157,6 +159,7 @@
      "@deepseek-ai/dsh-tool-web": "workspace:*",
      "@deepseek-ai/dsh-tools": "workspace:*",
      "@deepseek-ai/dsh-typert-registry": "workspace:*",
@@ -1991,7 +1991,7 @@ index c882a26eab..be2bc9420d 100644
 +  updateAccess(request: UpdateShareAccessRequest): Promise<RemoteResult<{ shareId: string; accessMode: 'open' | 'selected'; allowedSubjectIds: readonly string[] }>>
  }
 diff --git a/packages/experimental/liveshare/src/endpoint-classification.ts b/packages/experimental/liveshare/src/endpoint-classification.ts
-index 4428287267..d4441205ae 100644
+index bbae7b5979..7ab82b4a72 100644
 --- a/packages/experimental/liveshare/src/endpoint-classification.ts
 +++ b/packages/experimental/liveshare/src/endpoint-classification.ts
 @@ -83,6 +83,7 @@ export const VIEWER_ENDPOINT_CLASSES = {
@@ -2600,10 +2600,10 @@ index b9470caed0..f427db7e98 100644
    return operations
  }
 diff --git a/packages/experimental/liveshare/src/host/share-host.ts b/packages/experimental/liveshare/src/host/share-host.ts
-index dfd369bb03..04a875236c 100644
+index 5241dd085a..7ae20f9931 100644
 --- a/packages/experimental/liveshare/src/host/share-host.ts
 +++ b/packages/experimental/liveshare/src/host/share-host.ts
-@@ -20,6 +20,8 @@ import { createTunnelSupervision } from './tunnel-supervision.ts'
+@@ -21,6 +21,8 @@ import { createTunnelSupervision } from './tunnel-supervision.ts'
  import { claimOwnerHost, OwnerHostClaimHeldError, type OwnerHostClaim } from './owner-host-claim.ts'
  import { activateSession, createSourceAccess, type SourceAccess } from './source-access.ts'
  import { LiveshareShares } from './share-remote.ts'
@@ -2612,7 +2612,7 @@ index dfd369bb03..04a875236c 100644
  import type { OwnerRelayState } from '../share-api-types.ts'
  import type { OwnerShare } from './owner-types.ts'
  import {
-@@ -48,6 +50,7 @@ import {
+@@ -49,6 +51,7 @@ import {
    preflightForkChild,
  } from './fork-enforcement.ts'
  import { readViewerAsset } from './viewer-assets.ts'
@@ -2620,7 +2620,7 @@ index dfd369bb03..04a875236c 100644
  import { createViewerImageReader } from './viewer-image.ts'
  import { createViewerUploadSink } from './viewer-upload.ts'
  import type { ForkShareState } from './fork-policy.ts'
-@@ -420,6 +423,27 @@ export async function apply(ctx: Context, config: Config): Promise<() => Promise
+@@ -421,6 +424,27 @@ export async function apply(ctx: Context, config: Config): Promise<() => Promise
      },
    })
  
@@ -2648,7 +2648,7 @@ index dfd369bb03..04a875236c 100644
    const viewerRead: ViewerReadService = createViewerReadService({
      connection,
      ...(gateway === undefined ? {} : { gateway }),
-@@ -496,12 +520,16 @@ export async function apply(ctx: Context, config: Config): Promise<() => Promise
+@@ -497,12 +521,16 @@ export async function apply(ctx: Context, config: Config): Promise<() => Promise
      if (record.revokedAt !== undefined) {
        throw new Error(`fork ${childSessionId} came from a share that is no longer active`)
      }
@@ -2671,7 +2671,7 @@ index dfd369bb03..04a875236c 100644
      if (dispose === undefined) {
        throw new Error(`fork ${childSessionId} could not be given read-only limits`)
      }
-@@ -531,20 +559,24 @@ export async function apply(ctx: Context, config: Config): Promise<() => Promise
+@@ -532,20 +560,24 @@ export async function apply(ctx: Context, config: Config): Promise<() => Promise
      const decision = await next()
      if (decision.kind !== 'enter') return decision
      const child = forks.find(agent.session.id)
@@ -2698,7 +2698,7 @@ index dfd369bb03..04a875236c 100644
      if (requests.some(origin => !externalTargetAllowed(agent.session.id, origin))) return { kind: 'reject' }
      noteViewerTurn(String(agent.session.id), turn, requests.length > 0)
      return decision
-@@ -643,7 +675,21 @@ export async function apply(ctx: Context, config: Config): Promise<() => Promise
+@@ -644,7 +676,21 @@ export async function apply(ctx: Context, config: Config): Promise<() => Promise
      cancelChildTurns: (shareId, viewer) => { sourceAccess.cancelChildTurns(shareId, viewer) },
      reconcileSourceAccess: (sessionId) => { sourceAccess.reconcileSessionAccess(sessionId) },
    })

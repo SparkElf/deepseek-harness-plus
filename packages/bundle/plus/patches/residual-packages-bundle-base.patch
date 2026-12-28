@@ -1,5 +1,5 @@
 diff --git a/packages/bundle/base/README.md b/packages/bundle/base/README.md
-index 89881bc3c1..3324460dec 100644
+index 688f35cc39..f9b5e6f881 100644
 --- a/packages/bundle/base/README.md
 +++ b/packages/bundle/base/README.md
 @@ -89,7 +89,7 @@ The bundle is a static patch document: one `insert` list applied over the empty
@@ -21,7 +21,7 @@ index 89881bc3c1..3324460dec 100644
  
  -----
 diff --git a/packages/bundle/base/README.zh.md b/packages/bundle/base/README.zh.md
-index e3fc7fdd01..5962c9a73e 100644
+index 7be48ea61f..4a008b118c 100644
 --- a/packages/bundle/base/README.zh.md
 +++ b/packages/bundle/base/README.zh.md
 @@ -89,7 +89,7 @@ kind: "package-bundle"

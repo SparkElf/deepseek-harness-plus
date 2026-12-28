@@ -253,7 +253,7 @@ index 9641e24148..9d23fb9186 100644
   * Read one stable source through the shared streaming parser without publishing a generation.
   * @param path - selected source generation path.
 diff --git a/packages/session/session-persistence-jsonl/src/index.ts b/packages/session/session-persistence-jsonl/src/index.ts
-index 8b733b88de..9632b5ed0a 100644
+index 06c34e7ba0..4a281dcd65 100644
 --- a/packages/session/session-persistence-jsonl/src/index.ts
 +++ b/packages/session/session-persistence-jsonl/src/index.ts
 @@ -16,8 +16,6 @@ import {
@@ -263,9 +263,9 @@ index 8b733b88de..9632b5ed0a 100644
 -import { performance } from 'node:perf_hooks'
 -import { scheduler } from 'node:timers/promises'
  import { createHash, randomBytes } from 'node:crypto'
+ import { zstdDecompressSync } from 'node:zlib'
  import pLimit, { type LimitFunction } from 'p-limit'
- import {
-@@ -25,7 +23,7 @@ import {
+@@ -26,7 +24,7 @@ import {
    SessionPersistenceCorruptionError,
    SessionAlreadyExistsError, SessionPersistenceNotFoundError,
    SESSION_FORK_INHERITED_COUNT_MISMATCH, assertStoredId, checkForkSource, materializeCreateHeader, sessionFormatVersionRefusal,
@@ -274,7 +274,7 @@ index 8b733b88de..9632b5ed0a 100644
    type SessionAccess, type SessionHandle,
    type SessionHandleReadResult,
    type SessionLocation, type SessionPersistenceCreateOptions,
-@@ -44,20 +42,23 @@ import { SESSION_FORMAT_VERSION, SessionLogOffset } from '@deepseek-ai/dsh-sessi
+@@ -45,20 +43,23 @@ import { SESSION_FORMAT_VERSION, SessionLogOffset } from '@deepseek-ai/dsh-sessi
  import type { SessionEvent, SessionId, SessionHeader, SessionOrigin, SessionLogOffset as SessionLogOffsetType } from '@deepseek-ai/dsh-session'
  import {
    assertNoRetiredHeaderFields, encodeSegment, eventLines, generationLogFilename, generationLogPath, logPath, logSuffix,
@@ -283,8 +283,8 @@ index 8b733b88de..9632b5ed0a 100644
    type JsonlCompression,
  } from './format.ts'
  import {
--  compressZstdFrame, createZstdFrameDecoder, decompressZstdFrame, decompressZstdPrefix, scanZstdFrames,
-+  compressZstdFrame, decompressZstdFrame, scanZstdFrames,
+-  compressZstdFrame, createZstdFrameDecoder, decompressZstdPrefix, scanZstdFrames,
++  compressZstdFrame, scanZstdFrames,
  } from './zstd.ts'
  import { DURABLE_MKDIR_STAGING_PREFIX, ensureDurableDirectoryWin32, publishNewFileWin32 } from './win32.ts'
 -import { verifyCurrentGenerationInWorker } from './migration-verifier.ts'
@@ -301,7 +301,7 @@ index 8b733b88de..9632b5ed0a 100644
    type JsonlGenerationFormatAdapter,
    type JsonlPhysicalIdentity,
    type PreparedJsonlMigration,
-@@ -86,18 +87,10 @@ const COLD_LOG_MEMO_MAX_ENTRIES = 2
+@@ -87,18 +88,10 @@ const COLD_LOG_MEMO_MAX_ENTRIES = 2
  
  const DEFAULT_COMPRESSION: JsonlCompression = 'zstd'
  /**
@@ -323,7 +323,7 @@ index 8b733b88de..9632b5ed0a 100644
  
  /** Loader schema for the JSONL artifact's physical encoding. */
  export const JsonlCompressionSchema: z<JsonlCompression> = z.union([
-@@ -191,8 +184,17 @@ function freezeStoredEvent(event: SessionEvent): void {
+@@ -192,8 +185,17 @@ function freezeStoredEvent(event: SessionEvent): void {
  }
  
  /** Establish immutable sharing for one decoded event graph and report that state. */
@@ -343,7 +343,7 @@ index 8b733b88de..9632b5ed0a 100644
    Object.freeze(events)
    return { eventState: 'shared-frozen', events }
  }
-@@ -852,21 +854,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
+@@ -855,21 +857,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
          { kind: 'jsonl', path: selected.sourcePath },
        )
      }
@@ -366,7 +366,7 @@ index 8b733b88de..9632b5ed0a 100644
    }
  
    /** Probe the memo and otherwise decode one historical generation under backend cancellation. */
-@@ -965,12 +953,12 @@ export class JsonlSessionPersistence extends SessionPersistence {
+@@ -968,12 +956,12 @@ export class JsonlSessionPersistence extends SessionPersistence {
      const meta = this.currentHeader(prepared.artifact.header)
      assertStoredId(id, meta)
      const events = prepared.artifact.events as SessionEvent[]
@@ -381,7 +381,7 @@ index 8b733b88de..9632b5ed0a 100644
        tornTruncateTo: undefined,
        recoveredTail: [],
        inheritedEventCount: SessionLogOffset(prepared.artifact.inheritedEventCount),
-@@ -1038,13 +1026,20 @@ export class JsonlSessionPersistence extends SessionPersistence {
+@@ -1042,13 +1030,20 @@ export class JsonlSessionPersistence extends SessionPersistence {
     */
    async readStoredLog(path: string, expectedId: SessionId, signal?: AbortSignal): Promise<CurrentStoredLog> {
      signal?.throwIfAborted()
@@ -403,7 +403,7 @@ index 8b733b88de..9632b5ed0a 100644
      const { bytes, identity } = await readStableJsonlFile(path, signal)
      return this.decodeStoredLog(path, expectedId, bytes, fileRevision(identity), signal)
    }
-@@ -1056,6 +1051,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
+@@ -1060,6 +1055,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
      buffer: Buffer,
      revision: PersistenceRevision,
      signal?: AbortSignal,
@@ -411,7 +411,7 @@ index 8b733b88de..9632b5ed0a 100644
    ): Promise<CurrentStoredLog> {
      let parsed: {
        meta: SessionHeader
-@@ -1065,7 +1061,9 @@ export class JsonlSessionPersistence extends SessionPersistence {
+@@ -1069,7 +1065,9 @@ export class JsonlSessionPersistence extends SessionPersistence {
        recoveredTail: SessionEvent[]
      }
      try {
@@ -422,7 +422,7 @@ index 8b733b88de..9632b5ed0a 100644
          parsed = await this.readZstdPrefix(buffer, signal)
        } else {
          signal?.throwIfAborted()
-@@ -1097,12 +1095,12 @@ export class JsonlSessionPersistence extends SessionPersistence {
+@@ -1101,12 +1099,12 @@ export class JsonlSessionPersistence extends SessionPersistence {
      signal?.throwIfAborted()
      assertStoredId(expectedId, parsed.meta)
      const location = this.locate(parsed.meta)
@@ -437,7 +437,7 @@ index 8b733b88de..9632b5ed0a 100644
        revision,
      }
      this.memoizeStoredLog(expectedId, stored)
-@@ -1232,86 +1230,8 @@ export class JsonlSessionPersistence extends SessionPersistence {
+@@ -1238,86 +1236,8 @@ export class JsonlSessionPersistence extends SessionPersistence {
    private async readZstdPrefix(
      buffer: Buffer,
      signal?: AbortSignal,
@@ -526,7 +526,7 @@ index 8b733b88de..9632b5ed0a 100644
    }
  
    /** Enumerate selected physical generations without interpreting their headers or bodies. */
-@@ -1508,6 +1428,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
+@@ -1514,6 +1434,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
      readonly origin?: SessionOrigin
      readonly delegationDepth: number
      readonly agentPreset?: string
@@ -534,7 +534,7 @@ index 8b733b88de..9632b5ed0a 100644
    }): SessionHeader {
      /* v8 ignore next 3 -- readable catalog results are restored to its configured current version. */
      if (header.version !== SESSION_FORMAT_VERSION) {
-@@ -1525,6 +1446,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
+@@ -1531,6 +1452,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
        ...(header.origin === undefined ? {} : { origin: header.origin }),
        delegationDepth: header.delegationDepth,
        ...(header.agentPreset === undefined ? {} : { agentPreset: header.agentPreset }),
@@ -964,10 +964,10 @@ index b738eccb4e..b8a650aa8b 100644
 +  })
  })
 diff --git a/packages/session/session-persistence-jsonl/tests/jsonl.spec.ts b/packages/session/session-persistence-jsonl/tests/jsonl.spec.ts
-index 56aa435613..c2a18bf4f9 100644
+index c89693132b..f3d4139782 100644
 --- a/packages/session/session-persistence-jsonl/tests/jsonl.spec.ts
 +++ b/packages/session/session-persistence-jsonl/tests/jsonl.spec.ts
-@@ -456,6 +456,7 @@ describe('JsonlSessionPersistence: format helpers', () => {
+@@ -458,6 +458,7 @@ describe('JsonlSessionPersistence: format helpers', () => {
        origin: 'subagent',
        delegationDepth: 2,
        agentPreset: 'minimal',
@@ -975,7 +975,7 @@ index 56aa435613..c2a18bf4f9 100644
      }
      const events = [
        ...Array.from({ length: 3 }, (_, seq) => ({
-@@ -3048,3 +3049,82 @@ describe('JsonlSessionPersistence listing concurrency', () => {
+@@ -3050,3 +3051,82 @@ describe('JsonlSessionPersistence listing concurrency', () => {
      expect(listingProbe.paths).toContain(vanishedProject)
    })
  })
@@ -1137,10 +1137,10 @@ index 793c281ad6..5d5f5253d9 100644
 +  })
 +})
 diff --git a/packages/session/session-persistence/README.md b/packages/session/session-persistence/README.md
-index d4930727a5..ea9fd01648 100644
+index a63fd5d2f0..461fb51664 100644
 --- a/packages/session/session-persistence/README.md
 +++ b/packages/session/session-persistence/README.md
-@@ -92,7 +92,7 @@ The package is a seam, not a backend framework: it exports the abstract `Session
+@@ -94,7 +94,7 @@ The package is a seam, not a backend framework: it exports the abstract `Session
  - **A torn physical tail never reaches a reader.** It belongs to an append that never resolved; the write path truncates it durably before its first new append.
  - **Lossless JSON data.** Batches and headers pass the shared one-pass validate-and-snapshot boundary (`materializeAppendBatch`/`materializeCreateHeader`); non-serializable payloads reject at the call site.
  - **Durability.** `append` persists best-effort; `flush` — per handle or service-wide — is the barrier that promises storage and also materializes an empty session.
@@ -1150,10 +1150,10 @@ index d4930727a5..ea9fd01648 100644
  
  ### Source map
 diff --git a/packages/session/session-persistence/README.zh.md b/packages/session/session-persistence/README.zh.md
-index af910dee78..24af1e82a3 100644
+index 6b5df88393..89319d6ed4 100644
 --- a/packages/session/session-persistence/README.zh.md
 +++ b/packages/session/session-persistence/README.zh.md
-@@ -92,7 +92,7 @@ await ctx.sessionPersistence.flush()                           // backend-wide d
+@@ -94,7 +94,7 @@ await ctx.sessionPersistence.flush()                           // backend-wide d
  - **撕裂的物理尾部绝不到达读取方。** 它属于一次从未完成的 append；写路径在第一次新 append 之前将其持久截断。
  - **无损 JSON 数据。** 批次与 header 经过共享的单遍校验并快照边界（`materializeAppendBatch`/`materializeCreateHeader`）；无法序列化的载荷在调用处被拒绝。
  - **持久性。** `append` 尽力而为地持久化；`flush`——逐句柄或服务级——是承诺存储并同时把空会话实体化的屏障。
@@ -1163,10 +1163,10 @@ index af910dee78..24af1e82a3 100644
  
  ### 源码地图
 diff --git a/packages/session/session-persistence/src/index.ts b/packages/session/session-persistence/src/index.ts
-index 1c16cb3f87..6a8f1c68dd 100644
+index 6e85b4fda1..ca0393ecc4 100644
 --- a/packages/session/session-persistence/src/index.ts
 +++ b/packages/session/session-persistence/src/index.ts
-@@ -44,6 +44,7 @@ export {
+@@ -45,6 +45,7 @@ export {
    materializeAppendBatch,
    materializeCreateHeader,
    validateStoredEvents,
@@ -1289,10 +1289,10 @@ index 4840f93348..30b18087ec 100644
  }
  
 diff --git a/packages/session/session-persistence/tests/storage-contract.spec.ts b/packages/session/session-persistence/tests/storage-contract.spec.ts
-index e44ee0c6fd..e64a14613d 100644
+index 57c983e7cc..e72259be7b 100644
 --- a/packages/session/session-persistence/tests/storage-contract.spec.ts
 +++ b/packages/session/session-persistence/tests/storage-contract.spec.ts
-@@ -23,6 +23,7 @@ import {
+@@ -25,6 +25,7 @@ import {
    materializeAppendBatch,
    sessionFormatVersionRefusal,
    validateStoredEvents,
@@ -1300,7 +1300,7 @@ index e44ee0c6fd..e64a14613d 100644
  } from '../src/index.ts'
  import type { SessionLocation } from '../src/index.ts'
  import { meta } from './contract.ts'
-@@ -217,6 +218,73 @@ describe('validateStoredEvents', () => {
+@@ -219,6 +220,73 @@ describe('validateStoredEvents', () => {
    })
  })
  

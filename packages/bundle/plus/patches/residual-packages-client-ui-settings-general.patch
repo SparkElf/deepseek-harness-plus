@@ -194,7 +194,7 @@ index 18cd55e3de..f9591e6152 100644
                  onFocus={(event) => { event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }}
                  onClick={() => { onSelect(row.id) }}
 diff --git a/packages/client/ui-settings-general/src/client/index.ts b/packages/client/ui-settings-general/src/client/index.ts
-index 86a389ff94..2b9b168814 100644
+index 94f7854aa7..e0c6123fa0 100644
 --- a/packages/client/ui-settings-general/src/client/index.ts
 +++ b/packages/client/ui-settings-general/src/client/index.ts
 @@ -31,9 +31,10 @@ import { compareGroupOrder } from './group-order.ts'
@@ -209,7 +209,7 @@ index 86a389ff94..2b9b168814 100644
  import { DesktopUpdateSource } from './desktop-update-source.ts'
  import { CloseLabel, HeaderContent, TriggerContent } from './chrome.tsx'
  import { GeneralSection, type GeneralSectionInjected } from './GeneralSection.tsx'
-@@ -114,7 +115,7 @@ export function apply(ctx: ClientContext): void {
+@@ -133,7 +134,7 @@ export function apply(ctx: ClientContext): void {
    }, CurrentVersionRow))
    ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-settings-general: dictionaries')
    const connection = ctx.get('connection') as ConnectionHandle
@@ -218,7 +218,7 @@ index 86a389ff94..2b9b168814 100644
    const desktopUpdate = new DesktopUpdateSource(carrier?.protocolVersion === 1 ? carrier.updates : undefined)
    ctx.effect(() => () => { desktopUpdate.dispose() }, 'ui-settings-general: desktop update carrier')
    const channelBridge = carrier?.protocolVersion === 1 ? carrier.updates?.channels : undefined
-@@ -133,6 +134,18 @@ export function apply(ctx: ClientContext): void {
+@@ -152,6 +153,18 @@ export function apply(ctx: ClientContext): void {
      }, DesktopChannelToast))
    }
  

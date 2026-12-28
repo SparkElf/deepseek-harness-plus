@@ -162,7 +162,7 @@ index cff7b12c3c..c080f83f55 100644
        {!drawer && !centeredSidebar && !sidebarCollapsed && <DragHandle side="sidebar" left={cols.sidebar} onStart={onSidebarStart} onDrag={onSidebarDrag} onEnd={onDragEnd} />}
        {layoutInfo.rightbarShown && !layoutInfo.rightbarFullscreen && normal.rightbar > 0 && (
 diff --git a/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.module.css b/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.module.css
-index c1d72cec1c..155c745ce2 100644
+index 11de595d62..e8e3acc3ce 100644
 --- a/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.module.css
 +++ b/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.module.css
 @@ -54,6 +54,17 @@

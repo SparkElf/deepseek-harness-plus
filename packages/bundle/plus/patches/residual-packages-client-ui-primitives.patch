@@ -1,8 +1,8 @@
 diff --git a/packages/client/ui-primitives/README.md b/packages/client/ui-primitives/README.md
-index 6f597c7a85..1f72443dcd 100644
+index b2a6322ca4..e68e0cdf63 100644
 --- a/packages/client/ui-primitives/README.md
 +++ b/packages/client/ui-primitives/README.md
-@@ -156,7 +156,7 @@ Inline link icons retain their full layout box and align to the current font’s
+@@ -158,7 +158,7 @@ Inline link icons retain their full layout box and align to the current font’s
  <a id="understand-the-implementation"></a>
  ## Understand the implementation
  
@@ -12,10 +12,10 @@ index 6f597c7a85..1f72443dcd 100644
  Portalled menus close when their anchor becomes inert or hidden; contextual menus use the original control supplied by `returnFocus`. `isExternalTrigger(node)` lets the caller identify external controls whose pointer presses must reach its toggle handler without outside dismissal. Without this prop, presses outside the anchor and menu panels dismiss, including presses on `returnFocus` targets. `returnFocus` alone only controls focus restoration. While open, a contextual menu adds its ID to that control's `aria-controls` and restores the previous value on close. Their owner’s retained content stays mounted.
  
 diff --git a/packages/client/ui-primitives/README.zh.md b/packages/client/ui-primitives/README.zh.md
-index e4cf858aca..7e37f01833 100644
+index 9aee0c90df..0fb88d9f10 100644
 --- a/packages/client/ui-primitives/README.zh.md
 +++ b/packages/client/ui-primitives/README.zh.md
-@@ -156,7 +156,7 @@ kind: "package-reference"
+@@ -158,7 +158,7 @@ kind: "package-reference"
  <a id="understand-the-implementation"></a>
  ## 理解实现
  
@@ -25,10 +25,10 @@ index e4cf858aca..7e37f01833 100644
  锚点变为 inert 或隐藏时，portal 菜单会关闭；右键菜单使用 `returnFocus` 提供的原始控件。调用方通过 `isExternalTrigger(node)` 指定外部控件，使其指针按下事件不触发外部关闭，而由自己的切换处理器处理。省略该 prop 时，锚点与菜单面板之外的按下事件都会关闭菜单，包括 `returnFocus` 目标上的按下事件。单独设置 `returnFocus` 只控制焦点恢复。右键菜单打开期间会将自身 ID 加入该控件的 `aria-controls`，关闭时恢复原值。其所属区域保留的内容继续挂载。
  
 diff --git a/packages/client/ui-primitives/package.json b/packages/client/ui-primitives/package.json
-index 8252e8d71d..5a6b31eeed 100644
+index 4d5cd6e262..d219fb5062 100644
 --- a/packages/client/ui-primitives/package.json
 +++ b/packages/client/ui-primitives/package.json
-@@ -61,7 +61,8 @@
+@@ -62,7 +62,8 @@
      "micromark-extension-gfm": "^3.0.0",
      "micromark-util-sanitize-uri": "^2.0.1",
      "simple-icons": "16.31.0",

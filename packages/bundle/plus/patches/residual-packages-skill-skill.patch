@@ -40,7 +40,7 @@ index d9a523293d..d7dfc8e6e1 100644
  -----
  
 diff --git a/packages/skill/skill/package.json b/packages/skill/skill/package.json
-index 45391a9e87..bcab645954 100644
+index 47f0a40801..bfab3270fa 100644
 --- a/packages/skill/skill/package.json
 +++ b/packages/skill/skill/package.json
 @@ -45,6 +45,7 @@

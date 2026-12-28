@@ -154,7 +154,7 @@ index aa8274a40b..78867d896e 100644
      throw new SessionQueryError(
        /* v8 ignore next -- foldSurface throws Error instances */
 diff --git a/packages/session-query/session-query/src/index.ts b/packages/session-query/session-query/src/index.ts
-index 89b672d323..1f0db0a7cc 100644
+index 3334011681..f1f108ec50 100644
 --- a/packages/session-query/session-query/src/index.ts
 +++ b/packages/session-query/session-query/src/index.ts
 @@ -11,6 +11,7 @@ import {
@@ -223,7 +223,7 @@ index 89b672d323..1f0db0a7cc 100644
    }
  
    /**
-@@ -316,7 +341,7 @@ export abstract class SessionQueryEngine extends Service {
+@@ -318,7 +343,7 @@ export abstract class SessionQueryEngine extends Service {
      filters: readonly SessionEventResultFilter[],
    ): Promise<SessionEventSearchDocument[]> {
      const loaded = await this._corpus.load(sessionId)
@@ -232,7 +232,7 @@ index 89b672d323..1f0db0a7cc 100644
      return filterSessionEventDocuments(documents, filters)
    }
  
-@@ -332,7 +357,7 @@ export abstract class SessionQueryEngine extends Service {
+@@ -334,7 +359,7 @@ export abstract class SessionQueryEngine extends Service {
        session: structuredClone(loaded.header),
        inheritedEventCount: loaded.inheritedEventCount,
        capturedThroughSeq: loaded.events.at(-1)?.seq ?? null,
@@ -241,7 +241,7 @@ index 89b672d323..1f0db0a7cc 100644
      }
    }
  
-@@ -361,7 +386,7 @@ export abstract class SessionQueryEngine extends Service {
+@@ -363,7 +388,7 @@ export abstract class SessionQueryEngine extends Service {
      signal?.throwIfAborted()
      return {
        session: loaded.header,
@@ -350,7 +350,7 @@ index 8be1b4bfc6..0fb77890f2 100644
  
  /** Event-search results bound to the indexed target-session observation. */
 diff --git a/packages/session-query/session-query/tests/search-helpers.spec.ts b/packages/session-query/session-query/tests/search-helpers.spec.ts
-index 36a9ead302..bb987c0bac 100644
+index 3108c6b18d..52bfae231d 100644
 --- a/packages/session-query/session-query/tests/search-helpers.spec.ts
 +++ b/packages/session-query/session-query/tests/search-helpers.spec.ts
 @@ -16,6 +16,7 @@ import type { SessionEvent, SessionHeader } from '@deepseek-ai/dsh-session'

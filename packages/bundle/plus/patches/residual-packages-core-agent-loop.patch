@@ -1,5 +1,5 @@
 diff --git a/packages/core/agent-loop/package.json b/packages/core/agent-loop/package.json
-index 26e85d41a1..af4694099b 100644
+index 7a4837bab4..a95ae4f33f 100644
 --- a/packages/core/agent-loop/package.json
 +++ b/packages/core/agent-loop/package.json
 @@ -33,6 +33,7 @@
@@ -31,10 +31,10 @@ index 26e85d41a1..af4694099b 100644
      "@deepseek-ai/dsh-agent": "workspace:*",
      "@deepseek-ai/dsh-agent-loop-testkit": "workspace:*",
 diff --git a/packages/core/agent-loop/src/index.ts b/packages/core/agent-loop/src/index.ts
-index 2989772737..c4723b2783 100644
+index 278f4da82a..44cc27787e 100644
 --- a/packages/core/agent-loop/src/index.ts
 +++ b/packages/core/agent-loop/src/index.ts
-@@ -24,6 +24,7 @@ import type { SessionData } from '@deepseek-ai/dsh-session-data'
+@@ -23,6 +23,7 @@ import type { SessionData } from '@deepseek-ai/dsh-session-data'
  import { SessionPreparation } from '@deepseek-ai/dsh-session-store'
  import type {} from '@deepseek-ai/dsh-system-prompt'
  import type {} from '@deepseek-ai/dsh-tools'
@@ -42,7 +42,7 @@ index 2989772737..c4723b2783 100644
  import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
  import { ReactLoopAgent } from './agent.ts'
  import { inboxProjectionDefinition, type InboxProjectionState } from './inbox.ts'
-@@ -380,6 +381,8 @@ export class AgentLoop extends Service {
+@@ -379,6 +380,8 @@ export class AgentLoop extends Service {
            assertLive()
            const setupCommit = await raceAbort(setup?.(agent.ctx, agent), abort.signal, id)
            assertLive()
@@ -51,7 +51,7 @@ index 2989772737..c4723b2783 100644
            setupCommit?.commit()
            assertLive()
            // The mounted backend routes announced live events into the active
-@@ -407,6 +410,19 @@ export class AgentLoop extends Service {
+@@ -406,6 +409,18 @@ export class AgentLoop extends Service {
      }
    }
  
@@ -67,10 +67,9 @@ index 2989772737..c4723b2783 100644
 +    if (presets === undefined) return
 +    await presets.composeFallback(agentCtx, session)
 +  }
-+
-   /**
-    * Create an agent and session under one caller-supplied identity, owned by
-    * the accessing fiber. Delegates to `ctx.agents.create()`. When a persistence
+   /** Forward caller, owner and factory cancellation until the data service hands over a writer. */
+   private async acquireSessionData(
+     ownerCtx: Context,
 diff --git a/packages/core/agent-loop/tests/fixtures/preset-contribute.mjs b/packages/core/agent-loop/tests/fixtures/preset-contribute.mjs
 new file mode 100644
 index 0000000000..7ba39b3774

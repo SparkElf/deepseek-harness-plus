@@ -159,7 +159,7 @@ index 54b6cf3369..2bef9317f5 100644
      serverName: 'cua-driver-mcp',
      failOnStartupError: true,
 diff --git a/packages/experimental/computer-use-cua-driver-mcp/tests/composition.spec.ts b/packages/experimental/computer-use-cua-driver-mcp/tests/composition.spec.ts
-index eabc6c3de6..29d68ea8c3 100644
+index 066561d932..c80f518147 100644
 --- a/packages/experimental/computer-use-cua-driver-mcp/tests/composition.spec.ts
 +++ b/packages/experimental/computer-use-cua-driver-mcp/tests/composition.spec.ts
 @@ -60,7 +60,10 @@ class ScreenshotModel extends LlmAdapter {
@@ -182,7 +182,7 @@ index eabc6c3de6..29d68ea8c3 100644
        }
      }
      if (name === '@deepseek-ai/dsh-attachment-local') return { dshHome: root }
-@@ -204,4 +208,48 @@ describe('installed Cua Driver Loader composition', () => {
+@@ -207,4 +211,48 @@ describe('installed Cua Driver Loader composition', () => {
      expect(events.filter(event => event.event === 'start')).toHaveLength(2)
      for (const event of events.filter(event => event.event === 'start')) expectProcessExited(event.pid)
    })
