@@ -3487,7 +3487,7 @@
     {
       "doc": "docs/subsystems/invariants.md",
       "symbol": "Config",
-      "source": "packages/team/agent-team/src/types.ts"
+      "source": "packages/runtime-diagnostics/invariants/src/index.ts"
     },
     {
       "doc": "docs/subsystems/invariants.md",

@@ -865,7 +865,7 @@ index 6110d78694..c31b7e2632 100644
      continuable: true,
 diff --git a/packages/subagent/subagent/tests/model-follow.spec.ts b/packages/subagent/subagent/tests/model-follow.spec.ts
 new file mode 100644
-index 0000000000..3ad7e346f1
+index 0000000000..8009aa3362
 --- /dev/null
 +++ b/packages/subagent/subagent/tests/model-follow.spec.ts
 @@ -0,0 +1,171 @@
@@ -947,7 +947,7 @@ index 0000000000..3ad7e346f1
 +  await ctx.plugin(SubagentSpawn, { providerName: 'spawn' })
 +  ctx.llm.registerAdapter(['mock'], adapter)
 +  cleanups.push(async () => { await ctx.fiber.dispose() })
-+  const parent = await ctx.agentLoop.create(brandString<SessionId>('parent'), { provider: 'mock', model: 'mock' })
++  const parent = (await ctx.agents.create({ sessionId: brandString<SessionId>('parent'), agentOptions: { provider: 'mock', model: 'mock' } })).agent
 +  return { ctx, parent }
 +}
 +
@@ -1055,7 +1055,7 @@ index 1515c78e77..73c801d549 100644
      const delivered = (await storedUserMessages(ctx, b)).find(event => event.data.source.kind === 'agent-message'
 diff --git a/packages/subagent/subagent/tests/tree-capacity.spec.ts b/packages/subagent/subagent/tests/tree-capacity.spec.ts
 new file mode 100644
-index 0000000000..15b9ae7805
+index 0000000000..69b5efcc48
 --- /dev/null
 +++ b/packages/subagent/subagent/tests/tree-capacity.spec.ts
 @@ -0,0 +1,257 @@
@@ -1129,7 +1129,7 @@ index 0000000000..15b9ae7805
 +  const config = await liveConfig(ctx, SubagentRuntime, {})
 +  await ctx.plugin(SubagentSpawn, { providerName: 'spawn' })
 +  ctx.llm.registerAdapter(['mock'], adapter)
-+  const parent = await ctx.agentLoop.create(brandString<SessionId>('parent'), { provider: 'mock', model: 'mock' })
++  const parent = (await ctx.agents.create({ sessionId: brandString<SessionId>('parent'), agentOptions: { provider: 'mock', model: 'mock' } })).agent
 +  return { ctx, parent, config }
 +}
 +
@@ -1175,7 +1175,7 @@ index 0000000000..15b9ae7805
 +    const release = Promise.withResolvers<undefined>()
 +    const adapter = new GatedAdapter(gatedEntries(12, release.promise))
 +    const { ctx, parent } = await setup(adapter)
-+    const guardian = await ctx.agentLoop.create(brandString<SessionId>('guardian'), { provider: 'mock', model: 'mock' })
++    const guardian = (await ctx.agents.create({ sessionId: brandString<SessionId>('guardian'), agentOptions: { provider: 'mock', model: 'mock' } })).agent
 +    parkParent(ctx, parent)
 +    parkParent(ctx, guardian)
 +    try {
@@ -1215,7 +1215,7 @@ index 0000000000..15b9ae7805
 +    try {
 +      const lateRootId = brandString<SessionId>('late-root')
 +      ctx.subagents.setTreeCapacity(lateRootId, 4)
-+      const late = await ctx.agentLoop.create(lateRootId, { provider: 'mock', model: 'mock' })
++      const late = (await ctx.agents.create({ sessionId: lateRootId, agentOptions: { provider: 'mock', model: 'mock' } })).agent
 +      parkParent(ctx, late)
 +      expect(ctx.subagents.capacityOf(late)).toEqual({ running: 0, limit: 4 })
 +      expect(ctx.subagents.capacityOf(parent)).toEqual({ running: 0, limit: 8 })
@@ -1255,7 +1255,7 @@ index 0000000000..15b9ae7805
 +  it('keeps the override across configured-default edits while other trees follow them', async () => {
 +    const release = Promise.withResolvers<undefined>()
 +    const { ctx, parent, config } = await setup(new GatedAdapter(gatedEntries(1, release.promise)))
-+    const guardian = await ctx.agentLoop.create(brandString<SessionId>('guardian'), { provider: 'mock', model: 'mock' })
++    const guardian = (await ctx.agents.create({ sessionId: brandString<SessionId>('guardian'), agentOptions: { provider: 'mock', model: 'mock' } })).agent
 +    parkParent(ctx, parent)
 +    parkParent(ctx, guardian)
 +    try {

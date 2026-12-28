@@ -27,24 +27,24 @@ id: 2026-12-11-context-trim-allow-schedule-additive
 baseline: false
 changes:
   - root: "event:agent/inbox/spliced"
-    previous: "2026-11-25-latest-reminder-source"
-    after: "43311ef414ede9eb46a2ed0640059bbc08d4d058e96ac470ad8517595ff6c0f2"
+    previous: "2026-12-16-browser-screenshot-css-viewport"
+    after: "1ef042eecfb9ef5bf37299e3137faaf9f7decc4c751fa258c57d73baa50c2d88"
     decision: same-version
   - root: "event:approval/policy"
     previous: "2026-09-11-initial"
     after: "a1ead5af30e87ac28be1b6b9f48a7ec64394f031cb7ce599965e1630d111ec29"
     decision: same-version
   - root: "event:developer/message"
-    previous: "2026-11-25-latest-reminder-source"
-    after: "0c0b2cd3d6aefffa63b4179bf171d41a9fe3ee2bfd0b9c8e4bcbac394f3645c1"
+    previous: "2026-12-16-browser-screenshot-css-viewport"
+    after: "bf29fe097c61b7c52331ae4e3d54f64550cad84019332940c5fbb66d36753a5d"
     decision: same-version
   - root: "event:schedule/change"
     previous: "2026-09-18-schedule-optional-title"
     after: "f23e5886f45736a293db438a01be7d2a51842154e244b6b689e4b967de172bd2"
     decision: same-version
   - root: "event:session/title-llm-request"
-    previous: "2026-11-25-latest-reminder-source"
-    after: "f3d55587501985353b29c031f09edc2b6ff414f4f9f28b1102990ac915992114"
+    previous: "2026-12-16-browser-screenshot-css-viewport"
+    after: "39284577f9915729e971cc82a06291f4cf08df4d59bbc14a007d8e479e719767"
     decision: same-version
   - root: "event:skill/invocation"
     previous: null
@@ -59,8 +59,8 @@ changes:
     after: "e4473d231b4e303853de5c31a1080869986937ee5d59b191fd69f4797879b61e"
     decision: same-version
   - root: "event:user/message"
-    previous: "2026-11-25-latest-reminder-source"
-    after: "951c715ac4d563cc2a0fe46ac691e4601ae47a43deab8355d4a187ffb281bdfe"
+    previous: "2026-12-16-browser-screenshot-css-viewport"
+    after: "b11c599510fdb1a47a986fc4ea7ea9efed100c20f432f3d695ee095427225532"
     decision: same-version
 ```
 

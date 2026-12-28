@@ -159,7 +159,7 @@ index 54b6cf3369..2bef9317f5 100644
      serverName: 'cua-driver-mcp',
      failOnStartupError: true,
 diff --git a/packages/experimental/computer-use-cua-driver-mcp/tests/composition.spec.ts b/packages/experimental/computer-use-cua-driver-mcp/tests/composition.spec.ts
-index 066561d932..c80f518147 100644
+index 066561d932..4f71639f50 100644
 --- a/packages/experimental/computer-use-cua-driver-mcp/tests/composition.spec.ts
 +++ b/packages/experimental/computer-use-cua-driver-mcp/tests/composition.spec.ts
 @@ -60,7 +60,10 @@ class ScreenshotModel extends LlmAdapter {
@@ -193,7 +193,7 @@ index 066561d932..c80f518147 100644
 +    expect(ctx.tools.get('mcp__cua-driver-mcp__disconnect')).toBeDefined()
 +    expect(ctx.tools.get('mcp__cua-driver-mcp__browser_click')).toBeUndefined()
 +    expect(ctx.tools.get('mcp__cua-driver-mcp__browser_state')).toBeUndefined()
-+    const agent = await ctx.agentLoop.create(brandString<SessionId>('browser-ban'), { provider: 'fixture', model: 'vision' })
++    const agent = (await ctx.agents.create({ sessionId: brandString<SessionId>('browser-ban'), agentOptions: { provider: 'fixture', model: 'vision' } })).agent
 +    const idle = new Promise<void>((resolve) => {
 +      const dispose = ctx.on('agent/status', ({ agent: subject, status }) => {
 +        if (subject === agent && status === 'idle') { dispose(); resolve() }
