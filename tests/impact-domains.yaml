@@ -143,6 +143,8 @@ domains:
       - packages/client/ui-attachment/**
       - packages/client/ui-action-cards/**
       - packages/client/ui-commands/**
+      - packages/client/commands/**
+      - packages/client/input-trigger/**
       - packages/client/ui-context-menu/**
       - packages/client/ui-goal/**
       - packages/client/ui-input-trigger/**
@@ -158,6 +160,7 @@ domains:
       - packages/core/**
       - packages/session/**
       - packages/session-query/**
+      - packages/session-search/**
       - packages/api/gateway/**
       - packages/api/session-controller/**
       - packages/api/job-controller/**

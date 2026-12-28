@@ -61,6 +61,9 @@ export function isKitUsageCorpus(file: string): boolean {
     return false
   }
   if (file.startsWith('scripts/deploy/verify-kit/')) return false
+  // The review workbench is a standalone HTML report tool with its own Playwright component tests;
+  // it is not a DSH acceptance suite and never drives the product carrier.
+  if (file.startsWith('scripts/review-workbench/')) return false
   if (file === 'scripts/verify-verify-kit-usage.ts' || file === 'scripts/verify-verify-kit-usage.spec.ts') return false
   if (file.startsWith('tests/plus-web/') || file.startsWith('tests/bot-scope-web/') || file.startsWith('tests/bot-self-profile-web/')) return false
   return true
