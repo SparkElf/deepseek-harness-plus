@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.22.0-sparkelf.2] - 2026-12-29
+
+### 修复
+
+- 修正 3 处客户端源码对 `@deepseek-ai/dsh-client-ui-primitives` / `@deepseek-ai/dsh-client-ui-slots` 包根入口的引用，改用 `/client` 与本地 `primitive-adapter.ts`，满足 monorepo client-package 门禁。
+
 ## [0.22.0-sparkelf.1] - 2026-12-29
 
 ### 同步上游

@@ -5635,14 +5635,14 @@ importers:
   packages/bundle/plus:
     dependencies:
       '@anysearch/anysearch-dsh':
-        specifier: 0.1.8
-        version: 0.1.8(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-credentials@packages+credentials+credentials)(@deepseek-ai/dsh-system-prompt@packages+core+system-prompt)(@deepseek-ai/dsh-tool-web@packages+web+tool-web)(@deepseek-ai/dsh-web@packages+web+web)
+        specifier: 0.2.0
+        version: 0.2.0(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-credentials@packages+credentials+credentials)(@deepseek-ai/dsh-system-prompt@packages+core+system-prompt)(@deepseek-ai/dsh-tool-web@packages+web+tool-web)(@deepseek-ai/dsh-tools@packages+core+tools)(@deepseek-ai/dsh-typert-protocol@packages+typert+protocol)(@deepseek-ai/dsh-web@packages+web+web)
       '@sparkelf/dsh-api-client':
         specifier: ^0.5.7
         version: link:../../../downstream/packages/plugins/api-client
       '@sparkelf/dsh-better-sidebar':
-        specifier: ^0.35.2-sparkelf.4
-        version: 0.35.2-sparkelf.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-agent@packages+core+agent)(@deepseek-ai/dsh-llm@packages+llm+llm)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: ^0.37.0-sparkelf.1
+        version: link:../../../downstream/packages/forks/dsh-better-sidebar
       '@sparkelf/dsh-bilibili':
         specifier: ^0.1.1
         version: link:../../../downstream/packages/plugins/bilibili
@@ -5653,7 +5653,7 @@ importers:
         specifier: ^0.2.9-alpha.317
         version: link:../../plus/ui-skill-center
       '@sparkelf/dsh-cockpit-3d-generator':
-        specifier: ^0.1.8
+        specifier: ^0.1.9
         version: link:../../../downstream/packages/plugins/cockpit-3d-generator
       '@sparkelf/dsh-data-insight':
         specifier: ^0.1.9
@@ -5668,8 +5668,8 @@ importers:
         specifier: ^0.1.6
         version: link:../../../downstream/packages/plugins/frontend-dev-skills
       '@sparkelf/dsh-genui':
-        specifier: ^0.18.2-sparkelf.5
-        version: 0.18.2-sparkelf.5(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-agent-loop@packages+core+agent-loop)(@deepseek-ai/dsh-agent@packages+core+agent)(@deepseek-ai/dsh-api-session-controller@packages+api+session-controller)(@deepseek-ai/dsh-client-ui-chat@packages+client+ui-chat)(@deepseek-ai/dsh-client-ui-renderer@packages+client+ui-renderer)(@deepseek-ai/dsh-client-ui-session@packages+client+ui-session)(@deepseek-ai/dsh-client-ui-tool@packages+client+ui-tool)(@deepseek-ai/dsh-llm@packages+llm+llm)(@deepseek-ai/dsh-session-store@packages+core+session-store)(@deepseek-ai/dsh-skill@packages+skill+skill)(@deepseek-ai/dsh-system-prompt@packages+core+system-prompt)(@deepseek-ai/dsh-util-values@packages+util+values)(supports-color@9.4.0)
+        specifier: ^0.22.0-sparkelf.2
+        version: link:../../../downstream/packages/forks/dsh-genui
       '@sparkelf/dsh-knowledge-base':
         specifier: ^0.6.84
         version: link:../../../downstream/packages/plugins/knowledge-base
@@ -5692,7 +5692,7 @@ importers:
         specifier: workspace:>=0.2.9-alpha.286
         version: link:../../plus/mcp-credentials
       '@sparkelf/dsh-plugin-supervisor':
-        specifier: ^0.1.24
+        specifier: ^0.1.25
         version: link:../../../downstream/packages/plugins/supervisor
       '@sparkelf/dsh-proactive-agent':
         specifier: ^0.1.18
@@ -5728,11 +5728,11 @@ importers:
         specifier: npm:@sparkelf/dsh-sql-workbench@0.6.2
         version: link:../../../downstream/packages/plugins/sql-workbench
       dsh-video-preview:
-        specifier: ^0.1.4
+        specifier: ^0.1.5
         version: 0.1.5
       dshmarket:
-        specifier: ^1.85.1
-        version: 1.88.10(@deepseek-ai/cordis@vendor+cordis)
+        specifier: ^1.89.1
+        version: 1.89.1(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-settings@packages+settings+settings)
       semver:
         specifier: '>=7.7.3'
         version: 7.8.5
@@ -29031,15 +29031,16 @@ packages:
       zod:
         optional: true
 
-  '@anysearch/anysearch-dsh@0.1.8':
-    resolution: {integrity: sha512-N00VwXW5j2+IJKtURJIv5eaLJBqr+b/1oLL+B8pX2CfaHjIGPXop0l5fKXpr/iR9cS8cf9yjFOSeVaUa+rEO9A==}
+  '@anysearch/anysearch-dsh@0.2.0':
+    resolution: {integrity: sha512-n3uRvkYhc4yd+hMvRr6yd+mEeDZGYdIqed/5QZxdwK5z/DEdjjlmVoS75Z7+yzhXH0xLYRImnA0hcgLhfLmyDg==}
     engines: {node: ^22.19.0 || >=24.0.0}
     peerDependencies:
-      '@deepseek-ai/cordis': '>=4.0.1-rc.1 <5 || 4.0.5-alpha.1'
+      '@deepseek-ai/cordis': '*'
       '@deepseek-ai/dsh-credentials': '*'
       '@deepseek-ai/dsh-system-prompt': '*'
       '@deepseek-ai/dsh-tool-web': '*'
       '@deepseek-ai/dsh-tools': '*'
+      '@deepseek-ai/dsh-typert-protocol': '*'
       '@deepseek-ai/dsh-web': '*'
 
   '@asamuzakjp/css-color@3.2.0':
@@ -32716,88 +32717,6 @@ packages:
   '@socket.io/component-emitter@3.1.2':
     resolution: {integrity: sha512-9BCxFwvbGg/RsZK9tjXd8s4UcwR0MWeFQ1XEKIQVVvAGJyINdrqKMcTRyLoK8Rse1GjzLV9cwjWV1olXRWEXVA==}
 
-  '@sparkelf/dsh-better-sidebar@0.35.2-sparkelf.4':
-    resolution: {integrity: sha512-ijQhVaTvE0yizY/KXdPbp8C6caJY2Ghx2xGHpxjIwye/Aq8abAqks51df+IKYQAMMikETYPIYWN918iCiHTjZw==}
-    engines: {dsh: '>=0.3.0-rc.1 <0.4.0', node: '>=20'}
-    peerDependencies:
-      '@deepseek-ai/cordis': ^4.2.0
-      '@deepseek-ai/dsh-agent': ^0.3.0-rc.1
-      '@deepseek-ai/dsh-client-locale': ^0.3.0-rc.1
-      '@deepseek-ai/dsh-client-ui-conversation': ^0.3.0-rc.1
-      '@deepseek-ai/dsh-client-ui-input-trigger': ^0.3.0-rc.1
-      '@deepseek-ai/dsh-client-ui-primitives': ^0.3.0-rc.1
-      '@deepseek-ai/dsh-client-ui-settings': ^0.3.0-rc.1
-      '@deepseek-ai/dsh-client-ui-sidebar-right': ^0.3.0-rc.1
-      '@deepseek-ai/dsh-client-ui-slots': ^0.3.0-rc.1
-      '@deepseek-ai/dsh-host-webserver': ^0.3.0-rc.1
-      '@deepseek-ai/dsh-llm': ^0.3.0-rc.1
-      '@deepseek-ai/dsh-session': ^0.3.0-rc.1
-      '@deepseek-ai/dsh-settings': ^0.3.0-rc.1
-      '@deepseek-ai/dsh-subagent': ^0.3.0-rc.1
-      '@deepseek-ai/dsh-tools': ^0.3.0-rc.1
-      react: ^18.2.0 || ^19.0.0
-      react-dom: ^18.2.0 || ^19.0.0
-    peerDependenciesMeta:
-      '@deepseek-ai/dsh-client-ui-sidebar-right':
-        optional: true
-
-  '@sparkelf/dsh-genui@0.18.2-sparkelf.5':
-    resolution: {integrity: sha512-Su2K1us1APlYupWSqhztRZNS5+R27U36MYP8ncbQAek5a7/PMGIldxKqjgdcJAt6jvPtLIsMEvLm9UvJ3oY29w==}
-    engines: {dsh: ^0.2.0-rc.1 <0.2.3-alpha.1 || ^0.2.1-alpha.1 <0.2.3-alpha.1 || ^0.2.2-alpha.2 <0.2.3-alpha.1 || ^0.2.3-alpha.2 || ^0.3.0-alpha.1 <0.4.0-0 || ^0.4.0-alpha.1, node: ^22.19.0 || >=24.0.0, pnpm: '>=11.7.0 <12'}
-    peerDependencies:
-      '@deepseek-ai/cordis': ~4.2.2-alpha.3
-      '@deepseek-ai/dsh-agent': ^0.2.0-rc.1 <0.2.3-alpha.1 || ^0.2.1-alpha.1 <0.2.3-alpha.1 || ^0.2.2-alpha.2 <0.2.3-alpha.1 || ^0.2.3-alpha.2 || ^0.3.0-alpha.1 <0.4.0-0 || ^0.4.0-alpha.1
-      '@deepseek-ai/dsh-agent-loop': ^0.2.0-rc.1 <0.2.3-alpha.1 || ^0.2.1-alpha.1 <0.2.3-alpha.1 || ^0.2.2-alpha.2 <0.2.3-alpha.1 || ^0.2.3-alpha.2 || ^0.3.0-alpha.1 <0.4.0-0 || ^0.4.0-alpha.1
-      '@deepseek-ai/dsh-api-session-controller': ^0.2.0-rc.1 <0.2.3-alpha.1 || ^0.2.1-alpha.1 <0.2.3-alpha.1 || ^0.2.2-alpha.2 <0.2.3-alpha.1 || ^0.2.3-alpha.2 || ^0.3.0-alpha.1 <0.4.0-0 || ^0.4.0-alpha.1
-      '@deepseek-ai/dsh-client-ui-chat': ^0.2.0-rc.1 <0.2.3-alpha.1 || ^0.2.1-alpha.1 <0.2.3-alpha.1 || ^0.2.2-alpha.2 <0.2.3-alpha.1 || ^0.2.3-alpha.2 || ^0.3.0-alpha.1 <0.4.0-0 || ^0.4.0-alpha.1
-      '@deepseek-ai/dsh-client-ui-conversation': ^0.2.0-rc.1 <0.2.3-alpha.1 || ^0.2.1-alpha.1 <0.2.3-alpha.1 || ^0.2.2-alpha.2 <0.2.3-alpha.1 || ^0.2.3-alpha.2 || ^0.3.0-alpha.1 <0.4.0-0 || ^0.4.0-alpha.1
-      '@deepseek-ai/dsh-client-ui-input-trigger': ^0.2.0-rc.1 <0.2.3-alpha.1 || ^0.2.1-alpha.1 <0.2.3-alpha.1 || ^0.2.2-alpha.2 <0.2.3-alpha.1 || ^0.2.3-alpha.2 || ^0.3.0-alpha.1 <0.4.0-0 || ^0.4.0-alpha.1
-      '@deepseek-ai/dsh-client-ui-primitives': ^0.2.0-rc.1 <0.2.3-alpha.1 || ^0.2.1-alpha.1 <0.2.3-alpha.1 || ^0.2.2-alpha.2 <0.2.3-alpha.1 || ^0.2.3-alpha.2 || ^0.3.0-alpha.1 <0.4.0-0 || ^0.4.0-alpha.1
-      '@deepseek-ai/dsh-client-ui-renderer': ^0.2.0-rc.1 <0.2.3-alpha.1 || ^0.2.1-alpha.1 <0.2.3-alpha.1 || ^0.2.2-alpha.2 <0.2.3-alpha.1 || ^0.2.3-alpha.2 || ^0.3.0-alpha.1 <0.4.0-0 || ^0.4.0-alpha.1
-      '@deepseek-ai/dsh-client-ui-session': ^0.2.0-rc.1 <0.2.3-alpha.1 || ^0.2.1-alpha.1 <0.2.3-alpha.1 || ^0.2.2-alpha.2 <0.2.3-alpha.1 || ^0.2.3-alpha.2 || ^0.3.0-alpha.1 <0.4.0-0 || ^0.4.0-alpha.1
-      '@deepseek-ai/dsh-client-ui-slots': ^0.2.0-rc.1 <0.2.3-alpha.1 || ^0.2.1-alpha.1 <0.2.3-alpha.1 || ^0.2.2-alpha.2 <0.2.3-alpha.1 || ^0.2.3-alpha.2 || ^0.3.0-alpha.1 <0.4.0-0 || ^0.4.0-alpha.1
-      '@deepseek-ai/dsh-client-ui-tool': ^0.2.0-rc.1 <0.2.3-alpha.1 || ^0.2.1-alpha.1 <0.2.3-alpha.1 || ^0.2.2-alpha.2 <0.2.3-alpha.1 || ^0.2.3-alpha.2 || ^0.3.0-alpha.1 <0.4.0-0 || ^0.4.0-alpha.1
-      '@deepseek-ai/dsh-llm': ^0.2.0-rc.1 <0.2.3-alpha.1 || ^0.2.1-alpha.1 <0.2.3-alpha.1 || ^0.2.2-alpha.2 <0.2.3-alpha.1 || ^0.2.3-alpha.2 || ^0.3.0-alpha.1 <0.4.0-0 || ^0.4.0-alpha.1
-      '@deepseek-ai/dsh-session': ^0.2.0-rc.1 <0.2.3-alpha.1 || ^0.2.1-alpha.1 <0.2.3-alpha.1 || ^0.2.2-alpha.2 <0.2.3-alpha.1 || ^0.2.3-alpha.2 || ^0.3.0-alpha.1 <0.4.0-0 || ^0.4.0-alpha.1
-      '@deepseek-ai/dsh-session-store': ^0.2.0-rc.1 <0.2.3-alpha.1 || ^0.2.1-alpha.1 <0.2.3-alpha.1 || ^0.2.2-alpha.2 <0.2.3-alpha.1 || ^0.2.3-alpha.2 || ^0.3.0-alpha.1 <0.4.0-0 || ^0.4.0-alpha.1
-      '@deepseek-ai/dsh-skill': ^0.2.0-rc.1 <0.2.3-alpha.1 || ^0.2.1-alpha.1 <0.2.3-alpha.1 || ^0.2.2-alpha.2 <0.2.3-alpha.1 || ^0.2.3-alpha.2 || ^0.3.0-alpha.1 <0.4.0-0 || ^0.4.0-alpha.1
-      '@deepseek-ai/dsh-system-prompt': ^0.2.0-rc.1 <0.2.3-alpha.1 || ^0.2.1-alpha.1 <0.2.3-alpha.1 || ^0.2.2-alpha.2 <0.2.3-alpha.1 || ^0.2.3-alpha.2 || ^0.3.0-alpha.1 <0.4.0-0 || ^0.4.0-alpha.1
-      '@deepseek-ai/dsh-tools': ^0.2.0-rc.1 <0.2.3-alpha.1 || ^0.2.1-alpha.1 <0.2.3-alpha.1 || ^0.2.2-alpha.2 <0.2.3-alpha.1 || ^0.2.3-alpha.2 || ^0.3.0-alpha.1 <0.4.0-0 || ^0.4.0-alpha.1
-      '@deepseek-ai/dsh-util-values': ^0.2.0-rc.1 <0.2.3-alpha.1 || ^0.2.1-alpha.1 <0.2.3-alpha.1 || ^0.2.2-alpha.2 <0.2.3-alpha.1 || ^0.2.3-alpha.2 || ^0.3.0-alpha.1 <0.4.0-0 || ^0.4.0-alpha.1
-    peerDependenciesMeta:
-      '@deepseek-ai/cordis':
-        optional: true
-      '@deepseek-ai/dsh-api-session-controller':
-        optional: true
-      '@deepseek-ai/dsh-client-ui-chat':
-        optional: true
-      '@deepseek-ai/dsh-client-ui-conversation':
-        optional: true
-      '@deepseek-ai/dsh-client-ui-input-trigger':
-        optional: true
-      '@deepseek-ai/dsh-client-ui-renderer':
-        optional: true
-      '@deepseek-ai/dsh-client-ui-session':
-        optional: true
-      '@deepseek-ai/dsh-client-ui-slots':
-        optional: true
-      '@deepseek-ai/dsh-client-ui-tool':
-        optional: true
-      '@deepseek-ai/dsh-llm':
-        optional: true
-      '@deepseek-ai/dsh-session':
-        optional: true
-      '@deepseek-ai/dsh-session-store':
-        optional: true
-      '@deepseek-ai/dsh-skill':
-        optional: true
-      '@deepseek-ai/dsh-system-prompt':
-        optional: true
-      '@deepseek-ai/dsh-tools':
-        optional: true
-      '@deepseek-ai/dsh-util-values':
-        optional: true
-
   '@stablelib/base64@1.0.1':
     resolution: {integrity: sha512-1bnPQqSxSuc3Ii6MhBysoWCg58j97aUjuCSZrGSmDxNqtytIi0k8utUenAwTZN4V5mXXYGsVUI9zeBqy+jBOSQ==}
 
@@ -35090,8 +35009,8 @@ packages:
     resolution: {integrity: sha512-Efq3dlt8GPNBHtFiEI57l6Ztd9ZesRTJJnOfaVjKb2BTI4UbWA/mB7Iftuvhzp0Bh/h63cgvubzZg5YfqJmkig==}
     engines: {node: '>=20'}
 
-  dshmarket@1.88.10:
-    resolution: {integrity: sha512-cTTvXG2jZO+eEGFzv9PQxu1WNSu8g8yidXPh/j86w2rVcsTQiMqGcSnW/3aEVYs1HjbbfXPZOMFnikJ7fsLP6g==}
+  dshmarket@1.89.1:
+    resolution: {integrity: sha512-efmz6cWHluuTTLvE3F5PlRl0/SJTeWEFvycHC2zUiOzjvkReXmHOiVcpxFfq2y8lbXWSH8nh37R8UlFuQMgPPQ==}
     engines: {dsh: '>=0.1.0-rc.7'}
     peerDependencies:
       '@deepseek-ai/cordis': ^4.0.1
@@ -40175,12 +40094,14 @@ snapshots:
     optionalDependencies:
       zod: 4.6.6
 
-  '@anysearch/anysearch-dsh@0.1.8(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-credentials@packages+credentials+credentials)(@deepseek-ai/dsh-system-prompt@packages+core+system-prompt)(@deepseek-ai/dsh-tool-web@packages+web+tool-web)(@deepseek-ai/dsh-web@packages+web+web)':
+  '@anysearch/anysearch-dsh@0.2.0(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-credentials@packages+credentials+credentials)(@deepseek-ai/dsh-system-prompt@packages+core+system-prompt)(@deepseek-ai/dsh-tool-web@packages+web+tool-web)(@deepseek-ai/dsh-tools@packages+core+tools)(@deepseek-ai/dsh-typert-protocol@packages+typert+protocol)(@deepseek-ai/dsh-web@packages+web+web)':
     dependencies:
       '@deepseek-ai/cordis': link:vendor/cordis
       '@deepseek-ai/dsh-credentials': link:packages/credentials/credentials
       '@deepseek-ai/dsh-system-prompt': link:packages/core/system-prompt
       '@deepseek-ai/dsh-tool-web': link:packages/web/tool-web
+      '@deepseek-ai/dsh-tools': link:packages/core/tools
+      '@deepseek-ai/dsh-typert-protocol': link:packages/typert/protocol
       '@deepseek-ai/dsh-web': link:packages/web/web
       '@deepseek-ai/schemastery': link:vendor/schemastery
 
@@ -43853,42 +43774,6 @@ snapshots:
 
   '@socket.io/component-emitter@3.1.2': {}
 
-  '@sparkelf/dsh-better-sidebar@0.35.2-sparkelf.4(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-agent@packages+core+agent)(@deepseek-ai/dsh-llm@packages+llm+llm)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
-    dependencies:
-      '@deepseek-ai/cordis': link:vendor/cordis
-      '@deepseek-ai/dsh-agent': link:packages/core/agent
-      '@deepseek-ai/dsh-llm': link:packages/llm/llm
-      '@deepseek-ai/schemastery': link:vendor/schemastery
-      react: 19.3.1
-      react-dom: 19.3.1(react@19.3.1)
-      ws: 8.21.3
-    transitivePeerDependencies:
-      - bufferutil
-      - utf-8-validate
-
-  '@sparkelf/dsh-genui@0.18.2-sparkelf.5(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-agent-loop@packages+core+agent-loop)(@deepseek-ai/dsh-agent@packages+core+agent)(@deepseek-ai/dsh-api-session-controller@packages+api+session-controller)(@deepseek-ai/dsh-client-ui-chat@packages+client+ui-chat)(@deepseek-ai/dsh-client-ui-renderer@packages+client+ui-renderer)(@deepseek-ai/dsh-client-ui-session@packages+client+ui-session)(@deepseek-ai/dsh-client-ui-tool@packages+client+ui-tool)(@deepseek-ai/dsh-llm@packages+llm+llm)(@deepseek-ai/dsh-session-store@packages+core+session-store)(@deepseek-ai/dsh-skill@packages+skill+skill)(@deepseek-ai/dsh-system-prompt@packages+core+system-prompt)(@deepseek-ai/dsh-util-values@packages+util+values)(supports-color@9.4.0)':
-    dependencies:
-      '@deepseek-ai/dsh-agent': link:packages/core/agent
-      '@deepseek-ai/dsh-agent-loop': link:packages/core/agent-loop
-      katex: 0.16.47
-      mdast-util-from-markdown: 2.0.3(supports-color@9.4.0)
-      qrcode.react: 4.2.0(react@19.3.1)
-      react: 19.3.1
-    optionalDependencies:
-      '@deepseek-ai/cordis': link:vendor/cordis
-      '@deepseek-ai/dsh-api-session-controller': link:packages/api/session-controller
-      '@deepseek-ai/dsh-client-ui-chat': link:packages/client/ui-chat
-      '@deepseek-ai/dsh-client-ui-renderer': link:packages/client/ui-renderer
-      '@deepseek-ai/dsh-client-ui-session': link:packages/client/ui-session
-      '@deepseek-ai/dsh-client-ui-tool': link:packages/client/ui-tool
-      '@deepseek-ai/dsh-llm': link:packages/llm/llm
-      '@deepseek-ai/dsh-session-store': link:packages/core/session-store
-      '@deepseek-ai/dsh-skill': link:packages/skill/skill
-      '@deepseek-ai/dsh-system-prompt': link:packages/core/system-prompt
-      '@deepseek-ai/dsh-util-values': link:packages/util/values
-    transitivePeerDependencies:
-      - supports-color
-
   '@stablelib/base64@1.0.1': {}
 
   '@standard-schema/spec@1.1.0': {}
@@ -46296,12 +46181,14 @@ snapshots:
 
   dsh-video-preview@0.1.5: {}
 
-  dshmarket@1.88.10(@deepseek-ai/cordis@vendor+cordis):
+  dshmarket@1.89.1(@deepseek-ai/cordis@vendor+cordis)(@deepseek-ai/dsh-settings@packages+settings+settings):
     dependencies:
       '@deepseek-ai/cordis': link:vendor/cordis
       '@deepseek-ai/schemastery': link:vendor/schemastery
       js-yaml: 4.3.2
       undici: 7.30.2
+    optionalDependencies:
+      '@deepseek-ai/dsh-settings': link:packages/settings/settings
 
   dts-resolver@3.0.0: {}
 

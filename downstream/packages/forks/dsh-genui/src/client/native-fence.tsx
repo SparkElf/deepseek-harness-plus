@@ -11,7 +11,7 @@
 import { useEffect, useId, useMemo, useLayoutEffect, useRef, useState, type ComponentType, type Key, type ReactNode } from 'react'
 import type { Context } from '@deepseek-ai/cordis'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { CodeBlock } from '@deepseek-ai/dsh-client-ui-primitives'
+import { CodeBlock } from './primitive-adapter.ts'
 import { inferSkeleton } from './streaming-shape.ts'
 import { GenuiSkeleton } from './blocks/skeleton.tsx'
 import { StreamingPartialScanner } from './parse-partial.ts'
