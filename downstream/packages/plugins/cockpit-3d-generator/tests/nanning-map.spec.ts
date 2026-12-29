@@ -193,7 +193,7 @@ describe('nanning default map component: static contract', () => {
     expect(source).toContain('dshNative')
     expect(source).toContain('matchMedia(\'(max-width: 767px)\')')
     const doc = await readFile(join(SKILL_DIR, 'components/map-nanning.md'), 'utf8')
-    for (const phrase of ['CockpitUI.nanningMap', '混合内容', 'token', 'refreshToken', 'retryNanning', 'baseUrl', 'baseUrls', 'tileUrl', 'fallbackTileUrl', 'fallbackUrl', '降级', 'POI 不丢', '内网直连', '边界代理', '/maps', 'dshmb-nanning-map-base', 'dshNative', 'probeTimeout', 'sessionStorage']) {
+    for (const phrase of ['CockpitUI.nanningMap', '混合内容', '透明占位瓦片', '355 字节', '带正常会话', 'token', 'refreshToken', 'retryNanning', 'baseUrl', 'baseUrls', 'tileUrl', 'fallbackTileUrl', 'fallbackUrl', '降级', 'POI 不丢', '内网直连', '边界代理', '/maps', 'dshmb-nanning-map-base', 'dshNative', 'probeTimeout', 'sessionStorage']) {
       expect(doc, `map-nanning.md missing ${phrase}`).toContain(phrase)
     }
     const mapsDoc = await readFile(join(SKILL_DIR, 'components/maps.md'), 'utf8')
