@@ -47,7 +47,7 @@ TARBALL="${TARBALL:-}"
 PORT="${PORT:-0}"
 KEEP_HOME="${KEEP_HOME:-}"
 
-e2e_require_cmd node "DSH 运行需要 Node.js >= 20"
+e2e_require_cmd node "DSH 0.4 运行需要 Node.js ^24.22.3 || >=26.13.1"
 e2e_require_cmd pnpm "dsh plugin 转发给 pnpm"
 e2e_require_cmd npm "打包 fixture 需要"
 e2e_require_cmd curl
@@ -65,7 +65,7 @@ LOG_DIR="$DSH_HOME/logs"; mkdir -p "$LOG_DIR"
 OUT_LOG="$LOG_DIR/dsh-web.out.log"; ERR_LOG="$LOG_DIR/dsh-web.err.log"
 SERVER_PID=""
 TMP_DIR=""
-trap e2e_cleanup EXIT
+e2e_install_cleanup_traps
 
 # ── 打包 fixture 聚合包 ─────────────────────────────────────────────────────
 TMP_DIR="$(mktemp -d)"

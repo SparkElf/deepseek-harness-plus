@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
   "repo": "omdsh-dev/DSH-better-sidebar",
-  "ref": "refs/tags/v0.35.1",
-  "commit": "4306b053bee98a5e6c5ea6285a4d697adea4f28d",
-  "commitDate": "2026-12-13T17:09:25+08:00",
-  "version": "0.35.2-sparkelf.3",
+  "ref": "refs/tags/v0.37.0",
+  "commit": "ede7f7dc2fe9ea822af932f53b7f925e0de3c03d",
+  "commitDate": "2026-12-28T02:00:04+08:00",
+  "version": "0.37.0-sparkelf.1",
   "published": {
     "registry": "npm",
     "package": "@sparkelf/dsh-better-sidebar",
-    "version": "0.35.2-sparkelf.3"
+    "version": "0.37.0-sparkelf.1"
   },
-  "source": "three-way merge in a scratch clone: base upstream v0.33.0 (0f4b87c4), ours monorepo 0.33.0-sparkelf.2, theirs upstream v0.35.1 (4306b053). Upstream refactored src into shared/host/client domains, retired the plugin's own sidechat backend for the official @deepseek-ai/dsh-client-ui-sidechat plugin, added Clues and Timeline, unified the UI kit and adapted to DSH 0.3.0.",
+  "source": "three-way merge in a scratch clone: base upstream v0.35.1 (4306b053), ours monorepo 0.35.2-sparkelf.4, theirs upstream v0.37.0 (ede7f7dc). Upstream adapted to DSH 0.4.0-rc.1, renamed client sources to kebab-case, added markdown live preview and font sizing, touch row menus, share-sheet downloads, subagents.live fold cache, natural file-tree name sorting, realpath canonicalization for host open/reveal, changelog fragment tooling and antfu ESLint config.",
   "sourceDeltas": [
     "retained: KB save-events (SaveActor/SaveListener/emitFileSaved service + FileTree extraMenuItems)",
     "retained: HTML preview sandbox confirm-dialog UX + self-contained opaque blob frame (web sandboxed/unsandboxed blob, desktop unsandboxed route-src, route CSP without allow-same-origin)",
@@ -18,16 +18,20 @@
     "retained: reveal bus + revealInExplorer + file-tree reveal/selection/scroll behavior",
     "retained: native right-sidebar tab menu entries (copy paths, download, close others/all, open containing folder, reveal)",
     "retained: TabBar copy relative/absolute path + download rows and row layout",
-    "retained: file tree mtimeMs/size columns + sorting by mtime/size + nameFilter + hideRoot/selectionBar/dirLabel",
-    "retained: subagents.live degraded 200 path (catalog-unavailable)",
-    "retained: monorepo adaptations (scope, dsh.installName, tsc-compat, vitest aliases/dedupe, katex 0.18 alias, compatibility source re-exports for knowledge-base)",
-    "retired: plugin-side sidechat backend and host-only sidechat-inheritance split (upstream replaced by official sidechat plugin)",
-    "retired upstream: dsh.plugin.json / registry channel, ./client/api export, better-locale overlay",
-    "adopted upstream: DSH 0.3.0-rc.1+ baseline (engines.dsh >=0.3.0-rc.1 <0.4.0, covers 0.3.0-rc.2), workspace dev deps, semver peer ranges"
+    "retained: file tree mtimeMs/size columns + sorting by mtime/size (mtime default) + nameFilter + hideRoot/selectionBar/dirLabel",
+    "retained: subagents.live degraded 200 path (catalog-unavailable) on top of upstream fold cache",
+    "retained: sidebar_open tool default-on + BottomToggle entry in session-header More menu + .explorerTime right-aligned modified time + rendered preview for over-limit HTML files",
+    "retained: monorepo adaptations (scope, dsh.installName, tsc-compat, vitest aliases/dedupe, katex 0.18 alias, compatibility source re-exports for knowledge-base, README.zh.md/README.i18n.yaml pairing, Tabs id colon separator for React 19)",
+    "adopted upstream: DSH 0.4.0-rc.1 baseline (engines.dsh >=0.4.0-rc.1 <0.5.0, peers ^0.4.0-rc.1, Cordis ^4.3.0, schemastery >=3.21.0 <4, Node ^24.22.3 || >=26.13.1), kebab-case sources, live markdown, touch menus, share-sheet download, fold cache, natural name sort, realpath open/reveal, changelog fragments, antfu ESLint config",
+    "adaptation: fork nameFilter empty-state key renamed to fileTreeFilterNoMatch to avoid upstream filterNoMatch collision; new upstream ESLint devDependencies merged in package.json without touching pnpm-lock.yaml (lock regeneration remains a follow-up)",
+    "retired upstream: plugin-side sidechat backend, dsh.plugin.json/registry channel, ./client/api export, better-locale overlay (already retired at v0.35.1; not reintroduced)",
+    "excluded from fork tree: .github workflows, README_ZH.md, pnpm-lock.yaml, pnpm-workspace.yaml (README.zh.md rebuilt from upstream README_ZH.md)"
   ],
   "notes": [
     "The monorepo tree is the authoritative fork source; GitHub SparkElf/DSH-better-sidebar main stops at 0.30.1-sparkelf.21 and is not the sync source.",
-    "README.zh.md is rebuilt from upstream README_ZH.md (v0.35.1) with the monorepo language switch and renamed link; README_ZH.md / .github are not tracked here.",
-    "Six compatibility re-export files remain under src/client/ (FileTree, file-icons, file-tree-sort, reference-in-chat, resource-address, upload) because knowledge-base imports those source paths."
+    "README.zh.md is rebuilt from upstream README_ZH.md (v0.37.0) with the monorepo language switch and renamed link; README_ZH.md / .github are not tracked here.",
+    "Six compatibility re-export files remain under src/client/ (FileTree, file-icons, file-tree-sort, reference-in-chat, resource-address, upload) because knowledge-base imports those source paths; FileTree.tsx targets ./explorer/file-tree.tsx.",
+    "package.json merges upstream's new ESLint devDependencies and drops the old lint stack; the monorepo pnpm-lock.yaml importer entry is not updated in this change and must be regenerated before the pin PR lands.",
+    "Validation in this worktree: typecheck (after building workspace libs), full vitest suite (single worker), and pnpm run build all run with --config.verify-deps-before-run=false; generated mermaid asset and lib/ are not tracked."
   ]
 }

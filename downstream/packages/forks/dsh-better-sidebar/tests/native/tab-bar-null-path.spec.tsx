@@ -17,7 +17,7 @@ import { act } from 'react-dom/test-utils'
 import { setupReactAct } from '../test-utils.ts'
 setupReactAct()
 
-import { TabBar } from '../../src/client/shell/TabBar.tsx'
+import { TabBar } from '../../src/client/shell/tab-bar.tsx'
 import type { SidebarTab } from '../../src/client/shell/state.ts'
 import { t } from '../../src/client/locales/index.ts'
 

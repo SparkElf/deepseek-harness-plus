@@ -1,3 +1,8 @@
+import type { Root } from 'react-dom/client'
+import { createElement } from 'react'
+import { createRoot } from 'react-dom/client'
+import { renderToString } from 'react-dom/server'
+import { act } from 'react-dom/test-utils'
 /**
  * HtmlPreviewFrame tests: a sandboxed preview (web or desktop) and an
  * unsandboxed web preview fetch the document and its local assets from the top
@@ -8,11 +13,7 @@
  */
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createElement } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
-import { renderToString } from 'react-dom/server'
-import { act } from 'react-dom/test-utils'
-import { HtmlPreviewFrame } from '../../src/client/editor/HtmlPreviewFrame.tsx'
+import { HtmlPreviewFrame } from '../../src/client/editor/html-preview-frame.tsx'
 import { HTML_IFRAME_SANDBOX } from '../../src/client/editor/html-preview.ts'
 import { setupReactAct } from '../test-utils.ts'
 
@@ -25,15 +26,19 @@ const WEB_ORIGIN = 'http://localhost/'
 
 /** Resolve after the effect's fetch chain has had a turn. */
 async function flush(): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, 0))
+  await new Promise(resolve => setTimeout(resolve, 0))
 }
 
 /** Install a fetch that serves one HTML document plus one image. */
-function stubFetch(options: { htmlOk?: boolean } = {}): { calls: string[]; restore: () => void } {
+function stubFetch(options: { htmlOk?: boolean } = {}): { calls: string[], restore: () => void } {
   const calls: string[] = []
   const original = globalThis.fetch
   const fetchMock = async (input: string | URL | Request): Promise<Response> => {
-    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    const url = typeof input === 'string'
+      ? input
+      : input instanceof URL
+        ? input.href
+        : input.url
     calls.push(url)
     if (url.endsWith('/index.html')) {
       const ok = options.htmlOk !== false
@@ -52,7 +57,10 @@ function stubFetch(options: { htmlOk?: boolean } = {}): { calls: string[]; resto
     } as unknown as Response
   }
   vi.stubGlobal('fetch', fetchMock)
-  return { calls, restore: () => { globalThis.fetch = original } }
+  return {
+    calls,
+    restore: () => { globalThis.fetch = original },
+  }
 }
 
 /** Mount one frame client-side so the inlining effect runs, with a blob factory. */

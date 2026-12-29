@@ -35,7 +35,7 @@ const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)))
 const pkg = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')) as {
   name: string
   version: string
-  repository?: { type?: string; url?: string }
+  repository?: { type?: string, url?: string }
   engines?: { node?: string }
   dsh?: { bundle?: { patch?: string } }
   scripts?: Record<string, string>
@@ -47,10 +47,17 @@ const pkg = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8')) as {
 }
 
 /** The market's lifecycle-script reject list (install-and-uninstall.zh.md). */
-const LIFECYCLE_SCRIPTS = ['preinstall', 'install', 'postinstall', 'prepare'] as const
+const LIFECYCLE_SCRIPTS = [
+  'preinstall',
+  'install',
+  'postinstall',
+  'prepare',
+] as const
 
-/** Exact SemVer: exactly three numeric segments, optional prerelease suffix
- *  (no range / tag — prerelease cuts publish under the npm `alpha` dist-tag). */
+/**
+ * Exact SemVer: exactly three numeric segments, optional prerelease suffix
+ *  (no range / tag — prerelease cuts publish under the npm `alpha` dist-tag).
+ */
 const EXACT_SEMVER = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/u
 
 /** Read `package.json` from a fresh `pnpm pack` tarball (the publish surface). */
@@ -69,16 +76,18 @@ function packedManifest(): Record<string, unknown> {
     // `sparkelf-dsh-better-sidebar-<version>.tgz`.
     execFileSync('tar', ['-xzf', `${pkg.name.replace(/^@/, '').replace('/', '-')}-${pkg.version}.tgz`, 'package/package.json'], { cwd: dir, stdio: 'pipe' })
     return JSON.parse(readFileSync(join(dir, 'package/package.json'), 'utf8')) as Record<string, unknown>
-  } finally {
+  }
+  finally {
     removeTree(dir)
   }
 }
 
-describe('DSH community-market manifest compatibility', () => {
+describe('dSH community-market manifest compatibility', () => {
   it('declares no cordis entry in any dependency field (dependencies / peerDependencies / optionalDependencies)', () => {
     for (const field of ['dependencies', 'peerDependencies', 'optionalDependencies'] as const) {
       const deps = pkg[field]
-      if (deps === undefined) continue
+      if (deps === undefined)
+        continue
       expect(Object.keys(deps), field).not.toContain('cordis')
     }
   })
@@ -167,10 +176,10 @@ describe('DSH community-market manifest compatibility', () => {
     expect(dshPeers.length).toBeGreaterThan(10)
     for (const name of dshPeers) {
       // The published range must be a floating prerelease-aware range that admits
-      // the current deployment host (0.3.0-rc.2) and never an exact pin.
+      // the current deployment host (0.4.0-rc.1) and never an exact pin.
       expect(peers[name], name).not.toBe(pkg.version)
-      expect(satisfies('0.3.0-rc.2', peers[name], { includePrerelease: true }), name).toBe(true)
-      expect(satisfies('0.4.0-0', peers[name], { includePrerelease: true }), name).toBe(false)
+      expect(satisfies('0.4.0-rc.1', String(peers[name]), { includePrerelease: true }), name).toBe(true)
+      expect(satisfies('0.5.0-0', String(peers[name]), { includePrerelease: true }), name).toBe(false)
     }
   })
 })
