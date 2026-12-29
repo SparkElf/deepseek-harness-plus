@@ -57,3 +57,29 @@ if (typeof window.PointerEvent === 'undefined') {
   // @ts-expect-error test-only polyfill
   globalThis.PointerEvent = PointerEventPolyfill
 }
+
+// jsdom's AbortSignal predates AbortSignal.any, which the DSH 0.4 AgentLoop
+// uses to fuse caller and owner lifetimes.
+if (typeof AbortSignal !== 'undefined' && typeof (AbortSignal as { any?: unknown }).any !== 'function') {
+  const abortSignalAny = (signals: Iterable<AbortSignal>): AbortSignal => {
+    const controller = new AbortController()
+    const list = [...signals]
+    const cleanup = (): void => {
+      for (const signal of list) signal.removeEventListener('abort', onAbort)
+    }
+    const onAbort = (): void => {
+      cleanup()
+      controller.abort(list.find(signal => signal.aborted)?.reason)
+    }
+    for (const signal of list) {
+      if (signal.aborted) {
+        controller.abort(signal.reason)
+        return controller.signal
+      }
+      signal.addEventListener('abort', onAbort, { once: true })
+    }
+    return controller.signal
+  }
+  // @ts-expect-error test-only polyfill
+  AbortSignal.any = abortSignalAny
+}

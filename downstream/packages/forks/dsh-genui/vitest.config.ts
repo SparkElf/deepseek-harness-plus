@@ -2,10 +2,9 @@ import { resolve } from 'node:path'
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
-  // The aliased primitives source is TSX inside node_modules; without an explicit
-  // automatic runtime esbuild falls back to the classic transform and the source
-  // throws "React is not defined". Own sources already use react-jsx.
-  esbuild: { jsx: 'automatic' },
+  esbuild: {
+    jsx: 'automatic',
+  },
   resolve: {
     alias: [
       { find: /^react$/, replacement: resolve(__dirname, 'node_modules/react/index.js') },

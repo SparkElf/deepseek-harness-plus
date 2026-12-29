@@ -9,6 +9,8 @@
 
 declare module 'node:http' {
   export interface IncomingMessage {
+    statusCode?: number
+    resume(): this
     method?: string
     url?: string
     headers: Record<string, string | string[] | undefined>
@@ -31,6 +33,8 @@ declare module 'node:crypto' {
 
 declare module 'node:fs/promises' {
   export function readFile(path: string): Promise<Buffer>
+  export function readFile(path: string, encoding: 'utf8'): Promise<string>
+  export function stat(path: string): Promise<{ size: number; mtimeMs: number; isFile(): boolean }>
 }
 
 declare module 'node:path' {

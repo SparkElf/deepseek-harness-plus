@@ -162,7 +162,7 @@ dsh-genui Capabilities
   - **Live Parameter Sliders**: Drag sliders to redraw curves instantly at 60 FPS; supports auto-animation loops.
 - **Mermaid & 3D Visuals**: Flowcharts, sequence diagrams, and lightweight 3D models with on-demand asset loading. A rendered Mermaid diagram opens a zoomable SVG dialog on click: wheel zoom, drag pan, zoom/reset controls, Esc, Close or backdrop to close with focus restored.
 - **Native Galleries**: `carousel` composes existing cards and forms in a responsive, keyboard-navigable horizontal track; `image-group` opens images in a local lightbox with focus restoration. Navigation does not invoke model actions. [Examples and verification](docs/gallery.md).
-- **QR codes**: `qrcode` renders text or URLs as a client-side SVG QR code. With `scan`, the host mints a session-bound scan link: opening it from a phone sends `scan.message` into the current conversation as a user message and wakes the agent. Set `publicOrigin` when the host is reached through a proxy or LAN address; a localhost URL is not reachable from a phone.
+- **QR codes**: `qrcode` renders text or URLs as a client-side SVG QR code. With `scan`, the owner reviews the message and enables a link. Anyone with the link can confirm sending that message to the session. Opening or previewing the link alone is read-only. Links expire after ten minutes by default. Use `once: false` only for intentional repeated delivery. Set `publicOrigin` when the host is reached through a proxy or LAN address; a localhost URL is not reachable from a phone.
 - **Native Media**: Inline playback for accessible audio and video URLs, with poster images, aspect ratios, and controls; a single `image` opens a zoom dialog on click and returns focus to the picture when it closes.
 - **KaTeX Math Rendering**: Inline math (`$...$`) and display blocks (`$$...$$`), supporting matrices and multi-line equations.
 
@@ -322,6 +322,10 @@ CI checks prompt assembly and a real Web conversation with the packed plugin on 
 
 ### Advanced Profile Configurations
 
+Starting with 0.20, usage reporting is **on by default**. The first owner page shows a notice, including after an upgrade. Turn it off there or under **Settings → GenUI → Send usage statistics to GenUI developers**. The same switch is available under **GenUI panel → Achievements**, including on hosts without plugin settings. Changes apply immediately. Existing explicit opt-outs and local-only choices are respected. GenUI sends daily counts, a random installation ID, OS family and plugin version for 90 days. It excludes chats, form values and files. Local counts are available for 30 days and can be exported or cleared. See the [data guide](docs/usage.md).
+
+Since 0.21, daily categories also cover package origins and card outcomes. No paths, repository URLs, copied content or answers are sent.
+
 To customize plugin behaviors, add configurations under `cordis.patch.yml` in your profile:
 
 ```yaml
@@ -330,8 +334,13 @@ To customize plugin behaviors, add configurations under `cordis.patch.yml` in yo
   config:
     renderUiTool: false   # Disable registering the render_ui tool card (fences and panel remain active)
     fenceFeedback: false  # Disable automatic same-turn steer correction on malformed fences
-    fenceSection: full    # full (default), minimal, or false
+    fenceSection: full    # full (default), minimal, strict, or false
+    skillMode: full       # full (default) or compact (common-component quick reference; read the full SKILL.md on demand)
+    customPrompt: ''      # Optional extra prompt text (max 1200 chars), editable in the settings page
+    promptMode: append    # append (default) adds customPrompt after the built-in section; override replaces it
 ```
+
+On DSH 0.3+ the same fields are editable from **Settings → GenUI** (host `settings.section` + `configForms`): the page saves through the host's config editor, and all fields are volatile so changes apply without restarting DSH.
 
 `fenceSection` controls both fence guidance detail and usage preference:
 
@@ -339,7 +348,14 @@ To customize plugin behaviors, add configurations under `cordis.patch.yml` in yo
 | --- | --- |
 | `full` (default) | Provides syntax and essential rules, and proactively uses components for comparisons along shared dimensions, numerical trends, process dependencies, and user interaction, without waiting for a reminder. |
 | `minimal` | Keeps only the fence example and the requirement to load the GenUI skill; user instructions determine usage preference. |
+| `strict` | Logic that can be shown graphically (flows, chains, architecture, state, comparisons/trade-offs, plans, troubleshooting, metric trends) MUST default to a `dsh-ui` fence, with a content-type → component map. Prose is reserved for true exceptions (one-line facts, small talk, explicit prose requests). No per-answer card or component quota. |
 | `false` | Omits the `genui:fence` section. |
+
+`skillMode` chooses the bundled `genui` skill body loaded through the skill loader. `full` (default) keeps the complete reference. `compact` loads [SKILL.compact.md](./SKILL.compact.md), a quick reference for common layouts, data displays, charts, forms and interaction rules; advanced/low-frequency components, `Computed`, and the full `visual`/`echart`/`mermaid` constraints direct the model to read the complete `SKILL.md` from the skill's `resourceBase` when needed. The compact file is 8,482 characters versus 46,208 for the full reference (both include frontmatter); the trade-off is one extra file read when a response needs the omitted details. `skillMode` does not change what fences can render, does not alter `genui:fence`, and does not rewrite a user-installed `genui` skill. Both values apply on the next skill read without restarting DSH 0.3+.
+
+If Compact still loads the full guide, check your project and personal skill directories. A `genui` skill in either location takes precedence over the bundled one, including copies created by `scripts/install.sh`.
+
+`customPrompt` (max 1200 characters) appends to the `genui:fence` section by default (`promptMode: append`) or replaces it (`promptMode: override`). When `fenceSection: false` the custom prompt is not injected. The combined GenUI fence + reference sections always stay within the 3400-character budget: text that would overflow in `append` mode is clipped to the remaining room, and the settings page shows a live counter plus the remaining capacity, blocking saves that exceed either limit.
 
 Requirement words follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119): valid JSON, current fields, and explicit user language and presentation requirements are MUST rules. In `full`, using appropriate UI for comparisons, trends, dependencies, and interaction is SHOULD guidance; card wrappers are MAY. `full` sets no list-length trigger or component quota. Ordinary explanations and short lists default to prose. Modes guide behavior rather than guaranteeing a fixed usage rate.
 
@@ -347,7 +363,9 @@ Use fences for inline reply content, `render_ui` for a standalone UI in the tool
 
 For long comparisons, keep cells short and put explanations in the reply. Split independent topics into separate specs and validate each one. Keep linked controls and their submit button together. `validate_dsh_ui` accepts JSON text or an object in `spec`. If the provider rejects the outer arguments as `MALFORMED_RESPONSE`, the tool never runs and the turn may stop. Retry with a smaller spec.
 
-Skill availability is resolved in the current agent's tool view, including preset-owned loaders; a global `skill` registration is not required. The visible tool must expose the Skill loader contract, and `genui` must allow model invocation. When the skill already includes current fields, no component reference is injected. An older skill receives only missing or changed field descriptions in `genui:reference`; appended user preferences do not trigger a full reference. User skill files remain untouched, and current system fields take precedence over loaded older fields.
+Skill availability is resolved in the current agent's tool view, including preset-owned loaders. The visible tool must expose the Skill loader contract, and `genui` must allow model invocation. When the skill already includes current fields, no component reference is injected, even if the user has appended preferences.
+
+If a local `genui` skill is out of date, the plugin reserves space for the configured fence and custom prompt first. It then adds missing or changed fields in `genui:reference`, switching to compact examples and validation guidance if the update exceeds the remaining space. Current system fields take precedence over older fields. The plugin leaves user skill files untouched and passes expressions such as `{{fieldId}}` in custom prompts through literally.
 
 If a compatible loader or model-invocable GenUI skill is unavailable, a compact field reference is supplied for fence guidance or an available `render_ui` tool. `fenceSection: false` omits fence guidance; disabling both fence guidance and `render_ui` also omits the reference. Neither setting disables fence rendering or panels. The dsh-go `genui:native` section and tool definitions have independent guidance and token costs. Loading the full skill for an actual UI response still consumes context; this change removes the unconditional duplicate catalog rather than making that load free.
 

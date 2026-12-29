@@ -3,17 +3,15 @@
 // 断言 provider 实际收到的请求、重试错误和最终会话正文。
 import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
-import SessionStore from '@deepseek-ai/dsh-session-store'
-import { MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import AgentRegistry from '@deepseek-ai/dsh-agent'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
-import { LlmRuntime, LlmAdapter, createUserMessage } from '@deepseek-ai/dsh-llm'
-import AgentLoop from '@deepseek-ai/dsh-agent-loop'
 import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
+import { LlmRuntime, LlmAdapter, createUserMessage } from '@deepseek-ai/dsh-llm'
+import { mountAgentLoopTestHarness } from '@deepseek-ai/dsh-agent-loop-testkit'
 import type { GenerateOptions, StreamChunk } from '@deepseek-ai/dsh-llm'
 import { apply as applyGenui } from '../src/plugin/index.ts'
+import { SessionStore, mountSessionProjections } from './helpers/host-session.ts'
 
 /** 交付提醒的稳定特征串，出现在 missingBodyCorrectionText 里。 */
 const REMINDER_MARK = '本轮尚未产生正式回答'
@@ -78,7 +76,8 @@ describe('真实 AgentLoop：reasoning-only 后的提醒与重试恢复', () => 
     { name: 'retries when a render correction returns reasoning and only whitespace', repairBrokenFence: true, blankBody: true },
   ])('$name', async ({ repairBrokenFence, blankBody, replayReasoning }) => {
     const ctx = new Context()
-    for (const plugin of [SessionProjectionRegistry, SessionStore, MemorySessionDataService, AgentRegistry, SystemPrompt, ToolRuntime, LlmRuntime]) {
+    await mountSessionProjections(ctx)
+    for (const plugin of [SessionStore, AgentRegistry, SystemPrompt, ToolRuntime, LlmRuntime]) {
       await ctx.plugin(plugin)
     }
     await ctx.plugin(NativeToolRegistry)
@@ -88,17 +87,19 @@ describe('真实 AgentLoop：reasoning-only 后的提醒与重试恢复', () => 
 
     const adapter = new ScriptedAdapter(repairBrokenFence, blankBody, replayReasoning)
     ctx.llm.registerAdapter(['mock'], adapter)
-    await ctx.plugin(AgentLoop, {})
+    const harness = await mountAgentLoopTestHarness(ctx)
 
-    const agent = await ctx.agentLoop.create('agentloop-reasoning-only', { provider: 'mock', model: 'mock-model' })
+    const agent = await harness.create('agentloop-reasoning-only' as never, { provider: 'mock', model: 'mock-model' })
     // kick() 会把 driver 内的失败吞在边界里，测试期间显式记录，避免「0 请求」无从归因。
     const failures: unknown[] = []
     ctx.on('agent/error', payload => { failures.push((payload as { error?: unknown }).error) })
     const requestErrors: string[] = []
     // Model the host retry policy, with one retry so a regression cannot loop.
-    ctx.on('agent/request-error', ({ failure }) => {
-      requestErrors.push(failure.code ?? '')
-      if (failure.code === 'EMPTY_RESPONSE' && requestErrors.length === 1) return { kind: 'retry' as const }
+    ctx.on('agent/request-finish', ({ reason }) => {
+      if (reason.kind !== 'error') return undefined
+      requestErrors.push(reason.failure.code ?? '')
+      if (reason.failure.code === 'EMPTY_RESPONSE' && requestErrors.length === 1) return { kind: 'retry' as const }
+      return undefined
     })
     agent.followup(createUserMessage({
       content: [{ type: 'text', text: '请展示界面' }],

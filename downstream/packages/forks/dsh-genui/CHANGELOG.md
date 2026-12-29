@@ -2,9 +2,72 @@
 
 ## [Unreleased]
 
+## [0.22.0-sparkelf.1] - 2026-12-29
+
+### 同步上游
+
+- 三方合并上游 `v0.18.2` → `v0.22.0`（base `23b5a282e8b3a7cedbd459eb71bba4efdf1976b6`，theirs `c61850303a8cadf5f47f31c1133ffc58ae27442b`），包版本 `0.22.0-sparkelf.1`。
+- 采用上游 v0.22.0 的 DSH 0.4 兼容范围（`engines.dsh` 与 20 个 DSH peer 增加 `>=0.4.0-alpha.1 <0.4.1-0`，覆盖当前部署的 `0.4.0-rc.1`），新增 `dsh-settings` / `dsh-client-ui-settings` 可选 peer 与 `@deepseek-ai/schemastery` 依赖。
+- 合入上游 0.19–0.22 的新增与修复：`skillMode: compact` 与 `SKILL.compact.md`、设置页与 `configForms` 配置、使用统计/主人 API/离线 CLI（`docs/usage.md`、`scripts/genui-usage.mjs`）、Mermaid 尺寸配置、模板单行标签、a11y/图表/导出/错误边界加固与新的回归测试。
+- 上游已把本 fork 的 DSH 0.4 适配收敛为 `src/plugin/prompt-order.ts` 的固定 `GENUI_PROMPT_ORDER = 9900`（移除 `getSectionOrder('STRUCTURED_OUTPUT')`）；本 fork 直接采用该实现，旧版 `dsh-go-native.ts` / `index.ts` 的内联 9900 适配退役。
+- 上游已接收并强化 `qrcode` 组件与扫码链路（`POST /api/genui/qr/mint` 仅 owner 客户端可调用、`GET /api/genui/qr/scan/<token>` 需持码人确认 POST 才发送、HEAD/预览不消耗令牌、默认 10 分钟有效期、`publicOrigin` / `qrScanTtlMs` 实时配置、令牌表上限 256 与 content-type 校验）；fork 旧版扫码实现与旧测试由上游 v0.22 实现取代，`qrcode.react` 依赖保留。
+
+### 保留的 fork 特性
+
+- `@sparkelf/dsh-genui` 包名、模块 ID、资源路由 `/plugins/@sparkelf/dsh-genui/assets` 与仓库目录字段；`package.json` 保持 pnpm 11.7.0、React/React DOM 19.3.1、`@types/react` 19.3.2、`@types/react-dom` 19.3.0、`workspace:` devDependencies、`tsc-compat` 构建/类型检查脚本（新增 `typecheck` 脚本）与 `files` 中的 `README.zh.md`、`references/**/*`。
+- 工具组解锁：`render_ui` / `validate_dsh_ui` 的 `group: 'genui'`、`disclosure: { default: 'hidden', unlockBy: ['skill:genui'] }`；`bundledSkillProvider` 解析 SKILL frontmatter `sections` 并暴露 `metadata`；`SKILL.md` / `SKILL.compact.md` 保留 `references/tools.md` 解锁说明与 frontmatter 声明。
+- 输入延迟修复：上游 `computed.ts` 已采用写时复制结构共享（与 fork 修复等价并覆盖 $computed 新语义），fork 保留 `forms.tsx` InputNode 非空初始值只在挂载时注册一次及 `tests/genui-input-lag.spec.tsx` 回归契约。
+- 单组件信封修复：保留 `spec.ts` `adoptSingleItemEnvelope`、`parse-partial.ts` 接入与 `tests/fence-single-item-envelope.spec.ts`。
+- 构建安全：`tsdown.config.ts` 的 `twitterTextPlugin` / `TWITTER_TEXT_PACKAGES`（punycode 打包进客户端、core-js 2 polyfill 置空）、EXTERNALS 与 `scripts/check-client-externals.mjs` 白名单中的 `@deepseek-ai/dsh-client-ui-primitives/client`；`build` / `check` 继续执行外置门禁并在 `check` 末尾执行上游 `check-usage.mjs`。
+- monorepo 适配：`scripts/check-host-api.mjs` 保留 `scripts/typescript-compiler.ts` 的 `compilerInvocation/resolveCommandCompiler` 入口并兼容上游新增的 projection/agent peer 探测；`vitest.config.ts` 保留 primitives 根与 `/client` 源码别名、自动 JSX 与 30s 超时；测试保留 jsdom/setup 标注、`PKG_ROOT` 相对路径、AnimationEvent polyfill 与 mermaid `calc()` 数值求值适配。
+- 文档与元数据：`README.zh.md` + `README.i18n.yaml` 双语配对（同步上游 0.19–0.22 新章节）、`i18n/zh.json`、`AGENTS.md`、`upstream.json`、`SYNC.md`；`README.zh-CN.md` 保持删除，`assets/demo-thumb.png` 与 `docs/screenshots/*` 不恢复，`pnpm-lock.yaml` / `pnpm-workspace.yaml` 不复制进包目录。
+
+### 冲突处理
+
+- `src/client/**`、`src/plugin/index.ts`、`inline-content-diagnostic.ts`：以上游 v0.22 重构实现为底；上游已包含 qrcode、sessionId/GenuiSessionContext、usage/track、设置与提示词重构，fork 仅重放 scope 重命名、tool 解锁元数据、单组件信封与表单挂载修复。
+- `src/plugin/dsh-go-native.ts` / `index.ts`：采用上游 `GENUI_PROMPT_ORDER` 与 `fenceOn()` 动态配置，不再保留内联旧适配。
+- `src/client/spec.ts` / `parse-partial.ts`：采用上游 qrcode 类型与新校验语义，重放 `adoptSingleItemEnvelope` 及其调用。
+- `package.json`：上游 v0.22 字段为底，保留 fork 包名、版本、仓库地址、React 19.3.1/类型版本、`tsc-compat` 脚本、`workspace:` devDeps 与 `README.zh.md`/`references/**/*`；上游新增依赖与设置 peer 全部保留。
+- `scripts/check-host-api.mjs`：自动合并保留 fork 编译器入口与上游 v0.22 的 projection/agent peer、`SKILL.compact.md` 复制清单。
+- `tests/**`：以 v0.22 新测试为底，重放 fork 的 scope/路径适配、jsdom/setup 标注、host 0.4 测试辅助与工具解锁/元数据断言；`tests/peer-range.spec.ts` 采用上游 0.4 版本矩阵（28 个 rc 主机，含 0.4.0-alpha.1/beta.1/rc.1/final，排除 `0.4.1+`）。
+- 文档：`README.md` / `README.zh.md` 合入 v0.22 新章节并保留双语配对记录；`CHANGELOG.md` 合入上游历史并新增本节，旧 fork 0.18.x 记录保留在下方。
+
+## [0.22.0] - 2026-12-24
+
+- 修复 DSH 0.4.0-alpha.1 上插件安装被拒、启动时提示词加载失败的问题，保留旧版宿主的提示词顺序。感谢 @Altairpaca 的排查和修复（#538、#539、#540）。
+- 在「设置 → GenUI → 内置技能参考」中可切换完整和精简模式。默认使用完整版，切换后下次读取技能时生效，无需重启。精简模式优先加载常用组件速查，按需读取完整参考（#525）。
+- 模板可通过单行标签切换，改进键盘操作、焦点管理、扫码和图表导出体验（#553、#554）。
+- HTML 展示区的交互状态保留在本地，向对话发送操作前需要在宿主中确认（#545）。
+
+## [0.21.0] - 2026-12-21
+
+- 在「查看统计」中区分显示了可用控件的卡片、实际操作、复制成功、答题和提交结果。只读卡片不计入可操作卡片的分母。
+- 从当前配置中核对 GenUI 自身的安装方式。区分包仓库、GitHub、其他 Git、远程压缩包、本地路径和未知，单独识别项目安装脚本与已观察到的版本升级。不会上传地址、路径、依赖清单、复制内容、题目或答案。
+- 复用原有统计开关和退出选择。详见[统计说明](docs/usage.md)。
+
+## [0.20.0] - 2026-12-21
+
+- 使用统计默认开启。主人首次打开或升级时显示一次说明，可直接关闭。设置页只保留一个即时生效的上报开关，延续旧版明确关闭或仅在本机统计的选择。关闭时丢弃待发计数。没有设置页的旧版宿主也可在 GenUI 面板的「成就」页更改同一个开关。
+- 区分卡片挂载、进入前台视口、操作控件和发送动作。空白点击、打开导出菜单不再计入卡片交互。新增首次观察和已知升级计数。
+- 仅上报分类计数、随机安装标识、系统类型和插件版本，开发者保留 90 天。本机统计保留 30 天。详见[统计与隐私说明](docs/usage.md)。
+
+## [0.19.0] - 2026-12-21
+
 ### 新增
 
-- 新增 `qrcode` 组件：客户端用 `qrcode.react` 绘制 SVG 二维码（`content` 必填，可选 `size` / `caption` / `alt`）；带 `scan: { message, once? }` 时宿主生成绑定当前会话的扫码链接（`POST /api/genui/qr/mint` 需要登录的 owner 客户端，`GET /api/genui/qr/scan/<token>` 匿名但由随机令牌门控）。手机扫码后把消息作为用户消息发入当前会话并唤醒智能体；令牌默认 10 分钟过期、`once` 默认 true，支持插件配置 `publicOrigin` / `qrScanTtlMs`。
+- 在本机统计之外，增加单独授权的「向开发者共享使用统计」。仅共享开启后的分类计数、随机安装标识、系统类型及版本。默认关闭，可随时停用。
+- 增加默认关闭的本机使用统计。主人可在 GenUI 设置页查看、导出和清除近 30 天的分类计数，也可从主人 API、只读 CLI 和可选的自托管汇总服务取数。详见[使用说明](docs/usage.md)。
+- 新增 `qrcode` 组件：客户端用 `qrcode.react` 绘制 SVG 二维码（`content` 必填，可选 `size` / `caption` / `alt`）；带 `scan: { message, once? }` 时宿主生成绑定当前会话的扫码链接（`POST /api/genui/qr/mint` 需要登录的 owner 客户端，`GET /api/genui/qr/scan/<token>` 匿名但由随机令牌门控）。会话主人先确认生成链接，持码人在手机上点击确认（POST）后才发送预设消息。预览和 HEAD 不会消耗令牌；令牌默认 10 分钟过期、`once` 默认 true，支持插件配置 `publicOrigin` / `qrScanTtlMs`。
+
+### 新增（fork，opt-in，默认行为不变）
+
+- `fenceSection` 新增 `strict` 档：流程/链路/架构/状态、对比取舍/方案、排查诊断、指标趋势等可图形化逻辑默认 MUST 出 `dsh-ui` 围栏，并给出内容类型 → 推荐组件映射；纯文字只保留一句话事实、闲聊、用户明确要求纯文字等例外，不设条数或组件数量 KPI。默认仍为 `full`，`full`/`minimal`/`false` 文案逐字不变。
+- 新增 `customPrompt`（上限 1200 字符）与 `promptMode`（`append` 默认 / `override`），可追加或整段替换 `genui:fence` 注入段；`append` 模式按 3400 字符总预算兜底裁剪，`fenceSection: false` 时自定义提示词不注入。
+- 新增图形化设置页：通过宿主 `settings.section` + `configForms` 挂载（DSH 0.3+，设置 → GenUI），可编辑 `fenceSection`（含 `strict`）/`renderUiTool`/`fenceFeedback`/`customPrompt`/`promptMode`；Host 导出 schemastery `Config` 且全部字段 `.volatile()`，保存持久化到 profile patch 并实时生效，无需重启。旧宿主无 `configForms` 时设置页静默不挂载，围栏渲染不受影响。
+
+### 修复
+
+- 修复本地旧版 `genui` 技能的字段说明挤掉自定义提示词的问题。追加和覆盖模式均优先保留自定义内容，`{{fieldId}}` 等示例按原文传递。
 
 ## [0.18.2-sparkelf.1]
 
@@ -315,7 +378,7 @@
 ### 兼容性
 
 - `preview-latest` 与 Release API、packed smoke 宿主检查统一更新为 DSH `0.1.7-rc.2`，并保留 `0.1.7-rc.1` API 标签检查能力。
-- Session format v4 的 fence repair feedback 使用 producer-owned source kind `plugin:@sparkelf/dsh-genui`，修复反馈消息因旧 source kind 被新版 DSH 拒绝、导致会话持久化失败的问题；旧 Session format 继续使用 legacy source，并同时识别两种插件来源（#218、PR #220）。
+- Session format v4 的 fence repair feedback 使用 producer-owned source kind `plugin:@changfenhuang/dsh-genui`，修复反馈消息因旧 source kind 被新版 DSH 拒绝、导致会话持久化失败的问题；旧 Session format 继续使用 legacy source，并同时识别两种插件来源（#218、PR #220）。
 
 ### 修复
 
@@ -500,7 +563,7 @@
 
 ## [0.9.2] - 2026-08-24
 ### 文档
-- 在中英文 README 中补充原生 `npm install @sparkelf/dsh-genui` 命令，并明确它只添加 Node 依赖；安装并激活 DSH 插件仍使用 `dsh plugin add`。
+- 在中英文 README 中补充原生 `npm install @changfenhuang/dsh-genui` 命令，并明确它只添加 Node 依赖；安装并激活 DSH 插件仍使用 `dsh plugin add`。
 - 修正 npm 包已经公开后仍把 404 解释为“尚未发布”的过时提示；产品站安装命令同步改为 npm 公开包。
 
 ## [0.9.1] - 2026-08-22
@@ -533,13 +596,19 @@
 - 新增 `tests/genui-echart.spec.tsx`：preset 五种形态渲染容器、error fallback、option 优先于 preset、标题与高度、scatter 中文 label。
 - **guard 容错升级 + validate_dsh_ui 丢弃告警（issue #42）**：table 自愈对象形态（`{title,key}` antd 风格列提取表头、`rows`/`data` 对象数组按列键展平为二维行，非标量单元格字符串化保对齐）；tabs 接受 `content` 作 `items` 别名（数组或单组件）；`countGenuiNodes` 补齐 row/col/grid/card 容器递归（此前计数偏低，掩盖丢弃）；`validate_dsh_ui` 新增声明数 vs 解析数对比（`countDeclaredGenuiNodes` + 白名单过滤，避开 file-tree `{type:'file'}` 误报），声明多于解析时返回 ❌ 并给出丢弃数量与常见原因，不再对半空树绿灯放行。
 
-## [Unreleased]
+## [0.20.0] - 2026-12-21
+
+- 使用统计默认开启。主人首次打开或升级时显示一次说明，可直接关闭。设置页只保留一个即时生效的上报开关，延续旧版明确关闭或仅在本机统计的选择。关闭时丢弃待发计数。
+- 区分卡片挂载、进入前台视口、操作控件和发送动作。空白点击、打开导出菜单不再计入卡片交互。新增首次观察和已知升级计数。
+- 仅上报分类计数、随机安装标识、系统类型和插件版本，开发者保留 90 天。本机统计保留 30 天。详见[统计与隐私说明](docs/usage.md)。
+
+## [0.19.0] - 2026-12-21
 ### 修复
 - **GenUI skill 自动进入会话目录**：Host 插件在公开 skill registry 到场时注册包内 `SKILL.md`，新会话可直接发现 `genui`，无需用户复制文件；插件卸载同步移除该 runtime skill。
 - **chart 字段错误不再静默变成柱图**：常驻 prompt 携带紧凑 `kind/data` 签名；`validate_dsh_ui` 与 `render_ui` 共同拒绝 `variant`、非法 kind、非字符串 label 和非有限数字 value，且保留未知扩展字段。
 
 ### 发布
-- npm 发布作用域改为个人账号 `@sparkelf/dsh-genui`；GitHub 仓库继续保留在 `omdsh-dev` 组织。同步更新运行时模块标识、资源路由、安装脚本、文档和测试，不保留旧 npm 名称兼容层。
+- npm 发布作用域改为个人账号 `@changfenhuang/dsh-genui`；GitHub 仓库继续保留在 `omdsh-dev` 组织。同步更新运行时模块标识、资源路由、安装脚本、文档和测试，不保留旧 npm 名称兼容层。
 - **正式版与测试版分流**：发布版本带预发布后缀时必须勾选 GitHub Pre-release，并只进入 npm `next`；无后缀版本只能作为正式 Release 进入 `latest`。CI 与发布验收固定覆盖 `dsh-v0.1.1-rc.2` / `dsh-v0.1.2-alpha.1`，不再跟随可变的宿主开发分支。
 
 ### 兼容性
@@ -713,7 +782,13 @@
 ### 测试
 - 新增 24 项测试（315 全绿）：memo 比较器、select 三态（占位/预选/收集）、link 锚点与降级、file-tree 折叠、负值图表、blur 防空提交（input/textarea/Enter 路径）、颜色白名单、括号诊断方向、tabs 内节点计数、面板会话清理、asset-loader（rev 解析/记忆化/失败路径）
 
-## [Unreleased]
+## [0.20.0] - 2026-12-21
+
+- 使用统计默认开启。主人首次打开或升级时显示一次说明，可直接关闭。设置页只保留一个即时生效的上报开关，延续旧版明确关闭或仅在本机统计的选择。关闭时丢弃待发计数。
+- 区分卡片挂载、进入前台视口、操作控件和发送动作。空白点击、打开导出菜单不再计入卡片交互。新增首次观察和已知升级计数。
+- 仅上报分类计数、随机安装标识、系统类型和插件版本，开发者保留 90 天。本机统计保留 30 天。详见[统计与隐私说明](docs/usage.md)。
+
+## [0.19.0] - 2026-12-21
 ### 新增
 - 新增 validate_dsh_ui 工具：模型发出 ```dsh-ui 围栏前可先调用它验证 JSON（纯本地，零 LLM/网络）；失败时返回精确位置、括号计数诊断与常见原因，修正后重验再发——从源头把坏围栏挡在渲染之前。SKILL.md 规则 11 + 宿主 Rules 同步提示：≥3 个组件或含 table 的复杂 UI 先验后发，简单 UI 不必（避免每 UI 一次往返的开销）
 ### 修复

@@ -11,6 +11,7 @@
  * table so the next externals drift stops the build, not the conversation.
  */
 import { readFileSync } from 'node:fs'
+import ts from 'typescript'
 
 /** Mirrors EXTERNALS in tsdown.config.ts — the host platform seed rows,
  * including the `/client` face the loader resolves to the same row. */
@@ -21,12 +22,43 @@ const ALLOWED = new Set([
 ])
 
 const code = readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8')
-const banner = code.match(/window\.__ModuleLoader__\.load\(\{id:`@sparkelf\/dsh-genui`,factory:(\w+)=>/)
-if (!banner) throw new Error('check-client-externals: loader banner missing from lib/client.js')
-const param = banner[1]
+const source = ts.createSourceFile('client.js', code, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS)
+
+/** Find the loader factory arrow and return its module-table require parameter. */
+function factoryParameter(file) {
+  for (const statement of file.statements) {
+    if (!ts.isExpressionStatement(statement) || !ts.isCallExpression(statement.expression)) continue
+    const call = statement.expression
+    const callee = call.expression
+    if (!ts.isPropertyAccessExpression(callee) || callee.name.text !== 'load') continue
+    const options = call.arguments[0]
+    if (options === undefined || !ts.isObjectLiteralExpression(options)) continue
+    const factory = options.properties.find(property => ts.isPropertyAssignment(property)
+      && ts.isIdentifier(property.name) && property.name.text === 'factory')
+    if (factory === undefined || !ts.isPropertyAssignment(factory)) continue
+    const fn = factory.initializer
+    if (!ts.isArrowFunction(fn) && !ts.isFunctionExpression(fn)) continue
+    const parameter = fn.parameters[0]
+    if (parameter !== undefined && ts.isIdentifier(parameter.name)) return { fn, param: parameter.name.text }
+  }
+  return undefined
+}
+
+const loader = factoryParameter(source)
+if (loader === undefined) throw new Error('check-client-externals: loader banner missing from lib/client.js')
 const requires = new Set()
-const call = new RegExp(`\\b${param}\\((["\`])([^"\`]+)\\1\\)`, 'g')
-for (const match of code.matchAll(call)) requires.add(match[2])
+/** Collect direct factory-body require calls; nested scopes may reuse the minified name. */
+function collectTopLevelRequires(node) {
+  if (ts.isFunctionLike(node) && node !== loader.fn) return
+  if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === loader.param) {
+    const argument = node.arguments[0]
+    if (argument !== undefined && (ts.isStringLiteral(argument) || ts.isNoSubstitutionTemplateLiteral(argument))) {
+      requires.add(argument.text)
+    }
+  }
+  ts.forEachChild(node, collectTopLevelRequires)
+}
+collectTopLevelRequires(loader.fn.body)
 const foreign = [...requires].filter(id => !ALLOWED.has(id))
 if (foreign.length > 0) {
   throw new Error(

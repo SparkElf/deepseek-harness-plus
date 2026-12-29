@@ -1,16 +1,41 @@
 {
   "schemaVersion": 1,
   "repo": "omdsh-dev/dsh-genui",
-  "ref": "refs/tags/v0.18.2",
-  "commit": "23b5a282e8b3a7cedbd459eb71bba4efdf1976b6",
-  "version": "0.18.2",
+  "ref": "refs/tags/v0.22.0",
+  "commit": "c61850303a8cadf5f47f31c1133ffc58ae27442b",
+  "commitDate": "2026-12-24T04:07:52-08:00",
+  "version": "0.22.0",
   "forkFeatures": [
-    "qrcode component with one-time scan trigger (client mint route + anonymous token-gated scan route)"
+    "qrcode component with one-time scan trigger (client mint route + anonymous token-gated scan route); upstream-owned since v0.19 and retained in fork",
+    "tool-group gating: genui group hidden until skill:genui unlocks via bundled skill frontmatter sections metadata + references/tools.md",
+    "single-item envelope repair (adoptSingleItemEnvelope)",
+    "input-lag fix: form initial value registered once at mount; computed structure sharing adopted upstream",
+    "monorepo packaging/tooling: @sparkelf scope, tsc-compat, workspace protocol, vitest primitives alias, check-client-externals build gate, twitterTextPlugin"
   ],
   "published": {
     "registry": "npm",
     "package": "@sparkelf/dsh-genui",
-    "version": "0.18.2-sparkelf.1"
+    "version": "0.22.0-sparkelf.1"
   },
-  "source": "three-way merge in a scratch git repo: base upstream v0.18.0 (40a90506), ours monorepo fork 0.18.0-sparkelf.3, theirs upstream v0.18.2 (23b5a282, includes 0.18.1). Kept: @sparkelf scope, twitterTextPlugin + check-client-externals gate, input-lag fix, single-item envelope fix, vitest monorepo aliases, README.zh.md pairing, check-host-api compiler entry. Adopted upstream: DSH 0.3.0 support (engines.dsh ^0.3.0-alpha.1 <0.4.0-0), split dsh-session-store optional peer, dsh-client-store peer removal, widened peer ranges, compat matrix 25 hosts incl. 0.3.0-rc.1/0.3.0-rc.2, v0.18.1/0.18.2 fixes."
+  "source": "three-way merge in a scratch git repo: base upstream v0.18.2 (23b5a282e8b3a7cedbd459eb71bba4efdf1976b6), ours monorepo fork 0.18.2-sparkelf.5, theirs upstream v0.22.0 (c61850303a8cadf5f47f31c1133ffc58ae27442b). Adopted upstream: DSH 0.4 support (engines.dsh/peers >=0.4.0-alpha.1 <0.4.1-0, covering 0.4.0-rc.1), dsh-settings and dsh-client-ui-settings optional peers, @deepseek-ai/schemastery, skillMode compact + SKILL.compact.md, settings page/configForms, usage analytics/API/CLI, fixed GENUI_PROMPT_ORDER=9900 in prompt-order.ts, and the upstream-owned qrcode component/scan pipeline (owner mint approval + scan POST confirmation + live publicOrigin/qrScanTtlMs). Kept: @sparkelf scope and asset route, monorepo package fields/workspace devDeps/React 19.3.1/tsc-compat scripts/typecheck, tool-group gating + skill sections metadata, single-item envelope repair, form initial-value mount fix + input-lag regression test, twitterTextPlugin + check-client-externals gate + primitives/client allowlist, check-host-api monorepo compiler entry, vitest primitives aliases + 30s timeout + jsdom/setup test adaptations, README.zh.md/README.i18n.yaml pairing, i18n/zh.json, AGENTS.md, changelog, SYNC.md. Not restored: deleted README.zh-CN.md, assets/demo-thumb.png, docs/screenshots/*, upstream lock/workspace files; site left untouched.",
+  "sourceDeltas": [
+    "retained: @sparkelf/dsh-genui scope, module ids, asset route and repository metadata",
+    "retained: package.json React 19.3.1 line, types 19.3.2/19.3.0, pnpm@11.7.0, workspace devDependencies, tsc-compat build/typecheck scripts and files entries README.zh.md + references/**/*",
+    "retained: genui tool gating (group/disclosure) and skill frontmatter sections metadata + references/tools.md",
+    "retained: adoptSingleItemEnvelope single-item envelope repair + regression test",
+    "retained: forms.tsx mount-only initial value registration + input-lag regression test (computed.ts structure sharing adopted upstream)",
+    "retained: twitterTextPlugin/TWITTER_TEXT_PACKAGES, check-client-externals gate, primitives/client externals allowlist",
+    "retained: check-host-api monorepo typescript-compiler entry",
+    "retained: vitest primitives root and /client source alias, esbuild automatic JSX, 30s timeout; jsdom/setup test annotations, PKG_ROOT path resolution, AnimationEvent polyfill, Mermaid calc() evaluator",
+    "retained: README.zh.md + README.i18n.yaml bilingual pairing, i18n/zh.json, AGENTS.md, SYNC.md, CHANGELOG_EN.md",
+    "retired: inline 9900 prompt-order workaround replaced by upstream prompt-order.ts GENUI_PROMPT_ORDER",
+    "retired: fork-only qrcode/scan implementation and old tests replaced by upstream v0.19+ implementation",
+    "retired: fork-only strict/customPrompt/settings/usage implementations now upstream-owned",
+    "not restored upstream: README.zh-CN.md, assets/demo-thumb.png, docs/screenshots/*, pnpm-lock.yaml, pnpm-workspace.yaml"
+  ],
+  "notes": [
+    "The monorepo tree is the authoritative fork source; upstream package is @changfenhuang/dsh-genui.",
+    "README.zh.md keeps the fork bilingual pairing and existing local demo-thumbnail workaround because internal screenshots stay out of the repo.",
+    "pnpm-lock.yaml and pnpm-workspace.yaml belong to the monorepo root and are intentionally absent from this package directory."
+  ]
 }
