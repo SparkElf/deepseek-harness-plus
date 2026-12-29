@@ -81,8 +81,6 @@
         "@deepseek-ai/dsh-client-ui-exec-host"
       ],
       "compatibility": [
-        "@anysearch/anysearch-dsh@0.1.8",
-        "dshmarket@1.85.1",
         "@sparkelf/dsh-mineru@0.1.5",
         "@sparkelf/dsh-officecli@0.3.8",
         "@sparkelf/dsh-sql-workbench@0.6.2",
@@ -3076,7 +3074,7 @@
         "target": {
           "kind": "npm",
           "name": "@anysearch/anysearch-dsh",
-          "range": "0.1.8"
+          "range": "0.2.0"
         },
         "file": "./patches/anysearch-inject-agents.patch",
         "upstreamUrl": "https://github.com/anysearch-team/anysearch-dsh",
@@ -3257,13 +3255,13 @@
     }
   },
   "dependencies": {
-    "@anysearch/anysearch-dsh": "0.1.8",
+    "@anysearch/anysearch-dsh": "0.2.0",
     "@sparkelf/dsh-api-client": "^0.5.7",
     "@sparkelf/dsh-better-sidebar": "^0.35.2-sparkelf.4",
     "@sparkelf/dsh-bilibili": "^0.1.1",
     "@sparkelf/dsh-bot-agent": "^0.2.9-alpha.317",
     "@sparkelf/dsh-client-ui-skill-center": "^0.2.9-alpha.317",
-    "@sparkelf/dsh-cockpit-3d-generator": "^0.1.8",
+    "@sparkelf/dsh-cockpit-3d-generator": "^0.1.9",
     "@sparkelf/dsh-data-insight": "^0.1.9",
     "@sparkelf/dsh-dolphinscheduler": "^0.1.2",
     "@sparkelf/dsh-douyin": "^0.1.2",
@@ -3276,7 +3274,7 @@
     "@sparkelf/dsh-officecli": "^0.3.8",
     "@sparkelf/dsh-plugin-backup": "workspace:>=0.2.9-alpha.317",
     "@sparkelf/dsh-plugin-mcp-credentials": "workspace:>=0.2.9-alpha.286",
-    "@sparkelf/dsh-plugin-supervisor": "^0.1.24",
+    "@sparkelf/dsh-plugin-supervisor": "^0.1.25",
     "@sparkelf/dsh-proactive-agent": "^0.1.18",
     "@sparkelf/dsh-proactive-toggle": "^0.2.9-alpha.288",
     "@sparkelf/dsh-right-bg-anim": "^1.1.2",
@@ -3288,8 +3286,8 @@
     "@sparkelf/dsh-workbench-vault": "^0.1.2",
     "@sparkelf/dsh-xiaohongshu": "^0.1.2",
     "dsh-sql-workbench": "npm:@sparkelf/dsh-sql-workbench@0.6.2",
-    "dsh-video-preview": "^0.1.4",
-    "dshmarket": "^1.85.1",
+    "dsh-video-preview": "^0.1.5",
+    "dshmarket": "^1.89.1",
     "semver": ">=7.7.3",
     "yaml": ">=2.9.0"
   },
