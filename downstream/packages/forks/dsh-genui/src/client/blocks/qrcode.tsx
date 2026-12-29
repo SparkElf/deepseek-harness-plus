@@ -6,6 +6,7 @@
  * @module @sparkelf/dsh-genui/client/blocks/qrcode
  */
 import { useEffect, useState, type ReactNode } from 'react'
+import { track } from '../usage.ts'
 import { QRCodeSVG } from 'qrcode.react'
 import blockCss from '../GenuiBlock.module.css'
 import css from './qrcode.module.css'
@@ -38,11 +39,12 @@ export function QrcodeNode({ node }: { node: GenuiQrcode }): ReactNode {
   const size = Math.min(MAX_SIZE, Math.max(MIN_SIZE, Math.round(node.size ?? 180)))
   const scanKey = scan === undefined || sessionId === undefined || scanMessage === undefined
     ? undefined
-    : `${sessionId}\u0000${scanMessage}\u0000${scanOnce ? '1' : '0'}`
+    : JSON.stringify([sessionId, scanMessage, scanOnce])
+  const [approved, setApproved] = useState<string>()
   const [minted, setMinted] = useState<{ readonly key: string; readonly state: MintState } | undefined>(undefined)
 
   useEffect(() => {
-    if (scanKey === undefined || sessionId === undefined || scanMessage === undefined) return
+    if (scanKey === undefined || sessionId === undefined || scanMessage === undefined || approved !== scanKey) return
     const controller = new AbortController()
     setMinted({ key: scanKey, state: { status: 'idle' } })
     void fetch(MINT_ROUTE, {
@@ -57,15 +59,16 @@ export function QrcodeNode({ node }: { node: GenuiQrcode }): ReactNode {
       if (typeof body.url !== 'string' || body.url === '') throw new Error('qr mint returned no url')
       return body.url
     }).then((url) => {
-      if (!controller.signal.aborted) setMinted({ key: scanKey, state: { status: 'ready', url } })
-    }).catch((error: unknown) => {
       if (controller.signal.aborted) return
-      // Do not log the message or token; only the transport failure.
-      console.warn('[genui] qrcode scan link failed:', error instanceof Error ? error.message : String(error))
+      track('qr.link_ready')
+      setMinted({ key: scanKey, state: { status: 'ready', url } })
+    }).catch(() => {
+      if (controller.signal.aborted) return
+      track('qr.link_failed')
       setMinted({ key: scanKey, state: { status: 'error' } })
     })
     return () => controller.abort()
-  }, [scanKey, sessionId, scanMessage, scanOnce])
+  }, [approved, scanKey, sessionId, scanMessage, scanOnce])
 
   const current: MintState = scanKey === undefined
     ? { status: 'idle' }
@@ -78,12 +81,20 @@ export function QrcodeNode({ node }: { node: GenuiQrcode }): ReactNode {
   const payload = current.status === 'ready' ? current.url : node.content
   const label = node.alt ?? node.caption ?? t('block.qrcode')
   const pending = scanKey !== undefined && current.status === 'idle'
+  // Version 40 at error correction M holds at most 2331 bytes in byte mode.
+  const tooLong = !pending && new TextEncoder().encode(payload).length > 2331
 
   return (
     <figure className={`${blockCss.media} ${css.figure}`} data-qrcode>
       {node.alt !== undefined && <figcaption className={blockCss.mediaLabel}>{renderInline(node.alt)}</figcaption>}
-      {pending
-        ? (
+      {scanKey && <div className={css.note}>
+        {t(scanOnce ? 'block.qrcodeOnce' : 'block.qrcodeRepeat')}
+        <div className={css.message}>{scanMessage}</div>
+      </div>}
+      {tooLong ? <div role="alert" className={css.error}>{t('block.qrcodeLong')}</div>
+        : pending && approved !== scanKey
+        ? <button type="button" className={css.approve} onClick={() => setApproved(scanKey)}>{t('block.qrcodeApprove')}</button>
+        : pending ? (
           <div className={`${css.loading} ${css.locked}`} style={{ width: size, height: size }} role="status">
             {t('block.qrcodeLoading')}
           </div>

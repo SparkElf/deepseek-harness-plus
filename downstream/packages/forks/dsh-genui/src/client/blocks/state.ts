@@ -5,6 +5,7 @@
  * a cycle back into the block shell.
  * @module @sparkelf/dsh-genui/client/blocks/state
  */
+import type { GenuiActionHandler } from '../action-context.ts'
 import type { GenuiSpec } from '../spec.ts'
 import type { BlockInteractionState } from '../interaction-store.ts'
 import type { SubmissionRegistry } from '../submission-registry.ts'
@@ -19,7 +20,7 @@ export interface GenuiBlockProps {
    * `action` field fire it (button click, switch toggle, form submit);
    * absent = components are display-only (v1 behavior).
    */
-  onAction?: ((action: string, payload: Record<string, unknown>) => void) | undefined
+  onAction?: GenuiActionHandler | undefined
   /**
    * v2.7: durable-state key (session + slot + content fingerprint). When set,
    * interaction state (radio answers, checkbox groups, submit lock, field
@@ -36,6 +37,10 @@ export interface GenuiBlockProps {
   onStateChange?: ((state: BlockInteractionState) => void) | undefined
   /** Observe the current secret-free durable state without changing persistence ownership. */
   onStateSnapshot?: ((state: BlockInteractionState) => void) | undefined
+  /** True while the fence is still streaming after leaving the skeleton state. */
+  streaming?: boolean | undefined
+  /** True when a settled fence recovered from a truncated body by dropping an unclosed tail. */
+  truncated?: boolean | undefined
 }
 
 /** Block-wide aggregation state. Grouped radios store one selected label in
@@ -51,6 +56,8 @@ export interface AnswersState {
   multiAnswers: Record<string, string[]>
   /** Field values by id (input/textarea with an `id`), collected by submit. */
   fields: Record<string, string>
+  /** 当前块内已求值的 computed 数值结果，供 when/enableWhen 读取。 */
+  computed?: Readonly<Record<string, number>>
   /** Field ids whose value must never be persisted or collected (secrets). */
   secretFields: ReadonlySet<string>
   /** Numeric fields whose visible draft is not a valid decimal value. */
@@ -68,6 +75,9 @@ export interface AnswersState {
   setAnswer: (group: string, choice: string) => void
   setMultiAnswer: (group: string, choice: string, checked: boolean) => void
   setField: (id: string, value: string) => void
+  /** Bounded local visual state snapshots keyed by `visualId@htmlFingerprint`. */
+  visualStates?: Readonly<Record<string, string>>
+  setVisualState?: (slot: string, serialized: string) => void
   clear: () => void
   setLocked: (locked: boolean) => void
 }

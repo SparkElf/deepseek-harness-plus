@@ -1,0 +1,380 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  checkPrompt,
+  GenuiSettingsPanel,
+  GENUI_SETTINGS_NAMESPACE,
+  GENUI_SETTINGS_SECTION_ID,
+  installGenuiSettings,
+  settingsOps,
+  settingsValueOf,
+  type ConfigFormLike,
+  type ConfigFormSnapshotLike,
+  type PathOp,
+} from '../src/client/settings.tsx'
+import { MAX_CUSTOM_PROMPT_CHARS } from '../src/shared/prompt-limits.ts'
+import { customPromptCapacity } from '../src/shared/fence-prompt.ts'
+
+afterEach(() => {
+  cleanup()
+})
+
+interface StubForm extends ConfigFormLike {
+  snapshot: ConfigFormSnapshotLike
+  writes: Array<{ ops: readonly PathOp[]; expectedRevision: number | undefined }>
+  emit(): void
+  accept: boolean
+  reject: boolean
+}
+
+function createStubForm(initial?: Partial<ConfigFormSnapshotLike['value'] & object>, overrides?: Partial<ConfigFormSnapshotLike>): StubForm {
+  const listeners = new Set<() => void>()
+  const form: StubForm = {
+    snapshot: {
+      status: 'ready',
+      value: { fenceSection: 'full', renderUiTool: true, fenceFeedback: true, customPrompt: '', promptMode: 'append', ...initial },
+      revision: 7,
+      writable: true,
+      ...overrides,
+    },
+    writes: [],
+    accept: true,
+    reject: false,
+    emit() { for (const listener of listeners) listener() },
+    getSnapshot() { return form.snapshot },
+    subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener) } },
+    async mutate(ops, expectedRevision) {
+      form.writes.push({ ops, expectedRevision })
+      if (form.reject) throw new Error('network down')
+      if (!form.accept) return false
+      form.snapshot = { ...form.snapshot, value: { ...(form.snapshot.value ?? {}), ...Object.fromEntries(ops.filter(op => op.op === 'set').map(op => [op.path[0], op.value])) }, revision: (form.snapshot.revision ?? 0) + 1 }
+      form.emit()
+      return true
+    },
+  }
+  return form
+}
+
+describe('GenUI settings page', () => {
+  it('renders all fence tiers, channel switches and the prompt editor with current host values', () => {
+    const form = createStubForm({ fenceSection: 'strict', customPrompt: 'Use diagrams first.' })
+    render(<GenuiSettingsPanel form={form} />)
+    expect(screen.getByRole('heading', { name: 'GenUI 设置' })).toBeTruthy()
+    // four tiers: full / minimal / strict / false
+    for (const tier of ['full', 'minimal', 'strict', 'false']) {
+      expect(document.querySelector(`[data-tier="${tier}"]`)).toBeTruthy()
+    }
+    const radios = screen.getAllByRole('radio') as HTMLInputElement[]
+    const strict = radios.find(r => r.name === 'genui-fence-section' && r.value === 'strict')!
+    expect(strict.checked).toBe(true)
+    expect((screen.getByRole('switch', { name: /render_ui/ }) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByRole('switch', { name: /同回合围栏修正/ }) as HTMLInputElement).checked).toBe(true)
+    const textarea = screen.getByLabelText('自定义提示词文本') as HTMLTextAreaElement
+    expect(textarea.value).toBe('Use diagrams first.')
+    expect(screen.getByText('19 / 1200 字符')).toBeTruthy()
+  })
+
+  it('saves only changed fields with the form revision and reports success', async () => {
+    const form = createStubForm()
+    render(<GenuiSettingsPanel form={form} />)
+    const save = screen.getByRole('button', { name: '保存' }) as HTMLButtonElement
+    expect(save.disabled).toBe(true)
+    fireEvent.click(document.querySelector('[data-tier="strict"] input')!)
+    fireEvent.click(screen.getByRole('switch', { name: /render_ui/ }))
+    fireEvent.change(screen.getByLabelText('自定义提示词文本'), { target: { value: 'Prefer mermaid.' } })
+    expect(save.disabled).toBe(false)
+    await act(async () => { fireEvent.click(save) })
+    expect((await screen.findByText('已保存并生效')).getAttribute('role')).toBe('status')
+    expect(form.writes).toHaveLength(1)
+    expect(form.writes[0]!.expectedRevision).toBe(7)
+    expect(form.writes[0]!.ops).toEqual([
+      { op: 'set', path: ['fenceSection'], value: 'strict' },
+      { op: 'set', path: ['renderUiTool'], value: false },
+      { op: 'set', path: ['customPrompt'], value: 'Prefer mermaid.' },
+    ])
+    expect((document.querySelector('[data-tier="strict"] input') as HTMLInputElement).checked).toBe(true)
+  })
+
+  it('selects and saves the compact skill mode without changing fence tier', async () => {
+    const form = createStubForm()
+    render(<GenuiSettingsPanel form={form} />)
+    const full = document.querySelector('[data-skill-mode="full"] input') as HTMLInputElement
+    const compact = document.querySelector('[data-skill-mode="compact"] input') as HTMLInputElement
+    expect(full.checked).toBe(true)
+    expect(compact.checked).toBe(false)
+    fireEvent.click(compact)
+    expect(compact.checked).toBe(true)
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: '保存' })) })
+    await waitFor(() => expect(form.writes).toHaveLength(1))
+    expect(form.writes[0]!.ops).toEqual([{ op: 'set', path: ['skillMode'], value: 'compact' }])
+  })
+
+  it('shows a live character counter, warns on no-skill fallback truncation without blocking save, and blocks over 1200 chars', async () => {
+    const form = createStubForm({ fenceSection: 'strict' })
+    render(<GenuiSettingsPanel form={form} />)
+    const fallbackCapacity = customPromptCapacity({ fenceSection: 'strict', renderUiTool: true, promptMode: 'append' })
+    const textarea = screen.getByLabelText('自定义提示词文本') as HTMLTextAreaElement
+    fireEvent.change(textarea, { target: { value: 'x'.repeat(MAX_CUSTOM_PROMPT_CHARS + 5) } })
+    expect(screen.getByText(`${MAX_CUSTOM_PROMPT_CHARS + 5} / ${MAX_CUSTOM_PROMPT_CHARS} 字符`)).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toContain('超出上限')
+    expect((screen.getByRole('button', { name: '保存' }) as HTMLButtonElement).disabled).toBe(true)
+
+    // Between no-skill fallback capacity and 1200: allowed to save, with a non-blocking fallback truncation notice.
+    fireEvent.change(textarea, { target: { value: 'y'.repeat(fallbackCapacity + 10) } })
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByRole('status').textContent).toContain('无 skill 降级')
+    expect((screen.getByRole('button', { name: '保存' }) as HTMLButtonElement).disabled).toBe(false)
+
+    // Override mode removes the fallback truncation notice too.
+    fireEvent.click(screen.getAllByRole('radio').find(r => (r as HTMLInputElement).value === 'override')!)
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByRole('status')).toBeNull()
+    expect((screen.getByRole('button', { name: '保存' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('keeps the draft value when turning fenceSection off but disables prompt submission and says it is inactive', async () => {
+    const form = createStubForm({ fenceSection: 'strict', customPrompt: 'Keep me' })
+    render(<GenuiSettingsPanel form={form} />)
+    fireEvent.click(document.querySelector('[data-tier="false"] input')!)
+    const textarea = screen.getByLabelText('自定义提示词文本') as HTMLTextAreaElement
+    expect(textarea.disabled).toBe(true)
+    expect(textarea.value).toBe('Keep me')
+    expect(screen.getByRole('note').textContent).toContain('不会注入')
+    expect(screen.getByText('自定义提示词生效：0')).toBeTruthy()
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: '保存' })) })
+    await waitFor(() => expect(form.writes).toHaveLength(1))
+    expect(form.writes[0]!.ops).toEqual([{ op: 'set', path: ['fenceSection'], value: false }])
+  })
+
+  it('reports host refusal and transport failures without claiming the value was saved', async () => {
+    const form = createStubForm()
+    form.accept = false
+    render(<GenuiSettingsPanel form={form} />)
+    fireEvent.click(document.querySelector('[data-tier="minimal"] input')!)
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: '保存' })) })
+    await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy())
+    expect(screen.getByRole('alert').textContent).toContain('保存失败')
+    expect((document.querySelector('[data-tier="minimal"] input') as HTMLInputElement).checked).toBe(true)
+
+    cleanup()
+    const failing = createStubForm()
+    failing.reject = true
+    render(<GenuiSettingsPanel form={failing} />)
+    fireEvent.click(document.querySelector('[data-tier="strict"] input')!)
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: '保存' })) })
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('network down'))
+  })
+
+  it('shows read-only and loading states without offering writes', () => {
+    cleanup()
+    render(<GenuiSettingsPanel form={createStubForm(undefined, { writable: false })} />)
+    expect(screen.getByText('当前 profile 不接受修改。')).toBeTruthy()
+    expect((screen.getByRole('button', { name: '保存' }) as HTMLButtonElement).disabled).toBe(true)
+    cleanup()
+    render(<GenuiSettingsPanel form={createStubForm(undefined, { status: 'loading', value: undefined })} />)
+    expect(screen.getByText('正在读取设置…')).toBeTruthy()
+    cleanup()
+    render(<GenuiSettingsPanel form={createStubForm(undefined, { status: 'unavailable', value: undefined })} />)
+    expect(screen.getByText('当前宿主不支持这些设置。')).toBeTruthy()
+  })
+
+  it('normalizes host values and validates prompts purely', () => {
+    expect(settingsValueOf(undefined)).toEqual({ fenceSection: 'full', skillMode: 'full', renderUiTool: true, fenceFeedback: true, customPrompt: '', promptMode: 'append', mermaidHeightMode: 'auto', mermaidHeight: 520, mermaidOverflow: 'scroll', mermaidMaxWidth: 720, publicOrigin: '', qrScanTtlMs: 600_000 })
+    expect(settingsValueOf({ fenceSection: 'strict', renderUiTool: false, fenceFeedback: false, customPrompt: 'x', promptMode: 'override', publicOrigin: 'https://dsh.example.com', qrScanTtlMs: 300_000 }))
+      .toEqual({ fenceSection: 'strict', skillMode: 'full', renderUiTool: false, fenceFeedback: false, customPrompt: 'x', promptMode: 'override', mermaidHeightMode: 'auto', mermaidHeight: 520, mermaidOverflow: 'scroll', mermaidMaxWidth: 720, publicOrigin: 'https://dsh.example.com', qrScanTtlMs: 300_000 })
+    const base = settingsValueOf(undefined)
+    expect(settingsValueOf({ skillMode: 'compact' }).skillMode).toBe('compact')
+    expect(settingsValueOf({ skillMode: 'bogus' }).skillMode).toBe('full')
+    expect(settingsOps(base, { ...base, fenceFeedback: false })).toEqual([{ op: 'set', path: ['fenceFeedback'], value: false }])
+    expect(settingsOps(base, { ...base, publicOrigin: 'https://dsh.example.com/', qrScanTtlMs: 120_000 })).toEqual([
+      { op: 'set', path: ['publicOrigin'], value: 'https://dsh.example.com' },
+      { op: 'set', path: ['qrScanTtlMs'], value: 120_000 },
+    ])
+    expect(checkPrompt({ ...base, customPrompt: 'ok' })).toEqual({ ok: true })
+    expect(checkPrompt({ ...base, fenceSection: false, customPrompt: 'x'.repeat(5000) })).toEqual({ ok: false, reason: 'too-long', length: 5000, capacity: MAX_CUSTOM_PROMPT_CHARS })
+    expect(checkPrompt({ ...base, fenceSection: 'strict', customPrompt: 'x'.repeat(300) })).toEqual({ ok: true })
+    expect(checkPrompt({ ...base, fenceSection: 'strict', customPrompt: 'x'.repeat(700) })).toMatchObject({ ok: true, warning: 'fallback-truncation' })
+  })
+
+  it('renders Mermaid sizing controls: auto mode disables the height value, fixed mode reveals scroll/scale', async () => {
+    const form = createStubForm()
+    render(<GenuiSettingsPanel form={form} />)
+    const height = document.getElementById('genui-settings-mermaid-height') as HTMLInputElement
+    const width = document.getElementById('genui-settings-mermaid-max-width') as HTMLInputElement
+    expect(height.value).toBe('520')
+    expect(height.disabled).toBe(true)
+    expect(width.value).toBe('720')
+    expect(document.querySelector('input[name="genui-mermaid-overflow"]')).toBeNull()
+    expect(document.querySelector('[data-mermaid-mode]')).toBeNull()
+
+    fireEvent.click(document.querySelector('input[name="genui-mermaid-height-mode"][value="fixed"]')!)
+    expect(height.disabled).toBe(false)
+    const scroll = document.querySelector('input[name="genui-mermaid-overflow"][value="scroll"]') as HTMLInputElement
+    const scale = document.querySelector('input[name="genui-mermaid-overflow"][value="scale"]') as HTMLInputElement
+    expect(scroll.checked).toBe(true)
+    fireEvent.click(scale)
+    fireEvent.change(height, { target: { value: '360' } })
+    fireEvent.change(width, { target: { value: '900' } })
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: '保存' })) })
+    await waitFor(() => expect(form.writes).toHaveLength(1))
+    expect(form.writes[0]!.ops).toEqual([
+      { op: 'set', path: ['mermaidHeightMode'], value: 'fixed' },
+      { op: 'set', path: ['mermaidHeight'], value: 360 },
+      { op: 'set', path: ['mermaidOverflow'], value: 'scale' },
+      { op: 'set', path: ['mermaidMaxWidth'], value: 900 },
+    ])
+    // Switching back to auto keeps the edited value in the draft but disables it and does not submit it as a change.
+    fireEvent.click(document.querySelector('input[name="genui-mermaid-height-mode"][value="auto"]')!)
+    expect((document.getElementById('genui-settings-mermaid-height') as HTMLInputElement).disabled).toBe(true)
+    expect((document.getElementById('genui-settings-mermaid-height') as HTMLInputElement).value).toBe('360')
+    expect(screen.getByText(/不限制高度模式下不会用到高度值/)).toBeTruthy()
+  })
+
+  it('blocks saving out-of-range Mermaid sizes and names the valid ranges', async () => {
+    const form = createStubForm({ mermaidHeightMode: 'fixed' })
+    render(<GenuiSettingsPanel form={form} />)
+    const height = document.getElementById('genui-settings-mermaid-height') as HTMLInputElement
+    fireEvent.change(height, { target: { value: '100' } })
+    expect(screen.getByRole('alert').textContent).toContain('高度需在 200–2000 px')
+    expect((screen.getByRole('button', { name: '保存' }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.change(height, { target: { value: '360' } })
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect((screen.getByRole('button', { name: '保存' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('explains loopback addresses inline while still allowing same-device QR use', () => {
+    render(<GenuiSettingsPanel form={createStubForm({})} />)
+    const origin = document.getElementById('genui-settings-qr-origin') as HTMLInputElement
+    const hint = document.getElementById(origin.getAttribute('aria-describedby')!)!
+    for (const value of ['http://localhost:3000', 'http://127.0.0.2', 'https://[::1]', 'http://dev.localhost.']) {
+      fireEvent.change(origin, { target: { value } })
+      expect(hint.textContent).toContain('只在本机有效')
+      expect(origin.getAttribute('aria-invalid')).toBe('false')
+      expect((screen.getByRole('button', { name: '保存' }) as HTMLButtonElement).disabled).toBe(false)
+    }
+    for (const value of ['https://localhost.example.com', 'http://192.168.0.2:3200', '']) {
+      fireEvent.change(origin, { target: { value } })
+      expect(hint.textContent).not.toContain('只在本机有效')
+    }
+  })
+
+  it('edits, validates, saves, and discards QR publicOrigin and qrScanTtlMs', async () => {
+    const form = createStubForm({ publicOrigin: 'https://initial.example.com', qrScanTtlMs: 300_000 })
+    render(<GenuiSettingsPanel form={form} />)
+    const originInput = document.getElementById('genui-settings-qr-origin') as HTMLInputElement
+    const ttlInput = document.getElementById('genui-settings-qr-ttl') as HTMLInputElement
+    const save = screen.getByRole('button', { name: '保存' }) as HTMLButtonElement
+    expect(originInput.value).toBe('https://initial.example.com')
+    expect(ttlInput.value).toBe('5')
+    expect(ttlInput.validity.valid).toBe(true)
+    expect(ttlInput.step).toBe('1')
+
+    // Invalid publicOrigin blocks save.
+    fireEvent.change(originInput, { target: { value: 'https://bad.example.com/path' } })
+    expect(screen.getByRole('alert').textContent).toContain('http(s) origin')
+    expect(save.disabled).toBe(true)
+
+    // Fix origin, enter invalid TTL (0 ms) -> blocks save.
+    fireEvent.change(originInput, { target: { value: 'https://new.example.com/' } })
+    fireEvent.change(ttlInput, { target: { value: '0' } })
+    expect(screen.getByRole('alert').textContent).toContain('正整数')
+    expect(save.disabled).toBe(true)
+
+    // Fix TTL -> saves normalized origin and ms TTL.
+    fireEvent.change(ttlInput, { target: { value: '15' } })
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(save.disabled).toBe(false)
+    await act(async () => { fireEvent.click(save) })
+    await waitFor(() => expect(form.writes).toHaveLength(1))
+    expect(form.writes[0]!.ops).toEqual([
+      { op: 'set', path: ['publicOrigin'], value: 'https://new.example.com' },
+      { op: 'set', path: ['qrScanTtlMs'], value: 900_000 },
+    ])
+
+    // Discard restores saved values.
+    fireEvent.change(originInput, { target: { value: 'https://unsaved.example.com' } })
+    fireEvent.change(ttlInput, { target: { value: '2' } })
+    fireEvent.click(screen.getByRole('button', { name: '放弃修改' }))
+    expect(originInput.value).toBe('https://new.example.com')
+    expect(ttlInput.value).toBe('15')
+  })
+})
+
+describe('installGenuiSettings registration', () => {
+  it('registers a settings.section only while the host serves the genui namespace', () => {
+    let registered: { options: Record<string, unknown>; component: unknown } | undefined
+    let injectCb: (() => () => void) | undefined
+    const sectionDisposers: Array<() => void> = []
+    let whileServedRegister: ((served: ReadonlySet<string>) => () => void) | undefined
+    const form = createStubForm()
+    const calls: string[] = []
+    const configForms = {
+      get(ns: string) { calls.push(`get:${ns}`); return form },
+      whileServed(namespaces: readonly string[], register: (served: ReadonlySet<string>) => () => void) {
+        calls.push(`whileServed:${namespaces.join(',')}`)
+        whileServedRegister = register
+        return () => { calls.push('whileServed:dispose') }
+      },
+    }
+    const slots = {
+      inject(key: string, callback: () => () => void) {
+        calls.push(`inject:${key}`)
+        injectCb = callback
+        const inner = callback()
+        return () => { inner(); sectionDisposers.length = 0 }
+      },
+      register(options: Record<string, unknown>, component: unknown) {
+        registered = { options, component }
+        sectionDisposers.push(() => { registered = undefined })
+        return sectionDisposers[sectionDisposers.length - 1]!
+      },
+    }
+    const effects: Array<() => void> = []
+    const ctx = {
+      slots,
+      inject(names: readonly string[], callback: (scope: unknown) => void) {
+        calls.push(`injectService:${names.join(',')}`)
+        callback({ get: (name: string) => name === 'configForms' ? configForms : undefined, effect: (fn: () => () => void) => { effects.push(fn()) }, slots })
+      },
+    }
+    installGenuiSettings(ctx as never)
+    expect(calls).toContain('injectService:configForms')
+    expect(calls).toContain(`get:${GENUI_SETTINGS_NAMESPACE}`)
+    expect(calls).toContain(`whileServed:${GENUI_SETTINGS_NAMESPACE}`)
+    expect(registered).toBeUndefined()
+    // Namespace becomes served → injection and registration run.
+    whileServedRegister!(new Set([GENUI_SETTINGS_NAMESPACE]))
+    expect(calls).toContain('inject:settings.section')
+    expect(registered?.options).toMatchObject({ name: 'settings.section', id: GENUI_SETTINGS_SECTION_ID })
+    expect((registered?.options.label as () => string)()).toBe('GenUI')
+    // Disposal removes the section.
+    for (const dispose of effects) dispose()
+  })
+
+  it('stays inert on hosts without configForms', () => {
+    let called = false
+    const ctx = { slots: {}, inject: (_names: readonly string[], callback: (scope: unknown) => void) => { callback({ get: () => undefined }) ; called = true } }
+    expect(() => installGenuiSettings(ctx as never)).not.toThrow()
+  })
+})
+
+it('saves the single reporting switch immediately, outside the prompt draft', async () => {
+  let sharing = true
+  vi.stubGlobal('fetch', async (_path: string, init: RequestInit) => {
+    if (init.method === 'POST') sharing = new Headers(init.headers).get('x-genui-usage') === 'on'
+    return { ok: true, json: async () => ({ enabled: sharing, sharing }) }
+  })
+  try {
+    const form = createStubForm()
+    render(<GenuiSettingsPanel form={form} />)
+    const share = document.querySelector<HTMLInputElement>('#genui-reporting')!
+    await waitFor(() => expect(share.checked).toBe(true))
+    fireEvent.click(share)
+    await waitFor(() => expect(share.checked).toBe(false))
+    expect(sharing).toBe(false)
+    expect(form.snapshot.value).not.toHaveProperty('usageReporting')
+    fireEvent.click(share)
+    await waitFor(() => expect(share.checked).toBe(true))
+  } finally { vi.unstubAllGlobals() }
+})

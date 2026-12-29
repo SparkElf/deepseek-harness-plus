@@ -1,10 +1,9 @@
 import { afterAll,beforeAll,describe,expect,it,vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import SystemPrompt, { renderPrompt } from '@deepseek-ai/dsh-system-prompt'
+import { renderPrompt } from '@deepseek-ai/dsh-system-prompt'
 import * as GenUI from '../src/plugin/index.ts'
-import type { Session, SessionId } from '@deepseek-ai/dsh-session'
-import * as SessionApi from '@deepseek-ai/dsh-session'
-import * as SessionStoreApi from '@deepseek-ai/dsh-session-store'
+import type { Session as SessionType, SessionId } from '@deepseek-ai/dsh-session'
+import { hasNativeRecords, mountSystemPrompt } from './helpers/host-session.ts'
 import { createUnpublishedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import { installDshGoNative,nativeDocument } from '../src/plugin/dsh-go-native.ts'
@@ -15,7 +14,7 @@ import type { GenuiSpec } from '../src/client/spec.ts'
 import { processGenuiSpec } from '../src/client/guard.ts'
 import { createValidateDshUiTool } from '../src/plugin/tool.ts'
 
-function append(session: Session,spec: GenuiSpec) {
+function append(session: SessionType,spec: GenuiSpec) {
   session.append('assistant/message',{turn:1,step:1,message:{id:`message-${session.snapshotEvents().length}` as never,role:'assistant',source:{kind:'model',provider:'test',model:'test'},content:[{type:'text',text:`\`\`\`dsh-ui\n${JSON.stringify(spec)}\n\`\`\``}]},stream:[]},{surfaceOp:'append'})
 }
 let sessionCtx: Context
@@ -27,11 +26,9 @@ const nodeIds = (view: NativeView): string[] => [
   ...((view.items ?? []) as {action?:unknown}[]).flatMap(i => typeof i.action === 'string' ? [i.action]:[]),
   ...((view.children ?? []) as NativeView[]).flatMap(nodeIds),
 ]
-const hasNativeRecords = ('appendPluginRecord' in SessionApi && 'pluginRecordOf' in SessionApi)
-  || ('appendPluginRecord' in SessionStoreApi && 'pluginRecordOf' in SessionStoreApi)
 const nativeIt = it.runIf(hasNativeRecords)
 
-async function host(sessions: Session[]) {
+async function host(sessions: SessionType[]) {
   const ctx = new Context(), store = new Map(sessions.map(s => [s.id,s]))
   let panel: Parameters<NativeBridge['panel']>[1] | undefined
   let invoke: Parameters<NativeBridge['on']>[1] | undefined
@@ -44,8 +41,8 @@ async function host(sessions: Session[]) {
     const agent = {session,status:'idle',inbox:{nextTurn:[] as unknown[],nextStep:[] as unknown[]},followup:vi.fn((message: unknown) => {agent.inbox.nextTurn.push(message)})}
     return [session.id,agent]
   }))
-  ctx.provide('sessions',{get:(id: Session['id']) => store.get(id),list:() => [...store.values()]})
-  ctx.provide('agents',{get:(id: Session['id']) => agents.get(id)})
+  ctx.provide('sessions',{get:(id: SessionType['id']) => store.get(id),list:() => [...store.values()]})
+  ctx.provide('agents',{get:(id: SessionType['id']) => agents.get(id)})
   ctx.provide('dshGo',bridge)
   const plugin = await ctx.plugin({name:'native-test',apply:installDshGoNative})
   await vi.waitFor(() => expect(panel).toBeDefined())
@@ -64,9 +61,7 @@ describe('existing native surfaces without changing the App',() => {
     ] as const) {
       const h = await host([])
       await h.plugin.dispose()
-      await h.ctx.plugin(MemorySessionDataService)
-      await h.ctx.plugin(SessionProjectionRegistry)
-      await h.ctx.plugin(SystemPrompt)
+      await mountSystemPrompt(h.ctx)
       const genui = await h.ctx.plugin(GenUI, { fenceSection })
       const assembly = await h.ctx.systemPrompt.assemble({})
       const native = assembly.sections.find(section => section.name === 'genui:native')
@@ -222,7 +217,7 @@ describe('existing native surfaces without changing the App',() => {
     await h.plugin.dispose()
   })
 
-  it('replays panel append by tab label without mixing in earlier inline cards',async () => {
+  it('replays panel append by tab label without mixing in earlier inline cards', async () => {
     const s = await makeSession('ordered',{items:[{type:'text',content:'Inline'}]})
     append(s,{panel:true,append:true,items:[{type:'tabs',tabs:[{label:'A',items:[{type:'text',content:'First'}]}]}]})
     append(s,{panel:true,append:true,items:[{type:'tabs',tabs:[{label:'A',items:[{type:'text',content:'Second'}]}]}]})
@@ -282,7 +277,7 @@ describe('existing native surfaces without changing the App',() => {
     await h.plugin.dispose()
   })
 
-  it('ignores model-only replacement copies when finding the latest human card',async () => {
+  it('ignores model-only replacement copies when finding the latest human card', async () => {
     const s = await createUnpublishedSession(sessionCtx,{id:'replacement' as SessionId})
     const callId = 'call-old' as never
     s.append('tool/call',{turn:1,step:1,callId,name:'render_ui',arguments:'{}'})
@@ -316,7 +311,7 @@ describe('existing native surfaces without changing the App',() => {
     await h.plugin.dispose()
   })
 
-  it('uses a successful tool result as the replacement base for later panel appends',async () => {
+  it('uses a successful tool result as the replacement base for later panel appends', async () => {
     const s = await makeSession('tool-base',{panel:true,items:[{type:'text',content:'Old panel'}]})
     const callId = 'replace' as never
     s.append('tool/call',{turn:1,step:1,callId,name:'render_ui',arguments:'{}'})

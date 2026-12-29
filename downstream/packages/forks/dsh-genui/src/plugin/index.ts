@@ -9,8 +9,12 @@
  * @module @sparkelf/dsh-genui
  */
 
+import { USAGE_PATH } from '../shared/usage.ts'
+import { distribution } from './usage-source.ts'
+import { createUsage } from './usage.ts'
 import { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
+import type {} from '@deepseek-ai/dsh-settings'
 import type {} from '@deepseek-ai/dsh-system-prompt'
 import type {} from '@deepseek-ai/dsh-tools'
 import type { SkillProvider } from '@deepseek-ai/dsh-skill'
@@ -20,8 +24,7 @@ import type { ToolDefinition } from '@deepseek-ai/dsh-tools'
 import { fromMarkdown } from 'mdast-util-from-markdown'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
-import { readFile } from 'node:fs/promises'
+import { readFile, stat } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -32,17 +35,40 @@ import { createRenderUiTool, createValidateDshUiTool } from './tool.ts'
 import { installFenceFeedback } from './fence-feedback.ts'
 import { installDshGoNative } from './dsh-go-native.ts'
 import {
-  DEFAULT_QR_SCAN_TTL_MS,
+  GENUI_MINIMAL_SECTION_TEXT,
+  GENUI_QUICK_REFERENCE,
+  GENUI_REFERENCE_RULES,
+  GENUI_SECTION_TEXT,
+  GENUI_STRICT_SECTION_TEXT,
+  LOAD_GENUI_SKILL,
+  RENDER_UI_TOOL_GUIDANCE,
+  composeFenceText,
+  composeReferenceText,
+} from '../shared/fence-prompt.ts'
+import { Config, resolveConfig, type GenuiPluginConfig } from './config.ts'
+import { GENUI_PROMPT_ORDER } from './prompt-order.ts'
+import { DEFAULT_SKILL_MODE, type SkillMode } from '../shared/skill-mode.ts'
+import {
   QR_MINT_ROUTE_PATH,
   QR_SCAN_ROUTE_PREFIX,
   QrScanTokenStore,
   createQrMintHandler,
   createQrScanHandler,
   deliverQrScanMessage,
-  normalizePublicOrigin,
   type QrScanRecord,
 } from './qr-scan.ts'
-import { COMPONENT_SCHEMAS } from '../client/genui-runtime/schema.ts'
+
+export {
+  Config,
+  GENUI_MINIMAL_SECTION_TEXT,
+  GENUI_QUICK_REFERENCE,
+  GENUI_REFERENCE_RULES,
+  GENUI_SECTION_TEXT,
+  GENUI_STRICT_SECTION_TEXT,
+  LOAD_GENUI_SKILL,
+  RENDER_UI_TOOL_GUIDANCE,
+}
+export type { GenuiPluginConfig, ResolvedGenuiConfig } from './config.ts'
 
 /* ---------------- lazy engine asset route ---------------- */
 
@@ -78,6 +104,17 @@ export function etagMatches(header: string | string[] | undefined, etag: string)
   })
 }
 
+interface CachedAsset {
+  size: number
+  mtimeMs: number
+  etag: string
+  body: Buffer
+}
+
+const MAX_ASSET_CACHE_ENTRIES = 64
+const assetCache = new Map<string, CachedAsset>()
+const assetLoads = new Map<string, Promise<CachedAsset>>()
+
 /** The handler itself (registered via the optional webServer probe). */
 export async function serveGenuiAsset(
   req: IncomingMessage,
@@ -89,9 +126,11 @@ export async function serveGenuiAsset(
     res.end()
     return
   }
+  let url: URL
   let pathname: string
   try {
-    pathname = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)
+    url = new URL(req.url ?? '/', 'http://x')
+    pathname = decodeURIComponent(url.pathname)
   } catch {
     res.writeHead(400)
     res.end()
@@ -109,91 +148,74 @@ export async function serveGenuiAsset(
     res.end()
     return
   }
+  // lib/index.js → ./assets/ = <pkg>/lib/assets/ (the tsdown asset outDir).
+  const dir = assetDirectory ?? fileURLToPath(new URL('./assets/', import.meta.url))
+  const fullPath = join(dir, file)
   try {
-    // lib/index.js → ./assets/ = <pkg>/lib/assets/ (the tsdown asset outDir).
-    const dir = assetDirectory ?? fileURLToPath(new URL('./assets/', import.meta.url))
-    const body = await readFile(join(dir, file))
-    const etag = assetEtag(body)
+    const info = await stat(fullPath)
+    if (!info.isFile()) {
+      assetCache.delete(fullPath)
+      res.writeHead(404)
+      res.end()
+      return
+    }
+    const cached = assetCache.get(fullPath)
+    let asset: CachedAsset
+    if (cached !== undefined && cached.size === info.size && cached.mtimeMs === info.mtimeMs) {
+      assetCache.delete(fullPath)
+      assetCache.set(fullPath, cached)
+      asset = cached
+    } else {
+      const loadKey = `${fullPath}\0${info.size}\0${info.mtimeMs}`
+      let loading = assetLoads.get(loadKey)
+      if (!loading) {
+        loading = readFile(fullPath).then((body) => {
+          const entry: CachedAsset = {
+            size: info.size,
+            mtimeMs: info.mtimeMs,
+            etag: assetEtag(body),
+            body,
+          }
+          if (assetCache.has(fullPath)) {
+            assetCache.delete(fullPath)
+          } else if (assetCache.size >= MAX_ASSET_CACHE_ENTRIES) {
+            const oldest = assetCache.keys().next().value
+            if (oldest !== undefined) assetCache.delete(oldest)
+          }
+          assetCache.set(fullPath, entry)
+          return entry
+        }).finally(() => {
+          assetLoads.delete(loadKey)
+        })
+        assetLoads.set(loadKey, loading)
+      }
+      asset = await loading
+    }
     // The client always asks for `?rev=<bundle rev>`, which changes with every rebuild, so a given URL names
     // one content: cache it for a year. Requests without a rev (older clients, hand-typed URLs) still revalidate
     // cheaply through the ETag, so they can never be served stale.
-    const versioned = new URL(req.url ?? '/', 'http://x').searchParams.has('rev')
+    const versioned = url.searchParams.has('rev')
     const headers = {
       'content-type': 'text/javascript; charset=utf-8',
       'cache-control': versioned ? 'public, max-age=31536000, immutable' : 'no-cache',
-      etag,
+      etag: asset.etag,
     }
-    if (etagMatches(req.headers['if-none-match'], etag)) {
+    if (etagMatches(req.headers['if-none-match'], asset.etag)) {
       res.writeHead(304, headers)
       res.end()
       return
     }
     res.writeHead(200, headers)
-    res.end(body)
+    res.end(req.method === 'HEAD' ? undefined : asset.body)
   } catch {
-    // Missing asset (old build) — a loud 404; the client shows its fallback.
+    // Missing asset (old build) — clear any stale cache entry and return a loud 404.
+    assetCache.delete(fullPath)
     res.writeHead(404)
     res.end()
   }
 }
 
-const RENDER_UI_TOOL_GUIDANCE = '- Tool channel: render_ui 用于工具结果区域的独立 UI；正文内联用围栏，持续更新的会话面板用 panel:true。围栏和工具都能交互并保存状态，按呈现位置选择。'
 const COMPONENT_REFERENCE_PLACEHOLDER = 'dsh-genui:component-reference'
-const LOAD_GENUI_SKILL = 'Before emitting UI, MUST call the skill tool to load `genui`.'
-
-/** 默认按内容任务主动使用 UI，组件规范由 genui Skill 提供。 */
-export const GENUI_SECTION_TEXT = `Reply UI in \`dsh-ui\` JSON:
-
-\`\`\`dsh-ui
-{"items":[{"type":"callout","content":"一个 items 对象一个组件"},{"type":"table","columns":["组件","字段"],"rows":[["callout","content"]]}]}
-\`\`\`
-
-${LOAD_GENUI_SKILL}
-RFC2119: MUST=必须；SHOULD=推荐；MAY=可选。
-
-fenceSection: full。SHOULD 优先直接用最小的合适组件，不必等用户提醒：
-- 同维度比较优先用 dsh-ui 围栏里的 table 组件，用户明确要求 Markdown 表格时除外。选择用 choices，前后对比用 compare。
-- 趋势、占比、多指标关系 → chart / echart / table；单个数字用正文。
-- 课表 → schedule。甘特图 → gantt。
-- 步骤、分支或结构关系 → steps / diagram / mermaid。
-- 自定版式、图形或操作 → visual（HTML / SVG / JS），如票面、界面预览、小工具；二维码或扫码触发消息 → qrcode。
-- 需要筛选、选择或计算 → input / select / choices + 相应结果组件。
-普通解释和短清单默认正文。按需使用，无数量或字数配额。信息只呈现一次。MUST 服从用户明确的纯文字要求。card MAY 用作容器。
-生成围栏本身不是仓库视觉改动，无需读写文件或起服务。
-
-Rules:
-- LANGUAGE: MUST match reply+UI to conversation language; NEVER infer it from examples/tools. Replace \`<user-language ...>\`; never emit placeholders literally.
-- JSON MUST 严格合法：≥3 节点或含 table 时 MUST 调 validate_dsh_ui，按诊断修改并重验；通过后 MUST 逐字复制 native_fence_json / validated_json / repaired_json，不重新编写。小围栏字段存疑也先验证。
-- warning=block_markdown：按 replacement 改写并重验。
-- 长句留在正文，大表按主题拆分后逐份校验。每份 ≤200 节点、嵌套≤8 层。组件必须带字符串 \`type\`，字段遵循 genui skill。
-- LOCAL-FIRST + actions: UI 能自己完成的状态变化在本地处理；action 用于需要模型参与的操作。交互以 [genui-action] name + 组件数据回传。
-- Secrets ban: 不索取密码、API Key、Token、恢复码；需要时拒绝并解释。
-${RENDER_UI_TOOL_GUIDANCE}
-- \`dsh-ui\` 只写在**回答正文**。思考块里验证 spec，正文输出同一份。
-- Panel: "panel":true 只渲染进会话面板 dock 并原地更新；"append":true 追加，上限 200 节点/200 次，满了发 replace。面板来的 [genui-action] 只回一个 panel:true 围栏 + 至多一行 10 字内确认。`
-
-/** 最小围栏提示词要求模型加载完整组件规范。 */
-export const GENUI_MINIMAL_SECTION_TEXT = `fenceSection: minimal. RFC2119: MUST=required; MAY=optional.
-MAY emit reply-body \`dsh-ui\` JSON; MUST follow user preference.
-${LOAD_GENUI_SKILL}
-生成围栏无需改文件或启动应用。
-
-\`\`\`dsh-ui
-{"items":[{"type":"text","content":"Example"}]}
-\`\`\``
-
-const GENUI_QUICK_REFERENCE = [
-  '## 组件词汇（只允许这些 type）',
-  Object.keys(COMPONENT_SCHEMAS).map(type => `\`${type}\``).join(' · '),
-  '- chart: kind (bars/line/donut), data [{label,value}]; table: columns + rows; callout: content, tone (info/success/warning/error).',
-  '- visual: html (self-contained HTML with inline CSS, SVG or JavaScript), optional title.',
-  '- stat: label + value; keyvalue: pairs [{key,value}]; steps: steps [{title}]; file-tree: items [{name,type}] (file/dir).',
-  '- schedule / gantt: axis {start,end} (optional on gantt; HH:mm, or YYYY-MM-DD / YYYY-MM-DD HH:mm on gantt), rows [{label,start,end,progress?,milestone?}] or [{group,items,axis?}].',
-  '- qrcode: content (text/URL), size?, caption?, alt?, scan?:{message, once?} — scan mints a one-time link that sends message into the current session.',
-  '- button/choices 需要 action 才能回传。需要结构或字段诊断时，调用 validate_dsh_ui（若可用）。',
-].join('\n')
-
-const GENUI_REFERENCE_RULES = 'Reply and write UI text in the conversation language. Never request passwords, API keys, tokens, or recovery codes. Validate complex specs with validate_dsh_ui and fix diagnostics. For panels, panel:true replaces the panel; append:true appends, within 200 nodes and 200 appends. Respond to panel actions with an updated panel.'
 
 /**
  * Register the GenUI output-language section and the render_ui tool.
@@ -289,36 +311,164 @@ function skillSectionsOf(front: string): readonly SkillSectionMetadata[] | undef
   return sections
 }
 
-/** 获取随插件发布的 GenUI Skill 路径。 */
-function bundledSkillPath(): string {
+/** 获取随插件发布的 GenUI Skill 路径；compact 与完整版位于同一资源目录。 */
+function bundledSkillPath(mode: SkillMode = DEFAULT_SKILL_MODE): string {
   const moduleDirectory = dirname(fileURLToPath(new URL(import.meta.url)))
+  const filename = mode === 'compact' ? 'SKILL.compact.md' : 'SKILL.md'
   return basename(moduleDirectory) === 'plugin'
-    ? resolve(moduleDirectory, '../../SKILL.md')
-    : resolve(moduleDirectory, '../SKILL.md')
+    ? resolve(moduleDirectory, '../../', filename)
+    : resolve(moduleDirectory, '../', filename)
 }
 
-/** 从 Skill 中提取组件字段和结构说明，供没有 Skill 工具的模型使用。 */
-function componentReference(raw: string, loadedSkill?: string): string {
+/** 递归提取 mdast 节点内的纯文本（含 inlineCode 等子节点）。 */
+function mdastText(node: unknown): string {
+  if (node === null || typeof node !== 'object') return ''
+  const record = node as { value?: unknown; children?: unknown[] }
+  if (typeof record.value === 'string') return record.value
+  if (Array.isArray(record.children)) return record.children.map(mdastText).join('')
+  return ''
+}
+
+/** 归一化自然语言空白与标点，用于降低措辞/标点微调导致的旧版 skill 误判。 */
+function normalizeForComparison(text: string): string {
+  return text
+    .replace(/\r\n?/g, '\n')
+    .replace(/[，。、；：！？“”‘’（）【】《》,.!?;:'"()[\]—–]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
+}
+
+const REFERENCE_SECTION_MATCHERS: ReadonlyArray<{
+  readonly id: string
+  readonly matches: (normalizedHeading: string) => boolean
+}> = [
+  { id: '组件词汇', matches: h => h.includes('组件词汇') },
+  { id: '行内富文本', matches: h => h.includes('行内富文本') },
+  { id: 'Computed', matches: h => h.includes('computed') },
+  { id: '地图 map', matches: h => h.includes('地图') && h.includes('map') },
+]
+
+interface BundledSkillData {
+  path: string
+  raw: string
+  content: string
+  description: string
+  metadata?: { sections: readonly SkillSectionMetadata[] }
+}
+
+interface ComponentReferenceSection {
+  heading: string
+  parts: readonly string[]
+}
+
+const bundledSkillCache = new Map<SkillMode, Promise<BundledSkillData>>()
+let bundledReferenceSections: Promise<readonly ComponentReferenceSection[]> | undefined
+
+/** 异步读取并按模式缓存随插件发布的 GenUI Skill，并发首读共享同一 Promise，失败时不固化缓存。 */
+function readBundledSkill(mode: SkillMode): Promise<BundledSkillData> {
+  let pending = bundledSkillCache.get(mode)
+  if (!pending) {
+    pending = (async () => {
+      const path = bundledSkillPath(mode)
+      const raw = await readFile(path, 'utf8')
+      const end = raw.indexOf('\n---\n', 4)
+      if (!raw.startsWith('---\n') || end < 0) throw new Error('genui SKILL.md has invalid frontmatter')
+      const front = raw.slice(4, end)
+      const description = frontmatterField(front, 'description')
+      if (description === undefined) throw new Error('genui SKILL.md frontmatter has no description')
+      const sections = skillSectionsOf(front)
+      return {
+        path, raw, content: raw.slice(end + 5), description,
+        ...(sections === undefined ? {} : { metadata: { sections } }),
+      }
+    })().catch((error) => {
+      bundledSkillCache.delete(mode)
+      throw error
+    })
+    bundledSkillCache.set(mode, pending)
+  }
+  return pending
+}
+
+/** 解析内置 SKILL.md 的组件参考章节并切分原文片段（仅在首次需要补丁比对时执行一次）。 */
+function extractComponentReferenceSections(raw: string): ComponentReferenceSection[] {
   const nodes = fromMarkdown(raw).children
-  const headings = ['组件词汇（只允许这些 type）', '行内富文本（文字类回答的底座）', 'Computed（输入驱动计算）', '地图 ']
-  return headings.map(title => {
-    const index = nodes.findIndex(node => node.type === 'heading' && node.children[0]?.type === 'text' && node.children[0].value === title)
-    if (index < 0) throw new Error(`genui SKILL.md 缺少组件参考章节：${title}`)
+  const source = (node: ReturnType<typeof fromMarkdown>['children'][number]) => raw.slice(node.position?.start.offset, node.position?.end.offset)
+  return REFERENCE_SECTION_MATCHERS.map(({ id, matches }) => {
+    const index = nodes.findIndex(node => node.type === 'heading' && matches(normalizeForComparison(mdastText(node))))
+    if (index < 0) {
+      console.warn(`[dsh-genui] bundled SKILL.md missing reference section: ${id}`)
+      return { heading: '', parts: [] }
+    }
     const heading = nodes[index]!
-    if (heading.type !== 'heading' || heading.position?.start.offset === undefined) throw new Error(`genui SKILL.md 章节位置无效：${title}`)
+    if (heading.type !== 'heading' || heading.position?.start.offset === undefined) return { heading: '', parts: [] }
     const remaining = nodes.slice(index + 1)
     const nextIndex = remaining.findIndex(node => node.type === 'heading' && node.depth <= heading.depth)
     const section = nextIndex < 0 ? remaining : remaining.slice(0, nextIndex)
     const selected = section.filter(node => node.type !== 'code').flatMap(node => node.type === 'list' ? node.children : [node])
-    const source = (node: typeof heading | (typeof selected)[number]) => {
-      const start = node.position?.start.offset
-      const end = node.position?.end.offset
-      if (start === undefined || end === undefined) throw new Error(`genui SKILL.md 章节内容位置无效：${title}`)
-      return raw.slice(start, end)
-    }
-    const missing = selected.map(source).filter(part => loadedSkill === undefined || !loadedSkill.includes(part))
-    return missing.length === 0 ? '' : [source(heading), ...missing].join('\n\n')
+    return { heading: source(heading), parts: selected.map(source) }
+  })
+}
+
+/** 异步获取并缓存内置 SKILL.md 的组件参考章节切片。 */
+function readBundledReferenceSections(): Promise<readonly ComponentReferenceSection[]> {
+  if (!bundledReferenceSections) {
+    bundledReferenceSections = readBundledSkill(DEFAULT_SKILL_MODE)
+      .then(({ raw }) => extractComponentReferenceSections(raw))
+      .catch((error) => {
+        bundledReferenceSections = undefined
+        throw error
+      })
+  }
+  return bundledReferenceSections
+}
+
+/** 从缓存的组件参考章节中筛选用户 Skill 缺失的字段与结构说明。 */
+export function componentReference(input: string | readonly ComponentReferenceSection[], loadedSkill?: string): string {
+  const sections = typeof input === 'string' ? extractComponentReferenceSections(input) : input
+  const normalizedLoaded = loadedSkill === undefined ? undefined : normalizeForComparison(loadedSkill)
+  return sections.map(({ heading, parts }) => {
+    const missing = parts.filter(part => normalizedLoaded === undefined || !normalizedLoaded.includes(normalizeForComparison(part)))
+    return missing.length === 0 ? '' : [heading, ...missing].join('\n\n')
   }).filter(Boolean).join('\n\n')
+}
+
+/** Duck-type check for `@deepseek-ai/dsh-tools` 0.3.0+ `ToolRegistryUnavailableError` without runtime host imports. */
+function isToolRegistryUnavailableError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false
+  return error.name === 'ToolRegistryUnavailableError'
+    || (error as { code?: unknown }).code === 'TOOL_REGISTRY_UNAVAILABLE'
+}
+
+type ScopedToolsService = Pick<ToolRuntime, 'get'> & {
+  /** Host 0.2.3-alpha.3 replaced `schemas()` with `getAll()`. */
+  getAll?: (scope?: unknown) => readonly ToolDefinition[]
+  schemas?: (scope?: unknown) => readonly ToolDefinition[]
+}
+
+/** Safely probe scoped tools without letting a missing/unloaded root registry abort prompt assembly. */
+function probeScopedTools(
+  tools: ScopedToolsService | undefined,
+  scope: unknown,
+): {
+  readonly registryAvailable: boolean
+  readonly scopedSkillTool: ToolDefinition | undefined
+  readonly schemas: readonly ToolDefinition[]
+} {
+  if (tools === undefined) {
+    return { registryAvailable: false, scopedSkillTool: undefined, schemas: [] }
+  }
+  try {
+    const scopedSkillTool = tools.get('skill', scope as never)
+    const schemas = tools.getAll?.(scope) ?? tools.schemas?.(scope) ?? []
+    return { registryAvailable: true, scopedSkillTool, schemas }
+  } catch (error) {
+    if (isToolRegistryUnavailableError(error)) {
+      return { registryAvailable: false, scopedSkillTool: undefined, schemas: [] }
+    }
+    throw error
+  }
 }
 
 /** Recognize the callable loader contract in the agent's view, including preset-owned tools. */
@@ -331,122 +481,113 @@ function isSkillLoader(tool: ToolDefinition | undefined): boolean {
     && output.properties.content.type === 'string'
 }
 
-/** Register through the provider path so source=bundled also gets bundled precedence. */
-function bundledSkillProvider(): SkillProvider {
-  const path = bundledSkillPath()
-  const raw = readFileSync(path, 'utf8')
-  const end = raw.indexOf('\n---\n', 4)
-  if (!raw.startsWith('---\n') || end < 0) throw new Error('genui SKILL.md has invalid frontmatter')
-  const front = raw.slice(4, end)
-  const description = frontmatterField(front, 'description')
-  if (description === undefined) throw new Error('genui SKILL.md frontmatter has no description')
-  const sections = skillSectionsOf(front)
-  const metadata = sections === undefined ? {} : { metadata: { sections } }
+/**
+ * Register through the provider path so source=bundled also gets bundled precedence.
+ * Resolve the variant per read: the registry caches list() results, while get()
+ * still runs for each loaded skill, so changing skillMode takes effect without a remount.
+ */
+function bundledSkillProvider(skillMode: () => SkillMode = () => DEFAULT_SKILL_MODE): SkillProvider {
   return {
     name: BUNDLED_SKILL_PROVIDER,
-    list: () => Promise.resolve([{
-      name: 'genui',
-      description,
-      ...metadata,
-      invocation: BUNDLED_SKILL_INVOCATION,
-      source: 'bundled',
-      provider: BUNDLED_SKILL_PROVIDER,
-      path,
-      resourceBase: { kind: 'directory', path: dirname(path) },
-      rank: BUNDLED_SKILL_RANK,
-      locator: path,
-    }]),
-    get: () => Promise.resolve({
-      name: 'genui',
-      description,
-      ...metadata,
-      invocation: BUNDLED_SKILL_INVOCATION,
-      source: 'bundled',
-      provider: BUNDLED_SKILL_PROVIDER,
-      path,
-      resourceBase: { kind: 'directory', path: dirname(path) },
-      content: raw.slice(end + 5),
-    }),
+    list: async () => {
+      const { path, description, metadata } = await readBundledSkill(skillMode())
+      return [{
+        name: 'genui',
+        description,
+        ...(metadata === undefined ? {} : { metadata }),
+        invocation: BUNDLED_SKILL_INVOCATION,
+        source: 'bundled',
+        provider: BUNDLED_SKILL_PROVIDER,
+        path,
+        resourceBase: { kind: 'directory', path: dirname(path) },
+        rank: BUNDLED_SKILL_RANK,
+        locator: path,
+      }]
+    },
+    get: async () => {
+      const { path, content, description, metadata } = await readBundledSkill(skillMode())
+      return {
+        name: 'genui',
+        description,
+        ...(metadata === undefined ? {} : { metadata }),
+        invocation: BUNDLED_SKILL_INVOCATION,
+        source: 'bundled',
+        provider: BUNDLED_SKILL_PROVIDER,
+        path,
+        resourceBase: { kind: 'directory', path: dirname(path) },
+        content,
+      }
+    },
   }
-}
-
-/**
- * Plugin config as the host passes it (unvalidated: the node half deliberately
- * imports no schema library, so a profile can set these keys directly).
- */
-export interface GenuiPluginConfig {
-  /**
-   * 在最终 dsh-ui 围栏无法渲染的回合中请求模型发送一次修正版（issue #160）。
-   * 默认开启，设置为 false 可以关闭同回合围栏修正。GenUI 回合只返回思考或空白时，仍由宿主重试。
-   * 每回合和每个围栏正文最多请求一次，子代理不触发，每次修正请求会消耗模型步数。
-   */
-  fenceFeedback?: boolean
-
-  /**
-   * 是否注册 render_ui 模型工具。默认开启，设置为 false 时关闭；不影响 validate_dsh_ui 和 dsh-ui 围栏渲染。
-   */
-  renderUiTool?: boolean
-
-  /** 围栏提示档位：full（默认）主动用于适合的任务，minimal 只教语法，false 关闭该提示段。 */
-  fenceSection?: 'full' | 'minimal' | false
-
-  /**
-   * 扫码二维码中编码链接的对外 origin（如 `https://dsh.example.com`）。
-   * 不设置时从渲染该二维码的浏览器请求 origin 推导；`localhost` 地址无法被手机访问。
-   */
-  publicOrigin?: string
-
-  /** 扫码令牌有效期（毫秒），默认 10 分钟。 */
-  qrScanTtlMs?: number
 }
 
 /** 注册 GenUI 围栏提示词、工具及可选宿主能力。 */
 export function apply(ctx: Context, config?: GenuiPluginConfig): void {
-  installDshGoNative(ctx, config?.fenceSection !== false)
-  const qrStore = new QrScanTokenStore(config?.qrScanTtlMs ?? DEFAULT_QR_SCAN_TTL_MS)
-  const qrPublicOrigin = config?.publicOrigin === undefined ? undefined : normalizePublicOrigin(config.publicOrigin)
+  // Every field is read through resolveConfig on each assembly so volatile
+  // config references edited by the host settings service take effect on the
+  // next model step without remounting the plugin.
+  const live = () => resolveConfig(config)
+  const fenceSectionEnabled = () => live().fenceSection !== false
+  const usage = createUsage({
+    mode: () => live().usageMode,
+    origin: () => distribution((ctx.get('profileContext') as { dir?: string } | undefined)?.dir),
+    blocked: process.env.DO_NOT_TRACK === '1' || !!process.env.VITEST || /^(1|true)$/i.test(process.env.CI ?? ''),
+  })
+  ctx.effect(() => () => usage.close(), 'dsh-genui: usage store')
+  installDshGoNative(ctx, fenceSectionEnabled, usage.count)
+  const qrStore = new QrScanTokenStore(() => live().qrScanTtlMs)
   const qrDeps = {
     store: qrStore,
-    ...(qrPublicOrigin === undefined ? {} : { publicOrigin: qrPublicOrigin }),
+    publicOrigin: () => live().publicOrigin,
     agentIdOf: (sessionId: string): string | undefined => {
       const agents = ctx.get('agents') as { get?(id: string): { id?: string } | undefined } | undefined
       const agent = agents?.get?.(sessionId)
       return typeof agent?.id === 'string' ? agent.id : undefined
     },
-    deliver: (record: QrScanRecord): Promise<void> => deliverQrScanMessage(ctx, record),
+    deliver: async (record: QrScanRecord): Promise<void> => {
+      try {
+        await deliverQrScanMessage(ctx, record)
+        usage.count('qr.delivered')
+      } catch (error) {
+        usage.count('qr.failed')
+        throw error
+      }
+    },
   }
   const qrMintHandler = createQrMintHandler(qrDeps)
   const qrScanHandler = createQrScanHandler(qrDeps)
-  const renderUiToolEnabled = config?.renderUiTool !== false
-  const fenceText = config?.fenceSection === 'minimal' ? GENUI_MINIMAL_SECTION_TEXT : GENUI_SECTION_TEXT
-  const ownFenceText = renderUiToolEnabled ? fenceText : fenceText.replace(`${RENDER_UI_TOOL_GUIDANCE}\n`, '')
-  let bundledRaw: string | undefined
   ctx.systemPrompt.section({
     name: 'genui:reference',
-    order: 9900,
+    order: GENUI_PROMPT_ORDER,
     interpolate: false,
     text: () => COMPONENT_REFERENCE_PLACEHOLDER,
   })
-  if (config?.fenceSection !== false) {
-    ctx.systemPrompt.section({
-      name: 'genui:fence',
-      order: 9900,
-      text: () => ownFenceText,
-    })
-  }
+  // Always registered so a live switch from `false` to a tier takes effect
+  // without remounting; the assemble hook drops the section while disabled.
+  const FENCE_PLACEHOLDER = 'dsh-genui:fence'
+  ctx.systemPrompt.section({
+    name: 'genui:fence',
+    order: GENUI_PROMPT_ORDER,
+    interpolate: false,
+    text: () => FENCE_PLACEHOLDER,
+  })
   ctx.on('system-prompt/assemble', async (_assembly, context, next) => {
     const assembly = await next()
+    const cfg = live()
     const skills = ctx.reflect.get('skills') as SkillRegistry | undefined
-    const tools = ctx.reflect.get('tools') as (Pick<ToolRuntime, 'get'> & {
-      /** Host 0.2.3-alpha.3 replaced `schemas()` with `getAll()`. */
-      getAll?: (scope?: typeof context.scope) => readonly ToolDefinition[]
-      schemas?: (scope?: typeof context.scope) => readonly ToolDefinition[]
-    }) | undefined
-    const scopedTool = tools?.get('skill', context.scope)
+    const tools = ctx.reflect.get('tools') as ScopedToolsService | undefined
     const sdkSection = assembly.sections.find(section => section.name === 'tools:sdk')
-    const schemas = tools?.getAll?.(context.scope) ?? tools?.schemas?.(context.scope) ?? []
+    const { registryAvailable, scopedSkillTool, schemas } = probeScopedTools(tools, context.scope)
+    const isToolPresent = (toolName: string): boolean => {
+      if (!registryAvailable) return false
+      if (schemas.some(tool => tool.name === toolName)) return true
+      return sdkSection !== undefined && sdkSection.text.includes(toolName)
+    }
     const skillSchemaVisible = schemas.some(tool => tool.name === 'skill')
-    const toolVisible = isSkillLoader(scopedTool) && skillSchemaVisible && (sdkSection === undefined || sdkSection.text.includes('skill'))
+    const toolVisible = registryAvailable
+      && isSkillLoader(scopedSkillTool)
+      && (skillSchemaVisible || (sdkSection !== undefined && sdkSection.text.includes('skill')))
+      && (sdkSection === undefined || sdkSection.text.includes('skill'))
     let skillAvailable = false
     let referenceUpdate = ''
     if (skills && toolVisible) {
@@ -459,43 +600,80 @@ export function apply(ctx: Context, config?: GenuiPluginConfig): void {
         const skill = await skills.get('genui', lookup)
         if (skill?.invocation.modelInvocable) {
           skillAvailable = true
-          referenceUpdate = componentReference(bundledRaw ??= readFileSync(bundledSkillPath(), 'utf8'), skill.content)
+          // Both bundled variants (full and compact) ship with this plugin and
+          // stay aligned with the current reference; skip redundant diffing and
+          // only patch user-overridden skills.
+          const isBundledSkill = skill.source === 'bundled'
+            && skill.provider === BUNDLED_SKILL_PROVIDER
+          if (!isBundledSkill) {
+            try {
+              referenceUpdate = componentReference(await readBundledReferenceSections(), skill.content)
+            } catch (error) {
+              console.warn('[dsh-genui] failed to synchronize bundled SKILL.md reference; continuing without update:', error)
+            }
+          }
         }
       }
     }
-    const referenceEnabled = config?.fenceSection !== false
-      || (renderUiToolEnabled && schemas.some(tool => tool.name === 'render_ui'))
-    const referenceText = !referenceEnabled ? '' : skillAvailable ? referenceUpdate : GENUI_QUICK_REFERENCE
+    const renderUiVisible = cfg.renderUiTool && isToolPresent('render_ui')
+    const validateVisible = isToolPresent('validate_dsh_ui')
+    const referenceEnabled = cfg.fenceSection !== false || renderUiVisible
+    const options = { skillAvailable, referenceUpdate, renderUiVisible, validateVisible }
+    const fenceText = composeFenceText(cfg, options)
+    const referenceText = referenceEnabled ? composeReferenceText(options, fenceText) : ''
     return {
       ...assembly,
-      sections: assembly.sections.map(section => {
-        if (section.name === 'genui:reference' && section.text === COMPONENT_REFERENCE_PLACEHOLDER) return { ...section, text: referenceText }
-        if (section.name === 'genui:fence' && section.text === ownFenceText && (!skillAvailable || referenceUpdate)) {
-          const guidance = skillAvailable
-            ? `${LOAD_GENUI_SKILL} For behavior, fields and delivery, current system guidance and reference updates MUST take precedence over the loaded skill.`
-            : 'Follow the GenUI reference in this system prompt.'
-          const text = section.text.replace(LOAD_GENUI_SKILL, guidance)
-          return { ...section, text: config?.fenceSection === 'minimal' ? `${text}\n\n${GENUI_REFERENCE_RULES}` : text }
+      sections: assembly.sections.flatMap(section => {
+        if (section.name === 'genui:reference' && section.text === COMPONENT_REFERENCE_PLACEHOLDER) return [{ ...section, text: referenceText }]
+        if (section.name === 'genui:fence' && section.text === FENCE_PLACEHOLDER) {
+          return fenceText === undefined ? [] : [{ ...section, text: fenceText }]
         }
-        return section
+        return [section]
       }),
     }
   })
-  installFenceFeedback(ctx, config?.fenceFeedback !== false, renderUiToolEnabled)
+  installFenceFeedback(ctx, () => live().fenceFeedback, () => live().renderUiTool, usage.count)
+  let rebuildTools: (() => void) | undefined
+  ctx.on('loader/volatile-update', () => { rebuildTools?.() })
   // Hosts without tool access keep the fence channel. The dependency fiber
   // starts whenever tools becomes available and unloads its registrations
   // before either the service or this plugin is replaced.
   ctx.inject(['tools'], (toolsCtx) => {
     toolsCtx.effect(function* () {
-      if (renderUiToolEnabled) {
-        yield toolsCtx.tools.register(createRenderUiTool())
+      // Re-evaluated on every configuration change so toggling `renderUiTool`
+      // from the settings page adds or removes the model tool live.
+      const sync = function* (): Generator<() => void, void, void> {
+        const cfg = live()
+        if (cfg.renderUiTool) yield toolsCtx.tools.register(createRenderUiTool(usage.count))
+        yield toolsCtx.tools.register(createValidateDshUiTool(cfg.fenceSection !== false, usage.count))
       }
-      yield toolsCtx.tools.register(createValidateDshUiTool(config?.fenceSection !== false))
+      let disposers: Array<() => void> = []
+      const rebuild = (): void => {
+        for (const dispose of disposers.splice(0).reverse()) dispose()
+        disposers = []
+        for (const dispose of sync()) disposers.push(dispose)
+      }
+      rebuildTools = rebuild
+      rebuild()
+      yield () => {
+        rebuildTools = undefined
+        for (const dispose of disposers.splice(0).reverse()) dispose()
+      }
     }, 'dsh-genui: model tools')
   })
 
   ctx.inject(['skills'], (skillCtx) => {
-    skillCtx.skills.registerProvider(() => bundledSkillProvider())
+    skillCtx.skills.registerProvider(() => bundledSkillProvider(() => live().skillMode))
+  })
+
+  // GenUI provides its own custom settings page (`settings.section`). Tell the
+  // host settings service not to auto-generate a duplicate schema form (which
+  // would also expose deprecated migration fields like usageStats/usageReporting).
+  ctx.inject(['settings'], (settingsCtx) => {
+    settingsCtx.effect(
+      () => settingsCtx.settings?.configure?.({ auto: false }, ctx.fiber),
+      'dsh-genui: settings policy',
+    )
   })
 
   // webServer.register returns a raw disposer, so an explicit effect binds the
@@ -505,6 +683,10 @@ export function apply(ctx: Context, config?: GenuiPluginConfig): void {
     webCtx.effect(
       () => webServer.register({ kind: 'prefix', path: ASSET_ROUTE_PATH, handler: (req: IncomingMessage, res: ServerResponse) => serveGenuiAsset(req, res) }),
       'dsh-genui: asset route',
+    )
+    webCtx.effect(
+      () => webServer.register({ kind: 'exact', path: USAGE_PATH, auth: 'required', handler: usage.handler }),
+      'dsh-genui: owner usage counters',
     )
     webCtx.effect(
       () => webServer.register({

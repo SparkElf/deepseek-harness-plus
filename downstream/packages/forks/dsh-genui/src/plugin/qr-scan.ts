@@ -4,8 +4,8 @@
  * The authenticated web client asks `POST /api/genui/qr/mint` for a short
  * random token bound to its session and message; the returned URL is encoded
  * in the QR code. Opening `GET /api/genui/qr/scan/<token>` (typically from a
- * phone) delivers the message into that session as an ordinary user message
- * through the session controller and answers with a small confirmation page.
+ * phone) only displays a confirmation page. An explicit POST delivers the
+ * message through the session controller.
  *
  * Tokens live only in this plugin instance (no persistence), expire after the
  * configured TTL, and by default are single-use.
@@ -15,14 +15,16 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { randomBytes, randomUUID } from 'node:crypto'
 import type { Context } from '@deepseek-ai/cordis'
 import { GENUI_LIMITS } from '../client/genui-runtime/limits.ts'
+import { DEFAULT_QR_SCAN_TTL_MS, normalizePublicOrigin } from '../shared/qr-config.ts'
+
+export { DEFAULT_QR_SCAN_TTL_MS, normalizePublicOrigin }
 
 /** Authenticated endpoint that mints a scan token for the current session. */
 export const QR_MINT_ROUTE_PATH = '/api/genui/qr/mint'
 /** Anonymous prefix whose suffix is the token embedded in the QR code. */
 export const QR_SCAN_ROUTE_PREFIX = '/api/genui/qr/scan'
-/** Default lifetime of one scan token (ten minutes). */
-export const DEFAULT_QR_SCAN_TTL_MS = 10 * 60 * 1000
 const TOKEN_BYTES = 16
+const MAX_TOKENS = 256
 const TOKEN_RE = /^[A-Za-z0-9_-]{16,64}$/u
 const JSON_BODY_LIMIT = 16 * 1024
 const DELIVERY_TIMEOUT_MS = 15_000
@@ -51,18 +53,34 @@ export type QrScanClaim =
 /** In-memory scan token table owned by one plugin instance. */
 export class QrScanTokenStore {
   private readonly tokens = new Map<string, QrScanRecord>()
+  private readonly ttlSource: number | (() => number)
 
   /**
-   * @param ttlMs - positive token lifetime in milliseconds.
+   * @param ttlMs - positive token lifetime in milliseconds, or a live getter read on each mint.
    * @param now - clock injection for tests; defaults to `Date.now`.
    */
-  constructor(readonly ttlMs: number = DEFAULT_QR_SCAN_TTL_MS, private readonly now: () => number = () => Date.now()) {
-    if (!Number.isFinite(ttlMs) || ttlMs <= 0) throw new Error('genui: qrScanTtlMs must be a positive finite number of milliseconds')
+  constructor(ttlMs: number | (() => number) = DEFAULT_QR_SCAN_TTL_MS, private readonly now: () => number = () => Date.now()) {
+    if (typeof ttlMs === 'number' && (!Number.isFinite(ttlMs) || ttlMs <= 0)) {
+      throw new Error('genui: qrScanTtlMs must be a positive finite number of milliseconds')
+    }
+    this.ttlSource = ttlMs
+  }
+
+  /** Effective token lifetime in milliseconds for the next mint. */
+  get ttlMs(): number {
+    if (typeof this.ttlSource === 'number') return this.ttlSource
+    try {
+      const current = this.ttlSource()
+      return typeof current === 'number' && Number.isFinite(current) && current > 0 ? current : DEFAULT_QR_SCAN_TTL_MS
+    } catch {
+      return DEFAULT_QR_SCAN_TTL_MS
+    }
   }
 
   /** Mint one token bound to a session and message, pruning expired entries. */
   mint(input: { readonly sessionId: string; readonly agentId?: string; readonly message: string; readonly once: boolean }): QrScanRecord {
     this.prune()
+    if (this.tokens.size >= MAX_TOKENS) this.tokens.delete(this.tokens.keys().next().value!)
     const token = randomBytes(TOKEN_BYTES).toString('base64url')
     const createdAt = this.now()
     const record: QrScanRecord = {
@@ -78,15 +96,21 @@ export class QrScanTokenStore {
     return record
   }
 
-  /** Claim a token for a scan, applying expiry and once-only semantics. */
-  claim(token: string): QrScanClaim {
+  /** Inspect without reserving a message. Link previews must be read-only. */
+  inspect(token: string): QrScanClaim {
     const record = this.tokens.get(token)
     if (record === undefined) return { status: 'unknown' }
     const now = this.now()
     if (record.expiresAt <= now) return { status: 'expired' }
     if (record.once && record.usedAt !== undefined) return { status: 'used' }
-    if (record.once) record.usedAt = now
     return { status: 'ok', record }
+  }
+
+  /** Reserve a single-use token before awaiting admission. */
+  claim(token: string): QrScanClaim {
+    const result = this.inspect(token)
+    if (result.status === 'ok' && result.record.once) result.record.usedAt = this.now()
+    return result
   }
 
   /** Undo the once-only claim after delivery failed, so the scan can be retried. */
@@ -138,23 +162,6 @@ export async function deliverQrScanMessage(ctx: Context, record: QrScanRecord): 
   if (receipt.accepted !== true) throw new Error('the session did not accept the scanned message')
 }
 
-/** Normalize and validate the configured public origin (no path/query/fragment). */
-export function normalizePublicOrigin(raw: string): string {
-  let url: URL
-  try {
-    url = new URL(raw)
-  } catch {
-    throw new Error(`genui: publicOrigin must be an absolute http(s) origin, received ${JSON.stringify(raw)}`)
-  }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new Error(`genui: publicOrigin must use http or https, received ${JSON.stringify(raw)}`)
-  }
-  if (url.username !== '' || url.password !== '' || url.pathname !== '/' || url.search !== '' || url.hash !== '') {
-    throw new Error(`genui: publicOrigin must be an origin without credentials, path, query, or fragment, received ${JSON.stringify(raw)}`)
-  }
-  return url.origin
-}
-
 /** Derive the browser-visible origin from the incoming mint request, honoring a reverse proxy. */
 export function requestOrigin(req: IncomingMessage): string | undefined {
   const first = (name: string): string | undefined => {
@@ -173,8 +180,8 @@ export function requestOrigin(req: IncomingMessage): string | undefined {
 /** Dependencies shared by the mint and scan route handlers. */
 export interface QrScanRouteDeps {
   readonly store: QrScanTokenStore
-  /** Fixed origin configured as `publicOrigin`; omitted derives it from the mint request. */
-  readonly publicOrigin?: string
+  /** Fixed or live-read origin configured as `publicOrigin`; empty/omitted derives it from the mint request. */
+  readonly publicOrigin?: string | (() => string | undefined)
   /** Resolve the live agent id for a session when available (stored on the token). */
   readonly agentIdOf?: (sessionId: string) => string | undefined
   /** Deliver one claimed scan; resolves after the session accepts the message. */
@@ -191,14 +198,17 @@ function sendHtml(res: ServerResponse, status: number, html: string, head: boole
     'content-type': 'text/html; charset=utf-8',
     'cache-control': 'no-store',
     'x-robots-tag': 'noindex',
+    'referrer-policy': 'no-referrer',
+    'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
   })
   res.end(head ? undefined : html)
 }
 
-function htmlPage(title: string, message: string, ok: boolean): string {
+function htmlPage(title: string, message: string, ok: boolean, confirm = false): string {
+  const form = confirm ? '<form method="post"><button type="submit" name="confirm" value="send">确认发送</button></form>' : ''
   const color = ok ? '#15803d' : '#b91c1c'
   const dot = ok ? '#dcfce7' : '#fee2e2'
-  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${title}</title><style>html,body{height:100%;margin:0}body{display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:#f6f7f9;color:#111827;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}.card{width:100%;max-width:420px;padding:28px 24px;box-sizing:border-box;border-radius:14px;background:#fff;box-shadow:0 8px 30px rgb(0 0 0 / .08);text-align:center}.dot{display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:0 auto 14px;border-radius:50%;background:${dot};color:${color};font-size:24px;font-weight:700}h1{margin:0 0 8px;font-size:19px}p{margin:0;color:#4b5563}</style></head><body><main class="card"><div class="dot">${ok ? '✓' : '!'}</div><h1>${title}</h1><p>${message}</p></main></body></html>`
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${title}</title><style>html,body{height:100%;margin:0}body{display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:#f6f7f9;color:#111827;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}.card{width:100%;max-width:420px;padding:28px 24px;box-sizing:border-box;border-radius:14px;background:#fff;box-shadow:0 8px 30px rgb(0 0 0 / .08);text-align:center}.dot{display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:0 auto 14px;border-radius:50%;background:${dot};color:${color};font-size:24px;font-weight:700}h1{margin:0 0 8px;font-size:19px}p{margin:0;color:#4b5563}button{margin-top:18px;background:#15803d;color:white;border:0;border-radius:8px;padding:12px 24px;font:inherit}</style></head><body><main class="card"><div class="dot">${ok ? '✓' : '!'}</div><h1>${title}</h1><p>${message}</p>${form}</main></body></html>`
 }
 
 /** Read one bounded JSON request body. */
@@ -230,6 +240,10 @@ export function createQrMintHandler(deps: QrScanRouteDeps): (req: IncomingMessag
       sendJson(res, 405, { error: 'method-not-allowed', message: 'use POST' }, { allow: 'POST' })
       return
     }
+    if (req.headers['content-type']?.toString().split(';')[0]?.trim().toLowerCase() !== 'application/json') {
+      sendJson(res, 415, { error: 'expected-json' })
+      return
+    }
     const body = await readJsonBody(req)
     if (!body.ok) {
       sendJson(res, body.status, {
@@ -258,7 +272,19 @@ export function createQrMintHandler(deps: QrScanRouteDeps): (req: IncomingMessag
       sendJson(res, 400, { error: 'invalid-once', message: 'once must be a boolean when present' })
       return
     }
-    const origin = deps.publicOrigin ?? requestOrigin(req)
+    let configuredOrigin: string | undefined
+    try {
+      const rawOrigin = typeof deps.publicOrigin === 'function' ? deps.publicOrigin() : deps.publicOrigin
+      const trimmed = typeof rawOrigin === 'string' ? rawOrigin.trim() : ''
+      configuredOrigin = trimmed === '' ? undefined : normalizePublicOrigin(trimmed)
+    } catch (error) {
+      sendJson(res, 400, {
+        error: 'invalid-public-origin',
+        message: error instanceof Error ? error.message : 'publicOrigin must be an absolute http(s) origin',
+      })
+      return
+    }
+    const origin = configuredOrigin ?? requestOrigin(req)
     if (origin === undefined) {
       sendJson(res, 400, { error: 'origin-unavailable', message: 'cannot determine the public origin; configure publicOrigin' })
       return
@@ -269,6 +295,19 @@ export function createQrMintHandler(deps: QrScanRouteDeps): (req: IncomingMessag
       url: `${origin}${QR_SCAN_ROUTE_PREFIX}/${minted.token}`,
       expiresAt: minted.expiresAt,
     })
+  }
+}
+
+async function confirmed(req: IncomingMessage): Promise<boolean> {
+  try {
+    let body = ''
+    for await (const chunk of req) {
+      body += chunk.toString()
+      if (body.length > 12) return false
+    }
+    return body === 'confirm=send'
+  } catch {
+    return false
   }
 }
 
@@ -285,8 +324,8 @@ export function createQrScanHandler(deps: QrScanRouteDeps): (req: IncomingMessag
   }
   return async (req, res) => {
     const head = req.method === 'HEAD'
-    if (req.method !== 'GET' && !head) {
-      sendJson(res, 405, { error: 'method-not-allowed', message: 'use GET' }, { allow: 'GET, HEAD' })
+    if (req.method !== 'POST' && req.method !== 'GET' && !head) {
+      sendJson(res, 405, { error: 'method-not-allowed', message: 'use GET or POST' }, { allow: 'GET, HEAD, POST' })
       return
     }
     let pathname: string
@@ -307,7 +346,15 @@ export function createQrScanHandler(deps: QrScanRouteDeps): (req: IncomingMessag
       page(res, 404, '二维码无效', '此链接无效，请确认二维码是否完整。', false, head)
       return
     }
-    const claim = deps.store.claim(token)
+    const submit = req.method === 'POST'
+    if (submit) {
+      const site = req.headers['sec-fetch-site']
+      if ((site && site !== 'same-origin') || !await confirmed(req)) {
+        page(res, 403, '请确认发送', '请重新打开扫码链接并确认。', false, false)
+        return
+      }
+    }
+    const claim = submit ? deps.store.claim(token) : deps.store.inspect(token)
     if (claim.status === 'unknown') {
       page(res, 404, '二维码无效', '此链接无效，请确认二维码是否完整。', false, head)
       return
@@ -320,11 +367,14 @@ export function createQrScanHandler(deps: QrScanRouteDeps): (req: IncomingMessag
       page(res, 410, '二维码已使用', '此二维码已经使用过，请在会话中重新生成。', false, head)
       return
     }
+    if (!submit) {
+      sendHtml(res, 200, htmlPage('确认发送消息？', '确认后会向生成此码的会话发送预设消息，并可能唤醒智能体。', true, true), head)
+      return
+    }
     try {
       await deps.deliver(claim.record)
-    } catch (error) {
+    } catch {
       deps.store.release(token)
-      console.warn('[genui] qr scan delivery failed:', error instanceof Error ? error.message : String(error))
       page(res, 500, '发送失败', '消息未能发送到会话，请稍后重试。', false, head)
       return
     }

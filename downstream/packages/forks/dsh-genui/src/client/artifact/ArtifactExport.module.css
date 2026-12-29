@@ -3,7 +3,8 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 4px 8px;
   margin: 8px 0 6px;
   font: 12px/1.4 system-ui, sans-serif;
 }
@@ -14,6 +15,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex: none;
   width: 26px;
   height: 26px;
   padding: 0;
@@ -33,10 +35,15 @@
   color: var(--dsw-alias-label-primary);
 }
 
-/* 聚焦轮廓同 .panelClose。 */
+/* 聚焦轮廓同 .panelClose，采用共享双色高对比焦点环令牌。 */
 .trigger:focus-visible {
-  outline: 1px solid var(--dsw-alias-state-business-primary, #4f8ef7);
-  outline-offset: 1px;
+  outline: 2px solid var(--dsl-g-ring, var(--dsw-alias-state-business-primary, #4f8ef7));
+  outline-offset: var(--dsl-g-ring-offset, 2px);
+  box-shadow: 0 0 0 var(--dsl-g-ring-offset, 2px) var(--a11y-focus-inner, var(--dsw-alias-bg-layer-1, #fff));
+}
+
+.trigger:active:not(:disabled) {
+  transform: var(--dsl-g-active-press, translateY(1px));
 }
 
 .item {
@@ -50,9 +57,20 @@
 
 /* 菜单项沿用宿主的 fill-hover；第三方主题可能没有定义该 token（例如浅色
    dream-skin），此时回退到区块内那条 4% 文字色淡洗，悬浮不会没有反馈。 */
-.item:hover {
+.item:hover:not(:disabled) {
   background: var(--dsw-alias-fill-hover, color-mix(in srgb, var(--dsw-alias-label-primary) 4%, transparent));
   color: var(--dsw-alias-label-primary);
+}
+
+.item:focus-visible {
+  outline: 2px solid var(--dsl-g-ring, var(--dsw-alias-state-business-primary, #4f8ef7));
+  outline-offset: -2px;
+  background: var(--dsw-alias-fill-hover, color-mix(in srgb, var(--dsw-alias-label-primary) 4%, transparent));
+  color: var(--dsw-alias-label-primary);
+}
+
+.item:active:not(:disabled) {
+  transform: var(--dsl-g-active-press, translateY(1px));
 }
 
 .menu {
@@ -61,7 +79,11 @@
   top: calc(100% + 4px);
   right: 0;
   display: grid;
-  min-width: 140px;
+  box-sizing: border-box;
+  min-width: min(140px, 100%);
+  max-width: min(100%, 260px);
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   gap: 3px;
   padding: 5px;
   border: 1px solid var(--dsw-alias-border-l1);
@@ -83,11 +105,20 @@
 .menuNotice {
   max-width: 260px;
   padding: 2px 9px 6px;
-  color: var(--dsw-alias-state-error-primary, #d94848);
+  color: var(--dsl-g-ink-muted, var(--dsw-alias-label-secondary));
+  line-height: 1.5;
 }
 
-.notice {
-  color: var(--dsw-alias-label-tertiary);
+.statusOk,
+.statusError {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: end;
+}
+
+.statusOk {
+  color: var(--dsw-alias-state-success-primary, #38a169);
 }
 
 .statusError {
