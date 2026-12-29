@@ -1,3 +1,9 @@
+import type { Root } from 'react-dom/client'
+import type { SidebarState, SidebarTab } from '../../src/client/shell/state.ts'
+import { createElement } from 'react'
+import { createRoot } from 'react-dom/client'
+import { act } from 'react-dom/test-utils'
+
 /**
  * Tab-strip right-click context-menu tests. Right-clicking a tab takes over
  * the browser menu (preventDefault) and shows the tab context menu with
@@ -16,19 +22,16 @@
  */
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createElement } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
-import { act } from 'react-dom/test-utils'
 
+import { createBetterSidebarService } from '../../src/client/service.ts'
+import { Sidebar } from '../../src/client/shell/sidebar.tsx'
+import { createSidebarStore, makeDefaultState } from '../../src/client/shell/state.ts'
+import { TabBar } from '../../src/client/shell/tab-bar.tsx'
+import { Workbench } from '../../src/client/shell/workbench.tsx'
 // The act() environment flag (React 18.2 reads it before flushing effects).
 import { setupReactAct } from '../test-utils.ts'
-setupReactAct()
 
-import { TabBar } from '../../src/client/shell/TabBar.tsx'
-import { Sidebar } from '../../src/client/shell/Sidebar.tsx'
-import { Workbench } from '../../src/client/shell/Workbench.tsx'
-import { createSidebarStore, makeDefaultState, type SidebarState, type SidebarTab } from '../../src/client/shell/state.ts'
-import { createBetterSidebarService } from '../../src/client/service.ts'
+setupReactAct()
 
 /** Point the browser-language fallback at Chinese so the menu labels assert. */
 function stubZh(): void {
@@ -53,8 +56,10 @@ const MENU_LABELS = [
 ]
 
 function mountBar(tabs: SidebarTab[], opts: {
-  /** Omit the reveal resolver (the shell always passes one; this pins the
-   *  disabled-without-resolver half of the contract). */
+  /**
+   * Omit the reveal resolver (the shell always passes one; this pins the
+   *  disabled-without-resolver half of the contract).
+   */
   noRevealResolver?: boolean
 } = {}): {
   tabEls: HTMLElement[]
@@ -68,7 +73,9 @@ function mountBar(tabs: SidebarTab[], opts: {
   document.body.append(container)
   const onClose = vi.fn()
   const onActivate = vi.fn()
-  const onRevealInFileManager = opts.noRevealResolver === true ? undefined : vi.fn()
+  const onRevealInFileManager = opts.noRevealResolver === true
+    ? undefined
+    : vi.fn()
   const root: Root = createRoot(container)
   act(() => {
     root.render(createElement(TabBar, {
@@ -79,16 +86,22 @@ function mountBar(tabs: SidebarTab[], opts: {
       onClose,
       onNewTab: () => {},
       newTabOptions: [],
-      ...(onRevealInFileManager === undefined ? {} : { onRevealInFileManager }),
+      ...(onRevealInFileManager === undefined
+        ? {}
+        : { onRevealInFileManager }),
       onDropTab: () => {},
     }))
   })
-  const tabEls = [...container.querySelectorAll('[class*="tabList"] > [class*="tab"]')] as HTMLElement[]
+  const tabEls = [
+    ...container.querySelectorAll('[class*="tabList"] > [class*="tab"]'),
+  ] as HTMLElement[]
   return {
     tabEls,
     onClose,
     onActivate,
-    ...(onRevealInFileManager === undefined ? {} : { onRevealInFileManager }),
+    ...(onRevealInFileManager === undefined
+      ? {}
+      : { onRevealInFileManager }),
     unmount: () => {
       act(() => { root.unmount() })
       container.remove()
@@ -108,21 +121,33 @@ function fourTabs(): SidebarTab[] {
 /** Two tabs where only the first carries a file (an editor window). */
 function fileTabs(): SidebarTab[] {
   return [
-    { id: 'f1', type: 'editor', title: 'a.ts', path: '/repo/src/a.ts' },
+    {
+      id: 'f1',
+      type: 'editor',
+      title: 'a.ts',
+      path: '/repo/src/a.ts',
+    },
     { id: 'f2', type: 'git', title: 'Changes' },
   ]
 }
 
 /** Dispatch a native right-click (contextmenu) and return the event. */
 function rightClick(target: EventTarget): MouseEvent {
-  const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 120, clientY: 40 })
+  const event = new MouseEvent('contextmenu', {
+    bubbles: true,
+    cancelable: true,
+    clientX: 120,
+    clientY: 40,
+  })
   target.dispatchEvent(event)
   return event
 }
 
 /** The portaled menu rows (empty when the menu is closed). */
 function menuItems(): HTMLElement[] {
-  return [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+  return [
+    ...document.querySelectorAll<HTMLElement>('[role="menuitem"]'),
+  ]
 }
 
 /** The disabled flags keyed by the row's visible label (locale must be pinned). */
@@ -162,7 +187,8 @@ describe('TabBar right-click context menu', () => {
       // DOM because the distinction is the point: same menu, two kinds of action.
       expect(document.querySelectorAll('[role="separator"]').length).toBeGreaterThan(0)
       expect(onActivate).not.toHaveBeenCalled()
-    } finally {
+    }
+    finally {
       unmount()
     }
   })
@@ -176,7 +202,8 @@ describe('TabBar right-click context menu', () => {
       expect(onClose).toHaveBeenCalledTimes(1)
       expect(onClose).toHaveBeenCalledWith('t2')
       expect(menuItems()).toHaveLength(0)
-    } finally {
+    }
+    finally {
       unmount()
     }
   })
@@ -190,7 +217,8 @@ describe('TabBar right-click context menu', () => {
       expect(onClose).toHaveBeenCalledTimes(1)
       expect(onClose).toHaveBeenCalledWith('t2')
       expect(menuItems()).toHaveLength(0)
-    } finally {
+    }
+    finally {
       unmount()
     }
   })
@@ -204,7 +232,8 @@ describe('TabBar right-click context menu', () => {
       expect(onClose.mock.calls.map(call => call[0])).toEqual(['t1', 't3', 't4'])
       expect(onClose).not.toHaveBeenCalledWith('t2')
       expect(menuItems()).toHaveLength(0)
-    } finally {
+    }
+    finally {
       unmount()
     }
   })
@@ -217,7 +246,8 @@ describe('TabBar right-click context menu', () => {
       clickMenu('关闭左侧页签')
       expect(onClose.mock.calls.map(call => call[0])).toEqual(['t1', 't2'])
       expect(menuItems()).toHaveLength(0)
-    } finally {
+    }
+    finally {
       unmount()
     }
   })
@@ -230,7 +260,8 @@ describe('TabBar right-click context menu', () => {
       clickMenu('关闭右侧页签')
       expect(onClose.mock.calls.map(call => call[0])).toEqual(['t3', 't4'])
       expect(menuItems()).toHaveLength(0)
-    } finally {
+    }
+    finally {
       unmount()
     }
   })
@@ -243,7 +274,8 @@ describe('TabBar right-click context menu', () => {
       clickMenu('关闭全部页签')
       expect(onClose.mock.calls.map(call => call[0])).toEqual(['t1', 't2', 't3', 't4'])
       expect(menuItems()).toHaveLength(0)
-    } finally {
+    }
+    finally {
       unmount()
     }
   })
@@ -268,7 +300,8 @@ describe('TabBar right-click context menu', () => {
       // Revealing is not a close: no tab may go away.
       expect(onClose).not.toHaveBeenCalled()
       expect(menuItems()).toHaveLength(0)
-    } finally {
+    }
+    finally {
       unmount()
     }
   })
@@ -296,7 +329,8 @@ describe('TabBar right-click context menu', () => {
       // Clicking the disabled row must not close anything.
       clickMenu('关闭其他页签')
       expect(single.onClose).not.toHaveBeenCalled()
-    } finally {
+    }
+    finally {
       single.unmount()
     }
 
@@ -344,7 +378,8 @@ describe('TabBar right-click context menu', () => {
       clickMenu('在资源管理器中定位')
       expect(onRevealInFileManager).not.toHaveBeenCalled()
       expect(onClose).not.toHaveBeenCalled()
-    } finally {
+    }
+    finally {
       unmount()
     }
   })
@@ -362,9 +397,11 @@ describe('TabBar right-click context menu', () => {
   })
 })
 
-describe('Workbench tab context menu', () => {
-  /** Two panes side by side, each with one file tab (the recursive render
-   *  path a split workbench takes to its strips). */
+describe('workbench tab context menu', () => {
+  /**
+   * Two panes side by side, each with one file tab (the recursive render
+   *  path a split workbench takes to its strips).
+   */
   function splitState(): SidebarState {
     return {
       ...makeDefaultState(),
@@ -374,8 +411,32 @@ describe('Workbench tab context menu', () => {
         dir: 'row',
         sizes: [0.5, 0.5],
         children: [
-          { kind: 'leaf', id: 'pane:1', tabs: [{ id: 't1', type: 'editor', title: 'a.ts', path: '/repo/a.ts' }], active: 't1' },
-          { kind: 'leaf', id: 'pane:2', tabs: [{ id: 't2', type: 'editor', title: 'b.ts', path: '/repo/b.ts' }], active: 't2' },
+          {
+            kind: 'leaf',
+            id: 'pane:1',
+            tabs: [
+              {
+                id: 't1',
+                type: 'editor',
+                title: 'a.ts',
+                path: '/repo/a.ts',
+              },
+            ],
+            active: 't1',
+          },
+          {
+            kind: 'leaf',
+            id: 'pane:2',
+            tabs: [
+              {
+                id: 't2',
+                type: 'editor',
+                title: 'b.ts',
+                path: '/repo/b.ts',
+              },
+            ],
+            active: 't2',
+          },
         ],
       },
     }
@@ -408,7 +469,9 @@ describe('Workbench tab context menu', () => {
       }))
     })
     try {
-      const paneTabs = [...container.querySelectorAll<HTMLElement>('[class*="tabList"] > [class*="tab"]')]
+      const paneTabs = [
+        ...container.querySelectorAll<HTMLElement>('[class*="tabList"] > [class*="tab"]'),
+      ]
       expect(paneTabs).toHaveLength(2)
       // Each strip's reveal row must reach the resolver with ITS tab's file.
       act(() => { rightClick(paneTabs[0]!) })
@@ -420,14 +483,15 @@ describe('Workbench tab context menu', () => {
       clickMenu('在资源管理器中定位')
       expect(onRevealInFileManager).toHaveBeenLastCalledWith('/repo/b.ts')
       expect(onRevealInFileManager).toHaveBeenCalledTimes(2)
-    } finally {
+    }
+    finally {
       act(() => { root.unmount() })
       container.remove()
     }
   })
 })
 
-describe('Sidebar tab context menu reveal', () => {
+describe('sidebar tab context menu reveal', () => {
   /**
    * The whole shell on a fake host: the bottom workbench holds one file tab,
    * and the reveal row must reach the host's open-in-app remote — the same
@@ -442,7 +506,11 @@ describe('Sidebar tab context menu reveal', () => {
     store.setSession('s1')
     store.reduce(state => ({ ...state, bottomOpen: true }))
     const service = createBetterSidebarService(store)
-    service.registerTab({ id: 'probe', title: 'Probe', component: () => null })
+    service.registerTab({
+      id: 'probe',
+      title: 'Probe',
+      component: () => null,
+    })
     service.openTab({ type: 'probe', title: 'probe.ts', path: '/repo/src/probe.ts' })
     const reveal = vi.fn(async () => ({ ok: true }))
     // Both snapshots are stable references (useSyncExternalStore re-reads
@@ -451,18 +519,35 @@ describe('Sidebar tab context menu reveal', () => {
     // its per-session state, so the fake column has to report one — without
     // it the shell unbinds the store and renders nothing.
     const localeSnapshot = { active: 'en' }
-    const sessionsSnapshot = { byId: { s1: { id: 's1', cwd: '/repo' } } }
+    const sessionsSnapshot = {
+      byId: {
+        s1: { id: 's1', cwd: '/repo' },
+      },
+    }
     const ctx = {
-      locale: { subscribe: () => () => {}, getSnapshot: () => localeSnapshot },
-      sessions: { list: { subscribe: () => () => {}, getSnapshot: () => sessionsSnapshot } },
+      locale: {
+        subscribe: () => () => {},
+        getSnapshot: () => localeSnapshot,
+      },
+      sessions: {
+        list: {
+          subscribe: () => () => {},
+          getSnapshot: () => sessionsSnapshot,
+        },
+      },
       get: (name: string) => ({
-        betterSidebar: service,
-        'remote.desktopFiles': {
+        'betterSidebar': service,
+        'remote:desktopFiles': {
           canOpen: async () => ({ ok: true, value: true }),
           applications: async () => ({ ok: true, value: [] }),
           open: reveal,
         },
-        sidebarRight: { mounted: { subscribe: () => () => {}, getSnapshot: () => 's1' } },
+        'sidebarRight': {
+          mounted: {
+            subscribe: () => () => {},
+            getSnapshot: () => 's1',
+          },
+        },
       })[name],
     }
     const container = document.createElement('div')
@@ -483,7 +568,8 @@ describe('Sidebar tab context menu reveal', () => {
       await act(async () => { revealRow.click() })
       expect(reveal).toHaveBeenCalledTimes(1)
       expect(reveal).toHaveBeenCalledWith({ path: '/repo/src/probe.ts', action: 'reveal' })
-    } finally {
+    }
+    finally {
       act(() => { root.unmount() })
       container.remove()
     }

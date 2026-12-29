@@ -285,11 +285,12 @@ External packages **directly declared** for development, tests, types, or toolin
 
 | Package | License |
 | --- | --- |
+| [`@antfu/eslint-config`](https://github.com/antfu/eslint-config) | MIT |
 | [`@braintree/sanitize-url`](https://github.com/braintree/sanitize-url) | MIT |
 | [`@cordisjs/plugin-loader`](https://github.com/cordiverse/cordis) | MIT |
 | [`@electron/get`](https://github.com/electron/get) | MIT |
 | [`@electron/notarize`](https://github.com/electron/notarize) | MIT |
-| [`@eslint/js`](https://github.com/eslint/eslint) | MIT |
+| [`@eslint-react/eslint-plugin`](https://github.com/Rel1cx/eslint-react) | MIT |
 | [`@floating-ui/react`](https://github.com/floating-ui/floating-ui) | MIT |
 | [`@formkit/auto-animate`](https://github.com/formkit/auto-animate) | MIT |
 | [`@jridgewell/trace-mapping`](https://github.com/jridgewell/sourcemaps) | MIT |
@@ -354,11 +355,10 @@ External packages **directly declared** for development, tests, types, or toolin
 | [`electron-builder`](https://github.com/electron-userland/electron-builder) | MIT |
 | [`esbuild`](https://github.com/evanw/esbuild) | MIT |
 | [`eslint`](https://github.com/eslint/eslint) | MIT |
-| [`eslint-plugin-react-hooks`](https://github.com/facebook/react) | MIT |
+| [`eslint-plugin-react-refresh`](https://github.com/ArnaudBarre/eslint-plugin-react-refresh) | MIT |
 | [`eslint-plugin-sonarjs`](https://github.com/SonarSource/SonarJS) | LGPL-3.0-only |
 | [`extract-zip`](https://github.com/maxogden/extract-zip) | BSD-2-Clause |
 | [`fast-check`](https://github.com/dubzzz/fast-check) | MIT |
-| [`globals`](https://github.com/sindresorhus/globals) | MIT |
 | [`http-server`](https://github.com/http-party/http-server) | MIT |
 | [`istanbul-lib-report`](https://github.com/istanbuljs/istanbuljs) | BSD-3-Clause |
 | [`jscpd`](https://github.com/kucherenko/jscpd) | MIT |
@@ -388,7 +388,6 @@ External packages **directly declared** for development, tests, types, or toolin
 | [`tsdown`](https://github.com/rolldown/tsdown) | MIT |
 | [`tsrs`](https://github.com/oxc-project/tsrs) | Apache-2.0 |
 | [`twitter-text`](https://github.com/twitter/twitter-text) | Apache-2.0 |
-| [`typescript-eslint`](https://github.com/typescript-eslint/typescript-eslint) | MIT |
 | [`typescript-language-server`](https://github.com/typescript-language-server/typescript-language-server) | Apache-2.0 |
 | [`typescript7`](https://github.com/microsoft/TypeScript) | Apache-2.0 |
 | [`unrun`](https://github.com/Gugustinette/unrun) | MIT |

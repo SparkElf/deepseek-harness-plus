@@ -1,3 +1,4 @@
+import type { OpenInAppEntry } from '../../src/client/explorer/open-in-app.ts'
 /**
  * The client adapter over DSH's open-in-app capability: which host facility
  * each gesture uses, the availability gate, and the degradation path when the
@@ -10,22 +11,22 @@
 // @vitest-environment jsdom
 import { Context as CordisContext, Service } from '@deepseek-ai/cordis'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createOpenInApp, type OpenInAppEntry } from '../../src/client/explorer/open-in-app.ts'
+import { createOpenInApp } from '../../src/client/explorer/open-in-app.ts'
 
 interface RemoteCalls {
   canOpen: number
   applications: { path: string }[]
-  open: { path: string; action?: 'reveal'; application?: string }[]
+  open: { path: string, action?: 'reveal', application?: string }[]
 }
 
-/** A fake `ctx.remote.desktopFiles` recording every call. */
+/** A fake `remote:desktopFiles` service recording every call. */
 function fakeCtx(options: {
   canOpen?: boolean
-  apps?: readonly { id: string; name: string; default: boolean; icon: string | null }[]
+  apps?: readonly { id: string, name: string, default: boolean, icon: string | null }[]
   openResult?: boolean
   revealResult?: boolean
   noRemote?: boolean
-} = {}): { ctx: { get(name: string): unknown }; calls: RemoteCalls } {
+} = {}): { ctx: { get: (name: string) => unknown }, calls: RemoteCalls } {
   const calls: RemoteCalls = { canOpen: 0, applications: [], open: [] }
   const desktopFiles = {
     canOpen: async () => {
@@ -34,23 +35,37 @@ function fakeCtx(options: {
     },
     applications: async (request: { path: string }) => {
       calls.applications.push(request)
-      if (options.apps === undefined) return { ok: false }
+      if (options.apps === undefined)
+        return { ok: false }
       return { ok: true, value: options.apps }
     },
-    open: async (request: { path: string; action?: 'reveal'; application?: string }) => {
+    open: async (request: { path: string, action?: 'reveal', application?: string }) => {
       calls.open.push(request)
-      if (request.action === 'reveal') return { ok: options.revealResult ?? true }
+      if (request.action === 'reveal')
+        return { ok: options.revealResult ?? true }
       return { ok: options.openResult ?? true }
     },
   }
-  return { ctx: { get: (name: string) => (name === 'remote.desktopFiles' ? desktopFiles : undefined) }, calls }
+  return {
+    ctx: {
+      get: (name: string) => (name === 'remote:desktopFiles'
+        ? desktopFiles
+        : undefined),
+    },
+    calls,
+  }
 }
 
 /** Install a fetch stub answering the host's catalog/launch routes. */
-function stubFetch(options: { apps?: readonly string[]; appsStatus?: number; openStatus?: number } = {}) {
-  const calls: { url: string; body?: unknown }[] = []
+function stubFetch(options: { apps?: readonly string[], appsStatus?: number, openStatus?: number } = {}) {
+  const calls: { url: string, body?: unknown }[] = []
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
-    calls.push({ url: String(url), body: init?.body === undefined ? undefined : JSON.parse(String(init.body)) })
+    calls.push({
+      url: String(url),
+      body: init?.body === undefined
+        ? undefined
+        : JSON.parse(String(init.body)),
+    })
     if (String(url).includes('/open-in-app/apps')) {
       const status = options.appsStatus ?? 200
       return new Response(JSON.stringify({ apps: options.apps ?? [] }), { status })
@@ -66,7 +81,9 @@ afterEach(() => {
 
 /** The adapter built over a ctx that cannot reach the Remote at all. */
 function withoutRemote() {
-  return createOpenInApp({ get: () => undefined })
+  return createOpenInApp({
+    get: () => undefined,
+  })
 }
 
 describe('createOpenInApp', () => {
@@ -91,12 +108,28 @@ describe('createOpenInApp', () => {
 
   it('maps the OS handlers of one file, default included', async () => {
     const { ctx, calls } = fakeCtx({
-      apps: [{ id: '/Applications/VSCode.app', name: 'Visual Studio Code', default: true, icon: 'data:image/png;base64,AA' }],
+      apps: [
+        {
+          id: '/Applications/VSCode.app',
+          name: 'Visual Studio Code',
+          default: true,
+          icon: 'data:image/png;base64,AA',
+        },
+      ],
     })
     const adapter = createOpenInApp(ctx)
     const apps = await adapter.fileApps('/tmp/a.ts')
-    expect(apps).toEqual([{ id: '/Applications/VSCode.app', name: 'Visual Studio Code', icon: 'data:image/png;base64,AA', isDefault: true }])
-    expect(calls.applications).toEqual([{ path: '/tmp/a.ts' }])
+    expect(apps).toEqual([
+      {
+        id: '/Applications/VSCode.app',
+        name: 'Visual Studio Code',
+        icon: 'data:image/png;base64,AA',
+        isDefault: true,
+      },
+    ])
+    expect(calls.applications).toEqual([
+      { path: '/tmp/a.ts' },
+    ])
   })
 
   it('answers null for a failed handler query, never an empty list', async () => {
@@ -121,8 +154,15 @@ describe('createOpenInApp', () => {
     const { ctx, calls } = fakeCtx({ openResult: false })
     const adapter = createOpenInApp(ctx)
     expect(await adapter.open('/tmp/ws', 'vscode')).toBe(true)
-    expect(calls.open).toEqual([{ path: '/tmp/ws', application: 'vscode' }])
-    expect(fetchCalls).toEqual([{ url: '/open-in-app/open', body: { app: 'vscode', path: '/tmp/ws' } }])
+    expect(calls.open).toEqual([
+      { path: '/tmp/ws', application: 'vscode' },
+    ])
+    expect(fetchCalls).toEqual([
+      {
+        url: '/open-in-app/open',
+        body: { app: 'vscode', path: '/tmp/ws' },
+      },
+    ])
   })
 
   it('reports a launch failure instead of pretending success', async () => {
@@ -134,11 +174,15 @@ describe('createOpenInApp', () => {
   it('reveals through the Remote action', async () => {
     const { ctx, calls } = fakeCtx()
     expect(await createOpenInApp(ctx).reveal('/tmp/a.ts')).toBe(true)
-    expect(calls.open).toEqual([{ path: '/tmp/a.ts', action: 'reveal' }])
+    expect(calls.open).toEqual([
+      { path: '/tmp/a.ts', action: 'reveal' },
+    ])
   })
 
   it('lists the directory catalog from the host route, with icon URLs', async () => {
-    const fetchCalls = stubFetch({ apps: ['vscode', 'finder'] })
+    const fetchCalls = stubFetch({
+      apps: ['vscode', 'finder'],
+    })
     const { ctx } = fakeCtx()
     const apps: readonly OpenInAppEntry[] = await createOpenInApp(ctx).directoryApps()
     expect(apps.map(app => app.id)).toEqual(['vscode', 'finder'])
@@ -159,10 +203,10 @@ describe('createOpenInApp', () => {
 
 describe('createOpenInApp (host inject guard)', () => {
   it('treats a ctx that THROWS on service access as unavailable instead of crashing the caller', async () => {
-    // Cordis raises `cannot get property "remote.session" without inject`
+    // Cordis raises `cannot get property "remote:desktopFiles" without inject`
     // when the bundle forgets the inject entry; a render path must survive it.
     const adapter = createOpenInApp({
-      get: () => { throw new Error('cannot get property "remote.session" without inject') },
+      get: () => { throw new Error('cannot get property "remote:desktopFiles" without inject') },
     })
     expect(await adapter.probe()).toBe(false)
     expect(await adapter.fileApps('/tmp/a.ts')).toBeNull()
@@ -172,8 +216,8 @@ describe('createOpenInApp (host inject guard)', () => {
 })
 
 describe('createOpenInApp (real Cordis namespace resolution)', () => {
-  it('reaches remote.desktopFiles without declaring the nested service as an inject entry', async () => {
-    // A Remote namespace is its own service (`remote.desktopFiles`), and the
+  it('reaches remote:desktopFiles without declaring the nested service as an inject entry', async () => {
+    // A Remote namespace is its own service (`remote:desktopFiles` on DSH 0.4), and the
     // context guards a nested property read: `ctx.get('remote').desktopFiles`
     // throws even when `remote` is injected. The adapter must read the service
     // by its full name instead, or the panel silently degrades to no control.
@@ -181,21 +225,31 @@ describe('createOpenInApp (real Cordis namespace resolution)', () => {
       constructor(ctx: CordisContext) { super(ctx, 'remote') }
     }
     class FakeDesktopFiles extends Service {
-      constructor(ctx: CordisContext) { super(ctx, 'remote.desktopFiles') }
+      constructor(ctx: CordisContext) { super(ctx, 'remote:desktopFiles') }
       async canOpen() { return { ok: true, value: true } }
       async applications() { return { ok: true, value: [] } }
       async open() { return { ok: true } }
     }
 
     const runtime = new CordisContext()
-    await runtime.plugin({ name: 'remote', apply: (ctx) => { new FakeRemote(ctx) } })
-    await runtime.plugin({ name: 'remote.desktopFiles', apply: (ctx) => { new FakeDesktopFiles(ctx) } })
+    await runtime.plugin({
+      name: 'remote',
+      apply: (ctx) => { new FakeRemote(ctx) },
+    })
+    await runtime.plugin({
+      name: 'remote:desktopFiles',
+      apply: (ctx) => { new FakeDesktopFiles(ctx) },
+    })
     let consumer: CordisContext | undefined
-    await runtime.plugin({ name: 'consumer', inject: ['remote'], apply: (ctx) => { consumer = ctx } })
+    await runtime.plugin({
+      name: 'consumer',
+      inject: ['remote'],
+      apply: (ctx) => { consumer = ctx },
+    })
 
     expect(consumer).toBeDefined()
     // The guard the adapter must not trip: a nested read needs its own inject.
-    expect(() => (consumer as unknown as { get(name: string): { desktopFiles?: unknown } }).get('remote').desktopFiles)
+    expect(() => (consumer as unknown as { get: (name: string) => { desktopFiles?: unknown } }).get('remote').desktopFiles)
       .toThrow(/without inject/)
 
     const adapter = createOpenInApp(consumer as never)

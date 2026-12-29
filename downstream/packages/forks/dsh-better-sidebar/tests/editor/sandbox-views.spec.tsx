@@ -1,3 +1,7 @@
+import type { FileViewerProps } from '../../src/client/service.ts'
+import type { Context } from '../../src/shared/context-types.ts'
+import { createElement } from 'react'
+import { renderToString } from 'react-dom/server'
 /**
  * Sandbox-contract tests for the two built-in web surfaces (HTML preview
  * iframe and the browser tab iframe). The iframe sandbox — no top-navigation
@@ -8,19 +12,14 @@
  * load; the side-card setting can drop the sandbox per feature without asking.
  */
 // @vitest-environment jsdom
-import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
-import { createElement } from 'react'
-import { renderToString } from 'react-dom/server'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react-dom/test-utils'
-import '../browser-globals.ts'
 import { renderRoot, setupReactAct } from '../test-utils.ts'
-
-import type { Context } from '../../src/shared/context-types.ts'
-import { TextEditor } from '../../src/client/editor/TextEditor.tsx'
+import { DiffPane, HtmlRenderPreview } from '../../src/client/changes/diff-pane.tsx'
 import { HTML_IFRAME_SANDBOX } from '../../src/client/editor/html-preview.ts'
-import { DiffPane, HtmlRenderPreview } from '../../src/client/changes/DiffPane.tsx'
+import { TextEditor } from '../../src/client/editor/text-editor.tsx'
 import { createSidebarStore } from '../../src/client/shell/state.ts'
-import type { FileViewerProps } from '../../src/client/service.ts'
+import '../browser-globals.ts'
 
 setupReactAct()
 
@@ -169,7 +168,15 @@ describe('changes tab HTML render preview sandbox', () => {
       target: {
         kind: 'op' as const,
         path,
-        op: { callId: 'c1', kind: 'read' as const, path, time: 0, running: false, isError: false, read: '<content>1: <html><body>hi</body></html></content>' },
+        op: {
+          callId: 'c1',
+          kind: 'read' as const,
+          path,
+          time: 0,
+          running: false,
+          isError: false,
+          read: '<content>1: <html><body>hi</body></html></content>',
+        },
       },
       scope: { sessionId: 's1', cwd: '/p' },
       ctx: CTX,
@@ -210,7 +217,10 @@ describe('changes tab HTML render preview sandbox', () => {
     const errorProps = opProps('/p/a/index.html')
     const html = renderToString(createElement(DiffPane, {
       ...errorProps,
-      target: { ...errorProps.target, op: { ...errorProps.target.op, isError: true, errorText: 'boom' } },
+      target: {
+        ...errorProps.target,
+        op: { ...errorProps.target.op, isError: true, errorText: 'boom' },
+      },
     }))
     expect(html).not.toContain('渲染')
   })

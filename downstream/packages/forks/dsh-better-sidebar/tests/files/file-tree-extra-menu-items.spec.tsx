@@ -19,7 +19,7 @@ import { beforeAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { createElement, useState, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { act } from 'react-dom/test-utils'
-import { FileTree, type FileTreeMenuItem } from '../../src/client/explorer/FileTree.tsx'
+import { FileTree, type FileTreeMenuItem } from '../../src/client/explorer/file-tree.tsx'
 
 import { setupReactAct } from '../test-utils.ts'
 setupReactAct()

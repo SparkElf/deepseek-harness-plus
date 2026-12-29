@@ -1,3 +1,16 @@
+import type { FileViewerProps } from '../../src/client/service.ts'
+import type { Context } from '../../src/shared/context-types.ts'
+import { createElement } from 'react'
+import { act } from 'react-dom/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { HTML_IFRAME_SANDBOX } from '../../src/client/editor/html-preview.ts'
+import { LargeFileView, MAX_PREVIEW_ROWS } from '../../src/client/editor/large-file-view.tsx'
+import { TextEditor } from '../../src/client/editor/text-editor.tsx'
+import { attachLocale, t } from '../../src/client/locales/index.ts'
+import { downloadUrl, htmlUrl } from '../../src/client/shell/api.ts'
+import { createSidebarStore } from '../../src/client/shell/state.ts'
+import { formatByteSize, MAX_EDITABLE_LABEL } from '../../src/shared/editor-limits.ts'
+import { renderRoot, setupReactAct } from '../test-utils.ts'
 /**
  * Over-limit reads: a file above the editable threshold (`MAX_EDITABLE_BYTES`)
  * or with an over-long line (#1165) is never handed to a viewer as a document.
@@ -13,19 +26,7 @@
  */
 // @vitest-environment jsdom
 import '../browser-globals.ts'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createElement } from 'react'
-import { act } from 'react-dom/test-utils'
-import type { Context } from '../../src/shared/context-types.ts'
-import { downloadUrl } from '../../src/client/shell/api.ts'
-import { LargeFileView, MAX_PREVIEW_ROWS } from '../../src/client/editor/LargeFileView.tsx'
-import { HTML_IFRAME_SANDBOX } from '../../src/client/editor/html-preview.ts'
-import { TextEditor } from '../../src/client/editor/TextEditor.tsx'
-import { createSidebarStore } from '../../src/client/shell/state.ts'
-import { attachLocale, t } from '../../src/client/locales/index.ts'
-import { formatByteSize, MAX_EDITABLE_LABEL } from '../../src/shared/editor-limits.ts'
-import { renderRoot, setupReactAct } from '../test-utils.ts'
-import type { FileViewerProps } from '../../src/client/service.ts'
+
 
 setupReactAct()
 
@@ -53,9 +54,11 @@ class FakeLocale {
   getSnapshot(): { active: string } {
     return { active: this.active }
   }
+
   subscribe(_fn: () => void): () => void {
     return () => {}
   }
+
   register(_ns: string, _locale: string, _dict: Record<string, string>): () => void {
     return () => {}
   }
@@ -98,23 +101,35 @@ afterEach(() => {
   delete (URL as unknown as { revokeObjectURL?: unknown }).revokeObjectURL
 })
 
-describe('TextEditor over-limit preview', () => {
+describe('textEditor over-limit preview', () => {
   it('renders the paged preview: notice + download link, no editor and no save', async () => {
     attachLocale(new FakeLocale())
     readPage.mockResolvedValue({
-      kind: 'text', text: PAGE, offset: 0, nextOffset: SIZE, eof: true, size: SIZE, encoding: 'utf8',
+      kind: 'text',
+      text: PAGE,
+      offset: 0,
+      nextOffset: SIZE,
+      eof: true,
+      size: SIZE,
+      encoding: 'utf8',
     })
     // The load plan's shape for a `too-large` read: size + largeFile, and no
     // content (see planFsReadOutcome).
     const { container, unmount } = renderRoot(
-      createElement(TextEditor, viewerProps({ size: SIZE, largeFile: { size: SIZE } })),
+      createElement(TextEditor, viewerProps({
+        size: SIZE,
+        largeFile: { size: SIZE },
+      })),
     )
     try {
       await flush()
 
       // (a) The notice names the file's size and the edit threshold.
       expect(container.textContent).toContain(
-        t('previewOnlyNotice', { size: formatByteSize(SIZE), limit: MAX_EDITABLE_LABEL }),
+        t('previewOnlyNotice', {
+          size: formatByteSize(SIZE),
+          limit: MAX_EDITABLE_LABEL,
+        }),
       )
       // (b) The download link points at the raw-bytes route.
       const link = container.querySelector('a[download]')
@@ -131,7 +146,8 @@ describe('TextEditor over-limit preview', () => {
       // 0 and renders the page it got back.
       expect(readPage).toHaveBeenCalledWith(expect.anything(), PATH, 0)
       expect(container.textContent).toContain('alpha')
-    } finally {
+    }
+    finally {
       unmount()
     }
   })
@@ -139,7 +155,13 @@ describe('TextEditor over-limit preview', () => {
   it('explains a long-line refusal even though the file is under the byte limit (#1165)', async () => {
     attachLocale(new FakeLocale())
     readPage.mockResolvedValue({
-      kind: 'text', text: 'x'.repeat(4096), offset: 0, nextOffset: LONG_LINE_SIZE, eof: true, size: LONG_LINE_SIZE, encoding: 'utf8',
+      kind: 'text',
+      text: 'x'.repeat(4096),
+      offset: 0,
+      nextOffset: LONG_LINE_SIZE,
+      eof: true,
+      size: LONG_LINE_SIZE,
+      encoding: 'utf8',
     })
     const { container, unmount } = renderRoot(
       createElement(TextEditor, viewerProps({
@@ -153,17 +175,23 @@ describe('TextEditor over-limit preview', () => {
       // a lie at 327 KB, and showing NO notice was the #1165 bug (the paged
       // preview appeared silently).
       expect(container.textContent).toContain(
-        t('previewLongLineNotice', { size: formatByteSize(LONG_LINE_SIZE) }),
+        t('previewLongLineNotice', {
+          size: formatByteSize(LONG_LINE_SIZE),
+        }),
       )
       expect(container.textContent).not.toContain(
-        t('previewOnlyNotice', { size: formatByteSize(LONG_LINE_SIZE), limit: MAX_EDITABLE_LABEL }),
+        t('previewOnlyNotice', {
+          size: formatByteSize(LONG_LINE_SIZE),
+          limit: MAX_EDITABLE_LABEL,
+        }),
       )
       // Same degraded path as the byte-limit refusal: no CodeMirror, no save.
       expect(container.querySelector('.cm-editor')).toBeNull()
       expect(container.querySelector('button[aria-label="Save"]')).toBeNull()
       expect(container.querySelector('a[download]')).not.toBeNull()
       expect(readPage).toHaveBeenCalledWith(expect.anything(), PATH, 0)
-    } finally {
+    }
+    finally {
       unmount()
     }
   })
@@ -179,7 +207,8 @@ describe('TextEditor over-limit preview', () => {
       expect(container.querySelector('.cm-editor')).not.toBeNull()
       expect(container.querySelector('button[aria-label="Save"]')).not.toBeNull()
       expect(readPage, 'an editable load never pages').not.toHaveBeenCalled()
-    } finally {
+    }
+    finally {
       unmount()
     }
   })
@@ -352,10 +381,12 @@ interface Metrics {
 /** Force every element to report the given scroll geometry. */
 function stubMetrics({ scrollHeight, clientHeight }: Metrics): void {
   Object.defineProperty(HTMLElement.prototype, 'scrollHeight', {
-    configurable: true, get: () => scrollHeight,
+    configurable: true,
+    get: () => scrollHeight,
   })
   Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
-    configurable: true, get: () => clientHeight,
+    configurable: true,
+    get: () => clientHeight,
   })
 }
 
@@ -367,7 +398,15 @@ afterEach(() => {
 
 /** One page fixture with an explicit continuation. */
 function page(text: string, offset: number, nextOffset: number, eof: boolean) {
-  return { kind: 'text' as const, text, offset, nextOffset, eof, size: nextOffset, encoding: 'utf8' }
+  return {
+    kind: 'text' as const,
+    text,
+    offset,
+    nextOffset,
+    eof,
+    size: nextOffset,
+    encoding: 'utf8',
+  }
 }
 
 /** The preview's scroll container. */
@@ -377,7 +416,7 @@ function bodyOf(container: HTMLElement): HTMLElement {
   return body as HTMLElement
 }
 
-describe('LargeFileView appends on scroll', () => {
+describe('largeFileView appends on scroll', () => {
   it('pulls the next page at the bottom and KEEPS the one already read', async () => {
     attachLocale(new FakeLocale())
     stubMetrics({ scrollHeight: 1000, clientHeight: 300 })
@@ -386,7 +425,11 @@ describe('LargeFileView appends on scroll', () => {
       .mockResolvedValueOnce(page('two\n', 4, 8, false))
       .mockResolvedValueOnce(page('three\n', 8, 12, true))
     const { container, unmount } = renderRoot(createElement(LargeFileView, {
-      scope: SCOPE, path: PATH, size: SIZE, visible: true, revision: 0,
+      scope: SCOPE,
+      path: PATH,
+      size: SIZE,
+      visible: true,
+      revision: 0,
     }))
     try {
       await flush()
@@ -406,7 +449,8 @@ describe('LargeFileView appends on scroll', () => {
       // first row is number 2, not a fresh 1.
       expect(container.textContent).toContain('1one')
       expect(container.textContent).toContain('2two')
-    } finally {
+    }
+    finally {
       unmount()
     }
   })
@@ -416,7 +460,11 @@ describe('LargeFileView appends on scroll', () => {
     stubMetrics({ scrollHeight: 10_000, clientHeight: 300 })
     readPage.mockResolvedValue(page('one\n', 0, 4, false))
     const { container, unmount } = renderRoot(createElement(LargeFileView, {
-      scope: SCOPE, path: PATH, size: SIZE, visible: true, revision: 0,
+      scope: SCOPE,
+      path: PATH,
+      size: SIZE,
+      visible: true,
+      revision: 0,
     }))
     try {
       await flush()
@@ -425,7 +473,8 @@ describe('LargeFileView appends on scroll', () => {
       await act(async () => { body.dispatchEvent(new Event('scroll')) })
       await flush()
       expect(readPage).toHaveBeenCalledTimes(1)
-    } finally {
+    }
+    finally {
       unmount()
     }
   })
@@ -439,20 +488,25 @@ describe('LargeFileView appends on scroll', () => {
       .mockResolvedValueOnce(page('one\n', 0, 4, false))
       .mockResolvedValueOnce(page('two\n', 4, 8, true))
     const { container, unmount } = renderRoot(createElement(LargeFileView, {
-      scope: SCOPE, path: PATH, size: SIZE, visible: true, revision: 0,
+      scope: SCOPE,
+      path: PATH,
+      size: SIZE,
+      visible: true,
+      revision: 0,
     }))
     try {
       await flush()
       await flush()
       expect(readPage).toHaveBeenCalledTimes(2)
       expect(container.textContent).toContain('two')
-    } finally {
+    }
+    finally {
       unmount()
     }
   })
 })
 
-describe('LargeFileView load-all and its ceiling', () => {
+describe('largeFileView load-all and its ceiling', () => {
   it('loads every remaining page from the notice button and then disables it', async () => {
     attachLocale(new FakeLocale())
     stubMetrics({ scrollHeight: 1000, clientHeight: 300 })
@@ -461,11 +515,17 @@ describe('LargeFileView load-all and its ceiling', () => {
       .mockResolvedValueOnce(page('two\n', 4, 8, false))
       .mockResolvedValueOnce(page('three\n', 8, 12, true))
     const { container, unmount } = renderRoot(createElement(LargeFileView, {
-      scope: SCOPE, path: PATH, size: SIZE, visible: true, revision: 0,
+      scope: SCOPE,
+      path: PATH,
+      size: SIZE,
+      visible: true,
+      revision: 0,
     }))
     try {
       await flush()
-      const button = [...container.querySelectorAll('button')]
+      const button = [
+        ...container.querySelectorAll('button'),
+      ]
         .find(node => node.textContent === t('loadAll'))
       expect(button, 'the notice offers load all').toBeDefined()
       expect(button!.hasAttribute('disabled')).toBe(false)
@@ -476,9 +536,12 @@ describe('LargeFileView load-all and its ceiling', () => {
       // Every page is in, sequential and in order.
       expect(readPage.mock.calls.map(call => call[2])).toEqual([0, 4, 8])
       expect(container.textContent).toContain('three')
-      expect([...container.querySelectorAll('button')]
+      expect([
+        ...container.querySelectorAll('button'),
+      ]
         .find(node => node.textContent === t('loadAll'))!.hasAttribute('disabled')).toBe(true)
-    } finally {
+    }
+    finally {
       unmount()
     }
   })
@@ -490,7 +553,12 @@ describe('LargeFileView load-all and its ceiling', () => {
     // rows, so the first window already spends the budget.
     readPage.mockResolvedValue(page('a\nb\nc\n', 0, 6, false))
     const { container, unmount } = renderRoot(createElement(LargeFileView, {
-      scope: SCOPE, path: PATH, size: SIZE, visible: true, revision: 0, maxRows: 2,
+      scope: SCOPE,
+      path: PATH,
+      size: SIZE,
+      visible: true,
+      revision: 0,
+      maxRows: 2,
     }))
     try {
       await flush()
@@ -499,10 +567,13 @@ describe('LargeFileView load-all and its ceiling', () => {
       // why rather than being left with a silently dead scroll.
       expect(readPage).toHaveBeenCalledTimes(1)
       expect(container.textContent).toContain(t('previewRowLimit', { rows: 2 }))
-      const button = [...container.querySelectorAll('button')]
+      const button = [
+        ...container.querySelectorAll('button'),
+      ]
         .find(node => node.textContent === t('loadAll'))
       expect(button!.hasAttribute('disabled'), 'load all is spent').toBe(true)
-    } finally {
+    }
+    finally {
       unmount()
     }
   })
@@ -512,14 +583,19 @@ describe('LargeFileView load-all and its ceiling', () => {
     stubMetrics({ scrollHeight: 1000, clientHeight: 300 })
     readPage.mockResolvedValue(page('a\n', 0, 2, false))
     const { container, unmount } = renderRoot(createElement(LargeFileView, {
-      scope: SCOPE, path: PATH, size: SIZE, visible: true, revision: 0,
+      scope: SCOPE,
+      path: PATH,
+      size: SIZE,
+      visible: true,
+      revision: 0,
     }))
     try {
       await flush()
       // Three rows is nowhere near the real ceiling, so nothing is capped and
       // the button stays live.
       expect(container.textContent).not.toContain(t('previewRowLimit', { rows: MAX_PREVIEW_ROWS }))
-    } finally {
+    }
+    finally {
       unmount()
     }
   })
