@@ -1,7 +1,7 @@
 {
   "name": "@sparkelf/dsh-plus",
   "description": "DeepSeek Harness Plus official-base Web distribution profile and ranged compatibility patchset",
-  "version": "0.2.9-alpha.318",
+  "version": "0.2.9-alpha.319",
   "publishConfig": {
     "access": "public"
   },
@@ -3257,7 +3257,7 @@
   "dependencies": {
     "@anysearch/anysearch-dsh": "0.2.0",
     "@sparkelf/dsh-api-client": "^0.5.7",
-    "@sparkelf/dsh-better-sidebar": "^0.35.2-sparkelf.4",
+    "@sparkelf/dsh-better-sidebar": "^0.37.0-sparkelf.1",
     "@sparkelf/dsh-bilibili": "^0.1.1",
     "@sparkelf/dsh-bot-agent": "^0.2.9-alpha.317",
     "@sparkelf/dsh-client-ui-skill-center": "^0.2.9-alpha.317",
@@ -3266,7 +3266,7 @@
     "@sparkelf/dsh-dolphinscheduler": "^0.1.2",
     "@sparkelf/dsh-douyin": "^0.1.2",
     "@sparkelf/dsh-frontend-dev": "^0.1.6",
-    "@sparkelf/dsh-genui": "^0.18.2-sparkelf.5",
+    "@sparkelf/dsh-genui": "^0.22.0-sparkelf.2",
     "@sparkelf/dsh-knowledge-base": "^0.6.84",
     "@sparkelf/dsh-mineru": "^0.1.5",
     "@sparkelf/dsh-mobile-bridge": "^0.2.31",

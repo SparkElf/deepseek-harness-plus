@@ -1,5 +1,10 @@
 # Changelog
 
+### 0.22.0-sparkelf.2 — 2026-12-29
+
+- 🩹 Fixed three client source imports that used package-root entries for `@deepseek-ai/dsh-client-ui-primitives` / `@deepseek-ai/dsh-client-ui-slots`; they now use `/client` and the local `primitive-adapter.ts`, satisfying the monorepo client-package gate.
+
+
 ### 0.22.0-sparkelf.1 — 2026-12-29
 
 - ⬆️ **Synced upstream v0.18.2 → v0.22.0** by three-way merge (base `23b5a282`, ours `0.18.2-sparkelf.5`, theirs `c6185030`) in an isolated scratch repository; package version is now `0.22.0-sparkelf.1`.

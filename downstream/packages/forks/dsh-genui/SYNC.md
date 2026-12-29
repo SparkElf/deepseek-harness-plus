@@ -3,7 +3,7 @@
 - Upstream: `omdsh-dev/dsh-genui`, tag `v0.22.0` (commit `c61850303a8cadf5f47f31c1133ffc58ae27442b`).
   npm upstream package is `@changfenhuang/dsh-genui`; the unrelated `lhuans/dsh-genui`
   (`dsh-genui` on npm, 0.3.x line) is NOT this fork's upstream.
-- Published target: 0.22.0-sparkelf.1.
+- Published target: 0.22.0-sparkelf.2.
 - Version-line mapping: `0.18.2-sparkelf.x` ↔ upstream `v0.18.2`;
   `0.22.0-sparkelf.x` ↔ upstream `v0.22.0`.
 
@@ -12,7 +12,7 @@
 - Package scope rename `@changfenhuang/dsh-genui` -> `@sparkelf/dsh-genui`, including the
   bundled asset route `/plugins/@sparkelf/dsh-genui/assets`, module ids, session source kind
   and documentation examples.
-- `package.json`: name/version 0.22.0-sparkelf.1, repository (SparkElf/deepseek-harness-plus +
+- `package.json`: name/version 0.22.0-sparkelf.2, repository (SparkElf/deepseek-harness-plus +
   directory), dependencies pinned to the plus host React line (`react` 19.3.1, `react-dom`
   19.3.1, `@types/react` 19.3.2, `@types/react-dom` 19.3.0), and devDependencies
   `@deepseek-ai/*` kept on the monorepo `workspace:` protocol. Upstream v0.22.0's new
@@ -29,7 +29,7 @@
 - `vitest.config.ts` environment-only fixes for the monorepo workspace: alias the
   primitives package root/`client` to its shipped client source (the root is a Host
   stub), esbuild automatic JSX for that aliased TSX, and `testTimeout` 30s.
-- Tool-group unlock gating (plus `d72caf8502`): `render_ui` and `validate_dsh_ui` carry
+- Tool-group unlock gating (fork-private enhancement): `render_ui` and `validate_dsh_ui` carry
   `group: 'genui'` + `disclosure: { default: 'hidden', unlockBy: ['skill:genui'] }`;
   `src/plugin/index.ts` parses top-level `sections` from bundled skill frontmatter and
   exposes `metadata.sections`; both `SKILL.md` and `SKILL.compact.md` declare
@@ -77,7 +77,7 @@ gate makes the next drift fail the build instead of the conversation.
 
 ## Retired at v0.22.0 (now upstream or superseded)
 
-- DSH 0.4 alpha prompt-order workaround (commit `2de3e8bfe4`): upstream v0.22.0
+- DSH 0.4 alpha prompt-order workaround (earlier fork adaptation): upstream v0.22.0
   ships `src/plugin/prompt-order.ts` with the same fixed 9900 allocation and
   volatile-config-safe `fenceOn()` wiring.
 - Fork-only `qrcode` component/scan implementation and its old tests: upstream
