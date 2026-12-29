@@ -124,6 +124,7 @@ location /maps/ {
 
 ## 重要限制与排障
 
+- **透明占位瓦片是防刷，不是图层故障**：在无正常会话的自动化环境（curl、默认无头浏览器等）直接请求 `nnvector` 瓦片，可能全程返回约 355 字节的纯透明 PNG，看起来像"瓦片透明/服务没数据"。这是服务端对无会话客户端的防刷占位，不代表服务不可用。`nanningMap` 的探测用 `<img>` 的 `onload` 判断可达性，不按像素透明度判定失败，因此不会因占位图触发降级；但无会话截图仍可能空白。确认真实出图必须在带正常会话 Cookie 的真实浏览器中渲染，并结合 `map.mode === 'nanning'`、无持续 `tileerror` 以及路网/区界/地标实际出现判断，不要用 curl 或透明像素截图下结论。
 - **混合内容（HTTPS 页面 → HTTP 服务）**：浏览器会拦截 HTTPS 页面里的 `http://71.30.82.91:8095` 瓦片与令牌请求（Mixed Content），地图空白且控制台报 mixed content。此时边界代理 `${location.origin}/maps` 与页面同源（同为 HTTPS 也可用），组件在手机上会优先选它；PC 公安网页面建议经 **HTTP** 提供与展示，或用同源 `/maps/` 反代（边界 nginx 配置见上）。手工也可用 `baseUrl` / `tileUrl` / `tokenUrl` 指向其它同源/HTTPS 代理地址（代理需保留 `{z}/{y}/{x}` 路径与 `token` 查询参数）。
 - **令牌接口 CORS**：瓦片以 `<img>` 加载不需要 CORS，探测瓦片也用 `<img>`；但 `fetch` 令牌接口跨源时需要服务端 `Access-Control-Allow-Origin`。手机经同源 `/maps/` 反代不存在 CORS 问题；若 PC 内网令牌接口未开 CORS，请用同源/反代转发令牌（把 `tokenUrl` 或 `baseUrl` 指到代理），或由宿主下发 `token` 选项。
 - **仅内网可达**：`71.30.82.91:8095` 是公安网内网地址，公网/离线环境不可达；此时两个候选（内网直连、边界代理）探测都会失败，组件自动降级到默认瓦片底图（POI 照常显示）并给出降级提示，不抛错。`examples/nanning_default_map_preview.html` 可顶部改 `baseUrl`/`token` 在可访问环境验证；留空即自动选择。
@@ -138,7 +139,7 @@ location /maps/ {
 - 首选候选探测失败（令牌接口失败、瓦片探测失败或超时约 1.5 秒）自动切到另一个候选并成功建图；两个候选都不通时组件不抛错，地图以默认瓦片底图创建并显示降级徽标，`onFallback` 触发一次，POI 仍可显示、点击、搜索，`retryNanning()` 可重新探测恢复。
 - 显式 `baseUrl` 固定基址、不探测，优先级高于 `baseUrls` / 环境 / 会话记忆；显式 `baseUrls` 按顺序探测；显式 `token` 不发起令牌请求；`tokenUrl`/`tileUrl`/`center`/`zoom` 覆盖生效。
 - 令牌接口返回纯文本 JWT、`{token}`、`{data:{token}}`、`{data:"..."}`、`{access_token}` 均可解析；同一页面多图并发只请求一次；过期前定时续期；瓦片连续报错先刷新令牌，新令牌继续南宁底图，失败/未变化/持续失败才降级且被节流。
-- 降级只调用 `tileLayer.setUrl()`，不销毁地图、不丢 POI 图层（`tests/nanning-map.spec.ts` 行为用例覆盖）。
+- 降级只调用 `tileLayer.setUrl()`，不销毁地图、不丢 POI 图层（源仓库 `downstream/packages/plugins/cockpit-3d-generator/tests/nanning-map.spec.ts` 行为用例覆盖）。
 - 自包含预览见 `examples/nanning_default_map_preview.html`（离线内联 Leaflet + 两个组件，顶部可改服务基址与令牌；留空自动选择并显示当前模式）；`examples/component_preview.html` 的 2D 视图使用本组件、3D 视图保留 `CockpitUI.map3D`；参考风格示例（`nanning_*` 等）右下角提供「2D 底图（南宁）」入口。
 
 ## 许可
