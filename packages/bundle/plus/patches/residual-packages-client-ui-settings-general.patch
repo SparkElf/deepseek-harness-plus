@@ -238,7 +238,7 @@ index 94f7854aa7..e0c6123fa0 100644
      name: 'sidebar.toggle.badge', locale: NS,
      inject: () => ({ hooks: { desktopUpdate: desktopUpdate.store, connectionState: connection.state } }),
 diff --git a/packages/client/ui-settings-general/src/client/locales.ts b/packages/client/ui-settings-general/src/client/locales.ts
-index 22c1167663..b9d648ecf3 100644
+index be65caa3bc..5e5c806926 100644
 --- a/packages/client/ui-settings-general/src/client/locales.ts
 +++ b/packages/client/ui-settings-general/src/client/locales.ts
 @@ -2,6 +2,20 @@

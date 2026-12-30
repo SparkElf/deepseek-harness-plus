@@ -1,5 +1,6 @@
 import { availableParallelism } from 'node:os'
 import { defineConfig } from 'vitest/config'
+import { ciResultsReporters } from './scripts/ci-results/vitest-reporter.ts'
 import { standardDecoratorPlugin, vitestExecArgv } from './vitest.shared.ts'
 
 /** Owner-local assembled expected-output tests that do not use a recorded session as their input. */
@@ -7,6 +8,7 @@ export default defineConfig({
   plugins: [standardDecoratorPlugin()],
   resolve: { tsconfigPaths: true },
   test: {
+    ...ciResultsReporters('expected'),
     execArgv: vitestExecArgv,
     setupFiles: ['./scripts/test-proxy-environment.ts', './scripts/test-invariants.ts'],
     include: [

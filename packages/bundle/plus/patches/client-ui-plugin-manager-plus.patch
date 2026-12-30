@@ -165,7 +165,7 @@ index 874399d3f2..7dfa7f73c5 100644
    backToPackage: 'Voltar para {name}',
    configureRow: 'Configurar {name}',
 diff --git a/packages/client/ui-plugin-manager/tests/components.client.spec.tsx b/packages/client/ui-plugin-manager/tests/components.client.spec.tsx
-index 5ce692b432..6009ac06ad 100644
+index dcb8a5702f..52f27f52e5 100644
 --- a/packages/client/ui-plugin-manager/tests/components.client.spec.tsx
 +++ b/packages/client/ui-plugin-manager/tests/components.client.spec.tsx
 @@ -407,9 +407,9 @@ describe('PluginManagerPage', () => {
@@ -249,7 +249,7 @@ index 5ce692b432..6009ac06ad 100644
      expect(screen.getByRole('heading', { level: 3 }).textContent).toBe('个人工具')
    })
  
-@@ -2188,7 +2188,7 @@ describe('PluginManagerPage', () => {
+@@ -2192,7 +2192,7 @@ describe('PluginManagerPage', () => {
        expect(within(page).getByText('sidebar', { selector: 'code' })).toBeTruthy()
        expect(within(page).getByText('The sidebar row.')).toBeTruthy()
        expect(within(page).getByRole('form', { name: 'row form' })).toBeTruthy()
@@ -258,7 +258,7 @@ index 5ce692b432..6009ac06ad 100644
        expect(document.querySelector('[data-plugin-row-detail]')).toBeNull()
        expect(document.querySelector('[data-plugin-detail="dsh-better-sidebar"]')).toBeTruthy()
      })
-@@ -2265,7 +2265,7 @@ describe('PluginManagerPage', () => {
+@@ -2269,7 +2269,7 @@ describe('PluginManagerPage', () => {
        expect(within(page).getByText('badge row dsh-better-sidebar#sidebar')).toBeTruthy()
        expect(within(page).getByRole('region', { name: 'section row dsh-better-sidebar#sidebar' })).toBeTruthy()
        expect(subjects.at(-1)).toMatchObject({ kind: 'row', row: { rowId: 'sidebar', moduleName: 'dsh-better-sidebar', enabled: true } })

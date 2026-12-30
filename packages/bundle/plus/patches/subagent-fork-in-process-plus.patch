@@ -23,7 +23,7 @@ index 6caf8e27a0..3773083d68 100644
    }
    readonly inheritsParentContext = true
 diff --git a/packages/subagent/subagent-fork-in-process/tests/subagent-fork-in-process.spec.ts b/packages/subagent/subagent-fork-in-process/tests/subagent-fork-in-process.spec.ts
-index bab12baa53..d68792038d 100644
+index d6ee13da43..b42dad31f0 100644
 --- a/packages/subagent/subagent-fork-in-process/tests/subagent-fork-in-process.spec.ts
 +++ b/packages/subagent/subagent-fork-in-process/tests/subagent-fork-in-process.spec.ts
 @@ -318,7 +318,7 @@ describe('dsh-subagent-fork-in-process', () => {

@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.22.0-sparkelf.3] - 2026-12-30
+
+### 兼容性
+
+- 扩展 DSH 兼容范围：`engines.dsh` 与 20 个 DSH peer 追加 `>=0.4.1-alpha.1 <0.5.0`，覆盖官方基线 `dsh-v0.4.1-alpha.1`，并同步更新 peer 范围测试矩阵。
+
 ## [0.22.0-sparkelf.2] - 2026-12-29
 
 ### 修复

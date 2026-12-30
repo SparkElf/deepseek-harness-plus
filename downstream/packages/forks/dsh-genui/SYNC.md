@@ -3,7 +3,7 @@
 - Upstream: `omdsh-dev/dsh-genui`, tag `v0.22.0` (commit `c61850303a8cadf5f47f31c1133ffc58ae27442b`).
   npm upstream package is `@changfenhuang/dsh-genui`; the unrelated `lhuans/dsh-genui`
   (`dsh-genui` on npm, 0.3.x line) is NOT this fork's upstream.
-- Published target: 0.22.0-sparkelf.2.
+- Published target: 0.22.0-sparkelf.3.
 - Version-line mapping: `0.18.2-sparkelf.x` ↔ upstream `v0.18.2`;
   `0.22.0-sparkelf.x` ↔ upstream `v0.22.0`.
 
@@ -12,7 +12,7 @@
 - Package scope rename `@changfenhuang/dsh-genui` -> `@sparkelf/dsh-genui`, including the
   bundled asset route `/plugins/@sparkelf/dsh-genui/assets`, module ids, session source kind
   and documentation examples.
-- `package.json`: name/version 0.22.0-sparkelf.2, repository (SparkElf/deepseek-harness-plus +
+- `package.json`: name/version 0.22.0-sparkelf.3, repository (SparkElf/deepseek-harness-plus +
   directory), dependencies pinned to the plus host React line (`react` 19.3.1, `react-dom`
   19.3.1, `@types/react` 19.3.2, `@types/react-dom` 19.3.0), and devDependencies
   `@deepseek-ai/*` kept on the monorepo `workspace:` protocol. Upstream v0.22.0's new

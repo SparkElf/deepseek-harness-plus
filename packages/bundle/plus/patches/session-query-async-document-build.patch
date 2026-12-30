@@ -350,7 +350,7 @@ index 8be1b4bfc6..0fb77890f2 100644
  
  /** Event-search results bound to the indexed target-session observation. */
 diff --git a/packages/session-query/session-query/tests/search-helpers.spec.ts b/packages/session-query/session-query/tests/search-helpers.spec.ts
-index 3108c6b18d..52bfae231d 100644
+index ed5769d00e..a0c63804fe 100644
 --- a/packages/session-query/session-query/tests/search-helpers.spec.ts
 +++ b/packages/session-query/session-query/tests/search-helpers.spec.ts
 @@ -16,6 +16,7 @@ import type { SessionEvent, SessionHeader } from '@deepseek-ai/dsh-session'

@@ -27,8 +27,11 @@
   en: 9a357040ff261f6e
   zh: 7434bb64ca9bd094
 /deepseek-ai-dsh-compaction-tool-result-pruner/use-this-package/when-trimming-runs:
-  en: 110901c65bc9ff24
-  zh: 9a7d572a31814266
+  en: 9d0fbd9634f8c81c
+  zh: 0b352a24c8b36434
+/deepseek-ai-dsh-compaction-tool-result-pruner/use-this-package/deep-shadow-of-old-results:
+  en: 7fe33d42003da0b2
+  zh: 5291e8c472084473
 /deepseek-ai-dsh-compaction-tool-result-pruner/understand-the-implementation:
   en: 57aaa53880042873
   zh: 667f54624411c37d
@@ -39,8 +42,8 @@
   en: 11de705d4bcfc205
   zh: b456b5bc1e0b884b
 /deepseek-ai-dsh-compaction-tool-result-pruner/understand-the-implementation/source-map:
-  en: 4544e91902960a0e
-  zh: 0b07cb7e3d96267b
+  en: f1a6a316f1373886
+  zh: 4a1a118d42666bd1
 /deepseek-ai-dsh-compaction-tool-result-pruner/further-exploration:
   en: eef1a8539e6232d1
   zh: 6de15d22adcb83c2
@@ -53,6 +56,9 @@
 /deepseek-ai-dsh-compaction-tool-result-pruner/model-experience/pruned-tool-result/what-the-model-sees:
   en: 26f82229cf75f2a5
   zh: f42d5a859ca62ce0
+/deepseek-ai-dsh-compaction-tool-result-pruner/model-experience/pruned-tool-result/what-the-model-sees/deep-shadowed-tool-result:
+  en: 04e8112e0f5991b3
+  zh: 821aa92fc885e8bd
 /deepseek-ai-dsh-compaction-tool-result-pruner/model-experience/pruned-tool-result/token-effect:
   en: b1818718ca817c8d
   zh: b7232772de509dfb

@@ -17,7 +17,7 @@ index b3fdd76786..8d0ef53ebc 100644
      expect(rule('.frame[data-sidebar-drawer] .sidebarCol', 'transform:')).toContain('transform: none;')
    })
 diff --git a/packages/client/ui-layout/tests/app-frame.client.spec.tsx b/packages/client/ui-layout/tests/app-frame.client.spec.tsx
-index 6133fafa13..bafbf92435 100644
+index 008371a360..159077ba0e 100644
 --- a/packages/client/ui-layout/tests/app-frame.client.spec.tsx
 +++ b/packages/client/ui-layout/tests/app-frame.client.spec.tsx
 @@ -121,14 +121,19 @@ function mountFrame(windowWidth = frameWidth, content?: AppFrameProps['renderSlo
@@ -47,7 +47,7 @@ index 6133fafa13..bafbf92435 100644
  }
  
  function handleFor(frame: HTMLElement, side: 'sidebar' | 'rightbar'): HTMLElement {
-@@ -315,6 +320,20 @@ describe('AppFrame', () => {
+@@ -339,6 +344,20 @@ describe('AppFrame', () => {
        expect(document.title).toBe(panelId === null ? 'Session title — DSH Local Build' : 'DSH Local Build')
      }
    })

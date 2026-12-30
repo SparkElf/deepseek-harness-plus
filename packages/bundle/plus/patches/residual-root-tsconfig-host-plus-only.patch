@@ -1,11 +1,8 @@
 diff --git a/tsconfig.host.json b/tsconfig.host.json
-index 702eb5be3e..e2a99c3cff 100644
+index 615d372..30140b8 100644
 --- a/tsconfig.host.json
 +++ b/tsconfig.host.json
-@@ -460,9 +460,18 @@
-     { "path": "./packages/lsp/lsp" },
-     { "path": "./packages/lsp/lsp-stdio" },
-     { "path": "./packages/lsp/tool-lsp" },
+@@ -468,6 +468,15 @@
      { "path": "./apps/cli" },
      { "path": "./apps/plugin-market-generator" },
      { "path": "./packages/shared-texture/shared-texture/tsconfig.host.json" },

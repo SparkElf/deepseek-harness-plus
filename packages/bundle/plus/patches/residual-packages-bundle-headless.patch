@@ -1,23 +1,8 @@
-diff --git a/packages/bundle/headless/README.i18n.yaml b/packages/bundle/headless/README.i18n.yaml
-index eb9ce63a63..212c929267 100644
---- a/packages/bundle/headless/README.i18n.yaml
-+++ b/packages/bundle/headless/README.i18n.yaml
-@@ -66,8 +66,8 @@
-   en: 0b0f74b412c7c6d8
-   zh: 6e8f918d0c4bf342
- /deepseek-ai-dsh-headless/known-limitations-and-deferred-work:
--  en: 153b94fc8fa99524
--  zh: b652da55af3e2fbc
-+  en: 46e53e90dc6ae949
-+  zh: ff40c904003f4e75
- /deepseek-ai-dsh-headless/known-limitations-and-deferred-work/dev-note:
-   en: e67f633dc6fe7773
-   zh: 3bb0c20c93f16f98
 diff --git a/packages/bundle/headless/README.md b/packages/bundle/headless/README.md
-index 0f53c16dc6..ecb81b6b50 100644
+index 0e37112776..4b9f6a52e2 100644
 --- a/packages/bundle/headless/README.md
 +++ b/packages/bundle/headless/README.md
-@@ -181,7 +181,7 @@ The runner adds nothing to the request prefix; it only drives one user message t
+@@ -189,7 +189,7 @@ The runner adds nothing to the request prefix; it only drives one user message t
  These limits tell you when headless does not fit and what it needs from the `dsh` launcher. They are current package constraints, not a general CLI comparison or a task backlog.
  
  - **One task per run** — after the task is answered the process exits; there is no interactive follow-up, so split multi-step work into separate runs.
@@ -27,10 +12,10 @@ index 0f53c16dc6..ecb81b6b50 100644
  - **Windows extra roots** — the ACL backend rejects subprocess calls with extra roots when a tool executes; it does not stop the model request. Filesystem tools enforce the grants independently. See [platform limits](../../sandbox/sandbox-local/README.md).
  - **Runs through the `dsh` launcher** — starting the headless profile another way fails at startup, because only the launcher can request the process exit.
 diff --git a/packages/bundle/headless/README.zh.md b/packages/bundle/headless/README.zh.md
-index cd5c493d6a..b44d51bfde 100644
+index 1330593f42..da4060b251 100644
 --- a/packages/bundle/headless/README.zh.md
 +++ b/packages/bundle/headless/README.zh.md
-@@ -181,7 +181,7 @@ runner 不向请求前缀添加任何内容；它只是驱动组合出的配置
+@@ -189,7 +189,7 @@ runner 不向请求前缀添加任何内容；它只是驱动组合出的配置
  这些限制告诉你 headless 何时不适用、它需要 `dsh` 启动器提供什么。它们是当前包约束，不是通用的 CLI（命令行界面）对比或任务积压。
  
  - **每次运行一个任务**——任务得到回答后进程即退出；没有交互式后续，因此多步工作请拆成多次运行。
@@ -70,7 +55,7 @@ index 729edc7c9b..ac4838eb05 100644
    void run(ctx, config, io).catch((error: unknown) => { fail(io, error, config.json === true) })
  }
 diff --git a/packages/bundle/headless/tests/headless.spec.ts b/packages/bundle/headless/tests/headless.spec.ts
-index dbb63d47e3..bb5d8de5ad 100644
+index 6e29135e1f..cbbb7a22e4 100644
 --- a/packages/bundle/headless/tests/headless.spec.ts
 +++ b/packages/bundle/headless/tests/headless.spec.ts
 @@ -290,6 +290,29 @@ describe('headless runner', () => {

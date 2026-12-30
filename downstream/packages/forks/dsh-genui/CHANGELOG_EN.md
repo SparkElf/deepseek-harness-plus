@@ -1,5 +1,9 @@
 # Changelog
 
+### 0.22.0-sparkelf.3 — 2026-12-30
+
+- 🧩 **Extended the DSH compatibility range**: `engines.dsh` and all 20 DSH peers now append `>=0.4.1-alpha.1 <0.5.0`, covering the official `dsh-v0.4.1-alpha.1` baseline, with the peer-range test matrix updated to match.
+
 ### 0.22.0-sparkelf.2 — 2026-12-29
 
 - 🩹 Fixed three client source imports that used package-root entries for `@deepseek-ai/dsh-client-ui-primitives` / `@deepseek-ai/dsh-client-ui-slots`; they now use `/client` and the local `primitive-adapter.ts`, satisfying the monorepo client-package gate.

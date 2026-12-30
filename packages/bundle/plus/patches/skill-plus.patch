@@ -117,7 +117,7 @@ index 0cd81af599..2ee7f0280f 100644
      invocation,
      source,
 diff --git a/packages/skill/skill/tests/skill.spec.ts b/packages/skill/skill/tests/skill.spec.ts
-index 50990a9a0a..9bd546be05 100644
+index 09f0436434..6f59eb5d9e 100644
 --- a/packages/skill/skill/tests/skill.spec.ts
 +++ b/packages/skill/skill/tests/skill.spec.ts
 @@ -235,6 +235,7 @@ describe('SkillRegistry registry', () => {
@@ -176,7 +176,7 @@ index 50990a9a0a..9bd546be05 100644
 +
    it('preserves readonly runtime resource identities while adding the default provider', async () => {
      const ctx = new Context()
-     await ctx.plugin(SkillRegistry)
+     await ctx.use(SkillRegistry)
 @@ -521,6 +564,7 @@ describe('SkillRegistry registry', () => {
          expected: 'invocation.userInvocable',
        },

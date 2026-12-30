@@ -9,6 +9,8 @@ export { StateDot } from './StateDot.tsx'
 export type { StateDotState } from './StateDot.tsx'
 export { DisclosureRow } from './DisclosureRow.tsx'
 export type { DisclosureRowProps } from './DisclosureRow.tsx'
+export { DisclosureAccessoryProvider } from './DisclosureAccessory.tsx'
+export type { DisclosureAccessoryProviderProps } from './DisclosureAccessory.tsx'
 export { InspectButton } from './InspectButton.tsx'
 export type { InspectButtonProps } from './InspectButton.tsx'
 export { AnimatedRows } from './AnimatedRows.tsx'
@@ -56,7 +58,7 @@ export { isNarrowViewport, NARROW_VIEWPORT_QUERY } from './viewport.ts'
 export { closeTopModal, isBehindModal, modalSelector, useModalLayer } from './useModalLayer.ts'
 export { Modal } from './Modal.tsx'
 export { RiskConfirmation } from './RiskConfirmation.tsx'
-export type { RiskConfirmationProps } from './RiskConfirmation.tsx'
+export type { RiskConfirmationProps, RiskConfirmationRemember } from './RiskConfirmation.tsx'
 export { ConnectionIndicator } from './ConnectionIndicator.tsx'
 export type { ConnectionIndicatorState } from './ConnectionIndicator.tsx'
 export { FishLogo, FISH_LOGO_PATH, FISH_LOGO_VIEWBOX } from './FishLogo.tsx'
@@ -64,6 +66,7 @@ export { BrandWordmark } from './BrandWordmark.tsx'
 export type { BrandWordmarkProps } from './BrandWordmark.tsx'
 export {
   PermissionIconAutoReviewMedium, PermissionIconAutoReviewRegular,
+  PermissionIconAutoReviewOffMedium, PermissionIconAutoReviewOffRegular,
   PermissionIconFullAccessMedium, PermissionIconFullAccessRegular,
   PermissionIconReadOnlyMedium, PermissionIconReadOnlyRegular,
   PermissionIconWorkspaceWriteMedium, PermissionIconWorkspaceWriteRegular,

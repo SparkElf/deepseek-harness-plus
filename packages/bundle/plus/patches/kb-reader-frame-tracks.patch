@@ -1,8 +1,8 @@
 diff --git a/packages/client/ui-layout/src/client/AppFrame.module.css b/packages/client/ui-layout/src/client/AppFrame.module.css
-index b1babc5e8b..6f085b4065 100644
+index dbaa9dc1a1..ccc08090a8 100644
 --- a/packages/client/ui-layout/src/client/AppFrame.module.css
 +++ b/packages/client/ui-layout/src/client/AppFrame.module.css
-@@ -2,6 +2,13 @@
+@@ -4,6 +4,13 @@
    position: relative; /* anchors the drag handles, which straddle column borders */
    display: grid;
    grid-template-rows: minmax(0, 1fr) auto;
@@ -16,7 +16,7 @@ index b1babc5e8b..6f085b4065 100644
    height: 100%;
    box-sizing: border-box;
    overflow: hidden;
-@@ -298,6 +305,23 @@
+@@ -310,6 +317,23 @@
    overflow: visible;
  }
  
@@ -40,7 +40,7 @@ index b1babc5e8b..6f085b4065 100644
  .frame[data-sidebar-drawer] {
    --dsh-frame-leading-clearance: 84px;
    overflow: clip;
-@@ -363,6 +387,43 @@
+@@ -375,6 +399,43 @@
    left: 12px;
  }
  
@@ -85,18 +85,9 @@ index b1babc5e8b..6f085b4065 100644
    --dsh-frame-leading-clearance: 160px;
  }
 diff --git a/packages/client/ui-layout/src/client/AppFrame.tsx b/packages/client/ui-layout/src/client/AppFrame.tsx
-index cff7b12c3c..c080f83f55 100644
+index e841e0fa47..1a342e3dbe 100644
 --- a/packages/client/ui-layout/src/client/AppFrame.tsx
 +++ b/packages/client/ui-layout/src/client/AppFrame.tsx
-@@ -4,7 +4,7 @@
-  * @see [Understand the implementation](../../README.md#understand-the-implementation)
-  */
- import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
--import type { ReactNode } from 'react'
-+import type { CSSProperties, ReactNode } from 'react'
- import type {
-   HostObservable, InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore,
- } from '@deepseek-ai/dsh-client-ui-slots/client'
 @@ -41,7 +41,7 @@ function inertProps(inert: boolean): object {
  
  /** Center column grid item (session-body building block). */
@@ -137,10 +128,10 @@ index cff7b12c3c..c080f83f55 100644
  /**
   * Right column grid item. Zero-width unless the occupant asked for a track; the
   * occupant's panel is positioned against the column's right edge, which never
-@@ -298,9 +322,12 @@ export function AppFrame({
+@@ -303,9 +327,12 @@ export function AppFrame({
+       ref={frameRef}
+       className={css.frame}
        style={{
-         ...(windowsTitlebar
-           ? { '--dsh-windows-sidebar-width': `${cols.sidebar}px` } : {}),
 -        gridTemplateColumns:
 -          `${cols.sidebar}px minmax(${cols.rightbar === 0 ? 0 : CENTER_MIN}px, 1fr) minmax(0px, ${rightbarMax}px)`,
 -      }}
@@ -153,7 +144,7 @@ index cff7b12c3c..c080f83f55 100644
        data-sidebar-collapsed={sidebarCollapsed || undefined}
        data-sidebar-drawer={drawer || undefined}
        data-sidebar-instant={drawer && sidebarCollapsed && sidebarTransition.instant || undefined}
-@@ -339,6 +366,7 @@ export function AppFrame({
+@@ -345,6 +372,7 @@ export function AppFrame({
            {leading}
          </div>
        )}
@@ -162,10 +153,10 @@ index cff7b12c3c..c080f83f55 100644
        {!drawer && !centeredSidebar && !sidebarCollapsed && <DragHandle side="sidebar" left={cols.sidebar} onStart={onSidebarStart} onDrag={onSidebarDrag} onEnd={onDragEnd} />}
        {layoutInfo.rightbarShown && !layoutInfo.rightbarFullscreen && normal.rightbar > 0 && (
 diff --git a/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.module.css b/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.module.css
-index 11de595d62..e8e3acc3ce 100644
+index c78d595637..caf6e67851 100644
 --- a/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.module.css
 +++ b/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.module.css
-@@ -54,6 +54,17 @@
+@@ -57,6 +57,17 @@
    pointer-events: none;
  }
  
@@ -182,4 +173,4 @@ index 11de595d62..e8e3acc3ce 100644
 +
  /* A split pane slides the full panel width, not its own width. An open panel
     needs this inherited distance only for items mounting during an animated opening. */
- .panel:not([data-sidebar-right-open]) {
+ .panel[data-sidebar-right-split]:not([data-sidebar-right-open]) {

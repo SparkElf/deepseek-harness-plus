@@ -100,7 +100,7 @@ index e90fafe2e0..60836fd23c 100644
  
  /**
 diff --git a/apps/desktop/package.json b/apps/desktop/package.json
-index eb91c2da66..4de887d640 100644
+index 0ba0ffb849..e81e474b9a 100644
 --- a/apps/desktop/package.json
 +++ b/apps/desktop/package.json
 @@ -22,6 +22,9 @@
@@ -1824,11 +1824,11 @@ index 30842bf9ee..10107aa979 100644
  export function formatDesktopMessage(
    message: string,
 diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
-index 5d5d267fdd..6933e9b2fa 100644
+index cf813b0b30..38005b8218 100644
 --- a/apps/desktop/src/main.ts
 +++ b/apps/desktop/src/main.ts
-@@ -37,9 +37,9 @@ import { installDesktopFileDrag } from './file-drag.ts'
- import { installDesktopDirectoryPicker } from './directory-picker.ts'
+@@ -38,9 +38,9 @@ import { installDesktopDirectoryPicker } from './directory-picker.ts'
+ import { installationDirectoryEnvironment } from './installation-directory.ts'
  import { installMicrophonePermissions } from './microphone-permissions.ts'
  import { DesktopBackendController } from './backend-controller.ts'
 -import { DESKTOP_IPC, SCHEME, assertDesktopSender, type DesktopUpdateState } from './ipc.ts'
@@ -1839,7 +1839,7 @@ index 5d5d267fdd..6933e9b2fa 100644
  import type { DesktopMessages } from './locale.ts'
  import { claimDesktopSingleInstance } from './single-instance.ts'
  import { DesktopUpdateCoordinator } from './update-coordinator.ts'
-@@ -53,6 +53,12 @@ import { runOperationReportJob, type OperationReportJobResult } from './operatio
+@@ -54,6 +54,12 @@ import { runOperationReportJob, type OperationReportJobResult } from './operatio
  import { openWelcomeWindow } from './welcome-window.ts'
  import { WELCOME_IPC, needsWelcome, type WelcomeNotice } from './welcome-api.ts'
  import { connectDesktopWelcome, type DesktopWelcomeBackend } from './welcome-backend.ts'
@@ -1852,7 +1852,7 @@ index 5d5d267fdd..6933e9b2fa 100644
  import { DesktopUpdateJournal } from './update-journal.ts'
  import { DesktopUpdatePreparationError } from './update-error.ts'
  import { DesktopUpdateSchedule, resolveDesktopUpdateScheduleConfig } from './update-schedule.ts'
-@@ -93,6 +99,8 @@ let shuttingDown = false
+@@ -94,6 +100,8 @@ let shuttingDown = false
   */
  let skipQuitConfirmation = false
  let windowsLanguage: string | undefined = readDesktopLocaleCache(app.getPath('userData'))
@@ -1861,7 +1861,7 @@ index 5d5d267fdd..6933e9b2fa 100644
  /**
   * Whether the backend has reached ready: false until the first ready, back to
   * false when a restart returns it to starting, frozen during shutdown so a
-@@ -113,7 +121,7 @@ if (process.platform === 'linux' && app.isPackaged) {
+@@ -114,7 +122,7 @@ if (process.platform === 'linux' && app.isPackaged) {
  }
  
  function currentDesktopLocale(): ReturnType<typeof resolveDesktopLocale> {
@@ -1870,7 +1870,7 @@ index 5d5d267fdd..6933e9b2fa 100644
  }
  /** Quit without the task confirmation; the caller has already decided the application must stop. */
  function quitWithoutConfirmation(): void {
-@@ -291,7 +299,12 @@ function platformLoginUrl(authorizeUrl: string): string {
+@@ -292,7 +300,12 @@ function platformLoginUrl(authorizeUrl: string): string {
    return url.href
  }
  
@@ -1884,7 +1884,7 @@ index 5d5d267fdd..6933e9b2fa 100644
    const window = new BrowserWindow({
      width: 1280,
      height: 820,
-@@ -330,7 +343,14 @@ function createWindow(preload: string, show = false, primary = false): BrowserWi
+@@ -331,7 +344,14 @@ function createWindow(preload: string, show = false, primary = false): BrowserWi
      },
    })
    window.webContents.setWindowOpenHandler(({ url }) => {
@@ -1900,7 +1900,7 @@ index 5d5d267fdd..6933e9b2fa 100644
      return { action: 'deny' }
    })
    if (process.platform === 'darwin' || process.platform === 'win32' || primary) {
-@@ -409,14 +429,43 @@ function createWindow(preload: string, show = false, primary = false): BrowserWi
+@@ -410,14 +430,43 @@ function createWindow(preload: string, show = false, primary = false): BrowserWi
      }
    })
    window.webContents.on('will-navigate', (event, url) => {
@@ -1946,7 +1946,7 @@ index 5d5d267fdd..6933e9b2fa 100644
    return window
  }
  
-@@ -430,6 +479,7 @@ async function main(): Promise<void> {
+@@ -431,6 +480,7 @@ async function main(): Promise<void> {
    const updateJournal = journalDirectory === undefined ? undefined : new DesktopUpdateJournal(journalDirectory, app.getVersion())
    const resources = runtimeResources()
    const paths = resolveDesktopPaths()
@@ -1954,7 +1954,7 @@ index 5d5d267fdd..6933e9b2fa 100644
    const development = !app.isPackaged
    const primaryRuntime = development
      ? developmentPrimaryRuntime()
-@@ -473,6 +523,9 @@ async function main(): Promise<void> {
+@@ -474,6 +524,9 @@ async function main(): Promise<void> {
      if (failure?.status === 'rejected') throw failure.reason
    }
    let enteredWorkspace = false
@@ -1964,7 +1964,7 @@ index 5d5d267fdd..6933e9b2fa 100644
    // NSIS passes --updated when it launches the application after installation.
    let raiseAfterUpdate = process.platform === 'win32' && process.argv.includes('--updated')
    let shellInstallerOwnsQuit = false
-@@ -592,6 +645,7 @@ async function main(): Promise<void> {
+@@ -597,6 +650,7 @@ async function main(): Promise<void> {
        primaryRuntime,
        packageManager: resources,
        frameReceiverPath: resources.frameReceiverPath,
@@ -1972,7 +1972,7 @@ index 5d5d267fdd..6933e9b2fa 100644
        channels: [textures.channel],
        onFailure(error) {
          void textures.dispose().catch((closeError: unknown) => { console.error('Shared texture cleanup failed', closeError) })
-@@ -635,7 +689,7 @@ async function main(): Promise<void> {
+@@ -640,7 +694,7 @@ async function main(): Promise<void> {
            if (state.status === 'credential-stored' && attempt?.phase === 'succeeded' && welcomeWindow !== undefined) void enterWorkspace({ activate: false }).catch(() => undefined)
            if (previousAccountStatus === 'credential-stored' && state.status === 'signed-out') {
              void readWelcomeState().then(async (value) => {
@@ -1981,7 +1981,7 @@ index 5d5d267fdd..6933e9b2fa 100644
                  if (enteredWorkspace) {
                    enteredWorkspace = false
                    refreshApplicationMenu()
-@@ -651,7 +705,7 @@ async function main(): Promise<void> {
+@@ -656,7 +710,7 @@ async function main(): Promise<void> {
            // The stream reconnects; a transport failure does not change account state.
          }, () => {
            void readWelcomeState().then(async (value) => {
@@ -1990,7 +1990,7 @@ index 5d5d267fdd..6933e9b2fa 100644
              pendingWelcomeNotice = 'session-expired'
              if (enteredWorkspace) {
                enteredWorkspace = false
-@@ -766,6 +820,14 @@ async function main(): Promise<void> {
+@@ -771,6 +825,14 @@ async function main(): Promise<void> {
      return startup
    }
  
@@ -2005,7 +2005,7 @@ index 5d5d267fdd..6933e9b2fa 100644
    const channelSettings = new DesktopUpdateSettings(app.getPath('userData'), defaultChannel)
    const initialChannel = await channelSettings.load()
    let configVersion: DesktopUpdateConfigVersion = initialChannel.kind === 'ready' ? initialChannel.configVersion : '0'
-@@ -946,6 +1008,25 @@ async function main(): Promise<void> {
+@@ -951,6 +1013,25 @@ async function main(): Promise<void> {
      return owner
    }
    installFileActions(assertMainApplication, () => hostUrl)
@@ -2031,7 +2031,7 @@ index 5d5d267fdd..6933e9b2fa 100644
    ipcMain.on(PLATFORM_IPC.bootstrap, (event) => {
      try { event.returnValue = platformView.bootstrap(event) }
      catch { event.returnValue = null }
-@@ -983,7 +1064,7 @@ async function main(): Promise<void> {
+@@ -988,7 +1069,7 @@ async function main(): Promise<void> {
      const current = resolveDesktopStartupLocale(next, systemLanguages)
      writeDesktopLocaleCache(app.getPath('userData'), current.id)
      if (current.id === locale.id) return
@@ -2040,7 +2040,7 @@ index 5d5d267fdd..6933e9b2fa 100644
      platformView.notifyLocaleChanged()
      windowsLanguage = locale.id
      refreshApplicationMenu()
-@@ -1285,7 +1366,7 @@ async function main(): Promise<void> {
+@@ -1290,7 +1371,7 @@ async function main(): Promise<void> {
    const applicationIconPath = development ? join(app.getAppPath(), 'resources', 'icon-windows.png')
      : join(process.resourcesPath, 'icon.png')
    app.setAboutPanelOptions({
@@ -2049,7 +2049,7 @@ index 5d5d267fdd..6933e9b2fa 100644
      applicationVersion: app.getVersion(),
      // The release has no separate build number; omit Electron's bundle version.
      version: '',
-@@ -1529,7 +1610,10 @@ async function main(): Promise<void> {
+@@ -1534,7 +1615,10 @@ async function main(): Promise<void> {
      window.once('closed', () => { ipcMain.removeListener(DESKTOP_IPC.linuxCaption, caption) })
    }
    const createMainWindow = (): BrowserWindow => {
@@ -2061,7 +2061,7 @@ index 5d5d267fdd..6933e9b2fa 100644
      mainWindow = window
      browserGuests.bind(window, (guest, name) => shortcuts.attachGuest(window, guest, name))
      shortcuts.attach(window)
-@@ -1566,17 +1650,26 @@ async function main(): Promise<void> {
+@@ -1571,17 +1655,26 @@ async function main(): Promise<void> {
        rendererConsole.push(`${details.sourceId}:${String(details.lineNumber)} ${details.message}`)
      })
      window.webContents.on('did-fail-load', (_event, code, description, url, isMainFrame) => {
@@ -2091,7 +2091,7 @@ index 5d5d267fdd..6933e9b2fa 100644
      })
      window.webContents.on('render-process-gone', (_event, details) => {
        void textures.reset().catch((error: unknown) => { console.error('Shared texture cleanup failed', error) })
-@@ -1597,6 +1690,7 @@ async function main(): Promise<void> {
+@@ -1602,6 +1695,7 @@ async function main(): Promise<void> {
      else window.showInactive()
      const wasInWorkspace = enteredWorkspace
      enteredWorkspace = true
@@ -2099,7 +2099,7 @@ index 5d5d267fdd..6933e9b2fa 100644
      if (!wasInWorkspace) refreshApplicationMenu()
      if (welcomeWindow !== undefined) {
        welcomeWindow.close()
-@@ -1612,9 +1706,124 @@ async function main(): Promise<void> {
+@@ -1617,9 +1711,124 @@ async function main(): Promise<void> {
        window.webContents.openDevTools({ mode: 'detach' })
      }
    }
@@ -2225,7 +2225,7 @@ index 5d5d267fdd..6933e9b2fa 100644
      if (welcomeWindow !== undefined && !welcomeWindow.isDestroyed()) {
        if (!welcomeWindow.isVisible()) void track('auth_page_view', {})
        welcomeWindow.show()
-@@ -1653,7 +1862,18 @@ async function main(): Promise<void> {
+@@ -1658,7 +1867,18 @@ async function main(): Promise<void> {
            return { ok: true }
          },
          skip: enterWorkspace,
@@ -2245,7 +2245,7 @@ index 5d5d267fdd..6933e9b2fa 100644
        const window = welcomeWindow
        if (process.platform === 'linux') bindLinuxClose(window, () => enteredWorkspace)
        window.once('closed', () => {
-@@ -1680,14 +1900,43 @@ async function main(): Promise<void> {
+@@ -1685,14 +1905,43 @@ async function main(): Promise<void> {
      const state = await readWelcomeState()
      if (isQuitting() || backend.state.phase !== 'ready') return
      nativeTheme.themeSource = state.themePreference
@@ -2291,7 +2291,7 @@ index 5d5d267fdd..6933e9b2fa 100644
      } else {
        await enterWorkspace()
      }
-@@ -1715,7 +1964,7 @@ async function main(): Promise<void> {
+@@ -1720,7 +1969,7 @@ async function main(): Promise<void> {
        return
      }
      // Startup and sign-out select the visible window before activation may reveal the workspace.
@@ -2300,7 +2300,7 @@ index 5d5d267fdd..6933e9b2fa 100644
      pendingLinuxCloses.delete(window)
      if (window.isMinimized()) window.restore()
      else if (secondLaunch && process.platform === 'linux' && app.commandLine.getSwitchValue('ozone-platform') === 'wayland'
-@@ -1784,7 +2033,10 @@ async function main(): Promise<void> {
+@@ -1789,7 +2038,10 @@ async function main(): Promise<void> {
        if (approved) { finishQuit(); return }
        // Keep a live Linux welcome window hidden or minimized when a tray quit is cancelled.
        if (process.platform === 'linux' && welcomeWindow !== undefined && !welcomeWindow.isDestroyed()) return
@@ -3072,7 +3072,7 @@ index d1de8206f7..6383ae6dd3 100644
 +
  })
 diff --git a/apps/desktop/tests/main-startup.spec.ts b/apps/desktop/tests/main-startup.spec.ts
-index 9834dd9cf6..dffb82f9b2 100644
+index 3186fa6a60..6c1b3249a7 100644
 --- a/apps/desktop/tests/main-startup.spec.ts
 +++ b/apps/desktop/tests/main-startup.spec.ts
 @@ -464,6 +464,9 @@ vi.mock('../src/welcome-backend.ts', () => ({

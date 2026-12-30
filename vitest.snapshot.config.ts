@@ -1,5 +1,6 @@
 import { availableParallelism } from 'node:os'
 import { defineConfig } from 'vitest/config'
+import { ciResultsReporters } from './scripts/ci-results/vitest-reporter.ts'
 import { standardDecoratorPlugin, vitestExecArgv } from './vitest.shared.ts'
 
 const DEFAULT_SNAPSHOT_MAX_CONCURRENCY = 5
@@ -41,6 +42,7 @@ export default defineConfig({
   plugins: [standardDecoratorPlugin()],
   resolve: { tsconfigPaths: true },
   test: {
+    ...ciResultsReporters('snapshot'),
     execArgv: vitestExecArgv,
     setupFiles: ['./scripts/test-proxy-environment.ts', './scripts/test-invariants.ts'],
     include: [

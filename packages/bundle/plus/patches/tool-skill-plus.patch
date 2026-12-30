@@ -101,7 +101,7 @@ index 6d600af216..48d8c72189 100644
  - **目录替换采用全量列表**——一个名称或描述发生变化，就会追加所有可见摘要；这样能显式停用陈旧名称，但 token 成本与目录大小成正比。
  - **目录跟随注册项，而不是模型能调用的工具**——作用域限制了 `skill` 或注册了另一个 `skill` 的 Agent 仍会收到本插件的目录，因此目录中的摘要可能指向该 Agent 无法调用的工具，或指向由另一个插件响应的工具。
 diff --git a/packages/skill/tool-skill/tests/tool-skill.spec.ts b/packages/skill/tool-skill/tests/tool-skill.spec.ts
-index 678fffe1dd..80b5d38d80 100644
+index dafb5de8f3..9212b828b7 100644
 --- a/packages/skill/tool-skill/tests/tool-skill.spec.ts
 +++ b/packages/skill/tool-skill/tests/tool-skill.spec.ts
 @@ -3,7 +3,7 @@ import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'

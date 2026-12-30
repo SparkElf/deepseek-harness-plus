@@ -1,47 +1,5 @@
-diff --git a/packages/web/web/README.i18n.yaml b/packages/web/web/README.i18n.yaml
-index 816d2a2bb1..e1e30a2619 100644
---- a/packages/web/web/README.i18n.yaml
-+++ b/packages/web/web/README.i18n.yaml
-@@ -30,8 +30,8 @@
-   en: 5db9d1699d347aa5
-   zh: c283c6ae8655e20a
- /deepseek-ai-dsh-web/use-this-package/listing-providers:
--  en: 229aed591f2194e0
--  zh: d62b4b41d26be94c
-+  en: a805b8b50887db2e
-+  zh: c28c20e56dc2e9e4
- /deepseek-ai-dsh-web/use-this-package/listing-providers/add-another-provider:
-   en: cf0c7f95d944be5a
-   zh: 1a2b3796acec7c29
-@@ -48,8 +48,8 @@
-   en: 37cecf7386caa27c
-   zh: 11eb1701574cfa95
- /deepseek-ai-dsh-web/understand-the-implementation/source-map:
--  en: 2d8d315dba3b5f1e
--  zh: dca7443453d96ba7
-+  en: 4989377dbdb5ae08
-+  zh: 02c81f323bba08ac
- /deepseek-ai-dsh-web/understand-the-implementation/data-model:
-   en: 300340ff8465a03e
-   zh: 34ab66eb6969dc94
-@@ -66,11 +66,11 @@
-   en: 40294c1c31b74824
-   zh: d75d48f485447a74
- /deepseek-ai-dsh-web/known-limitations-and-deferred-work:
--  en: e1f751860275ef9c
--  zh: e6c5026609d3b634
-+  en: 3444005a4f5e74a5
-+  zh: df4128f6c8da7423
- /deepseek-ai-dsh-web/known-limitations-and-deferred-work/dev-note:
-   en: 64ee46559b704be8
-   zh: 29e47b77c4e476e1
- /deepseek-ai-dsh-web/known-limitations-and-deferred-work/dev-note/future-observing-provider-state:
--  en: d1c4a0e55ec0603f
--  zh: 000f7c5af24d8f25
-+  en: cc0eeb278ab7a2f6
-+  zh: f8579d27bcd5e08c
 diff --git a/packages/web/web/README.md b/packages/web/web/README.md
-index 6813b01004..ecb10888e1 100644
+index 2d0ca41503..028b40ef9d 100644
 --- a/packages/web/web/README.md
 +++ b/packages/web/web/README.md
 @@ -98,6 +98,8 @@ if (response.ok) {
@@ -80,7 +38,7 @@ index 6813b01004..ecb10888e1 100644
  
  </details>
 diff --git a/packages/web/web/README.zh.md b/packages/web/web/README.zh.md
-index 45e18232f8..729c0bdd67 100644
+index d64c57fc35..6a8d03f826 100644
 --- a/packages/web/web/README.zh.md
 +++ b/packages/web/web/README.zh.md
 @@ -98,6 +98,8 @@ if (response.ok) {
@@ -153,7 +111,7 @@ index 2a645bb344..187eae46fe 100644
      if (store.has(provider.id)) {
        throw new WebError(`a web provider with id "${provider.id}" is already registered`, 'WEB_DUPLICATE_PROVIDER')
 diff --git a/packages/web/web/tests/web.spec.ts b/packages/web/web/tests/web.spec.ts
-index 34340461c1..9bbb5ee93b 100644
+index 79cda04fc1..288e3b2c00 100644
 --- a/packages/web/web/tests/web.spec.ts
 +++ b/packages/web/web/tests/web.spec.ts
 @@ -141,6 +141,44 @@ describe('WebRuntime provider listing', () => {

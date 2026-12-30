@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config'
+import { ciResultsReporters } from './scripts/ci-results/vitest-reporter.ts'
 import { standardDecoratorPlugin, vitestExecArgv } from './vitest.shared.ts'
 
 /**
@@ -12,8 +13,11 @@ export default defineConfig({
   plugins: [standardDecoratorPlugin()],
   resolve: { tsconfigPaths: true },
   test: {
+    ...ciResultsReporters('bench'),
     execArgv: vitestExecArgv,
-    setupFiles: ['./scripts/test-proxy-environment.ts'],
+    setupFiles: ['./scripts/test-proxy-environment.ts', './benchmarks/support/attach-measurements.ts'],
+    // Clears recorded timings before the run and renders benchmarks/.dsh-report/report.html after it.
+    globalSetup: ['./benchmarks/support/scaling-report.ts'],
     include: [
       'benchmarks/**/*.bench.ts',
       'benchmarks/**/*.bench.client.ts',

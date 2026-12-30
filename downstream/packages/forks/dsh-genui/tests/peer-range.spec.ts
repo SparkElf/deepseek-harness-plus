@@ -11,7 +11,7 @@ const pkg = JSON.parse(await readFile(join(PKG_ROOT, 'package.json'), 'utf8')) a
   engines: { dsh: string }
 }
 const dshPeers = Object.entries(pkg.peerDependencies).filter(([name]) => name.startsWith('@deepseek-ai/dsh-'))
-const supportedRange = '^0.2.0-rc.1 <0.2.3-alpha.1 || ^0.2.1-alpha.1 <0.2.3-alpha.1 || ^0.2.2-alpha.2 <0.2.3-alpha.1 || ^0.2.3-alpha.2 || ^0.3.0-alpha.1 <0.4.0-0 || >=0.4.0-alpha.1 <0.4.1-0'
+const supportedRange = '^0.2.0-rc.1 <0.2.3-alpha.1 || ^0.2.1-alpha.1 <0.2.3-alpha.1 || ^0.2.2-alpha.2 <0.2.3-alpha.1 || ^0.2.3-alpha.2 || ^0.3.0-alpha.1 <0.4.0-0 || >=0.4.0-alpha.1 <0.4.1-0 || >=0.4.1-alpha.1 <0.5.0-0'
 const compatibilityVersions = JSON.parse(await readFile(join(PKG_ROOT, 'scripts/compat-host-versions.json'), 'utf8')) as string[]
 const versionCases = [
   ['0.1.2-rc.1', false],
@@ -47,8 +47,8 @@ const versionCases = [
   ['0.4.0-beta.1', true],
   ['0.4.0-rc.1', true],
   ['0.4.0', true],
-  ['0.4.1-alpha.1', false],
-  ['0.4.1', false],
+  ['0.4.1-alpha.1', true],
+  ['0.4.1', true],
   ['0.5.0-alpha.1', false],
   ['1.0.0', false],
 ] as const
@@ -116,8 +116,19 @@ describe('DSH peer version ranges', () => {
     }
   })
 
-  it('rejects the next patch and minor series in the host’s prerelease mode', () => {
-    for (const version of ['0.4.0-0', '0.4.1-alpha.1', '0.4.1', '0.5.0-0', '0.5.0-alpha.1', '0.5.0']) {
+  it('accepts the 0.4.1 prerelease line and final in both SemVer modes', () => {
+    for (const version of ['0.4.1-alpha.1', '0.4.1']) {
+      expect(satisfies(version, pkg.engines.dsh), version).toBe(true)
+      expect(satisfies(version, pkg.engines.dsh, { includePrerelease: true }), version).toBe(true)
+      for (const [name, range] of dshPeers) {
+        expect(satisfies(version, range), `${name} ${version}`).toBe(true)
+        expect(satisfies(version, range, { includePrerelease: true }), `${name} ${version}`).toBe(true)
+      }
+    }
+  })
+
+  it('rejects unsupported boundaries and the next minor series in the host’s prerelease mode', () => {
+    for (const version of ['0.4.0-0', '0.5.0-0', '0.5.0-alpha.1', '0.5.0']) {
       expect(satisfies(version, pkg.engines.dsh, { includePrerelease: true }), version).toBe(false)
     }
   })

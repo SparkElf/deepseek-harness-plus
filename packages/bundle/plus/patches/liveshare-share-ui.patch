@@ -43,7 +43,7 @@ index 3392c138dd..58a55728eb 100644
  ### 会话档位
  
 diff --git a/packages/experimental/liveshare/package.json b/packages/experimental/liveshare/package.json
-index 91c8b43eea..64ceb20719 100644
+index 7c74d29f25..314d858cab 100644
 --- a/packages/experimental/liveshare/package.json
 +++ b/packages/experimental/liveshare/package.json
 @@ -76,7 +76,9 @@
@@ -296,7 +296,7 @@ index 33801adcb8..d521f50075 100644
          <span className={css.rowLabel}>{t('dialog.expiry')}</span>
          <span className={css.description}>{t('dialog.expiry.never')}</span>
 diff --git a/packages/experimental/liveshare/src/client/ShareDialog.module.css b/packages/experimental/liveshare/src/client/ShareDialog.module.css
-index 3703eb41ea..0c135bb59e 100644
+index 92f88c7dca..8c0e9f919c 100644
 --- a/packages/experimental/liveshare/src/client/ShareDialog.module.css
 +++ b/packages/experimental/liveshare/src/client/ShareDialog.module.css
 @@ -37,7 +37,7 @@
@@ -1991,7 +1991,7 @@ index c882a26eab..be2bc9420d 100644
 +  updateAccess(request: UpdateShareAccessRequest): Promise<RemoteResult<{ shareId: string; accessMode: 'open' | 'selected'; allowedSubjectIds: readonly string[] }>>
  }
 diff --git a/packages/experimental/liveshare/src/endpoint-classification.ts b/packages/experimental/liveshare/src/endpoint-classification.ts
-index bbae7b5979..7ab82b4a72 100644
+index 2323a936c3..c070b316e9 100644
 --- a/packages/experimental/liveshare/src/endpoint-classification.ts
 +++ b/packages/experimental/liveshare/src/endpoint-classification.ts
 @@ -83,6 +83,7 @@ export const VIEWER_ENDPOINT_CLASSES = {

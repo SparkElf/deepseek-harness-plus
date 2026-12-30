@@ -1,5 +1,5 @@
 diff --git a/packages/client/ui-tool/README.md b/packages/client/ui-tool/README.md
-index 75e1cc4bdf..eaca5d0f87 100644
+index 8d1697195b..999c57f4f3 100644
 --- a/packages/client/ui-tool/README.md
 +++ b/packages/client/ui-tool/README.md
 @@ -25,7 +25,7 @@ English | [中文](README.zh.md)
@@ -11,7 +11,7 @@ index 75e1cc4bdf..eaca5d0f87 100644
  
  The `list_agents` summary counts subagents in the recorded result. The expanded list keeps the root `lead`, which the count excludes. A nonempty result without a named root shows the total agent count.
  
-@@ -150,6 +150,7 @@ These limits define the dispatch depth and the view ownership; they are current
+@@ -164,6 +164,7 @@ These limits define the dispatch depth and the view ownership; they are current
  - **First-party Tool views are colocated here** — they can move to their owning business packages independently through the keyed slot.
  - **Web tool links always open a new tab** — the collapsed `web_fetch` URL and the expanded web card links ignore the `ui-chat` link-opening setting because Tool views receive no external-link callback.
  - **Tool copy reuses the `ui-conversation` locale namespace** — tool titles, row chrome, and Cordis-free primitive labels use that dictionary; presenter models retain locale keys or data rather than rendered wording.
@@ -20,7 +20,7 @@ index 75e1cc4bdf..eaca5d0f87 100644
  <a id="dev-note"></a>
  ### Dev Note
 diff --git a/packages/client/ui-tool/README.zh.md b/packages/client/ui-tool/README.zh.md
-index 18e2267241..4764826e4c 100644
+index 90c2ac2300..768df9d52f 100644
 --- a/packages/client/ui-tool/README.zh.md
 +++ b/packages/client/ui-tool/README.zh.md
 @@ -25,7 +25,7 @@ kind: "package-reference"
@@ -32,7 +32,7 @@ index 18e2267241..4764826e4c 100644
  
  `list_agents` 摘要显示调用时记录的子智能体数量。根智能体 `lead` 保留在展开列表中，不计入子智能体数量。非空结果中没有标明根智能体时，摘要显示智能体总数。
  
-@@ -150,6 +150,7 @@ terminal model 使用浏览器安全入口 `@deepseek-ai/dsh-spill-policy/notice
+@@ -164,6 +164,7 @@ terminal model 使用浏览器安全入口 `@deepseek-ai/dsh-spill-policy/notice
  - **第一方工具视图集中在本包**：它们可以通过 keyed slot 独立迁移到各自所属的业务包。
  - **Web 工具链接总是打开新标签页**：折叠的 `web_fetch` URL 与展开的 web 卡片链接不遵循 `ui-chat` 的链接打开方式设置，因为工具视图没有外部链接回调。
  - **工具文案复用 `ui-conversation` locale namespace**：工具标题、行 chrome 与无 Cordis 的 primitive label 使用该字典；展示转换器模型保留 locale key 或数据，而不是已渲染文案。

@@ -22,7 +22,7 @@ Upgrade the curated renderer to `@changfenhuang/dsh-genui@0.11.1` and keep the p
 
 0.11.1 restores the fence language from the host's public chat snapshot instead of from banner text. It binds the conversation target through the `uiConversation` service, walks the assistant step's blocks, and reads the code block's own `lang` at the fence's ordinal:
 
-```ts
+```ts ignore-check
 const node = snapshot?.nodes.get(nodeKey)
 if (node?.kind !== 'assistant-step') return undefined
 return sourceFencesOfAssistant(node.data.blocks)[ordinal]?.lang

@@ -148,7 +148,7 @@ index bf764c7273..c1e4dbaa01 100644
        setup: composition.setup,
      })).agent
 diff --git a/packages/api/session-controller/tests/agent.host.spec.ts b/packages/api/session-controller/tests/agent.host.spec.ts
-index 18c3571050..d2f224940a 100644
+index eb1fd6b52b..c41a047076 100644
 --- a/packages/api/session-controller/tests/agent.host.spec.ts
 +++ b/packages/api/session-controller/tests/agent.host.spec.ts
 @@ -13,6 +13,7 @@ import SessionStore from '@deepseek-ai/dsh-session-store'
@@ -219,10 +219,10 @@ index 18c3571050..d2f224940a 100644
 +  })
  })
 diff --git a/packages/client/ui-agent-preset/src/client/AgentPresetLabel.tsx b/packages/client/ui-agent-preset/src/client/AgentPresetLabel.tsx
-index 5a50bef3fe..708373cce3 100644
+index 4ea13c922c..45c6f651de 100644
 --- a/packages/client/ui-agent-preset/src/client/AgentPresetLabel.tsx
 +++ b/packages/client/ui-agent-preset/src/client/AgentPresetLabel.tsx
-@@ -16,6 +16,8 @@ import type { AgentPresetSettingsState } from './settings-store.ts'
+@@ -16,6 +16,8 @@ import { presetMetadata, type AgentPresetSettingsState } from './settings-store.
  import { presetDisplayText } from './locales.ts'
  import css from './AgentPresetLabel.module.css'
  
@@ -231,50 +231,49 @@ index 5a50bef3fe..708373cce3 100644
  /** Registration-side business face for the header label. */
  export interface AgentPresetLabelInjected {
    hooks: {
-@@ -78,10 +80,11 @@ export function AgentPresetLabel({
-   } else if (rosterFailed && sessionLabel?.preset === preset && sessionLabel.source !== null) {
-     text = presetDisplayText(sessionLabel.source, t)
-   }
-+  const name = text?.name ?? (preset === LEGACY_PTC_PRESET ? t('presetPtcName') : preset)
+@@ -77,7 +79,10 @@ export function AgentPresetLabel({
+ 
+   const sameRead = sessionLabel?.sessionId === sessionId && sessionLabel.preset === preset && sessionLabel.roster === roster
+   const source = sameRead ? sessionLabel.source : metadata
+-  const text = presetDisplayText(source ?? { id: preset }, t)
++  const text = presetDisplayText(
++    source ?? { id: preset === LEGACY_PTC_PRESET ? 'ptc' : preset },
++    t,
++  )
    return (
-     <span className={css.label} title={text?.description ?? t('headerHint')}>
-       <IconAgentPresetOutlineRegular size={14} className={css.icon} />
--      {text?.name ?? preset}
-+      {name}
-     </span>
-   )
- }
+     // The label is no control, so a tap pins the bubble: touch has no hover to read it by.
+     <Tooltip label={`${text.name}\n${text.description ?? t('headerHint')}`} side="bottom" delayMs={500} maxWidth={300} portal openOnClick>
 diff --git a/packages/client/ui-agent-preset/tests/components.client.spec.tsx b/packages/client/ui-agent-preset/tests/components.client.spec.tsx
-index b4de203e52..36b86d8d39 100644
+index 04c7aab528..d546385669 100644
 --- a/packages/client/ui-agent-preset/tests/components.client.spec.tsx
 +++ b/packages/client/ui-agent-preset/tests/components.client.spec.tsx
-@@ -60,6 +60,7 @@ function renderSeat(
+@@ -59,6 +59,7 @@ function renderSeat(
+   select: () => Promise<string | undefined> = () => Promise.resolve(undefined),
    session?: { id: string; retainInfo: SessionRetainInfo | undefined },
-   enabled = true,
    responsive: ResponsiveHookOptions = {},
 +  renderSlot: (name: string, ownerProps: unknown) => null = () => null,
  ) {
    const store = createSnapshotStore<AgentPresetSeatState>({ ...SEAT_READY, ...state })
-   const developerTools = createSnapshotStore(enabled)
-@@ -81,9 +82,10 @@ function renderSeat(
+   const actions = {
+@@ -78,9 +79,10 @@ function renderSeat(
        ? useSessionRetainInfo
        : <Selected,>(selector: (value: SessionRetainInfo | undefined) => Selected) => selector(session.retainInfo),
      t: translate,
 +    renderSlot,
    } as AgentPresetSeatProps
    render(<AgentPresetSeat {...props} />)
--  return { ...actions, developerTools, store }
-+  return { ...actions, developerTools, store, renderSlot }
+-  return { ...actions, store }
++  return { ...actions, store, renderSlot }
  }
  
  /** One Session summary as the composer chip and the header label read it. */
-@@ -259,6 +261,17 @@ describe('the new-session chip', () => {
+@@ -275,6 +277,17 @@ describe('the new-session chip', () => {
      expect(screen.getByText('mine')).toBeTruthy()
    })
  
 +  it('offers the avatar seat for every menu entry with its preset id', () => {
 +    const renderSlot = vi.fn(() => null)
-+    renderSeat({}, () => Promise.resolve(undefined), undefined, true, {}, renderSlot)
++    renderSeat({}, undefined, undefined, {}, renderSlot)
 +
 +    fireEvent.click(screen.getByRole('button'))
 +
@@ -283,19 +282,20 @@ index b4de203e52..36b86d8d39 100644
 +    expect(renderSlot).toHaveBeenCalledWith('agentPreset.seat.item.avatar', { presetId: 'mine' })
 +  })
 +
-   it('closes the picker immediately when developer tools turn off without changing the staged preset', () => {
-     const actions = renderSeat()
-     fireEvent.click(screen.getByRole('button'))
-@@ -682,6 +695,12 @@ describe('the session-header label', () => {
-     expect(screen.getByTitle(en.headerHint).textContent).toBe('mine')
+   it('falls back to the id when the staged preset published no name', () => {
+     renderSeat({ current: 'mine' })
+ 
+@@ -754,6 +767,13 @@ describe('the session-header label', () => {
+     expect(load).not.toHaveBeenCalled()
    })
  
-+  it('labels a persisted legacy code preset as PTC mode', () => {
++  it('labels a persisted legacy code preset as Agent Mode', async () => {
 +    renderLabel({ blank: false, projectionValues: { agentPreset: 'code' } })
 +
-+    expect(screen.getByTitle(en.headerHint).textContent).toBe(en.presetPtcName)
++    fireEvent.click(await screen.findByText(en.presetAgentName))
++    expect(screen.getByRole('tooltip').textContent).toBe(`${en.presetAgentName}\n${en.presetAgentDescription}`)
 +  })
 +
-   it('shows the id until the roster resolves it', () => {
-     renderLabel({
-       blank: false,
+   it('rejects a late label after the roster starts offering the recorded mode', async () => {
+     const pending = Promise.withResolvers<PresetDisplaySource | null>()
+     const readLabel = vi.fn(() => pending.promise)

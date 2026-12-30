@@ -1,20 +1,5 @@
-diff --git a/apps/cli/README.i18n.yaml b/apps/cli/README.i18n.yaml
-index d415a12e51..2c880e39aa 100644
---- a/apps/cli/README.i18n.yaml
-+++ b/apps/cli/README.i18n.yaml
-@@ -15,8 +15,8 @@
-   en: 410f74c29f15ba9c
-   zh: 7a84ab7a93b9d091
- /deepseek-ai-dsh/optional-overlays:
--  en: bedb55bd3a80599c
--  zh: a381da5cd5db885b
-+  en: 592d65fa2d877fe3
-+  zh: f304cb25c449b3be
- /deepseek-ai-dsh/installed-payload:
-   en: c8f1ae2b3a9a1850
-   zh: 924081b10f6bdc99
 diff --git a/apps/cli/README.md b/apps/cli/README.md
-index e53b59505f..8c4bd17f1e 100644
+index 2fc2487190..08af952bfc 100644
 --- a/apps/cli/README.md
 +++ b/apps/cli/README.md
 @@ -42,7 +42,7 @@ The [CLI behavior reference](reference/README.md) owns exact layer precedence, f
@@ -27,7 +12,7 @@ index e53b59505f..8c4bd17f1e 100644
  ## Installed payload
  
 diff --git a/apps/cli/README.zh.md b/apps/cli/README.zh.md
-index 0c18921050..baa4eba907 100644
+index 0cc0654728..e9f2ab3de8 100644
 --- a/apps/cli/README.zh.md
 +++ b/apps/cli/README.zh.md
 @@ -42,7 +42,7 @@ profile 目录包含一个 `package.json`（记录树外插件依赖，以及 pr
@@ -82,23 +67,8 @@ index 0000000000..04fe85214d
 +
 +- id: ui-schedule
 +  disabled: false
-diff --git a/apps/cli/reference/README.i18n.yaml b/apps/cli/reference/README.i18n.yaml
-index c917d08e40..84c09f0314 100644
---- a/apps/cli/reference/README.i18n.yaml
-+++ b/apps/cli/reference/README.i18n.yaml
-@@ -21,8 +21,8 @@
-   en: 8d2cfff9bab7327f
-   zh: 21515ab6e6798504
- /dsh-cli-behavior-reference/web-profile:
--  en: b9bf517793555b80
--  zh: 3dd96ecaaa6faea3
-+  en: 9202011c3781a0be
-+  zh: 2ee6b54c4024cad1
- /dsh-cli-behavior-reference/shared-deployment-behavior:
-   en: b56e6aef856ca24d
-   zh: 298c9c3d7b53b0c9
 diff --git a/apps/cli/reference/README.md b/apps/cli/reference/README.md
-index 3eb319ceca..e406f2deeb 100644
+index ab0c14d460..81ba2c4d30 100644
 --- a/apps/cli/reference/README.md
 +++ b/apps/cli/reference/README.md
 @@ -102,7 +102,7 @@ Git-hosted plugins that ship sources build during install through their `prepare
@@ -111,7 +81,7 @@ index 3eb319ceca..e406f2deeb 100644
  `--tls-cert <file>` and `--tls-key <file>` make the listener serve HTTPS in place of plain HTTP. They are one setting: both or neither, and each names a file resolved against the process working directory. The certificate file holds the full chain, including intermediates; the key file holds an unencrypted PEM private key. A missing, unreadable, empty, or invalid pair fails startup, which never falls back to HTTP, and a replacement pair takes effect only after a listener reload or a process restart because the carrier reads the files once and nothing obtains, renews, or watches certificates. HTTPS also grants no trust: the browser must trust the certificate and open an authority its names cover, Connection still authenticates each request and checks Host/Origin, and the session cookie is `Secure` because the receiving listener serves HTTPS. The default port stays 3080, and `--public-url` remains an independent advertisement.
  
 diff --git a/apps/cli/reference/README.zh.md b/apps/cli/reference/README.zh.md
-index 4b95e9486c..6e69782ad3 100644
+index e143b9a668..8e25672225 100644
 --- a/apps/cli/reference/README.zh.md
 +++ b/apps/cli/reference/README.zh.md
 @@ -102,7 +102,7 @@ dsh --profile tui

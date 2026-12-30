@@ -153,7 +153,7 @@ index 1f89d9e710..e36f218372 100644
    | 'INVALID_CWD'
    /** A local child cannot start because the working-directory service is absent. */
 diff --git a/packages/subagent/subagent/src/index.ts b/packages/subagent/subagent/src/index.ts
-index c087e80a46..5549e0e8aa 100644
+index eab59fce6f..a732789906 100644
 --- a/packages/subagent/subagent/src/index.ts
 +++ b/packages/subagent/subagent/src/index.ts
 @@ -14,7 +14,7 @@ import type {} from '@deepseek-ai/dsh-attachment'
@@ -260,10 +260,10 @@ index c087e80a46..5549e0e8aa 100644
        { when: request.agentOptions !== undefined, cap: 'agentOptions' },
        { when: request.maxDepth !== undefined, cap: 'depthLimit' },
 diff --git a/packages/subagent/subagent/src/manager.ts b/packages/subagent/subagent/src/manager.ts
-index c6c8d5f09a..629da7b4d5 100644
+index 0f9b2a0356..4dc46dae47 100644
 --- a/packages/subagent/subagent/src/manager.ts
 +++ b/packages/subagent/subagent/src/manager.ts
-@@ -15,7 +15,7 @@ import { FiberState, type Context } from '@deepseek-ai/cordis'
+@@ -15,7 +15,7 @@ import type { Context } from '@deepseek-ai/cordis'
  import type { Agent, AgentHandle, AgentOptions, CreateAgentOptions, ModelSelection } from '@deepseek-ai/dsh-agent'
  import { brandString } from '@deepseek-ai/dsh-brand'
  import { contentHasImage, createUserMessage, errorChain } from '@deepseek-ai/dsh-llm'
@@ -595,7 +595,7 @@ index 7438bec3fb..aa63e653c2 100644
    readonly prompt: ContentBlock[]
    /**
 diff --git a/packages/subagent/subagent/tests/catalog.spec.ts b/packages/subagent/subagent/tests/catalog.spec.ts
-index b2ad5a554f..ee4c6e39bc 100644
+index f6a4255249..d2be80e689 100644
 --- a/packages/subagent/subagent/tests/catalog.spec.ts
 +++ b/packages/subagent/subagent/tests/catalog.spec.ts
 @@ -13,11 +13,13 @@ import {
@@ -660,7 +660,7 @@ index b2ad5a554f..ee4c6e39bc 100644
 +  it('reuses version-7 unnamed checkpoints and folds only the named suffix', async () => {
      const ctx = new Context()
      try {
-       await ctx.plugin(MemorySessionDataService)
+       await ctx.use(MemorySessionDataService)
 @@ -280,7 +306,7 @@ describe('named catalog membership', () => {
          { type: 'subagent/catalog', seq: SessionSeq(4), time: 0,
            data: { version: 3, childId: brandString<SessionId>('auditor'), childCreatedAt: 5, mode: 'external', name: 'auditor' } },
@@ -680,15 +680,15 @@ index b2ad5a554f..ee4c6e39bc 100644
          .toEqual([undefined, undefined, undefined, 'reviewer', 'auditor'])
      } finally {
 diff --git a/packages/subagent/subagent/tests/continuation-presets.spec.ts b/packages/subagent/subagent/tests/continuation-presets.spec.ts
-index 6ee40a8818..c726ea8e45 100644
+index 8899e253d9..b5177a9c2d 100644
 --- a/packages/subagent/subagent/tests/continuation-presets.spec.ts
 +++ b/packages/subagent/subagent/tests/continuation-presets.spec.ts
 @@ -65,7 +65,7 @@ async function setup(
    await mountWorkingDirectoryFixture(ctx)
-   await ctx.plugin(SubagentRuntime)
-   const spawn = await ctx.plugin(SubagentSpawn, { providerName: 'separate' })
--  await ctx.plugin(SubagentFork, { providerName: 'fork' })
-+  const fork = await ctx.plugin(SubagentFork, { providerName: 'fork' })
+   await ctx.use(SubagentRuntime)
+   const spawn = await ctx.use(SubagentSpawn, { providerName: 'separate' })
+-  await ctx.use(SubagentFork, { providerName: 'fork' })
++  const fork = await ctx.use(SubagentFork, { providerName: 'fork' })
    const adapter = new MockAdapter(script)
    ctx.llm.registerAdapter(['mock'], adapter)
    const handle = await ctx.agents.create({
@@ -749,7 +749,7 @@ index 6ee40a8818..c726ea8e45 100644
    })
  
    it('propagates a registry join failure unchanged', async () => {
-@@ -215,6 +217,26 @@ describe('continuable child presets', () => {
+@@ -216,6 +218,26 @@ describe('continuable child presets', () => {
      expect(ctx.tools.getAll(parent).map(tool => tool.name)).toEqual(['reviewing_only'])
    })
  
@@ -776,7 +776,7 @@ index 6ee40a8818..c726ea8e45 100644
    it('restores a nested target with its own preset while its creator remains offline', async () => {
      const { ctx, parent, adapter } = await setup(['hang', textResponse('leaf'), textResponse('continued')])
      parkParent(ctx, parent)
-@@ -290,7 +312,11 @@ describe('continuable child presets', () => {
+@@ -291,7 +313,11 @@ describe('continuable child presets', () => {
      await continueChild(ctx, childId)
      const stored = await settled(ctx, childId)
      expect(stored.meta.agentPreset).toBe(agentPreset)
@@ -790,7 +790,7 @@ index 6ee40a8818..c726ea8e45 100644
      const system = JSON.stringify(adapter.requests[0]?.messages.filter(message => message.role === 'system'))
      expect(system).toContain('Historical child persona.')
 diff --git a/packages/subagent/subagent/tests/continuation.spec.ts b/packages/subagent/subagent/tests/continuation.spec.ts
-index e5af7c3010..d34b0b0916 100644
+index 78e47d5abe..5a05d8c012 100644
 --- a/packages/subagent/subagent/tests/continuation.spec.ts
 +++ b/packages/subagent/subagent/tests/continuation.spec.ts
 @@ -922,7 +922,7 @@ describe('continuable model selection', () => {
@@ -830,7 +830,7 @@ index e5af7c3010..d34b0b0916 100644
          version: SUBAGENT_DESCRIPTOR_VERSION, mode: 'continuable', provider: 'spawn', label: 'child task',
        })
 diff --git a/packages/subagent/subagent/tests/control.spec.ts b/packages/subagent/subagent/tests/control.spec.ts
-index a5ba49fbf5..8a8fda6f71 100644
+index 7751d7a6e9..e3f3940d01 100644
 --- a/packages/subagent/subagent/tests/control.spec.ts
 +++ b/packages/subagent/subagent/tests/control.spec.ts
 @@ -266,6 +266,16 @@ describe('subagent prompt Remote', () => {
@@ -851,7 +851,7 @@ index a5ba49fbf5..8a8fda6f71 100644
      const { ctx, subagents } = await bench({ [PARENT]: { status: 'idle' } })
      const delivery = promptDelivery(ctx)
 diff --git a/packages/subagent/subagent/tests/local-activation.ts b/packages/subagent/subagent/tests/local-activation.ts
-index 6110d78694..c31b7e2632 100644
+index 14ae2c6979..e22b7b76a0 100644
 --- a/packages/subagent/subagent/tests/local-activation.ts
 +++ b/packages/subagent/subagent/tests/local-activation.ts
 @@ -55,7 +55,7 @@ export function startPreparedActivation(
@@ -1041,7 +1041,7 @@ index 0000000000..8009aa3362
 +  })
 +})
 diff --git a/packages/subagent/subagent/tests/sibling-messages.spec.ts b/packages/subagent/subagent/tests/sibling-messages.spec.ts
-index 1515c78e77..73c801d549 100644
+index 96029d9847..31284e5ce1 100644
 --- a/packages/subagent/subagent/tests/sibling-messages.spec.ts
 +++ b/packages/subagent/subagent/tests/sibling-messages.spec.ts
 @@ -141,7 +141,7 @@ describe('subagent sibling messages', () => {

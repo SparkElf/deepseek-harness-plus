@@ -1,5 +1,5 @@
 diff --git a/packages/compaction/compaction-basic/package.json b/packages/compaction/compaction-basic/package.json
-index b8f06aa861..ee56f7363c 100644
+index 0e7101d3cd..ebd1265e7f 100644
 --- a/packages/compaction/compaction-basic/package.json
 +++ b/packages/compaction/compaction-basic/package.json
 @@ -49,6 +49,7 @@
@@ -707,7 +707,7 @@ index d5003fd5f7..53b205ff9d 100644
    return head.type === 'system/message' ? head : undefined
  }
 diff --git a/packages/compaction/compaction-basic/src/summarizer.ts b/packages/compaction/compaction-basic/src/summarizer.ts
-index c8ccfddd7f..1f6d931261 100644
+index 1e8c21cca9..251d5b9eee 100644
 --- a/packages/compaction/compaction-basic/src/summarizer.ts
 +++ b/packages/compaction/compaction-basic/src/summarizer.ts
 @@ -13,7 +13,8 @@ import type {
@@ -720,7 +720,7 @@ index c8ccfddd7f..1f6d931261 100644
  import { fittedOutputCap, inputBudget } from './output-cap.ts'
  
  interface SummaryConfig {
-@@ -283,6 +284,31 @@ export function frameSummary(
+@@ -280,6 +281,31 @@ export function frameSummary(
    ]
  }
  
@@ -1141,7 +1141,7 @@ index a7e4d5a16b..0db650e929 100644
  export type ResolvedRetention =
    | { readonly retainRatio: number; readonly retainTokens?: never }
 diff --git a/packages/compaction/compaction-basic/tests/compaction-basic.spec.ts b/packages/compaction/compaction-basic/tests/compaction-basic.spec.ts
-index 2b0e23dc5c..eb3665ebc9 100644
+index cf3ecefdb1..c24db2900a 100644
 --- a/packages/compaction/compaction-basic/tests/compaction-basic.spec.ts
 +++ b/packages/compaction/compaction-basic/tests/compaction-basic.spec.ts
 @@ -283,6 +283,10 @@ async function oversizedToolResult(ctx: Context, chars = 3_000, withCompactableP
@@ -1200,7 +1200,7 @@ index 2b0e23dc5c..eb3665ebc9 100644
        thresholdRatio: 0.5,
        quoteTokens: 50,
      })
-@@ -3079,6 +3081,7 @@ describe('default one-shot summarizer', () => {
+@@ -3076,6 +3078,7 @@ describe('default one-shot summarizer', () => {
      const owner = {
        session: await createUnpublishedSession(ctx, { id: brandString<SessionId>(`incomplete-${String(options.model)}`) }) as SessionInterface,
        options,
@@ -1208,7 +1208,7 @@ index 2b0e23dc5c..eb3665ebc9 100644
      } as Agent
      await expect(compact.runSummarize(promptInput('history'), owner))
        .rejects.toThrow(/no provider\/model available for summarization/)
-@@ -3187,7 +3190,7 @@ describe('default one-shot summarizer', () => {
+@@ -3184,7 +3187,7 @@ describe('default one-shot summarizer', () => {
        modelPolicies: [{ provider: 'selected', model: 'selected-model', headroomTokens: 0, maxTokens: 77 }],
        ...config,
      })
@@ -1217,7 +1217,7 @@ index 2b0e23dc5c..eb3665ebc9 100644
      harness.ctx.llm.registerAdapter(['selected'], fallback)
      const warnings: string[] = []
      harness.ctx.logger.warn = ((message: string) => void warnings.push(message)) as typeof harness.ctx.logger.warn
-@@ -3349,7 +3352,8 @@ describe('model-switch pressure', () => {
+@@ -3346,7 +3349,8 @@ describe('model-switch pressure', () => {
      ctx.llm.registerAdapter(['small'], new ContextAdapter(1_000))
      ctx.llm.registerAdapter([MODEL], adapter)
      const compact = new BasicCompactionEngine(ctx, {
@@ -1227,7 +1227,7 @@ index 2b0e23dc5c..eb3665ebc9 100644
      })
      return { ctx, adapter, compact }
    }
-@@ -3508,7 +3512,7 @@ describe('model-switch pressure', () => {
+@@ -3505,7 +3509,7 @@ describe('model-switch pressure', () => {
    })
  
    it('rejects a failed summary without committing the destination model', async () => {
@@ -1236,7 +1236,7 @@ index 2b0e23dc5c..eb3665ebc9 100644
        kind: 'error', failure: { code: 'AUTH', message: 'summary credentials expired' },
      })
      const session = await conversation(fixtureCtx, 4)
-@@ -3702,6 +3706,28 @@ describe('automatic listener and loader composition', () => {
+@@ -3699,6 +3703,28 @@ describe('automatic listener and loader composition', () => {
      ])
    })
  
@@ -2033,7 +2033,7 @@ index 0000000000..6680509de3
 +  })
 +})
 diff --git a/packages/compaction/compaction-basic/tests/loader-composition.spec.ts b/packages/compaction/compaction-basic/tests/loader-composition.spec.ts
-index 320a76bdde..b35c81e362 100644
+index e3660adf2b..518f4281d7 100644
 --- a/packages/compaction/compaction-basic/tests/loader-composition.spec.ts
 +++ b/packages/compaction/compaction-basic/tests/loader-composition.spec.ts
 @@ -91,6 +91,10 @@ describe('real Loader composition', () => {

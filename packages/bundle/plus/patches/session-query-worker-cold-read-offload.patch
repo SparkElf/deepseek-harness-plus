@@ -1,5 +1,5 @@
 diff --git a/packages/session/session-persistence-jsonl/README.md b/packages/session/session-persistence-jsonl/README.md
-index f86e2af102..69318f5e37 100644
+index 4e68deec45..86deb6b9de 100644
 --- a/packages/session/session-persistence-jsonl/README.md
 +++ b/packages/session/session-persistence-jsonl/README.md
 @@ -90,13 +90,13 @@ Unloading the backend waits for the consumer unloads it triggers through `sessio
@@ -28,7 +28,7 @@ index f86e2af102..69318f5e37 100644
  | [`src/win32.ts`](src/win32.ts) | Windows write-through publish and directory creation |
  | [`src/deletion.ts`](src/deletion.ts) | Deletion reservations: rename to residue, release, and residue removal |
 diff --git a/packages/session/session-persistence-jsonl/README.zh.md b/packages/session/session-persistence-jsonl/README.zh.md
-index 32f7843c77..1b60240391 100644
+index 3df8029a25..9eb734bc98 100644
 --- a/packages/session/session-persistence-jsonl/README.zh.md
 +++ b/packages/session/session-persistence-jsonl/README.zh.md
 @@ -96,7 +96,7 @@ JSONL fork 创建先等待本进程中的父写者存储其已接受的事件（
@@ -253,7 +253,7 @@ index 9641e24148..9d23fb9186 100644
   * Read one stable source through the shared streaming parser without publishing a generation.
   * @param path - selected source generation path.
 diff --git a/packages/session/session-persistence-jsonl/src/index.ts b/packages/session/session-persistence-jsonl/src/index.ts
-index 06c34e7ba0..4a281dcd65 100644
+index b72a5c9889..460a3b819b 100644
 --- a/packages/session/session-persistence-jsonl/src/index.ts
 +++ b/packages/session/session-persistence-jsonl/src/index.ts
 @@ -16,8 +16,6 @@ import {
@@ -846,7 +846,7 @@ index cc77016c30..b224f9bfa3 100644
 -
 -void verify()
 diff --git a/packages/session/session-persistence-jsonl/tests/built-migration-worker.e2e.ts b/packages/session/session-persistence-jsonl/tests/built-migration-worker.e2e.ts
-index 9b83326846..29dd9e8e83 100644
+index fd42cc0ed9..38cd03f198 100644
 --- a/packages/session/session-persistence-jsonl/tests/built-migration-worker.e2e.ts
 +++ b/packages/session/session-persistence-jsonl/tests/built-migration-worker.e2e.ts
 @@ -65,8 +65,21 @@ describe.skipIf(!built)('built migration verifier (plain node)', () => {
@@ -964,7 +964,7 @@ index b738eccb4e..b8a650aa8b 100644
 +  })
  })
 diff --git a/packages/session/session-persistence-jsonl/tests/jsonl.spec.ts b/packages/session/session-persistence-jsonl/tests/jsonl.spec.ts
-index c89693132b..f3d4139782 100644
+index 61b0321a92..8bfcfc85d8 100644
 --- a/packages/session/session-persistence-jsonl/tests/jsonl.spec.ts
 +++ b/packages/session/session-persistence-jsonl/tests/jsonl.spec.ts
 @@ -458,6 +458,7 @@ describe('JsonlSessionPersistence: format helpers', () => {
@@ -1289,7 +1289,7 @@ index 4840f93348..30b18087ec 100644
  }
  
 diff --git a/packages/session/session-persistence/tests/storage-contract.spec.ts b/packages/session/session-persistence/tests/storage-contract.spec.ts
-index 57c983e7cc..e72259be7b 100644
+index 9e64b80a6d..72c7367f5f 100644
 --- a/packages/session/session-persistence/tests/storage-contract.spec.ts
 +++ b/packages/session/session-persistence/tests/storage-contract.spec.ts
 @@ -25,6 +25,7 @@ import {

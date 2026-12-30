@@ -1,8 +1,8 @@
 diff --git a/packages/schedule/schedule/src/index.ts b/packages/schedule/schedule/src/index.ts
-index 0867eb598d..0927ea09f5 100644
+index e275b585d9..772079bf36 100644
 --- a/packages/schedule/schedule/src/index.ts
 +++ b/packages/schedule/schedule/src/index.ts
-@@ -173,8 +173,8 @@ function activeSessionTasks(domain: Domain<typeof scheduleDomain>, sessionId: Se
+@@ -172,8 +172,8 @@ function activeSessionTasks(domain: Domain<typeof scheduleDomain>, sessionId: Se
   * @returns the destination by kind, with the Agent preset when one is requested.
   */
  function storedCreate(spec: ScheduleSessionCreateSpec | undefined): ScheduleStoredCreate {
@@ -13,7 +13,7 @@ index 0867eb598d..0927ea09f5 100644
    }
    if (spec?.workspaceId !== undefined && spec.cwd !== undefined) {
      throw new ScheduleInputError('invalid_rule', 'target create accepts workspaceId or cwd, not both.')
-@@ -182,7 +182,11 @@ function storedCreate(spec: ScheduleSessionCreateSpec | undefined): ScheduleStor
+@@ -181,7 +181,11 @@ function storedCreate(spec: ScheduleSessionCreateSpec | undefined): ScheduleStor
    let destination: ScheduleDestination = { kind: 'default' }
    if (spec?.workspaceId !== undefined) destination = { kind: 'workspace', workspaceId: spec.workspaceId }
    else if (spec?.cwd !== undefined) destination = { kind: 'directory', cwd: spec.cwd }
@@ -27,10 +27,10 @@ index 0867eb598d..0927ea09f5 100644
  
  /**
 diff --git a/packages/schedule/schedule/src/runtime.ts b/packages/schedule/schedule/src/runtime.ts
-index 68aa8611d7..2c72674dd0 100644
+index 2b78b35490..34de0be291 100644
 --- a/packages/schedule/schedule/src/runtime.ts
 +++ b/packages/schedule/schedule/src/runtime.ts
-@@ -343,6 +343,8 @@ export class ScheduleRuntime {
+@@ -342,6 +342,8 @@ export class ScheduleRuntime {
  
    /**
     * Reconstruct a still-queued last delivery after a Host restart without storing model completion state.
@@ -39,7 +39,7 @@ index 68aa8611d7..2c72674dd0 100644
     * @param task - Task whose last delivered message may still wait in its target inbox.
     * @returns Whether the task holds its slot for that delivery; a woken reminder of a `new` target holds none.
     */
-@@ -351,6 +353,10 @@ export class ScheduleRuntime {
+@@ -350,6 +352,10 @@ export class ScheduleRuntime {
      const receipt = task.lastDelivery
      // The archived-Session gate blocks the turn that a requeued reminder would wake.
      if (receipt === undefined || this.archived(receipt.targetSessionId)) return false
@@ -110,7 +110,7 @@ index 3e5c93609e..227ca7e978 100644
      default: {
        const unreachable: never = destination
 diff --git a/packages/schedule/schedule/tests/management.spec.ts b/packages/schedule/schedule/tests/management.spec.ts
-index 5d4bcb1a12..927439f283 100644
+index 76b8bb67ba..f841786f51 100644
 --- a/packages/schedule/schedule/tests/management.spec.ts
 +++ b/packages/schedule/schedule/tests/management.spec.ts
 @@ -449,6 +449,17 @@ it('retargets any timing kind without converting its authoritative rule', async

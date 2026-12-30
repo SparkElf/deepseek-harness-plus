@@ -1,5 +1,5 @@
 diff --git a/packages/core/agent-loop/package.json b/packages/core/agent-loop/package.json
-index 7a4837bab4..a95ae4f33f 100644
+index 9ae16cc1db..4a38179e02 100644
 --- a/packages/core/agent-loop/package.json
 +++ b/packages/core/agent-loop/package.json
 @@ -33,6 +33,7 @@
@@ -31,7 +31,7 @@ index 7a4837bab4..a95ae4f33f 100644
      "@deepseek-ai/dsh-agent": "workspace:*",
      "@deepseek-ai/dsh-agent-loop-testkit": "workspace:*",
 diff --git a/packages/core/agent-loop/src/index.ts b/packages/core/agent-loop/src/index.ts
-index 278f4da82a..44cc27787e 100644
+index a4452691e3..9cda7621b4 100644
 --- a/packages/core/agent-loop/src/index.ts
 +++ b/packages/core/agent-loop/src/index.ts
 @@ -23,6 +23,7 @@ import type { SessionData } from '@deepseek-ai/dsh-session-data'
@@ -41,8 +41,8 @@ index 278f4da82a..44cc27787e 100644
 +import type {} from '@deepseek-ai/dsh-agent-preset-registry'
  import type { ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
  import { ReactLoopAgent } from './agent.ts'
- import { inboxProjectionDefinition, type InboxProjectionState } from './inbox.ts'
-@@ -379,6 +380,8 @@ export class AgentLoop extends Service {
+ import {
+@@ -374,6 +375,8 @@ export class AgentLoop extends Service {
            assertLive()
            const setupCommit = await raceAbort(setup?.(agent.ctx, agent), abort.signal, id)
            assertLive()
@@ -51,7 +51,7 @@ index 278f4da82a..44cc27787e 100644
            setupCommit?.commit()
            assertLive()
            // The mounted backend routes announced live events into the active
-@@ -406,6 +409,18 @@ export class AgentLoop extends Service {
+@@ -401,6 +404,18 @@ export class AgentLoop extends Service {
      }
    }
  

@@ -41,7 +41,7 @@ variable "DSH_PLUS_VERSION" {
 variable "DSH_SOURCE_REVISION" {
   # Official DSH base revision equal to dshPlus.sourceBase and downstream/upstream.lock.json.
   # The shell build entries read that pin dynamically; this HCL default is the committed fallback.
-  default = "a27af8b2726eccfcbdbffc1c79b5100248bb81bc"
+  default = "c66d0951286d8351e85186dc50d660ae2703ba4c"
 }
 
 variable "DSH_SOURCE_REGISTRY" {

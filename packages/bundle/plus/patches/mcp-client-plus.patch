@@ -102,7 +102,7 @@ index bcd2b1dd77..3cf3cf6abd 100644
  #### Token 影响
  
 diff --git a/packages/mcp/mcp-client/package.json b/packages/mcp/mcp-client/package.json
-index 5baf29d1ba..df95e3e44f 100644
+index 1207567d77..b95d4956aa 100644
 --- a/packages/mcp/mcp-client/package.json
 +++ b/packages/mcp/mcp-client/package.json
 @@ -59,9 +59,11 @@
@@ -185,7 +185,7 @@ index 2268305b1e..1b2e86e9e2 100644
            registrar: status,
          }, disposers, () => isCurrent(record))
 diff --git a/packages/mcp/mcp-client/src/index.ts b/packages/mcp/mcp-client/src/index.ts
-index 5c55e8e5d5..403d63789a 100644
+index 069c1c8c9c..1506e5480f 100644
 --- a/packages/mcp/mcp-client/src/index.ts
 +++ b/packages/mcp/mcp-client/src/index.ts
 @@ -84,6 +84,12 @@ export interface StdioConfig {
@@ -455,7 +455,7 @@ index 0000000000..8f5ba39759
 +  await Promise.all([filtered.dispose(), plain.dispose()])
 +})
 diff --git a/packages/mcp/mcp-client/tests/generation.spec.ts b/packages/mcp/mcp-client/tests/generation.spec.ts
-index de32e3cb05..39b72af205 100644
+index e139de543f..9942542514 100644
 --- a/packages/mcp/mcp-client/tests/generation.spec.ts
 +++ b/packages/mcp/mcp-client/tests/generation.spec.ts
 @@ -23,7 +23,7 @@ vi.mock('../src/transport.ts', () => ({ createTransport: mockTransport }))

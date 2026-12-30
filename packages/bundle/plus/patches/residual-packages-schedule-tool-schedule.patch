@@ -1,5 +1,5 @@
 diff --git a/packages/schedule/tool-schedule/README.md b/packages/schedule/tool-schedule/README.md
-index 30b6082602..9aa138445c 100644
+index 782c982f6f..f2bff58673 100644
 --- a/packages/schedule/tool-schedule/README.md
 +++ b/packages/schedule/tool-schedule/README.md
 @@ -37,7 +37,7 @@ One shared `tool:schedule` system-prompt section, shown while `schedule_create`
@@ -12,7 +12,7 @@ index 30b6082602..9aa138445c 100644
  - `schedule_view(id)` — Read one task by id. An unknown id returns `{ id, code: 'schedule_not_found' }`.
  - `schedule_edit(id, action, ...)` — An `update` changes at least one of `title`, `prompt`, `rrule`, `target`, and `active`; `active: false` pauses the task and `active: true` resumes it. Resume needs a future occurrence; supply a new `rrule` if the old rule is exhausted. With `expectedUpdatedAt`, an update or delete of a task that changed after that read returns `schedule_conflict` and changes nothing. A `delete` accepts no patch field and removes the task with its saved deliveries.
 diff --git a/packages/schedule/tool-schedule/README.zh.md b/packages/schedule/tool-schedule/README.zh.md
-index 0e9bdc5e89..f32f133bce 100644
+index fb16759a23..b0da31f92b 100644
 --- a/packages/schedule/tool-schedule/README.zh.md
 +++ b/packages/schedule/tool-schedule/README.zh.md
 @@ -37,7 +37,7 @@ kind: "package-reference"

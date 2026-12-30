@@ -186,7 +186,7 @@ index d016fd354d..5c825f4e06 100644
  
  `defineTool()`、注册表模式投影和系统提示组装会保留 `deferLoading: true`。该标记请求延迟加载工具定义，并不意味着存在 `tool-addition` 记录；提供方执行语义的限制见 [LLM 包](../../../packages/llm/llm/README.zh.md#known-limitations-and-deferred-work)。
 diff --git a/packages/core/tools/package.json b/packages/core/tools/package.json
-index bfa0f8bd7e..dd5d477301 100644
+index 97292a73ba..8c8f49d5dc 100644
 --- a/packages/core/tools/package.json
 +++ b/packages/core/tools/package.json
 @@ -66,6 +66,7 @@

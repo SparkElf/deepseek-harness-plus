@@ -10,7 +10,7 @@ The Plus distribution replaces twenty official packages with our builds by mappi
 
 That worked for resolution and failed for registration. The client module system resolves a loader entry's declared name and then requires the manifest it finds to declare that same name:
 
-```ts
+```ts ignore-check
 // packages/client/modules
 if (typeof name === 'string' && (expectedPackageName === undefined || name === expectedPackageName)) {
   return { path: candidate, packageName: name }
