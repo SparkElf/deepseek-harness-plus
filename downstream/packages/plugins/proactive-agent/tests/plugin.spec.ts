@@ -66,13 +66,15 @@ function makeHost(settingsValue: { enabled: boolean }, options: { lazyServices?:
   const workspaceMembers = new Map<string, string[]>()
   const pinnedSessionIds: string[] = []
   const registry = {
-    workspaces: [{ path: '/stable/projects', title: 'projects' }] as Array<{ path: string; title: string }>,
-    defaultWorkspace: { path: '/stable/projects' } as { path: string } | undefined,
+    workspaces: [{ defaultEnvironmentId: '/stable/projects', title: 'projects' }] as Array<{ defaultEnvironmentId: string; title: string }>,
+    defaultWorkspace: { defaultEnvironmentId: '/stable/projects' } as { defaultEnvironmentId: string } | undefined,
     archivedSessionIds: [] as string[],
-    list(): Array<{ path: string; title: string }> { return this.workspaces },
+    environments: { mainDirectory: (id: string): string => id },
+    list(): Array<{ defaultEnvironmentId: string; title: string }> { return this.workspaces },
     resolveByPath: vi.fn(async (path: string) => {
-      if (!registry.workspaces.some(workspace => workspace.path === path)) return undefined
+      if (!registry.workspaces.some(workspace => workspace.defaultEnvironmentId === path)) return undefined
       return {
+        defaultEnvironmentId: path,
         attachSession: async (sessionId: string): Promise<void> => {
           const cwd = sessionCwds.get(sessionId)
           if (cwd !== path) throw new Error(`cannot attach session '${sessionId}' to workspace '${path}': its cwd resolves to '${String(cwd)}'`)
@@ -605,8 +607,8 @@ describe('resident session identity and reuse', () => {
     config = { ...config, cwd: '' }
     host.registry.defaultWorkspace = undefined
     host.registry.workspaces = [
-      { path: '/group-chat/rooms/room-1', title: '群聊·房间' },
-      { path: '/registered/launch', title: 'launch' },
+      { defaultEnvironmentId: '/group-chat/rooms/room-1', title: '群聊·房间' },
+      { defaultEnvironmentId: '/registered/launch', title: 'launch' },
     ]
     // process.cwd() is not registered; the first non-room workspace wins.
     await mount()

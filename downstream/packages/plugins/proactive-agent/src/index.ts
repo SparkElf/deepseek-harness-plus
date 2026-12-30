@@ -146,10 +146,14 @@ interface AgentPresetsFace {
 
 /** The workspace registry face that anchors, groups, and pins the resident (guardian precedent). */
 interface WorkspaceRegistryFace {
-  list(): Array<{ readonly path: string; readonly title: string }>
-  readonly defaultWorkspace?: { readonly path: string } | undefined
+  list(): Array<{ readonly defaultEnvironmentId: string; readonly title: string }>
+  readonly defaultWorkspace?: { readonly defaultEnvironmentId: string } | undefined
   readonly archivedSessionIds: readonly string[]
-  resolveByPath(path: string): Promise<{ attachSession(sessionId: string): Promise<void> } | undefined>
+  readonly environments: { mainDirectory(id: string): string }
+  resolveByPath(path: string): Promise<{
+    readonly defaultEnvironmentId: string
+    attachSession(sessionId: string): Promise<void>
+  } | undefined>
   pinSession(sessionId: string): Promise<void>
 }
 
@@ -338,8 +342,19 @@ export function apply(ctx: Context, config: Config): void {
 
   // Group-chat room workspaces are auxiliary sidebar-hidden groups; the resident
   // is never anchored in one (guardian precedent).
-  const isRoomWorkspace = (path: string, title: string): boolean =>
-    path.includes('/group-chat/rooms/') || title.startsWith('群聊·')
+  const workspaceDirectory = (
+    registry: WorkspaceRegistryFace,
+    workspace: { readonly defaultEnvironmentId: string } | undefined,
+  ): string | undefined => {
+    if (workspace === undefined) return undefined
+    try {
+      return registry.environments.mainDirectory(workspace.defaultEnvironmentId)
+    } catch {
+      return undefined
+    }
+  }
+  const isRoomWorkspace = (path: string | undefined, title: string): boolean =>
+    (path?.includes('/group-chat/rooms/') ?? false) || title.startsWith('群聊·')
 
   /**
    * The resident's stable working directory: the durable default workspace,
@@ -355,10 +370,13 @@ export function apply(ctx: Context, config: Config): void {
     const registry = getWorkspaceRegistry()
     if (registry === undefined) return launchDirectory
     const registeredLaunch = await registry.resolveByPath(launchDirectory).catch(() => undefined)
-    const stable = registry.defaultWorkspace?.path ?? registeredLaunch?.path
+    const stable = workspaceDirectory(registry, registry.defaultWorkspace) ?? workspaceDirectory(registry, registeredLaunch)
     if (stable !== undefined) return stable
-    return registry.list().find(workspace => !isRoomWorkspace(workspace.path, workspace.title))?.path
-      ?? launchDirectory
+    for (const workspace of registry.list()) {
+      const path = workspaceDirectory(registry, workspace)
+      if (path !== undefined && !isRoomWorkspace(path, workspace.title)) return path
+    }
+    return launchDirectory
   }
 
   const state = {

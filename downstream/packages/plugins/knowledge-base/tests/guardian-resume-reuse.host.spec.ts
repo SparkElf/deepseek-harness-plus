@@ -55,8 +55,9 @@ const boot = async (usersRoot, { live = false, resumeFails = false } = {}) => {
     // No stable default and the launch dir is unregistered, so the anchor falls
     // to the registry head — which has drifted away from the guardian cwd.
     defaultWorkspace: undefined,
+    environments: { mainDirectory: id => id },
     resolveByPath: async () => undefined,
-    list: () => [{ id: 'ws-drift', path: '/drifted-ws', title: 'Drifted' }],
+    list: () => [{ id: 'ws-drift', defaultEnvironmentId: '/drifted-ws', title: 'Drifted' }],
     pinSession: async () => {},
   }
   const schedule = {
