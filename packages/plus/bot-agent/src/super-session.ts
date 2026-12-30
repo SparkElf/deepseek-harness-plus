@@ -114,11 +114,13 @@ export interface SuperSessionScheduleFace {
 
 /** The workspace registry surface this module uses: default cwd, archive set, pin set, forced archive. */
 export interface SuperSessionRegistryFace {
-  list(): ReadonlyArray<{ readonly path: string; readonly title: string; readonly sessionIds: readonly string[] }>
+  list(): ReadonlyArray<{ readonly defaultEnvironmentId: string; readonly title: string; readonly sessionIds: readonly string[] }>
   /** The durable first-use default workspace, when the deployment initialized one. */
-  readonly defaultWorkspace?: { readonly path: string } | undefined
+  readonly defaultWorkspace?: { readonly defaultEnvironmentId: string } | undefined
+  /** The environment store that maps a Workspace's default environment to its main directory. */
+  readonly environments: { mainDirectory(id: string): string }
   /** Resolve the workspace registered at an exact directory path, when the registry supports it. */
-  resolveByPath?(path: string): Promise<{ readonly path: string } | undefined>
+  resolveByPath?(path: string): Promise<{ readonly defaultEnvironmentId: string } | undefined>
   readonly archivedSessionIds: readonly string[]
   pinSession(sessionId: string): Promise<void>
   /** Archive one session, stopping its running work; only reinitialization and the room-workspace migration call this. */
@@ -242,8 +244,26 @@ export async function setupSuperSession(host: SuperSessionHost): Promise<SuperSe
  * @param title - workspace display title.
  * @returns whether the workspace is a group-chat room.
  */
-function isGroupRoomWorkspace(path: string, title: string): boolean {
-  return path.includes('/group-chat/rooms/') || title.startsWith('群聊·')
+function isGroupRoomWorkspace(path: string | undefined, title: string): boolean {
+  return (path?.includes('/group-chat/rooms/') ?? false) || title.startsWith('群聊·')
+}
+
+/**
+ * Read one Workspace's main directory through its default environment.
+ * @param registry - the live workspace registry face.
+ * @param workspace - a Workspace entity, or undefined when no default exists.
+ * @returns the main directory, or undefined when the environment is unavailable.
+ */
+function workspaceDirectory(
+  registry: SuperSessionRegistryFace,
+  workspace: { readonly defaultEnvironmentId: string } | undefined,
+): string | undefined {
+  if (workspace === undefined) return undefined
+  try {
+    return registry.environments.mainDirectory(workspace.defaultEnvironmentId)
+  } catch {
+    return undefined
+  }
 }
 
 /**
@@ -255,8 +275,10 @@ function isGroupRoomWorkspace(path: string, title: string): boolean {
  * @returns whether a room workspace owns the session.
  */
 function roomOwns(registry: SuperSessionRegistryFace, sessionId: string): boolean {
-  return registry.list().some(workspace =>
-    isGroupRoomWorkspace(workspace.path, workspace.title) && workspace.sessionIds.includes(sessionId))
+  return registry.list().some((workspace) => {
+    const path = workspaceDirectory(registry, workspace)
+    return path !== undefined && isGroupRoomWorkspace(path, workspace.title) && workspace.sessionIds.includes(sessionId)
+  })
 }
 
 /**
@@ -272,10 +294,13 @@ export async function selectSessionCreationCwd(registry: SuperSessionRegistryFac
   const registeredLaunch = registry.resolveByPath === undefined
     ? undefined
     : await registry.resolveByPath(launchDirectory)
-  const stable = registry.defaultWorkspace?.path ?? registeredLaunch?.path
+  const stable = workspaceDirectory(registry, registry.defaultWorkspace) ?? workspaceDirectory(registry, registeredLaunch)
   if (stable !== undefined) return stable
-  return registry.list().find(workspace => !isGroupRoomWorkspace(workspace.path, workspace.title))?.path
-    ?? launchDirectory
+  for (const workspace of registry.list()) {
+    const path = workspaceDirectory(registry, workspace)
+    if (path !== undefined && !isGroupRoomWorkspace(path, workspace.title)) return path
+  }
+  return launchDirectory
 }
 
 /**

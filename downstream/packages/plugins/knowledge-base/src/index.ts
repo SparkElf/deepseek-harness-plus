@@ -8404,28 +8404,44 @@ export function apply(ctx: Context, deploymentConfig: Config): void {
   // activation the workspace registry may not be committed yet, so it is read
   // when the guardian is created/resumed.
   const getGuardianWorkspaceRegistry = () => ctx.get('workspaceRegistry') as {
-    list(): Array<{ readonly id: string; readonly path: string; readonly title: string }>
-    readonly defaultWorkspace?: { readonly path: string } | undefined
+    list(): Array<{ readonly id: string; readonly defaultEnvironmentId: string; readonly title: string }>
+    readonly defaultWorkspace?: { readonly defaultEnvironmentId: string } | undefined
+    readonly environments: { mainDirectory(id: string): string }
     resolveByPath(path: string): Promise<{
       readonly id: string
-      readonly path: string
+      readonly defaultEnvironmentId: string
       attachSession(sessionId: string): Promise<void>
     } | undefined>
     pinSession(sessionId: string): Promise<void>
   } | undefined
   // Group-chat room workspaces are auxiliary sidebar-hidden groups; the guardian
   // is never anchored in one. Mirrors the workspace browser's room recognition.
-  const isGuardianRoomWorkspace = (path: string, title: string): boolean =>
-    path.includes('/group-chat/rooms/') || title.startsWith('群聊·')
+  const guardianWorkspaceDirectory = (
+    registry: NonNullable<ReturnType<typeof getGuardianWorkspaceRegistry>>,
+    workspace: { readonly defaultEnvironmentId: string } | undefined,
+  ): string | undefined => {
+    if (workspace === undefined) return undefined
+    try {
+      return registry.environments.mainDirectory(workspace.defaultEnvironmentId)
+    } catch {
+      return undefined
+    }
+  }
+  const isGuardianRoomWorkspace = (path: string | undefined, title: string): boolean =>
+    (path?.includes('/group-chat/rooms/') ?? false) || title.startsWith('群聊·')
   const resolveGuardianCwd = async (): Promise<string> => {
     const launchDirectory = process.cwd()
     const registry = getGuardianWorkspaceRegistry()
     if (registry === undefined) return launchDirectory
     const registeredLaunch = await registry.resolveByPath(launchDirectory).catch(() => undefined)
-    const stable = registry.defaultWorkspace?.path ?? registeredLaunch?.path
+    const stable = guardianWorkspaceDirectory(registry, registry.defaultWorkspace)
+      ?? guardianWorkspaceDirectory(registry, registeredLaunch)
     if (stable !== undefined) return stable
-    return registry.list().find(workspace => !isGuardianRoomWorkspace(workspace.path, workspace.title))?.path
-      ?? launchDirectory
+    for (const workspace of registry.list()) {
+      const path = guardianWorkspaceDirectory(registry, workspace)
+      if (path !== undefined && !isGuardianRoomWorkspace(path, workspace.title)) return path
+    }
+    return launchDirectory
   }
   const attachGuardianToWorkspace = async (agent: GuardianRuntimeAgent): Promise<void> => {
     const registry = getGuardianWorkspaceRegistry()
