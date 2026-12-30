@@ -178,7 +178,7 @@ async function buildApi(
   if (services.schedule !== undefined) ctx.provide('schedule', services.schedule as never)
   new ConnectionAuthentication(ctx)
   const connection = new HostConnectionService(ctx, [])
-  const fiber = ctx.plugin(SessionLogExport, {
+  const fiber = ctx.use(SessionLogExport, {
     ...services.compressionLevel === undefined
       ? {}
       : { compressionLevel: services.compressionLevel },

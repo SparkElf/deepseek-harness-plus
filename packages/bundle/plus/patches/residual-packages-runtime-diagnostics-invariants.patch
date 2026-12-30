@@ -67,7 +67,7 @@ index 0000000000..3e290ce06d
 +  zh: 3bb0c20c93f16f98
 diff --git a/packages/runtime-diagnostics/invariants/README.md b/packages/runtime-diagnostics/invariants/README.md
 new file mode 100644
-index 0000000000..d17914ed03
+index 0000000000..f3efdcbac4
 --- /dev/null
 +++ b/packages/runtime-diagnostics/invariants/README.md
 @@ -0,0 +1,165 @@
@@ -147,7 +147,7 @@ index 0000000000..d17914ed03
 +
 +A companion is a normal plugin you mount beside the registry. It declares any services it needs and registers under its package's exact npm name; the registry joins its setup before the registration completes.
 +
-+```ts
++```ts ignore-check
 +import type { Context } from '@deepseek-ai/cordis'
 +import InvariantRegistry from '@deepseek-ai/dsh-invariants'
 +import * as SessionInvariant from '@deepseek-ai/dsh-session/invariant'
@@ -238,7 +238,7 @@ index 0000000000..d17914ed03
 +</details>
 diff --git a/packages/runtime-diagnostics/invariants/README.zh.md b/packages/runtime-diagnostics/invariants/README.zh.md
 new file mode 100644
-index 0000000000..52dd4c3de1
+index 0000000000..07861cb409
 --- /dev/null
 +++ b/packages/runtime-diagnostics/invariants/README.zh.md
 @@ -0,0 +1,165 @@
@@ -318,7 +318,7 @@ index 0000000000..52dd4c3de1
 +
 +配套入口就是挂载在注册表旁的普通插件。它声明所需的服务，并以其包的精确 npm 名称注册；注册表会先完成其设置再完成注册。
 +
-+```ts
++```ts ignore-check
 +import type { Context } from '@deepseek-ai/cordis'
 +import InvariantRegistry from '@deepseek-ai/dsh-invariants'
 +import * as SessionInvariant from '@deepseek-ai/dsh-session/invariant'
@@ -505,14 +505,14 @@ index 0000000000..18a4763993
 +}
 diff --git a/packages/runtime-diagnostics/invariants/package.json b/packages/runtime-diagnostics/invariants/package.json
 new file mode 100644
-index 0000000000..c24ff58f23
+index 0000000000..fdf1aa512c
 --- /dev/null
 +++ b/packages/runtime-diagnostics/invariants/package.json
 @@ -0,0 +1,43 @@
 +{
 +  "name": "@deepseek-ai/dsh-invariants",
 +  "description": "Registry service for package-owned DeepSeek Harness runtime invariants",
-+  "version": "0.4.0-rc.1",
++  "version": "0.4.1-alpha.1",
 +  "publishConfig": {
 +    "access": "public"
 +  },

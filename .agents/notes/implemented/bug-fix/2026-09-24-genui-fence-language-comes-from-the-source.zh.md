@@ -22,7 +22,7 @@ Status: implemented
 
 0.11.1 改为从宿主公开的 chat snapshot 恢复围栏语言，而不依赖头部文本。它通过 `uiConversation` 服务绑定会话 target，遍历 assistant step 的 blocks，并按围栏的序号读取代码块自身的 `lang`：
 
-```ts
+```ts ignore-check
 const node = snapshot?.nodes.get(nodeKey)
 if (node?.kind !== 'assistant-step') return undefined
 return sourceFencesOfAssistant(node.data.blocks)[ordinal]?.lang

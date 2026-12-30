@@ -1877,7 +1877,7 @@ index f6e0fbc15f..8635053ea7 100644
  
    it('canonicalizes request and filter ordering in both scopes', () => {
 diff --git a/packages/session-query/session-query-sqlite/tests/sqlite.spec.ts b/packages/session-query/session-query-sqlite/tests/sqlite.spec.ts
-index 6f8ccf98d4..3fc3989dd5 100644
+index 8387eb8697..cabe56f019 100644
 --- a/packages/session-query/session-query-sqlite/tests/sqlite.spec.ts
 +++ b/packages/session-query/session-query-sqlite/tests/sqlite.spec.ts
 @@ -4,7 +4,7 @@ import type { ContextFormed } from '@deepseek-ai/dsh-llm'

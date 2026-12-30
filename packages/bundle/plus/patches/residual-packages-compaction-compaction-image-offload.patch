@@ -118,7 +118,7 @@ index 7a78572202..6d1dfd9140 100644
      return messages
    },
 diff --git a/packages/compaction/compaction-image-offload/tests/projection.spec.ts b/packages/compaction/compaction-image-offload/tests/projection.spec.ts
-index 8ae432cd59..72d03436c1 100644
+index 95475cf8b3..d2b375b3fe 100644
 --- a/packages/compaction/compaction-image-offload/tests/projection.spec.ts
 +++ b/packages/compaction/compaction-image-offload/tests/projection.spec.ts
 @@ -164,4 +164,49 @@ describe('durable image selections', () => {

@@ -10,7 +10,7 @@ Plus 发行版通过在 profile 的 `overrides` 中把每个官方名映射到�
 
 这对**解析**有效，对**注册**无效。client 模块系统先解析 loader entry 声明的名字，然后要求它找到的 manifest 声明**同一个**名字：
 
-```ts
+```ts ignore-check
 // packages/client/modules
 if (typeof name === 'string' && (expectedPackageName === undefined || name === expectedPackageName)) {
   return { path: candidate, packageName: name }

@@ -589,7 +589,7 @@ describe('E2BFileSystem atomic writes and edits', () => {
   it('creates owner-only files and returns metadata after the committed move', async () => {
     const { fs, remote } = await setup()
     const target = await fs.resolve('new.txt')
-    const outcome = await fs.writeText(target, 'one\r\ntwo\rthree', { kind: 'createIfAbsent' })
+    const outcome = await fs.writeText(target, 'one\r\ntwo\rthree', { createMode: 0o600, expected: { kind: 'createIfAbsent' } })
     expect(outcome).toMatchObject({ operation: 'create', before: null, after: 'one\ntwo\rthree' })
     expect(remote.nodes.get('/workspace/new.txt')?.mode).toBe(0o600)
     expect(remote.nodes.get('/workspace/new.txt')?.metadata?.['dsh-version']).toBeDefined()
@@ -607,7 +607,7 @@ describe('E2BFileSystem atomic writes and edits', () => {
     const { fs } = await setup(remote)
     const target = await fs.resolve('file.txt')
     const before = (await fs.stat(target))!.version
-    const outcome = await fs.writeText(target, 'new', { kind: 'replaceIfVersion', version: before })
+    const outcome = await fs.writeText(target, 'new', { createMode: 0o600, expected: { kind: 'replaceIfVersion', version: before } })
     expect(outcome).toMatchObject({ operation: 'update', before: 'old\nline\rlone', after: 'new' })
     expect(remote.nodes.get('/workspace/file.txt')?.mode).toBe(0o640)
     const committed = outcome.version
@@ -620,7 +620,7 @@ describe('E2BFileSystem atomic writes and edits', () => {
     remote.file('/workspace/file.txt', [0xff])
     const { fs } = await setup(remote)
     const target = await fs.resolve('file.txt')
-    await expect(fs.writeText(target, 'valid')).resolves.toMatchObject({ before: null, after: 'valid' })
+    await expect(fs.writeText(target, 'valid', { createMode: 0o600 })).resolves.toMatchObject({ before: null, after: 'valid' })
   })
 
   it('fails an overwrite when reading its text diff basis fails for another reason', async () => {
@@ -629,7 +629,7 @@ describe('E2BFileSystem atomic writes and edits', () => {
     const { fs } = await setup(remote)
     const target = await fs.resolve('file.txt')
     remote.nextReadError = new Error('read transport failed')
-    await expectCode(fs.writeText(target, 'replacement'), 'FS_IO_ERROR')
+    await expectCode(fs.writeText(target, 'replacement', { createMode: 0o600 }), 'FS_IO_ERROR')
     expect(new TextDecoder().decode(remote.nodes.get('/workspace/file.txt')?.data)).toBe('prior')
   })
 
@@ -639,12 +639,12 @@ describe('E2BFileSystem atomic writes and edits', () => {
     const { fs } = await setup(remote)
     const target = await fs.resolve('file.txt')
     const version = (await fs.stat(target))!.version
-    await expectCode(fs.writeText(target, 'blind', { kind: 'createIfAbsent' }), 'FS_NOT_OBSERVED')
+    await expectCode(fs.writeText(target, 'blind', { createMode: 0o600, expected: { kind: 'createIfAbsent' } }), 'FS_NOT_OBSERVED')
     remote.mutate('/workspace/file.txt', 'v2')
-    await expectCode(fs.writeText(target, 'stale', { kind: 'replaceIfVersion', version }), 'FS_STALE_VERSION')
-    await expectCode(fs.writeText(await fs.resolve('missing'), 'stale', { kind: 'replaceIfVersion', version }), 'FS_STALE_VERSION')
+    await expectCode(fs.writeText(target, 'stale', { createMode: 0o600, expected: { kind: 'replaceIfVersion', version } }), 'FS_STALE_VERSION')
+    await expectCode(fs.writeText(await fs.resolve('missing'), 'stale', { createMode: 0o600, expected: { kind: 'replaceIfVersion', version } }), 'FS_STALE_VERSION')
     remote.dir('/workspace/dir')
-    await expectCode(fs.writeText(await fs.resolve('dir'), 'x'), 'FS_NOT_REGULAR_FILE')
+    await expectCode(fs.writeText(await fs.resolve('dir'), 'x', { createMode: 0o600 }), 'FS_NOT_REGULAR_FILE')
   })
 
   it('preserves a competitor created after the guarded-create probe', async () => {
@@ -653,7 +653,7 @@ describe('E2BFileSystem atomic writes and edits', () => {
     const { fs } = await setup(remote)
 
     await expectCode(
-      fs.writeText(await fs.resolve('race.txt'), 'ours', { kind: 'createIfAbsent' }),
+      fs.writeText(await fs.resolve('race.txt'), 'ours', { createMode: 0o600, expected: { kind: 'createIfAbsent' } }),
       'FS_NOT_OBSERVED',
     )
     expect(new TextDecoder().decode(remote.nodes.get('/workspace/race.txt')?.data)).toBe('competitor')
@@ -667,7 +667,7 @@ describe('E2BFileSystem atomic writes and edits', () => {
     const { fs } = await setup(remote)
 
     await expectCode(
-      fs.writeText(await fs.resolve('race-dir'), 'ours', { kind: 'createIfAbsent' }),
+      fs.writeText(await fs.resolve('race-dir'), 'ours', { createMode: 0o600, expected: { kind: 'createIfAbsent' } }),
       'FS_NOT_OBSERVED',
     )
     expect(remote.nodes.get('/workspace/race-dir')?.type).toBe(FileType.DIR)
@@ -682,7 +682,7 @@ describe('E2BFileSystem atomic writes and edits', () => {
     const { fs } = await setup(remote)
 
     await expectCode(
-      fs.writeText(await fs.resolve('invalid.txt'), 'ours', { kind: 'createIfAbsent' }),
+      fs.writeText(await fs.resolve('invalid.txt'), 'ours', { createMode: 0o600, expected: { kind: 'createIfAbsent' } }),
       'FS_IO_ERROR',
     )
     expect(remote.nodes.has('/workspace/invalid.txt')).toBe(false)
@@ -694,7 +694,7 @@ describe('E2BFileSystem atomic writes and edits', () => {
     const controller = new AbortController()
     remote.abortAfterRename = controller
     const { fs } = await setup(remote)
-    await expect(fs.writeText(await fs.resolve('committed'), 'yes', undefined, controller.signal))
+    await expect(fs.writeText(await fs.resolve('committed'), 'yes', { createMode: 0o600 }, controller.signal))
       .resolves.toMatchObject({ operation: 'create' })
     expect(controller.signal.aborted).toBe(true)
   })
@@ -707,7 +707,7 @@ describe('E2BFileSystem atomic writes and edits', () => {
     await expect(fs.writeText(
       await fs.resolve('committed-create'),
       'yes',
-      { kind: 'createIfAbsent' },
+      { createMode: 0o600, expected: { kind: 'createIfAbsent' } },
       controller.signal,
     )).resolves.toMatchObject({ operation: 'create' })
     expect(controller.signal.aborted).toBe(true)
@@ -717,7 +717,7 @@ describe('E2BFileSystem atomic writes and edits', () => {
     const remote = new FakeRemote()
     remote.nextRemoveError = new Error('empty staging cleanup failed')
     const { fs } = await setup(remote)
-    await expect(fs.writeText(await fs.resolve('committed'), 'yes'))
+    await expect(fs.writeText(await fs.resolve('committed'), 'yes', { createMode: 0o600 }))
       .resolves.toMatchObject({ operation: 'create' })
     expect(new TextDecoder().decode(remote.nodes.get('/workspace/committed')?.data)).toBe('yes')
   })
@@ -727,7 +727,7 @@ describe('E2BFileSystem atomic writes and edits', () => {
     const getInfo = vi.spyOn(remote.sandbox.files, 'getInfo')
     const { fs } = await setup(remote)
 
-    await expect(fs.writeText(await fs.resolve('committed'), 'yes'))
+    await expect(fs.writeText(await fs.resolve('committed'), 'yes', { createMode: 0o600 }))
       .resolves.toMatchObject({ operation: 'create' })
     expect(getInfo).toHaveBeenCalledTimes(1)
     expect(remote.renames).toHaveLength(1)
@@ -738,18 +738,18 @@ describe('E2BFileSystem atomic writes and edits', () => {
     const { fs } = await setup(remote)
     const commandTarget = await fs.resolve('command')
     remote.nextCommandError = commandError(1, 'chmod failed')
-    await expectCode(fs.writeText(commandTarget, 'x'), 'FS_IO_ERROR')
+    await expectCode(fs.writeText(commandTarget, 'x', { createMode: 0o600 }), 'FS_IO_ERROR')
     expect(remote.removals).toHaveLength(1)
 
     remote.nextRenameError = new Error('permission denied')
-    await expectCode(fs.writeText(await fs.resolve('permission'), 'x'), 'FS_PERMISSION_DENIED')
+    await expectCode(fs.writeText(await fs.resolve('permission'), 'x', { createMode: 0o600 }), 'FS_PERMISSION_DENIED')
     remote.nextRemoveError = new Error('cleanup also failed')
     remote.nextRenameError = new DOMException('aborted', 'AbortError')
-    await expectCode(fs.writeText(await fs.resolve('abort'), 'x'), 'FS_ABORTED')
+    await expectCode(fs.writeText(await fs.resolve('abort'), 'x', { createMode: 0o600 }), 'FS_ABORTED')
 
     const removalsBeforeCollision = remote.removals.length
     remote.nextMakeDirResult = false
-    await expectCode(fs.writeText(await fs.resolve('collision'), 'x'), 'FS_IO_ERROR')
+    await expectCode(fs.writeText(await fs.resolve('collision'), 'x', { createMode: 0o600 }), 'FS_IO_ERROR')
     expect(remote.removals).toHaveLength(removalsBeforeCollision)
   })
 
@@ -791,7 +791,7 @@ describe('E2BFileSystem atomic writes and edits', () => {
     const target = await fs.resolve('file.txt')
     const version = (await fs.stat(target))!.version
     const results = await Promise.allSettled([
-      fs.writeText(target, 'one', { kind: 'replaceIfVersion', version }),
+      fs.writeText(target, 'one', { createMode: 0o600, expected: { kind: 'replaceIfVersion', version } }),
       fs.editText(target, { oldString: 'base', newString: 'two', replaceAll: false }, { version }),
     ])
     expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1)

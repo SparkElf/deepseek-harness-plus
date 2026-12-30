@@ -462,14 +462,14 @@ index 0000000000..5afbae5a2a
 +}
 diff --git a/packages/web/web-search-exa/package.json b/packages/web/web-search-exa/package.json
 new file mode 100644
-index 0000000000..91cae4cee1
+index 0000000000..ecf51f9e4a
 --- /dev/null
 +++ b/packages/web/web-search-exa/package.json
 @@ -0,0 +1,48 @@
 +{
 +  "name": "@deepseek-ai/dsh-web-search-exa",
 +  "description": "Exa-backed search provider for the DeepSeek Harness web capability seam (ctx.web)",
-+  "version": "0.4.0-rc.1",
++  "version": "0.4.1-alpha.1",
 +  "publishConfig": {
 +    "access": "public"
 +  },

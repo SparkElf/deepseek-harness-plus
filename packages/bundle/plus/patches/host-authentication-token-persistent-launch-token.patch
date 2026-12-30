@@ -315,7 +315,7 @@ index 653897e70b..a66211eda0 100644
 +  })
  })
 diff --git a/packages/host/authentication-token/tests/loader.host.spec.ts b/packages/host/authentication-token/tests/loader.host.spec.ts
-index d4a3e3328e..1e5108e9a3 100644
+index 1bf3207788..d0f67262c1 100644
 --- a/packages/host/authentication-token/tests/loader.host.spec.ts
 +++ b/packages/host/authentication-token/tests/loader.host.spec.ts
 @@ -13,7 +13,7 @@ import Include from '@deepseek-ai/cordis-plugin-include'

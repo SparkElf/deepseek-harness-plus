@@ -1,5 +1,5 @@
 diff --git a/packages/extensions/cordis-client-runner/src/client/api-catalog.ts b/packages/extensions/cordis-client-runner/src/client/api-catalog.ts
-index 6c0194ceef..6411b3fadb 100644
+index b92bb5b160..c4e793fc8b 100644
 --- a/packages/extensions/cordis-client-runner/src/client/api-catalog.ts
 +++ b/packages/extensions/cordis-client-runner/src/client/api-catalog.ts
 @@ -341,7 +341,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
@@ -22,7 +22,7 @@ index 6c0194ceef..6411b3fadb 100644
          parameters: [{ name: 'workspaceId', description: 'target Workspace.' }, { name: 'options', description: 'choices for the created or reused Session.' }],
          returns: 'a Session already addressable through the Session Controller.',
        },
-@@ -681,7 +681,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
+@@ -690,7 +690,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
    },
    {
      name: 'ISessions',
@@ -31,7 +31,7 @@ index 6c0194ceef..6411b3fadb 100644
    },
    {
      name: 'KeyedHooksSources',
-@@ -1053,7 +1053,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
+@@ -1062,7 +1062,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
    },
    {
      name: 'StartSessionOptions',

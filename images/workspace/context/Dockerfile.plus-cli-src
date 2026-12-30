@@ -13,7 +13,7 @@ FROM ${BASE_IMAGE} AS source-deps
 # equal to dshPlus.sourceBase. These ARGs record that pin; the build entry resolves the revision
 # dynamically from the distribution manifest and passes it as a build-arg.
 ARG DSH_SOURCE_REPOSITORY=https://github.com/SparkElf/deepseek-harness-plus.git
-ARG DSH_SOURCE_REVISION=a27af8b2726eccfcbdbffc1c79b5100248bb81bc
+ARG DSH_SOURCE_REVISION=c66d0951286d8351e85186dc50d660ae2703ba4c
 ARG DSH_PLUS_VERSION=0.2.9-alpha.293
 ARG DSH_PNPM_VERSION=11.28.5
 ARG DSH_SOURCE_REGISTRY=https://registry.npmmirror.com

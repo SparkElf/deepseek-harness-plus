@@ -18,6 +18,7 @@ import type {
   FsPathInfo,
   FsTarget,
   FsWriteIntent,
+  FsWriteOptions,
   FsWriteOutcome,
 } from '@deepseek-ai/dsh-fs'
 import { applyHunks } from '@deepseek-ai/dsh-fs-patch'
@@ -426,9 +427,10 @@ export class E2BFileSystem extends FileSystem {
   override async writeText(
     target: FsTarget,
     content: string,
-    expected?: FsWriteIntent,
+    options: FsWriteOptions,
     signal?: AbortSignal,
   ): Promise<FsWriteOutcome> {
+    const expected = options.expected
     return this.withLock(String(target.targetKey), async () => {
       const existing = await this.probe(String(target.targetKey), target.displayPath, signal)
       if (existing !== undefined && entryType(existing) !== 'file') {
@@ -442,6 +444,7 @@ export class E2BFileSystem extends FileSystem {
         existing,
         expected?.kind === 'createIfAbsent',
         signal,
+        existing === undefined ? options.createMode : undefined,
       )
       return {
         operation: existing === undefined ? 'create' : 'update',

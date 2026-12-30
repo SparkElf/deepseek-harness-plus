@@ -1,5 +1,5 @@
 diff --git a/packages/boot/app-boot/README.md b/packages/boot/app-boot/README.md
-index dd10b81455..108f97b389 100644
+index ecfab4c5e5..18db6d5cd1 100644
 --- a/packages/boot/app-boot/README.md
 +++ b/packages/boot/app-boot/README.md
 @@ -88,7 +88,7 @@ The projector preserves native omission behavior by checking literal defaults ag
@@ -12,7 +12,7 @@ index dd10b81455..108f97b389 100644
  The profile templates, installation-owned profile tuples, and retired bundle list that app-boot applies live in [`@deepseek-ai/dsh-official-bundles`](../../util/official-bundles/README.md), together with the installation's default, optional, and on-demand bundle lists.
  
 diff --git a/packages/boot/app-boot/README.zh.md b/packages/boot/app-boot/README.zh.md
-index d2bd4026f5..eca2d4fd69 100644
+index 5a2d6a8e7d..a07e44b81c 100644
 --- a/packages/boot/app-boot/README.zh.md
 +++ b/packages/boot/app-boot/README.zh.md
 @@ -88,7 +88,7 @@ profile 导入插件前，DSH 会将其声明的 DSH 版本要求与 `getDshRunt

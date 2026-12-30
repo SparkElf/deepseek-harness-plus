@@ -469,14 +469,14 @@ index 0000000000..408bb60f95
 +}
 diff --git a/packages/e2b/e2b/package.json b/packages/e2b/e2b/package.json
 new file mode 100644
-index 0000000000..25d0500379
+index 0000000000..a4137cf6dc
 --- /dev/null
 +++ b/packages/e2b/e2b/package.json
 @@ -0,0 +1,62 @@
 +{
 +  "name": "@deepseek-ai/dsh-e2b",
 +  "description": "Shared E2B sandbox lifecycle for DeepSeek Harness provider adapters",
-+  "version": "0.4.0-rc.1",
++  "version": "0.4.1-alpha.1",
 +  "publishConfig": {
 +    "access": "public"
 +  },
@@ -1287,7 +1287,7 @@ index 0000000000..0bbaca9aa7
 +})
 diff --git a/packages/e2b/e2b/tests/fixtures/composition/bin.ts b/packages/e2b/e2b/tests/fixtures/composition/bin.ts
 new file mode 100644
-index 0000000000..934240a32f
+index 0000000000..6e5dde3f42
 --- /dev/null
 +++ b/packages/e2b/e2b/tests/fixtures/composition/bin.ts
 @@ -0,0 +1,206 @@
@@ -1333,7 +1333,7 @@ index 0000000000..934240a32f
 +try {
 +  const sandbox = await ctx.e2b.getSandbox()
 +  const fromFs = await ctx.fs.resolve('from-fs.txt')
-+  const written = await ctx.fs.writeText(fromFs, 'written-by-fs\n', { kind: 'createIfAbsent' })
++  const written = await ctx.fs.writeText(fromFs, 'written-by-fs\n', { createMode: 0o600, expected: { kind: 'createIfAbsent' } })
 +  const observed = await ctx.fs.stat(fromFs)
 +  if (observed?.version !== written.version) {
 +    throw new Error(`E2B rename did not preserve version metadata: ${JSON.stringify({ written, observed })}`)
@@ -1418,9 +1418,9 @@ index 0000000000..934240a32f
 +
 +  const lspFixture = await readFile(new URL('./fixture-lsp.mjs', import.meta.url), 'utf8')
 +  const remoteLspFixture = await ctx.fs.resolve('fixture-lsp.mjs')
-+  await ctx.fs.writeText(remoteLspFixture, lspFixture, { kind: 'createIfAbsent' })
++  await ctx.fs.writeText(remoteLspFixture, lspFixture, { createMode: 0o600, expected: { kind: 'createIfAbsent' } })
 +  const remoteSource = await ctx.fs.resolve('multibyte # file.ts')
-+  await ctx.fs.writeText(remoteSource, 'const café = "你好"\nconsole.log(café)\n', { kind: 'createIfAbsent' })
++  await ctx.fs.writeText(remoteSource, 'const café = "你好"\nconsole.log(café)\n', { createMode: 0o600, expected: { kind: 'createIfAbsent' } })
 +  const hover = await ctx.lsp.query({
 +    operation: 'hover',
 +    filePath: 'multibyte # file.ts',

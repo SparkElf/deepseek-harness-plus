@@ -1,5 +1,5 @@
 diff --git a/packages/session/session-log-deepseek/src/index.ts b/packages/session/session-log-deepseek/src/index.ts
-index d47ed11d62..2690f0488b 100644
+index 074dd2813c..9cd88c643f 100644
 --- a/packages/session/session-log-deepseek/src/index.ts
 +++ b/packages/session/session-log-deepseek/src/index.ts
 @@ -98,6 +98,7 @@ function wireHeader(session: Session): DeepSeekSessionLogWireHeader {

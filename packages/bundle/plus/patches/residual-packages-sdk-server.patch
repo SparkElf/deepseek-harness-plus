@@ -1,20 +1,5 @@
-diff --git a/packages/sdk/server/README.i18n.yaml b/packages/sdk/server/README.i18n.yaml
-index bc63ace03e..b6058e3d2d 100644
---- a/packages/sdk/server/README.i18n.yaml
-+++ b/packages/sdk/server/README.i18n.yaml
-@@ -15,8 +15,8 @@
-   en: d152484eb41ac6b4
-   zh: 09388d293f9be9cb
- /deepseek-ai-dsh-sdk-jsonrpc-server/use-this-package:
--  en: 0f43c906d1e08c51
--  zh: e7db4a862e8c9f5e
-+  en: 87ec8fa64dfae90e
-+  zh: 189f7c8e4c4139a9
- /deepseek-ai-dsh-sdk-jsonrpc-server/use-this-package/wiring:
-   en: 47a33e9397e36e15
-   zh: e6d173820f9ea6e5
 diff --git a/packages/sdk/server/README.md b/packages/sdk/server/README.md
-index cde275de45..06fefe8ac1 100644
+index 755d784df9..1939b45690 100644
 --- a/packages/sdk/server/README.md
 +++ b/packages/sdk/server/README.md
 @@ -27,7 +27,7 @@ English | [中文](README.zh.md)
@@ -27,7 +12,7 @@ index cde275de45..06fefe8ac1 100644
  `session/resume` accepts a persisted `{ sessionId }` after initialization and returns `{}` once its Agent is ready. It loads history through `agents.resume()`, repairs an interrupted final turn, and preserves the stored origin and effective directory while recording the initialized model route as the Session selection. An omitted effort preserves an explicit saved effort only for that same route. It sends no new input. Subagent sessions reject before loading or repairing history; resume their root session instead. Missing, unreadable, incompatible, or occupied sessions reject without creating a replacement. Prompts for an identity currently being restored wait for that restoration; shutdown drains pending restoration and releases its Agent. Historical events are retained in the log rather than streamed again as new notifications. A model selection recorded during resume emits a new `session.event` notification before the resume response.
  
 diff --git a/packages/sdk/server/README.zh.md b/packages/sdk/server/README.zh.md
-index 382ea15897..d854615f34 100644
+index 392e9c3ef0..23c1dd35e7 100644
 --- a/packages/sdk/server/README.zh.md
 +++ b/packages/sdk/server/README.zh.md
 @@ -27,7 +27,7 @@ kind: "package-reference"
@@ -69,7 +54,7 @@ index 66d9faf2ce..634f5b60a5 100644
      runtime: observeRuntime(ctx, rootFiber, processEvents, input),
    })
 diff --git a/packages/sdk/server/src/server.ts b/packages/sdk/server/src/server.ts
-index 7165a6fdbe..d63315e8ea 100644
+index 7d1628b717..14a5eae9a9 100644
 --- a/packages/sdk/server/src/server.ts
 +++ b/packages/sdk/server/src/server.ts
 @@ -125,6 +125,8 @@ function promptTimeZone(requested: string | undefined): string | undefined {

@@ -1,8 +1,8 @@
 diff --git a/packages/account/README.zh.md b/packages/account/README.zh.md
-index d0618e4761..a1497154bb 100644
+index 21516bdc22..d50c375ccc 100644
 --- a/packages/account/README.zh.md
 +++ b/packages/account/README.zh.md
-@@ -39,7 +39,7 @@ kind: "package-group"
+@@ -40,7 +40,7 @@ kind: "package-group"
  
  - [账号子系统参考](../../docs/subsystems/account.zh.md)——登录状态、请求凭据、Platform 会话投影与生成的 Cordis 接口面。
  - [凭据子系统参考](../../docs/subsystems/credentials.zh.md)——保存授权的凭据记录。

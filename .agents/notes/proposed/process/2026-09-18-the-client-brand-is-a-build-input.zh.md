@@ -30,7 +30,7 @@ scripts/build.ts
 
 **没有它，品牌插件会静默失效。** `packages/client/ui-brand-official/src/client/index.ts` 开头是：
 
-```ts
+```ts ignore-check
 if (process.env.DSH_CLIENT_BUILD_PROFILE !== 'official') return
 ```
 

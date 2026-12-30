@@ -102,7 +102,7 @@ index 8ccdbb6212..4406ea198d 100644
  #### Token 影响
  
 diff --git a/packages/experimental/computer-use-cua-driver-mcp/src/index.ts b/packages/experimental/computer-use-cua-driver-mcp/src/index.ts
-index 54b6cf3369..2bef9317f5 100644
+index d818ad8986..d7a3cefb76 100644
 --- a/packages/experimental/computer-use-cua-driver-mcp/src/index.ts
 +++ b/packages/experimental/computer-use-cua-driver-mcp/src/index.ts
 @@ -25,8 +25,25 @@ export interface Config {
@@ -159,7 +159,7 @@ index 54b6cf3369..2bef9317f5 100644
      serverName: 'cua-driver-mcp',
      failOnStartupError: true,
 diff --git a/packages/experimental/computer-use-cua-driver-mcp/tests/composition.spec.ts b/packages/experimental/computer-use-cua-driver-mcp/tests/composition.spec.ts
-index 066561d932..4f71639f50 100644
+index f3470bdf07..1c7b1dc463 100644
 --- a/packages/experimental/computer-use-cua-driver-mcp/tests/composition.spec.ts
 +++ b/packages/experimental/computer-use-cua-driver-mcp/tests/composition.spec.ts
 @@ -60,7 +60,10 @@ class ScreenshotModel extends LlmAdapter {
@@ -259,7 +259,7 @@ index 571b2c5bd2..ef9951c39b 100644
      default:
        throw new Error(`Unexpected fixture method ${request.method}`)
 diff --git a/packages/experimental/computer-use-cua-driver-mcp/tests/lifecycle.spec.ts b/packages/experimental/computer-use-cua-driver-mcp/tests/lifecycle.spec.ts
-index 3c3137120b..6f3627264e 100644
+index 7db637f864..d90ab14e61 100644
 --- a/packages/experimental/computer-use-cua-driver-mcp/tests/lifecycle.spec.ts
 +++ b/packages/experimental/computer-use-cua-driver-mcp/tests/lifecycle.spec.ts
 @@ -70,7 +70,7 @@ describe('installed Cua Driver ownership', () => {
@@ -275,8 +275,8 @@ index 3c3137120b..6f3627264e 100644
        await closing
      }
      expect(ctx.computerUse.providerName).toBeUndefined()
--    const replacement = await ctx.plugin(Provider, { command: '/configured/driver', args: ['mcp', '--verbose'], toolCallTimeoutMs: 1234, reconnect: { enabled: false } })
-+    const replacement = await ctx.plugin(Provider, {
+-    const replacement = await ctx.use(Provider, { command: '/configured/driver', args: ['mcp', '--verbose'], toolCallTimeoutMs: 1234, reconnect: { enabled: false } })
++    const replacement = await ctx.use(Provider, {
 +      command: '/configured/driver', args: ['mcp', '--verbose'], toolCallTimeoutMs: 1234,
 +      toolLoading: 'on-demand', catalogDescriptionMaxLength: 80, reconnect: { enabled: false }, excludeTools: [],
 +    })
@@ -299,6 +299,6 @@ index 3c3137120b..6f3627264e 100644
 +      { catalogDescriptionMaxLength: 3 },
 +      { catalogDescriptionMaxLength: 1.5 },
 +    ]) {
-       await expect(ctx.plugin(Provider, config)).rejects.toThrow()
+       await expect(ctx.use(Provider, config)).rejects.toThrow()
      }
      expect(fake.start).not.toHaveBeenCalled()

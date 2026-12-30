@@ -1,8 +1,8 @@
 diff --git a/packages/util/file-operations/src/index.ts b/packages/util/file-operations/src/index.ts
-index b64c678281..bd0db425dc 100644
+index 5911a4cdc0..ce1225fcae 100644
 --- a/packages/util/file-operations/src/index.ts
 +++ b/packages/util/file-operations/src/index.ts
-@@ -264,6 +264,11 @@ export async function fileOperation(
+@@ -268,6 +268,11 @@ export async function fileOperation(
  
    const versionOf = (info: BigIntStats): string => `${info.dev}:${info.ino}:${info.size}:${info.mtimeNs}:${info.ctimeNs}`
    /** The entry type one metadata read reports, most specific classification first. */
@@ -14,7 +14,7 @@ index b64c678281..bd0db425dc 100644
    const typeOfEntry = (info: BigIntStats): FileOperationInfo['type'] => {
      if (info.isSymbolicLink()) return 'symlink'
      if (info.isFile()) return 'file'
-@@ -274,7 +279,7 @@ export async function fileOperation(
+@@ -278,7 +283,7 @@ export async function fileOperation(
      version: versionOf(info),
      type: typeOfEntry(info),
      size: Number(info.size),
@@ -23,44 +23,17 @@ index b64c678281..bd0db425dc 100644
    })
    // Absent (ENOENT, or ENOTDIR for a file-valued parent segment) is null; another failure is a metadata fault.
    const probe = async (path: string, follow = true): Promise<BigIntStats | null> => {
-@@ -779,7 +784,7 @@ export async function fileOperation(
-       const before = existing !== null && typeof content === 'string' && Buffer.byteLength(content, 'utf8') < basisMaxBytes
-         ? await basis(path, basisMaxBytes)
-         : null
--      await publish(path, display, content, existing === null ? undefined : Number(existing.mode & 0o777n), {
-+      await publish(path, display, content, existing === null ? undefined : modeBits(existing.mode), {
-         createIfAbsent: expected?.kind === 'createIfAbsent',
-       })
-       return result('write', { operation: existing === null ? 'create' : 'update', version: await versionAfter(path), before })
-@@ -792,7 +797,7 @@ export async function fileOperation(
-       const { content: before, crlf } = await readForEdit(path, display)
-       const after = literalEdit(before, edit, display)
-       if (!fits(before.length + after.length)) throw tooLarge('edit', display)
--      await publish(path, display, restore(after, crlf), Number(existing.mode & 0o777n))
-+      await publish(path, display, restore(after, crlf), modeBits(existing.mode))
-       return result('edit', { version: await versionAfter(path), before, after })
-     }
-     case 'load': {
-@@ -805,7 +810,7 @@ export async function fileOperation(
-     case 'store': {
-       const { path, display, verb, content, crlf, version } = request
-       const existing = await requireFile(path, display, verb, version)
--      await publish(path, display, restore(content, crlf), Number(existing.mode & 0o777n))
-+      await publish(path, display, restore(content, crlf), modeBits(existing.mode))
-       return result('store', { version: await versionAfter(path) })
-     }
-     case 'delete': {
-@@ -831,7 +836,7 @@ export async function fileOperation(
-       await hooks.inspectBeforeMutation?.(source)
-       checkAborted('move')
-       // After this checkpoint both effects complete and are reported, even if cancellation arrives.
--      await publish(destination, destinationDisplay, stored, Number(sourceInfo.mode & 0o777n), {
-+      await publish(destination, destinationDisplay, stored, modeBits(sourceInfo.mode), {
-         createIfAbsent: expected?.kind === 'createIfAbsent', existingDestination: existing !== null, cancellable: false,
-       })
-       const operation = existing === null ? 'create' : 'update'
+@@ -529,7 +534,7 @@ export async function fileOperation(
+         finalMode = (await handle.stat()).mode & publication.createMode
+       } else {
+         handle = await fs.open(tempPath, 'wx', 0o600)
+-        if (publication.kind !== 'create') finalMode = Number(publication.preserveFrom.mode & 0o777n)
++        if (publication.kind !== 'create') finalMode = modeBits(publication.preserveFrom.mode)
+       }
+       await handle.chmod(0o600)
+       if (platform === 'win32' && existingDestination) await hooks.copyFileDacl?.(path, tempPath)
 diff --git a/packages/util/file-operations/tests/file-operations.spec.ts b/packages/util/file-operations/tests/file-operations.spec.ts
-index c7f33361cf..555c3fa49b 100644
+index abdbab6615..eba34fe392 100644
 --- a/packages/util/file-operations/tests/file-operations.spec.ts
 +++ b/packages/util/file-operations/tests/file-operations.spec.ts
 @@ -48,6 +48,27 @@ describe('fileOperation', () => {

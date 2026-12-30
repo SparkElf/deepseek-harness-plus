@@ -1,8 +1,8 @@
 diff --git a/packages/client/tsdown.client.ts b/packages/client/tsdown.client.ts
-index ba42b8a583..bfb88051bb 100644
+index a53fc5951b..427ba64ca1 100644
 --- a/packages/client/tsdown.client.ts
 +++ b/packages/client/tsdown.client.ts
-@@ -372,6 +372,12 @@ function staticLinkedConfig(
+@@ -373,6 +373,12 @@ function staticLinkedConfig(
          handler(source: string, importer: string | undefined) {
            // An entry arrives without an importer and must stay internal.
            if (importer === undefined) return null
@@ -15,7 +15,7 @@ index ba42b8a583..bfb88051bb 100644
            return isBareSpecifier(source) ? { id: source, external: true } : null
          },
        },
-@@ -1304,7 +1310,12 @@ function clientConfig(
+@@ -1318,7 +1324,12 @@ function clientConfig(
    // A provided id is bundled into the chunk of the file that re-exports it; every other request keeps its rule.
    const providedIds = new Set(provided?.map(module => module.id))
    const isRequested = (specifier: string): boolean =>
@@ -29,7 +29,7 @@ index ba42b8a583..bfb88051bb 100644
    const isolation = clientInputIsolation(id)
    const assets = packageAssets(manifest, packageDir)
    const styles = new Map<string, CompiledClientStyle>()
-@@ -1398,6 +1409,32 @@ function clientConfig(
+@@ -1412,6 +1423,32 @@ function clientConfig(
        'import.meta.env': JSON.stringify({ MODE: process.env.NODE_ENV ?? 'production' }),
      },
      plugins: [{

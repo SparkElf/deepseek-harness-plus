@@ -1,5 +1,5 @@
 diff --git a/packages/api/session-controller/src/commands.ts b/packages/api/session-controller/src/commands.ts
-index 50f8181ff0..a0a42cb43d 100644
+index 92b2eed040..19e13b6710 100644
 --- a/packages/api/session-controller/src/commands.ts
 +++ b/packages/api/session-controller/src/commands.ts
 @@ -94,6 +94,9 @@ export type ForkPlanner = (source: SessionObservation) => ForkPlan | Promise<For
@@ -74,8 +74,8 @@ index 50f8181ff0..a0a42cb43d 100644
          },
        })
        await agents.createFromData(child, {
-@@ -379,20 +414,24 @@ export class SessionCommandController {
-     const admit = async (): Promise<SessionPromptValue> => {
+@@ -380,20 +415,24 @@ export class SessionCommandController {
+       let admitted = false
        try {
          if (this.hasPromptRequest(agent.session, request.requestId)) return { accepted: true }
 +        let promptContent = admission.content

@@ -39,7 +39,7 @@ index 0000000000..92f4df6ddf
 +    - id: ui-directory-picker-native
 +      name: '@deepseek-ai/dsh-client-ui-directory-picker-native'
 diff --git a/apps/desktop-host/src/index.ts b/apps/desktop-host/src/index.ts
-index e38d10c84a..6d61a3a4e3 100644
+index b7ca54cd5e..8d7a4f01f1 100644
 --- a/apps/desktop-host/src/index.ts
 +++ b/apps/desktop-host/src/index.ts
 @@ -46,10 +46,12 @@ async function main(): Promise<void> {

@@ -1,8 +1,8 @@
 diff --git a/packages/client/ui-sidebar-right/tests/sidebar-right-styles.client.spec.ts b/packages/client/ui-sidebar-right/tests/sidebar-right-styles.client.spec.ts
-index 6058973611..dc59942abc 100644
+index 6023f9d07c..261453d02f 100644
 --- a/packages/client/ui-sidebar-right/tests/sidebar-right-styles.client.spec.ts
 +++ b/packages/client/ui-sidebar-right/tests/sidebar-right-styles.client.spec.ts
-@@ -21,6 +21,12 @@ describe('SidebarRight.module.css', () => {
+@@ -23,6 +23,12 @@ describe('SidebarRight.module.css', () => {
        + String.raw`\.panel \[data-dockkit-empty\] > \[data-dockkit-pane\]\s*\{\s*--dsh-sidebar-width: initial;`))
    })
  

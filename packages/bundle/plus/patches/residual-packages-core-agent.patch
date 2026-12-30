@@ -1,5 +1,5 @@
 diff --git a/packages/core/agent/src/index.ts b/packages/core/agent/src/index.ts
-index 331545381a..6f02638e8f 100644
+index 0cc3250081..b823c97817 100644
 --- a/packages/core/agent/src/index.ts
 +++ b/packages/core/agent/src/index.ts
 @@ -80,7 +80,7 @@ export interface CreateAgentOptions extends AgentStartOptions {

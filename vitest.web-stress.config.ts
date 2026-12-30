@@ -1,10 +1,13 @@
 import { defineConfig } from 'vitest/config'
-import { vitestExecArgv } from './vitest.shared.ts'
+import { ciResultsReporters } from './scripts/ci-results/vitest-reporter.ts'
+import { standardDecoratorPlugin, vitestExecArgv } from './vitest.shared.ts'
 
 /** Opt-in browser performance lane; no default Vitest config includes *.stress.ts. */
 export default defineConfig({
+  plugins: [standardDecoratorPlugin()],
   resolve: { tsconfigPaths: true },
   test: {
+    ...ciResultsReporters('web-stress'),
     execArgv: vitestExecArgv,
     include: ['apps/web/stress-tests/**/*.stress.ts'],
     testTimeout: 600_000,

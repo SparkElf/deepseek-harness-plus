@@ -83,7 +83,7 @@ index df356e11ec..7c107c9de7 100644
    'command.refresh': 'Atualizar página atual',
    'command.noRefresh': 'Esta página não pode ser atualizada',
 diff --git a/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.tsx b/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.tsx
-index d577607a38..0f42cb52ec 100644
+index f89d3318c1..e73b4e01e4 100644
 --- a/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.tsx
 +++ b/packages/client/ui-sidebar-right/src/client/shell/SidebarRight.tsx
 @@ -137,6 +137,8 @@ interface PanelProps {
@@ -105,7 +105,7 @@ index d577607a38..0f42cb52ec 100644
    const types = panel.useTabTypes(value => value)
    const flash = panel.useFlash(value => value)
    // Each request plays at most once, and only on screen: the request current
-@@ -385,7 +386,7 @@ function SidebarPanel(panel: PanelProps & { width: number; panelRef: RefObject<H
+@@ -387,7 +388,7 @@ function SidebarPanel(panel: PanelProps & { width: number; panelRef: RefObject<H
  export function RightbarSeat({
    sessionId, width, viewportWidth, canShow, useStore, actions, t, renderSlot, syncPresentation, measureRoom,
    openTab, closeTab, dropOutside, useContextMenu, useContextMenuTarget, useTabTypes, useTabNavigation, occurrence, retainTab,
@@ -114,7 +114,7 @@ index d577607a38..0f42cb52ec 100644
  }: RightbarSeatProps): ReactNode {
    const { getTriggerProps } = useContextMenu()
    const getTabTriggerProps: PanelProps['getTabTriggerProps'] = (tab, paneId, handlers) =>
-@@ -394,8 +395,14 @@ export function RightbarSeat({
+@@ -396,8 +397,14 @@ export function RightbarSeat({
    const tabMenuOpen = useContextMenuTarget(target => target?.kind === 'tab' && target.value.sessionId === sessionId)
    const shortcuts = useShortcuts(entries => entries)
    const surface = useStore(state => state.bySession[sessionId])
@@ -130,7 +130,7 @@ index d577607a38..0f42cb52ec 100644
    const fullscreen = autoFullscreen || surface?.layout.mode === 'fullscreen'
    const panelRef = useRef<HTMLDivElement | null>(null)
    // A reading never re-renders anything: the service applies it when it splits.
-@@ -456,7 +463,7 @@ export function RightbarSeat({
+@@ -458,7 +465,7 @@ export function RightbarSeat({
      sessionId, actions, t, renderSlot, surface, openTab, closeTab, dropOutside, getTabTriggerProps, tabMenuOpen,
      useTabTypes, useTabNavigation,
      useStore, useFlash, occurrence,
@@ -140,7 +140,7 @@ index d577607a38..0f42cb52ec 100644
    return <SidebarPanel {...panel} width={width} panelRef={panelRef} />
  }
 diff --git a/packages/client/ui-sidebar-right/tests/apply.client.spec.ts b/packages/client/ui-sidebar-right/tests/apply.client.spec.ts
-index 8bd6cc8b01..9cac13176c 100644
+index f2b44e2851..43b0f461c7 100644
 --- a/packages/client/ui-sidebar-right/tests/apply.client.spec.ts
 +++ b/packages/client/ui-sidebar-right/tests/apply.client.spec.ts
 @@ -11,7 +11,7 @@
@@ -195,7 +195,7 @@ index 8bd6cc8b01..9cac13176c 100644
  
 @@ -489,11 +497,11 @@ describe('ui-sidebar-right apply', () => {
      expect(dictionaries.size).toBe(0)
-     await ctx.plugin({ inject: [...inject], apply }).await()
+     await ctx.use({ inject: [...inject], apply }).await()
      expect(ctx.sidebarRightTabs.get('guide')?.id).toBe(GUIDE_ID)
 -    expect(registered).toHaveLength(7)
 +    expect(registered).toHaveLength(8)

@@ -30,7 +30,7 @@ scripts/build.ts
 
 **The brand plugin fails silently without it.** `packages/client/ui-brand-official/src/client/index.ts` opens with:
 
-```ts
+```ts ignore-check
 if (process.env.DSH_CLIENT_BUILD_PROFILE !== 'official') return
 ```
 

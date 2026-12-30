@@ -81,8 +81,15 @@ function PanelBack({ usePanelInfo, actions, t }: Pick<AppFrameProps, 'usePanelIn
  * occupant's panel is positioned against the column's right edge, which never
  * moves, so it can hang over the centre when there is no track.
  */
-function RightbarColumn(props: { children?: ReactNode; inert: boolean }) {
-  return <div className={css.rightbarCol} data-rightbar-col {...inertProps(props.inert)}>{props.children}</div>
+function RightbarColumn(props: { children?: ReactNode; inert: boolean; windowsSidebarWidth: number | undefined }) {
+  const style = props.windowsSidebarWidth === undefined ? undefined
+    : { '--dsh-windows-sidebar-width': `${props.windowsSidebarWidth}px` } as CSSProperties
+  return <div className={css.rightbarCol} data-rightbar-col style={style} {...inertProps(props.inert)}>{props.children}</div>
+}
+
+/** The preload mounts its menu beside the app root, sometimes after the frame. */
+function markCollapsedCaption(column: HTMLDivElement | null): void {
+  document.documentElement.toggleAttribute('data-windows-sidebar-collapsed', column !== null)
 }
 
 /**
@@ -320,8 +327,6 @@ export function AppFrame({
       ref={frameRef}
       className={css.frame}
       style={{
-        ...(windowsTitlebar
-          ? { '--dsh-windows-sidebar-width': `${cols.sidebar}px` } : {}),
         // The track template lives in AppFrame.module.css so a published
         // reader-handoff rule can replace it; the solve supplies its inputs.
         '--dsh-frame-sidebar-track': `${cols.sidebar}px`,
@@ -345,13 +350,14 @@ export function AppFrame({
       {drawer && <div className={css.drawerMask} data-sidebar-mask aria-hidden="true"
         onClick={drawerOpen ? () => { actions.toggleSidebar() } : undefined} />}
       <div className={css.sidebarCol}
+        ref={windowsTitlebar && sidebarCollapsed ? markCollapsedCaption : undefined}
         style={drawer ? { width: sidebarWidth } : undefined}
         {...inertProps(drawer && sidebarCollapsed)}>
         {sidebar}
       </div>
       <>
         <CenterColumn inert={drawerOpen}>{main}</CenterColumn>
-        <RightbarColumn inert={drawerOpen}>
+        <RightbarColumn inert={drawerOpen} windowsSidebarWidth={windowsTitlebar ? cols.sidebar : undefined}>
           {renderSlot('rightbar', { width: normal.rightbar, viewportWidth: viewport, canShow: normal.rightbar > 0 })}
         </RightbarColumn>
       </>

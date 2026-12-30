@@ -25,7 +25,7 @@ index 2da5561fba..ef96ae00f0 100644
  
  配置函数在适配器默认值物化之前选择控制项。例如，将最低强度选择与显式输出上限组合，再将 `configure(maxTokens)` 作为第三个参数传入：
 diff --git a/packages/llm/llm/package.json b/packages/llm/llm/package.json
-index ea73c7efd0..ea919d0272 100644
+index 9ac2b49022..89c847571f 100644
 --- a/packages/llm/llm/package.json
 +++ b/packages/llm/llm/package.json
 @@ -30,6 +30,10 @@

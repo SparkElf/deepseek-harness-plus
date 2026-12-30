@@ -1,5 +1,5 @@
 diff --git a/apps/web/package.json b/apps/web/package.json
-index 09c6fea8eb..54d3fe6d22 100644
+index 6cfe7f2c74..6f492fcceb 100644
 --- a/apps/web/package.json
 +++ b/apps/web/package.json
 @@ -23,6 +23,8 @@
@@ -183,7 +183,7 @@ index 0000000000..14d2ff3ae4
 +  globalThis.ResizeObserver = ResizeObserver
 +}
 diff --git a/apps/web/tests/README.md b/apps/web/tests/README.md
-index 755e7597d2..cc89755b44 100644
+index c54aaea455..c268d90c6f 100644
 --- a/apps/web/tests/README.md
 +++ b/apps/web/tests/README.md
 @@ -10,7 +10,7 @@ After installing workspace dependencies, install the browsers and their system d
@@ -196,7 +196,7 @@ index 755e7597d2..cc89755b44 100644
  Ordinary scenarios begin with no registered Workspace or Session and a durable marker recording a removed default Workspace, so explicit folder-selection scenarios retain control of their cwd. `launchWebScaffold({ firstUse: true })` leaves initialization eligible for startup scenarios.
  
 diff --git a/apps/web/tests/README.zh.md b/apps/web/tests/README.zh.md
-index 88b908a4cf..45b1849d3b 100644
+index 5e544069a2..6af2f0ba72 100644
 --- a/apps/web/tests/README.zh.md
 +++ b/apps/web/tests/README.zh.md
 @@ -10,7 +10,7 @@

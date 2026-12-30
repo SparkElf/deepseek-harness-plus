@@ -451,14 +451,14 @@ index 0000000000..7224c195fa
 +}
 diff --git a/packages/experimental/code-runtime-python/package.json b/packages/experimental/code-runtime-python/package.json
 new file mode 100644
-index 0000000000..8e89a57ad4
+index 0000000000..799041e3b9
 --- /dev/null
 +++ b/packages/experimental/code-runtime-python/package.json
 @@ -0,0 +1,49 @@
 +{
 +  "name": "@deepseek-ai/dsh-experimental-code-runtime-python",
 +  "description": "CPython subprocess implementation of the DeepSeek Harness code-execution seam",
-+  "version": "0.4.0-rc.1",
++  "version": "0.4.1-alpha.1",
 +  "publishConfig": {
 +    "access": "public"
 +  },

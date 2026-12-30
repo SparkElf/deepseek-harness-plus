@@ -1,5 +1,5 @@
 diff --git a/packages/document/tool-document/README.md b/packages/document/tool-document/README.md
-index 1d6bfaa345..823f9f741d 100644
+index 02df0f4f45..a753188053 100644
 --- a/packages/document/tool-document/README.md
 +++ b/packages/document/tool-document/README.md
 @@ -25,9 +25,9 @@ After an Office skill loads, the model gains three tools. `document_render` retu
@@ -24,7 +24,7 @@ index 1d6bfaa345..823f9f741d 100644
  | `maxImagePixels` | `8388608` | Maximum pixels of each image |
  | `maxImageDimension` | `8192` | Maximum width and height of each image |
 diff --git a/packages/document/tool-document/README.zh.md b/packages/document/tool-document/README.zh.md
-index 78a0dcb112..941ecbaa89 100644
+index 357aaf9dba..5f17c39385 100644
 --- a/packages/document/tool-document/README.zh.md
 +++ b/packages/document/tool-document/README.zh.md
 @@ -25,9 +25,9 @@ kind: "package-reference"

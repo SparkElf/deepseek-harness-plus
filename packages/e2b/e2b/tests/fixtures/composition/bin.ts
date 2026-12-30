@@ -40,7 +40,7 @@ let terminalId: Awaited<ReturnType<typeof ctx.terminals.spawn>>['sessionId'] | u
 try {
   const sandbox = await ctx.e2b.getSandbox()
   const fromFs = await ctx.fs.resolve('from-fs.txt')
-  const written = await ctx.fs.writeText(fromFs, 'written-by-fs\n', { kind: 'createIfAbsent' })
+  const written = await ctx.fs.writeText(fromFs, 'written-by-fs\n', { createMode: 0o600, expected: { kind: 'createIfAbsent' } })
   const observed = await ctx.fs.stat(fromFs)
   if (observed?.version !== written.version) {
     throw new Error(`E2B rename did not preserve version metadata: ${JSON.stringify({ written, observed })}`)
@@ -125,9 +125,9 @@ try {
 
   const lspFixture = await readFile(new URL('./fixture-lsp.mjs', import.meta.url), 'utf8')
   const remoteLspFixture = await ctx.fs.resolve('fixture-lsp.mjs')
-  await ctx.fs.writeText(remoteLspFixture, lspFixture, { kind: 'createIfAbsent' })
+  await ctx.fs.writeText(remoteLspFixture, lspFixture, { createMode: 0o600, expected: { kind: 'createIfAbsent' } })
   const remoteSource = await ctx.fs.resolve('multibyte # file.ts')
-  await ctx.fs.writeText(remoteSource, 'const café = "你好"\nconsole.log(café)\n', { kind: 'createIfAbsent' })
+  await ctx.fs.writeText(remoteSource, 'const café = "你好"\nconsole.log(café)\n', { createMode: 0o600, expected: { kind: 'createIfAbsent' } })
   const hover = await ctx.lsp.query({
     operation: 'hover',
     filePath: 'multibyte # file.ts',

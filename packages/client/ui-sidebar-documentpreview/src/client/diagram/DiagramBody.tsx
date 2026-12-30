@@ -1,10 +1,10 @@
 /** Diagram body: draw.io XML and XMind archives rendered as boxes and routed links. */
-import { useMemo, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { DocumentPreviewProps } from '../document/contract.ts'
 import { LoadingIndicator } from '../LoadingIndicator.tsx'
 import { parseDrawio, parseXmind, type Diagram } from './parse.ts'
-import { edgePath, layoutDiagram, NODE_HEIGHT, NODE_WIDTH } from './layout.ts'
+import { edgePath, layoutDiagram, NODE_HEIGHT, NODE_WIDTH, type Layout } from './layout.ts'
 import type {} from './locales.ts'
 import css from './DiagramBody.module.css'
 
@@ -77,19 +77,31 @@ function parse(format: DiagramFormat, data: Uint8Array<ArrayBuffer>): Diagram {
  */
 export function DiagramBody({ content, format, t }: DiagramBodyProps): ReactNode {
   const data = content.kind === 'bytes' ? content.data : undefined
-  const parsed = useMemo(() => {
-    if (data === undefined) return undefined
-    try {
-      return { diagram: layoutDiagram(parse(format, data)) }
-    } catch {
-      return { failed: true as const }
-    }
+  const [state, setState] = useState<
+    { data: Blob; format: DiagramFormat } & ({ diagram: Layout } | { failed: true })
+  >()
+  useEffect(() => {
+    if (data === undefined) return
+    const controller = new AbortController()
+    setState(undefined)
+    void data.arrayBuffer().then((buffer) => {
+      if (controller.signal.aborted) return
+      try {
+        setState({ data, format, diagram: layoutDiagram(parse(format, new Uint8Array(buffer))) })
+      } catch {
+        setState({ data, format, failed: true })
+      }
+    }, () => {
+      if (!controller.signal.aborted) setState({ data, format, failed: true })
+    })
+    return () => { controller.abort() }
   }, [data, format])
 
   if (data === undefined) return <LoadingIndicator label={t('loading')} />
-  if (parsed === undefined || 'failed' in parsed) return <div className={css.failure}>{t('failed')}</div>
+  if (state?.data !== data || state.format !== format) return <LoadingIndicator label={t('loading')} />
+  if ('failed' in state) return <div className={css.failure}>{t('failed')}</div>
 
-  const { diagram } = parsed
+  const { diagram } = state
   if (diagram.placements.length === 0) return <div className={css.failure}>{t('empty')}</div>
   const at = new Map(diagram.placements.map(item => [item.node.id, item]))
 

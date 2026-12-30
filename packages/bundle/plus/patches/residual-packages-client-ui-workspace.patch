@@ -1,5 +1,5 @@
 diff --git a/packages/client/ui-workspace/README.md b/packages/client/ui-workspace/README.md
-index 8499608ba0..65053bae3f 100644
+index c4179dc9f9..c3bb3f638f 100644
 --- a/packages/client/ui-workspace/README.md
 +++ b/packages/client/ui-workspace/README.md
 @@ -96,7 +96,7 @@ Session rows render the runtime's live `pendingInteraction` classification: appr
@@ -21,7 +21,7 @@ index 8499608ba0..65053bae3f 100644
  <a id="model-experience"></a>
  ## Model Experience
 diff --git a/packages/client/ui-workspace/README.zh.md b/packages/client/ui-workspace/README.zh.md
-index 103eb7ebb4..1d3e0f04a2 100644
+index 5c5353d138..e3f22d9d97 100644
 --- a/packages/client/ui-workspace/README.zh.md
 +++ b/packages/client/ui-workspace/README.zh.md
 @@ -96,7 +96,7 @@ Session 行渲染运行时的实时 `pendingInteraction` 分类：审批显示**
@@ -43,10 +43,10 @@ index 103eb7ebb4..1d3e0f04a2 100644
  <a id="model-experience"></a>
  ## 模型体验
 diff --git a/packages/client/ui-workspace/src/client/contract/slots.ts b/packages/client/ui-workspace/src/client/contract/slots.ts
-index 27026cd785..390ac8b1ae 100644
+index f9858225d6..be078cbeea 100644
 --- a/packages/client/ui-workspace/src/client/contract/slots.ts
 +++ b/packages/client/ui-workspace/src/client/contract/slots.ts
-@@ -129,6 +129,20 @@ export interface SessionRowTrailingOwnerProps {
+@@ -132,6 +132,20 @@ export interface SessionRowTrailingOwnerProps {
    readonly sessionId: SessionId
  }
  
@@ -67,7 +67,7 @@ index 27026cd785..390ac8b1ae 100644
  declare module '@deepseek-ai/dsh-client-ui-slots/client' {
    interface SlotMap {
      /** Directory-flow hole under the conversation empty-state picker (declared by the WorkspacePicker entry). */
-@@ -202,8 +216,21 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+@@ -205,8 +219,21 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
       * a status dot and is mounted only by a row whose primary state is idle.
       * An archived row keeps that cell blank — neither its status dot nor this
       * seat renders there, and its live status appears on the hover card only.
@@ -90,7 +90,7 @@ index 27026cd785..390ac8b1ae 100644
       * Non-interactive icons after the row's time label, before its pin marker,
       * in ascending `order`. On hover-capable devices, hidden while the row is
 diff --git a/packages/client/ui-workspace/src/client/index.ts b/packages/client/ui-workspace/src/client/index.ts
-index bd6a8798e6..d81d9b7801 100644
+index e4db8d30b9..c4b88b1ccd 100644
 --- a/packages/client/ui-workspace/src/client/index.ts
 +++ b/packages/client/ui-workspace/src/client/index.ts
 @@ -99,6 +99,18 @@ declare module '@deepseek-ai/cordis' {
@@ -120,7 +120,7 @@ index bd6a8798e6..d81d9b7801 100644
            return
          }
          const displayTitle = sessions.list.getSnapshot().byId[sessionId]?.displayTitle ?? sessionId
-@@ -383,6 +396,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
+@@ -386,6 +399,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
          notify({ kind: 'workspaceSessionsActive', count: failure.details.sessions.length })
          return
        }
@@ -128,7 +128,7 @@ index bd6a8798e6..d81d9b7801 100644
        console.warn('workspace sessions archive rejected:', reason)
        notify({ kind: 'workspaceSessionsArchiveFailed' })
      })
-@@ -438,6 +452,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
+@@ -441,6 +455,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
          'sidebar.workspaces.header.action': { kind: 'list', scope: 'root' },
          'sidebar.workspaces.session.row.action': { kind: 'list', scope: 'root' },
          'sidebar.session.row.leading': { kind: 'list', scope: 'root', inline: true },
@@ -426,10 +426,10 @@ index ceb51bf187..e36289ce2e 100644
      const restoring = archived(target)
      if (!allowed(target, restoring ? 'workspace/unarchiveSession' : 'workspace/archiveSession')) return []
 diff --git a/packages/client/ui-workspace/tests/apply.client.spec.ts b/packages/client/ui-workspace/tests/apply.client.spec.ts
-index 776da4d970..66d5ad9d18 100644
+index 22fd981954..a21effaeb7 100644
 --- a/packages/client/ui-workspace/tests/apply.client.spec.ts
 +++ b/packages/client/ui-workspace/tests/apply.client.spec.ts
-@@ -657,6 +657,49 @@ describe('ui-workspace apply', () => {
+@@ -659,6 +659,49 @@ describe('ui-workspace apply', () => {
      }
    })
  
@@ -627,7 +627,7 @@ index 432170f3a5..1c4dd2d14a 100644
      vi.useFakeTimers()
      try {
 diff --git a/packages/client/ui-workspace/tests/session-menu-actions.client.spec.ts b/packages/client/ui-workspace/tests/session-menu-actions.client.spec.ts
-index 01d19941b1..ae87704224 100644
+index 266f0b21ed..b6001feed0 100644
 --- a/packages/client/ui-workspace/tests/session-menu-actions.client.spec.ts
 +++ b/packages/client/ui-workspace/tests/session-menu-actions.client.spec.ts
 @@ -141,13 +141,25 @@ it('offers Copy Session ID in the Session Header menu for the captured Session',
@@ -699,10 +699,10 @@ index fae2d87f43..9129b53f6c 100644
      'projects the %s pending-interaction kind',
      (kind) => {
 diff --git a/packages/client/ui-workspace/tests/workspaces-service.client.spec.ts b/packages/client/ui-workspace/tests/workspaces-service.client.spec.ts
-index 8ab38b8aca..641e9fc29b 100644
+index dd78d979d2..31aa3ce390 100644
 --- a/packages/client/ui-workspace/tests/workspaces-service.client.spec.ts
 +++ b/packages/client/ui-workspace/tests/workspaces-service.client.spec.ts
-@@ -936,6 +936,31 @@ describe('UiWorkspaceService', () => {
+@@ -937,6 +937,31 @@ describe('UiWorkspaceService', () => {
      expect(b.sessions.retain).not.toHaveBeenCalled()
    })
  
@@ -734,7 +734,7 @@ index 8ab38b8aca..641e9fc29b 100644
    it('returns New Session to the Workspace blank that holds its unsent draft', async () => {
      const b = bench({
        sessions: sessionState([summary('blank', { blank: true, cwd: '/w/a' })], 'pending'),
-@@ -966,6 +991,22 @@ describe('UiWorkspaceService', () => {
+@@ -967,6 +992,22 @@ describe('UiWorkspaceService', () => {
      ])
    })
  
@@ -757,7 +757,7 @@ index 8ab38b8aca..641e9fc29b 100644
    it('reports a refused explicit Session creation through the Workspace notice', async () => {
      const b = bench({ workspaces: workspaceState([workspace('a')]), sessions: sessionState() })
      // Startup restoration creates its own Session first and stays quiet on failure (pinned above).
-@@ -1489,6 +1530,20 @@ describe('UiWorkspaceService', () => {
+@@ -1490,6 +1531,20 @@ describe('UiWorkspaceService', () => {
      expect(b.sessions.create).toHaveBeenCalledExactlyOnceWith({ workspaceId: wid('a'), sessionId: sid('blank'), agentPreset: 'ptc' })
    })
  

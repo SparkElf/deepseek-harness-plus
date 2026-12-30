@@ -1,5 +1,5 @@
 diff --git a/packages/session/session-stats/package.json b/packages/session/session-stats/package.json
-index 4e70f91283..3eb555e48f 100644
+index 67e0addc96..0c28d26ebd 100644
 --- a/packages/session/session-stats/package.json
 +++ b/packages/session/session-stats/package.json
 @@ -53,6 +53,7 @@
@@ -105,7 +105,7 @@ index 8f4aa102b0..f68d5e3eab 100644
  
  declare module '@deepseek-ai/dsh-session-projection/types' {
 diff --git a/packages/session/session-stats/tests/projection.spec.ts b/packages/session/session-stats/tests/projection.spec.ts
-index f7a3608b77..d3216fb276 100644
+index 0fed252fa6..c7bafbc083 100644
 --- a/packages/session/session-stats/tests/projection.spec.ts
 +++ b/packages/session/session-stats/tests/projection.spec.ts
 @@ -12,7 +12,7 @@

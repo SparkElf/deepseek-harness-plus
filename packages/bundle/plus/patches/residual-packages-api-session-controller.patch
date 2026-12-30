@@ -107,7 +107,7 @@ index 5c78be2684..cc8332f637 100644
        key: 'imageLimits',
        stateSchema: z.null(),
 diff --git a/packages/api/session-controller/src/types.ts b/packages/api/session-controller/src/types.ts
-index 71fcfa1463..0a6248fbdf 100644
+index 447ef04bc4..27774a29e1 100644
 --- a/packages/api/session-controller/src/types.ts
 +++ b/packages/api/session-controller/src/types.ts
 @@ -20,6 +20,8 @@ declare module '@deepseek-ai/dsh-session-projection/types' {
@@ -137,7 +137,7 @@ index 71fcfa1463..0a6248fbdf 100644
  }
  
  /** Session model-selection request. */
-@@ -416,6 +422,7 @@ export interface SessionWireHeader {
+@@ -418,6 +424,7 @@ export interface SessionWireHeader {
    readonly origin?: SessionOrigin
    readonly delegationDepth?: number
    readonly agentPreset?: string
@@ -146,7 +146,7 @@ index 71fcfa1463..0a6248fbdf 100644
  
  /** Browser wire surface operation; replacement endpoints are earlier event seqs in surface order. */
 diff --git a/packages/api/session-controller/tests/commands-create-fork.host.spec.ts b/packages/api/session-controller/tests/commands-create-fork.host.spec.ts
-index c01bcf10e0..8d593ec8e0 100644
+index 343330413e..40a62aabbb 100644
 --- a/packages/api/session-controller/tests/commands-create-fork.host.spec.ts
 +++ b/packages/api/session-controller/tests/commands-create-fork.host.spec.ts
 @@ -44,7 +44,7 @@ function controllerAgents(
@@ -159,7 +159,7 @@ index c01bcf10e0..8d593ec8e0 100644
  }
  
 diff --git a/packages/api/session-controller/tests/session-presets.host.spec.ts b/packages/api/session-controller/tests/session-presets.host.spec.ts
-index d019ac3e47..7fe5947826 100644
+index 6bd4473b2c..6d092954fb 100644
 --- a/packages/api/session-controller/tests/session-presets.host.spec.ts
 +++ b/packages/api/session-controller/tests/session-presets.host.spec.ts
 @@ -255,6 +255,29 @@ describe('session.create Agent preset identity', () => {
@@ -193,7 +193,7 @@ index d019ac3e47..7fe5947826 100644
      const { ctx, remote } = await harness({ presets: ['standard', 'minimal'] })
  
 diff --git a/packages/api/session-controller/tests/session-projections.host.spec.ts b/packages/api/session-controller/tests/session-projections.host.spec.ts
-index 8d53c0eb4e..119b8634f0 100644
+index 297ca80fe7..8ebf869661 100644
 --- a/packages/api/session-controller/tests/session-projections.host.spec.ts
 +++ b/packages/api/session-controller/tests/session-projections.host.spec.ts
 @@ -549,7 +549,7 @@ describe('session.list projections column', () => {
@@ -205,7 +205,7 @@ index 8d53c0eb4e..119b8634f0 100644
      expect(row?.projections?.values.conversationContinuation).toBeNull()
    })
  
-@@ -870,6 +870,7 @@ describe('Session control projection frames', () => {
+@@ -871,6 +871,7 @@ describe('Session control projection frames', () => {
            { key: 'test/last-user', val: { text: 'm0' } },
            { key: 'sessionListMetadata', val: { blank: true, lastPromptAt: 100 } },
            { key: 'conversationContinuation', val: null },
@@ -213,7 +213,7 @@ index 8d53c0eb4e..119b8634f0 100644
            { key: 'imageLimits', val: ctx.attachments.imageLimits },
          ],
        },
-@@ -914,6 +915,7 @@ describe('Session control projection frames', () => {
+@@ -916,6 +917,7 @@ describe('Session control projection frames', () => {
            { key: 'test/last-user', val: { text: 'm0' } },
            { key: 'sessionListMetadata', val: { blank: true, lastPromptAt: 100 } },
            { key: 'conversationContinuation', val: null },

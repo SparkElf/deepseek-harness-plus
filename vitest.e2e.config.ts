@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config'
+import { ciResultsReporters } from './scripts/ci-results/vitest-reporter.ts'
 import { standardDecoratorPlugin, vitestExecArgv } from './vitest.shared.ts'
 
 // Real-API suite, separate because it spends tokens. Each test self-skips without
@@ -34,6 +35,7 @@ export default defineConfig({
   plugins: [standardDecoratorPlugin()],
   resolve: { tsconfigPaths: true },
   test: {
+    ...ciResultsReporters('e2e'),
     execArgv: vitestExecArgv,
     setupFiles: ['./scripts/test-proxy-environment.ts', './scripts/test-invariants.ts'],
     // apps/cli only, not apps/*: apps/web/tests/*.e2e.ts needs the built

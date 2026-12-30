@@ -1,8 +1,8 @@
 diff --git a/packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css b/packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css
-index f96f404649..0b5d8aa0ee 100644
+index 2a4b19ded2..6ee6d996e7 100644
 --- a/packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css
 +++ b/packages/client/ui-conversation/src/client/skeleton/ConversationRoot.module.css
-@@ -245,6 +245,31 @@
+@@ -256,6 +256,31 @@
    :global(html:not([data-platform])) .tabs {
      padding-left: 0;
    }
@@ -35,7 +35,7 @@ index f96f404649..0b5d8aa0ee 100644
  
  .viewTabs {
 diff --git a/packages/client/ui-conversation/tests/header-styles.client.spec.ts b/packages/client/ui-conversation/tests/header-styles.client.spec.ts
-index 4be70c648d..a85b14ad10 100644
+index e0fa02ca3b..883ea2179c 100644
 --- a/packages/client/ui-conversation/tests/header-styles.client.spec.ts
 +++ b/packages/client/ui-conversation/tests/header-styles.client.spec.ts
 @@ -11,6 +11,15 @@ describe('conversation header geometry', () => {
@@ -82,7 +82,7 @@ index 0000000000..9c334496e8
 +    && window.matchMedia(NARROW_VIEWPORT_QUERY).matches
 +}
 diff --git a/packages/client/ui-schedule/package.json b/packages/client/ui-schedule/package.json
-index 4fcdf5c93e..171e2f089c 100644
+index c836241272..6f51d8d7da 100644
 --- a/packages/client/ui-schedule/package.json
 +++ b/packages/client/ui-schedule/package.json
 @@ -63,6 +63,7 @@
@@ -308,7 +308,7 @@ index aa633bc07d..e90ed5c0c9 100644
        disposeSeat()
        for (const dispose of disposeTypes.reverse()) dispose()
 diff --git a/packages/experimental/liveshare/src/client/index.ts b/packages/experimental/liveshare/src/client/index.ts
-index 110b696959..f8751c4263 100644
+index 665279c0a6..c03d490161 100644
 --- a/packages/experimental/liveshare/src/client/index.ts
 +++ b/packages/experimental/liveshare/src/client/index.ts
 @@ -14,15 +14,17 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'

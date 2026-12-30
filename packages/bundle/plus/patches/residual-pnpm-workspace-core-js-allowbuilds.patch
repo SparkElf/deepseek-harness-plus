@@ -1,8 +1,8 @@
 diff --git a/pnpm-workspace.yaml b/pnpm-workspace.yaml
-index e93df6973f..16aa1a9b86 100644
+index e60183dd97..b4542b21c5 100644
 --- a/pnpm-workspace.yaml
 +++ b/pnpm-workspace.yaml
-@@ -46,6 +46,12 @@ allowBuilds:
+@@ -46,6 +60,12 @@ allowBuilds:
    '@google/genai': false
    protobufjs: false
    node-addon-require-builtin: false

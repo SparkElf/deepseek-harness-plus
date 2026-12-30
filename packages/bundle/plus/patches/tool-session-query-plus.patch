@@ -313,7 +313,7 @@ index bbae996821..2cb84c3902 100644
    formatSessionTrace,
    formatEventTrace,
 diff --git a/packages/experimental/tool-session-query/tests/tool-session-query.spec.ts b/packages/experimental/tool-session-query/tests/tool-session-query.spec.ts
-index c1538882e9..57c316da5c 100644
+index 88bf97c58f..49edc30a3b 100644
 --- a/packages/experimental/tool-session-query/tests/tool-session-query.spec.ts
 +++ b/packages/experimental/tool-session-query/tests/tool-session-query.spec.ts
 @@ -287,7 +287,7 @@ describe('registration and schemas', () => {

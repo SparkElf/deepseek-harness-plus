@@ -62,7 +62,7 @@ index 9bdd18cb20..a6ab16b4a2 100644
            provider: 'dsh-office', source: 'bundled', rank: BUNDLED_SKILL_RANK,
            resourceBase: { kind: 'directory', path: directory.split(sep).join('/') }, locator: join(directory, 'SKILL.md'),
 diff --git a/packages/skill/skill-office/tests/skill-office.spec.ts b/packages/skill/skill-office/tests/skill-office.spec.ts
-index 1a1b92b6ef..76892749b0 100644
+index 4a53c08fb5..96cedb6206 100644
 --- a/packages/skill/skill-office/tests/skill-office.spec.ts
 +++ b/packages/skill/skill-office/tests/skill-office.spec.ts
 @@ -168,6 +168,34 @@ describe('bundled Office skills', () => {
