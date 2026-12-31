@@ -9,6 +9,7 @@ import type { ReactNode } from 'react'
 import type { PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { BotAvatar } from './BotAvatar.tsx'
 import type { BotStoreHandle } from './SessionRowAvatar.tsx'
+import css from './PresetSeatAvatar.module.css'
 
 /** Props of one menu-item avatar occurrence. */
 export type PresetSeatAvatarProps = PropsRuntime<'agentPreset.seat.item.avatar'> & PropsStore<BotStoreHandle>
@@ -22,5 +23,9 @@ export function PresetSeatAvatar({ presetId, useStore }: PresetSeatAvatarProps):
   const bots = useStore(state => state.bots)
   const bot = bots.find(candidate => candidate.id === presetId)
   if (bot === undefined) return null
-  return <BotAvatar avatar={bot.avatar} size={16} />
+  return (
+    <span className={css.slot}>
+      <BotAvatar avatar={bot.avatar} size={16} />
+    </span>
+  )
 }

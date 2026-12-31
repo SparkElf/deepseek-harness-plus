@@ -178,6 +178,7 @@ export function buildBotPreset(document: AgentPresetDocument, bot: Bot): PresetD
     id: bot.id,
     name: bot.name,
     description,
+    ...(bot.hidden ? { availability: 'hidden' as const } : {}),
     plugins: rows as PresetDefinition['plugins'],
   }
 }

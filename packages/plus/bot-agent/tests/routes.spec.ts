@@ -87,6 +87,17 @@ describe('built-in proactive resident', () => {
       expect(preset.id).toBe(RESIDENT_BOT_ID)
     })
   })
+
+  it('keeps its preset out of the picker roster while direct resolution still works', async () => {
+    await vi.waitFor(async () => {
+      const roster = await ctx.agentPresets.remoteExportList()
+      expect(roster.presets.some(preset => preset.id === RESIDENT_BOT_ID)).toBe(false)
+      expect(roster.presets.some(preset => preset.id === BUILTIN_BOT_ID)).toBe(true)
+      expect(roster.unavailable?.[RESIDENT_BOT_ID]).toMatchObject({ name: '超级助手后台' })
+    })
+    const preset = await ctx.agentPresets.resolve(RESIDENT_BOT_ID)
+    expect(preset.id).toBe(RESIDENT_BOT_ID)
+  })
 })
 
 describe('botAgent service', () => {
