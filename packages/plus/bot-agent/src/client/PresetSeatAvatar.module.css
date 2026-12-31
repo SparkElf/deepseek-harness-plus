@@ -1,0 +1,6 @@
+.slot {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 20px;
+}

@@ -5693,7 +5693,7 @@ importers:
         specifier: ^0.1.1
         version: link:../../../downstream/packages/plugins/bilibili
       '@sparkelf/dsh-bot-agent':
-        specifier: ^0.2.9-alpha.321
+        specifier: ^0.2.9-alpha.323
         version: link:../../plus/bot-agent
       '@sparkelf/dsh-client-ui-skill-center':
         specifier: ^0.2.9-alpha.317

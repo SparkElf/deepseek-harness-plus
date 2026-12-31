@@ -105,6 +105,12 @@ describe('buildBotPreset', () => {
     const definition = buildBotPreset(doc([]), bot({}, { id: brandString<BotId>('bot-abc') }))
     expect(definition.id).toBe('bot-abc')
   })
+
+  it('hides a hidden bot preset from the picker while keeping it mountable', () => {
+    const definition = buildBotPreset(doc([]), bot({}, { hidden: true }))
+    expect(definition.availability).toBe('hidden')
+    expect(buildBotPreset(doc([]), bot())).not.toHaveProperty('availability')
+  })
 })
 
 describe('buildBotPreset skill policy', () => {
