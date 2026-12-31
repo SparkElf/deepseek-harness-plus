@@ -69,4 +69,38 @@ describe('cockpit viewer theme', () => {
     fireEvent.load(frame)
     await waitFor(() => expect(posted.some((message) => message.payload.theme === 'light')).toBe(true))
   })
+
+  it('keeps the iframe gateway under the portal per-tab mount prefix', async () => {
+    const mount = document.createElement('base')
+    mount.href = '/dsh/t/tab-token/'
+    document.head.append(mount)
+    try {
+      const json = (value: unknown): Response => ({ ok: true, status: 200, json: async () => value } as Response)
+      vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+        const url = new URL(String(input), 'http://localhost')
+        if (url.pathname === '/dsh/t/tab-token/dsh-artifact-app/config') {
+          return json({ renderBaseUrl: '/dsh-artifact-app/render', gatewayBaseUrl: '/dsh-artifact-app/gateway/api/artifact-apps', dataopsWebBaseUrl: 'http://portal.test' })
+        }
+        if (url.pathname === '/dsh/t/tab-token/dsh-artifact-app/token') return json({ token: 'jwt' })
+        throw new Error('unexpected fetch ' + url.pathname)
+      }))
+      render(<CockpitViewer artifactId="app-tab" />)
+      const frame = await screen.findByTitle('驾驶舱') as HTMLIFrameElement
+      expect(frame.getAttribute('src')).toBe('/dsh/t/tab-token/dsh-artifact-app/render/app-tab')
+      await waitFor(() => expect(frame.contentWindow).not.toBeNull())
+      const posted: Array<{ payload: { gatewayBaseUrl: string } }> = []
+      vi.spyOn(frame.contentWindow!, 'postMessage').mockImplementation((message: unknown) => {
+        posted.push(message as { payload: { gatewayBaseUrl: string } })
+      })
+      fireEvent.load(frame)
+      await waitFor(() => expect(posted.length).toBeGreaterThan(0))
+      expect(posted[0]!.payload.gatewayBaseUrl).toBe('/dsh/t/tab-token/dsh-artifact-app/gateway/api/artifact-apps')
+
+      mount.href = '/dsh/t/tab-token-2/'
+      window.dispatchEvent(new Event('dsh:route-token-renewed'))
+      await waitFor(() => expect(frame.getAttribute('src')).toContain('/dsh/t/tab-token-2/dsh-artifact-app/render/app-tab?r='))
+    } finally {
+      mount.remove()
+    }
+  })
 })

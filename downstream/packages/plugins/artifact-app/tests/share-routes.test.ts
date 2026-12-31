@@ -323,6 +323,9 @@ describe('share viewer sign-in paths', () => {
     expect(record.body).toContain('"token":"' + created.token + '"')
     expect(record.body).not.toContain('ws-jwt')
     expect(record.body).not.toContain('caller-jwt')
+    // 分享页会从自身路径派生门户 per-tab 挂载前缀并拼到 gateway 基址上。
+    expect(record.body).toContain('"gatewayBaseUrl":"/dsh-artifact-app/share/' + created.token + '/gateway/api/artifact-apps"')
+    expect(record.body).toContain('config.gatewayBaseUrl=mount+config.gatewayBaseUrl')
     const listed = await invoke(SHARES_API_PATH, { url: SHARES_API_PATH + '?cockpitId=app-1' })
     const payload = JSON.parse(listed.body) as { items: Array<{ usedCount: number }>; audit: Array<{ event: string; detail: string; actor: string }> }
     expect(payload.items[0]!.usedCount).toBe(1)

@@ -455,6 +455,9 @@ export function registerShareRoutes(deps: ShareRouteDeps): void {
       + '<iframe id="cockpit-frame" src="' + escapeHtml(renderPath) + '" sandbox="allow-scripts allow-same-origin allow-forms" allow="fullscreen" title="驾驶舱"></iframe>'
       + '<script src="../copilot.js"></script>'
       + '<script>(function(){var frame=document.getElementById("cockpit-frame");var config=' + shellConfig + ';var ack=false;'
+      // 门户把分享页挂在 per-tab 前缀（/dsh/t/<token>/）下时，iframe 的 gateway 地址也要沿用同一前缀。
+      + 'var mount=(function(){var p=window.location.pathname;var at=p.indexOf("/dsh-artifact-app/");return at>0?p.slice(0,at):"";})();'
+      + 'if(mount&&config.gatewayBaseUrl&&config.gatewayBaseUrl.charAt(0)==="/"){config.gatewayBaseUrl=mount+config.gatewayBaseUrl;}'
       + 'var renderSrc=frame.getAttribute("src");'
       + 'function send(){if(frame.contentWindow){frame.contentWindow.postMessage({source:"dataops-artifact-host",type:"config",payload:config},"*");}}'
       + 'function owned(event){if(event.source===frame.contentWindow){return true;}'

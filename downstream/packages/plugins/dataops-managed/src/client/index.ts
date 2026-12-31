@@ -438,6 +438,9 @@ export function apply(ctx: ClientContext): void {
     if (next === url.pathname) return
     window.history.replaceState(null, '', next + url.search + url.hash)
     document.querySelector('base')?.setAttribute('href', './')
+    // Embedded viewers (notably the sandboxed cockpit iframe) cache the tab mount
+    // in their gateway URL; let them refresh their iframe/src after the token swap.
+    window.dispatchEvent(new Event('dsh:route-token-renewed'))
   }
   const onMessage = (event: MessageEvent<unknown>): void => {
     if (event.source !== window.parent || event.origin !== window.location.origin) return
