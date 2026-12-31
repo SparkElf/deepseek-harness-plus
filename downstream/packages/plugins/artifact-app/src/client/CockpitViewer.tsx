@@ -43,6 +43,17 @@ const renderBase = (value: string): string => {
   }
 }
 
+/** Resolve the cockpit gateway under the current per-tab mount prefix. */
+const gatewayBase = (value: string): string => {
+  try {
+    const base = new URL(value, window.location.origin)
+    if (base.origin !== window.location.origin) return value.replace(/\/+$/u, '')
+    return tabUrl(base.pathname).replace(/\/+$/u, '')
+  } catch {
+    return value.replace(/\/+$/u, '')
+  }
+}
+
 const frameStyle: CSSProperties = {
   width: '100%',
   height: '100%',
@@ -75,6 +86,13 @@ export function CockpitViewer({ artifactId, reloadToken }: { artifactId: string;
   const [config, setConfig] = useState<ViewerConfig | null>(null)
   const [token, setToken] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [routeEpoch, setRouteEpoch] = useState(0)
+
+  useEffect(() => {
+    const onRouteTokenRenewed = (): void => { setRouteEpoch(value => value + 1) }
+    window.addEventListener('dsh:route-token-renewed', onRouteTokenRenewed)
+    return () => window.removeEventListener('dsh:route-token-renewed', onRouteTokenRenewed)
+  }, [])
 
   useEffect(() => {
     let alive = true
@@ -128,7 +146,7 @@ export function CockpitViewer({ artifactId, reloadToken }: { artifactId: string;
         payload: {
           artifactId,
           token: effectiveToken,
-          gatewayBaseUrl: config.gatewayBaseUrl,
+          gatewayBaseUrl: gatewayBase(config.gatewayBaseUrl),
           refreshIntervalSeconds: 300,
           keepConnection: false,
           locale: 'zh-CN',
@@ -228,7 +246,10 @@ export function CockpitViewer({ artifactId, reloadToken }: { artifactId: string;
   if (token === null) {
     return <div style={{ padding: 18, color: 'var(--dsw-alias-label-secondary, #6b7280)', fontSize: 12 }}>正在获取凭据…</div>
   }
-  const src = renderBase(config.renderBaseUrl) + '/' + encodeURIComponent(artifactId) + (reloadToken === undefined ? '' : '?r=' + String(reloadToken))
+  const src = renderBase(config.renderBaseUrl) + '/' + encodeURIComponent(artifactId)
+    + (reloadToken === undefined && routeEpoch === 0
+      ? ''
+      : '?r=' + String(reloadToken ?? 0) + '-' + String(routeEpoch))
   return (
     <div ref={containerRef} style={{ position: 'relative', width: '100%', height: '100%', minHeight: '520px' }}>
       <iframe
